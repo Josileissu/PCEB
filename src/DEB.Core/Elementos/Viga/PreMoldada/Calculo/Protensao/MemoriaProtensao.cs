@@ -1,0 +1,142 @@
+using System;
+using System.Linq;
+using DEB.Core.Documentacao;
+
+namespace DEB.Core.Elementos.Viga.PreMoldada.Calculo.Protensao;
+
+/// <summary>Memória de cálculo da protensão (passos P1 a P10), com as contas e o que foi adotado onde o motor de referência simplifica.</summary>
+internal static class MemoriaProtensao
+{
+    private static string N(double x, string f = "0.##") => Fmt.Virgula(x, f);
+
+    public static void Escrever(CalculoProtensao.Contexto c, ResultadoProtensao r)
+    {
+        var S = r.Secao; var m0 = r.Modelos[0]; int i = m0.IMeio;
+        string xm = $"x = {N(m0.X[i], "0")} cm";
+
+        var p1 = new PassoMemoria { Titulo = "P1. Protensão por pré-tração — cordoalhas e materiais" };
+        p1.Linhas.Add($"CP-{N(c.Fptk / 10, "0")} {(c.Ep_.RelaxacaoBaixa ? "RB" : "RN")}: fptk = {N(c.Fptk, "0")} MPa; fpyk = 0,9·fptk; fpyd = fpyk/γs = {N(c.Fpyd, "0")} MPa; Ep = {N(c.Ep / 1000, "0")} GPa (8.4.4).");
+        p1.Linhas.Add($"Concreto: fck = {N(c.Fck, "0.#")} MPa; fcj na liberação = {N(c.Fckj, "0.#")} MPa (fcj do saque); Eci = {N(c.Eci, "0")} MPa; Eci(tj) = {N(c.Ecij, "0")} MPa; Ecs = {N(c.Ecs, "0")} MPa; " +
+                      $"fctm = {N(c.Fctm)} MPa; fctm,j = {N(c.Fctmj)} MPa.");
+        foreach (var g in r.Grupos)
+            p1.Linhas.Add($"Grupo {g.Linha}: {g.Quantidade} ø{N(g.Bitola, "0.0")} (Ap = {g.Quantidade} × {N(g.Ap1, "0.000")} = {N(g.Ap, "0.000")} cm²) na fiada {g.Fiada} (y = {N(g.Y, "0.#")} cm); " +
+                          $"F = {N(g.ForcaTf)} tf → σpi = F/Ap1 = {N(g.SigmaPi, "0")} MPa ≤ 0,77·fptk = {N(0.77 * c.Fptk, "0")} MPa; isolamento {N(g.IsolE, "0.#")} cm (esq.) e {N(g.IsolD, "0.#")} cm (dir.)" +
+                          (g.Ini > 0 || g.Fim < c.L ? $"; cordoalha de x = {N(g.Ini, "0.#")} a {N(g.Fim, "0.#")} cm (cortada no recorte do dente)" : "") + ".");
+        p1.Linhas.Add($"Força total: P = Σ n·Ap1·σpi = {N(r.Grupos.Sum(g => g.Ap * g.SigmaPi / 10), "0")} kN ({r.Grupos.Sum(g => g.Quantidade)} cordoalhas).");
+        r.Memoria.Add(p1);
+
+        var p2 = new PassoMemoria { Titulo = "P2. Seção (pré-moldada e composta)" };
+        p2.Linhas.Add($"Seção do vão por perfil de larguras: A = {N(S.A, "0")} cm²; yc = {N(S.Yc, "0.0")} cm (do fundo); I = {N(S.I, "0")} cm⁴; Wi = {N(S.Wi, "0")} cm³; Ws = {N(S.Ws, "0")} cm³; " +
+                      $"perímetro u = {N(S.U, "0")} cm → espessura fictícia 2A/u = {N(r.EspessuraFicticia, "0.0")} cm.");
+        if (c.Capa > 0)
+            foreach (var m in r.Modelos)
+                p2.Linhas.Add($"{m.Nome}: capa de {N(c.Capa, "0.#")} cm (fck = {N(c.FckL, "0.#")} MPa) com largura colaborante bf = {N(m.LarguraColaborante, "0")} cm (14.6.2.2: b1 ≤ 0,1·a e ≤ metade da distância " +
+                              $"à viga vizinha; a = ℓ, 0,75ℓ ou 0,6ℓ pelas pontas com momento), homogeneizada por Ecs,capa/Ecs = {N(c.NL, "0.000")}.");
+        r.Memoria.Add(p2);
+
+        var p3 = new PassoMemoria { Titulo = "P3. Transferência e ancoragem da protensão (NBR 6118, 9.4.5)" };
+        p3.Linhas.Add($"fbpd = ηp1·ηp2·fctd = 1,2 × 1,0 × 0,7·fctm/γc (cordoalha de 7 fios): {N(1.2 * 0.7 * c.Fctmj / c.K.GamaC, "0.000")} MPa na liberação e {N(1.2 * 0.7 * c.Fctm / c.K.GamaC, "0.000")} MPa aos 28 dias.");
+        foreach (var g in r.Grupos)
+            p3.Linhas.Add($"Grupo {g.Linha}: ℓbp = (7φ/36)·fpyd/fbpd = {N(g.LbpJ, "0.0")} cm (liberação) e {N(g.Lbp28, "0.0")} cm (28 dias); ℓbpt = 0,5·ℓbp·σpi/fpyd" +
+                          $"{(c.V.SimNao("LiberacaoGradual") ? "" : " × 1,25 (liberação não gradual)")} = {N(g.Lbpt, "0.0")} cm — força toda transferida em x = {N(g.FimTransfE, "0")} cm " +
+                          $"(esq.) e a partir de x = {N(g.FimTransfD, "0")} cm (dir.), contada do fim do isolamento de cada ponta.");
+        p3.Linhas.Add("No ELU, a tensão de cada camada fica limitada pela ancoragem (9.4.5.3): σpd ≤ σp∞·ℓx/ℓbpt até ℓbpt e cresce até fpyd em ℓbpd = ℓbpt + ℓbp,28·(fpyd − σp∞)/fpyd.");
+        r.Memoria.Add(p3);
+
+        var p4 = new PassoMemoria { Titulo = $"P4. Perdas imediatas, por grupo ({m0.Nome.ToLowerInvariant()}, {xm})" };
+        p4.Linhas.Add($"Acomodação da ancoragem na pista: Δσ = δ·Ep/Lpista = {N(c.Ep_.AcomodacaoMm, "0.#")} mm × {N(c.Ep / 1000, "0")} GPa / {N(c.Ep_.ComprimentoPistaM, "0")} m.");
+        p4.Linhas.Add($"Relaxação até a liberação (8.4.8): ψ(t) = ψ1000·(t/41,67)^0,15 com t = {N(c.Ep_.IdadeProtensaoDias, "0.#")} dia(s) (Tabela 8.3).");
+        p4.Linhas.Add("Encurtamento elástico (9.6.3.3.2.1), resolvido para todos os grupos juntos: Δσg = αp·σc,g, com σc,g na altura do grupo devido às forças de todos os grupos (já com as perdas deles) e ao peso próprio; αp = Ep/Eci(tj).");
+        for (int g = 0; g < r.Grupos.Count; g++)
+        {
+            var gr = r.Grupos[g]; var sg = m0.Grupos[g];
+            p4.Linhas.Add($"Grupo {gr.Linha}: σpi = {N(gr.SigmaPi, "0")} − acomodação {N(gr.PerdaAncoragem, "0.0")} − relaxação {N(gr.PerdaRelaxacaoInicial, "0.0")} (ψ = {N(gr.PsiTj * 100, "0.00")} %) = {N(gr.Sigma1, "0")} MPa; " +
+                          $"encurtamento elástico {N(sg.PerdaEncurtamento[i], "0.0")} MPa → σp0 = {N(sg.Sigma0[i], "0")} MPa; P0 = {N(sg.P0[i], "0.0")} kN.");
+        }
+        p4.Linhas.Add($"Total no meio do vão: P0 = {N(m0.P0[i], "0")} kN.");
+        r.Memoria.Add(p4);
+
+        var p5 = new PassoMemoria { Titulo = $"P5. Perdas progressivas, por grupo (9.6.3.4.2, processo simplificado; {xm})" };
+        p5.Linhas.Add($"Tabela 8.1: U = {N(c.Ep_.Umidade, "0")} %, espessura fictícia {N(r.EspessuraFicticia, "0.0")} cm, t0 = {N(c.Ep_.IdadeProtensaoDias, "0.#")} dia(s) → φ(t∞,t0) = {N(r.Fluencia, "0.00")}; " +
+                      $"εcs = {N(r.RetracaoPorMil, "0.000")} ‰" + (c.Ep_.FluenciaManual.HasValue || c.Ep_.RetracaoManualPorMil.HasValue ? " (digitados)" : "") + ".");
+        p5.Linhas.Add("Δσp = [εcs·Ep + αp·σc,p0g·φ + σp0·χ] / [(1 + χ) + (1 + 0,5φ)·αp·η·ρp], com χ = −ln(1 − ψ∞), ψ∞ = 2,5·ψ1000 − ψ(tj); σc,p0g e σp0 de cada grupo; η = 1 + e²·A/I e ρp = Ap/A da resultante (como no motor).");
+        for (int g = 0; g < r.Grupos.Count; g++)
+        {
+            var gr = r.Grupos[g]; var sg = m0.Grupos[g];
+            double tot = sg.PerdaRetracao[i] + sg.PerdaFluencia[i] + sg.PerdaRelaxacao[i];
+            p5.Linhas.Add($"Grupo {gr.Linha}: retração {N(sg.PerdaRetracao[i], "0.0")} + fluência {N(sg.PerdaFluencia[i], "0.0")} + relaxação {N(sg.PerdaRelaxacao[i], "0.0")} = {N(tot, "0.0")} MPa → " +
+                          $"σp∞ = {N(sg.SigmaInf[i], "0")} MPa; P∞ = {N(sg.PInf[i], "0.0")} kN; perda total {N(100 * (1 - sg.SigmaInf[i] / gr.SigmaPi), "0.0")} %.");
+        }
+        double piTot = r.Grupos.Sum(g => g.Ap * g.SigmaPi / 10);
+        p5.Linhas.Add($"Total no meio do vão: P∞ = {N(m0.PInf[i], "0")} kN (perda total {N(100 * (1 - m0.PInf[i] / piTot), "0.0")} % de Pi = {N(piTot, "0")} kN); excentricidade da resultante e = {N(m0.Excentricidade[i], "0.0")} cm.");
+        r.Memoria.Add(p5);
+
+        var p6 = new PassoMemoria { Titulo = "P6. Tensões normais no ato da protensão e em serviço (NBR 6118, 17.2.4.3.2, 13.4.2 e Tabela 13.4)" };
+        p6.Linhas.Add($"Nível de protensão {(r.Nivel == 3 ? "3 (completa)" : r.Nivel == 2 ? "2 (limitada)" : "1 (parcial)")} " + (c.Ep_.Nivel > 0 ? "(digitado)" : "pela classe de agressividade (pré-tração)") +
+                      $": {(r.Nivel == 3 ? "ELS-F na rara e ELS-D na frequente" : r.Nivel == 2 ? "ELS-F na frequente e ELS-D na quase permanente" : "ELS-W (wk ≤ 0,2 mm) na frequente")}.");
+        p6.Linhas.Add($"Ato (γp = {N(c.Ep_.GamaPAto)}): tração ≤ 1,2·fctm,j = {N(1.2 * c.Fctmj)} MPa; compressão ≤ 0,7·fcj = {N(0.7 * c.Fckj, "0.0")} MPa. Serviço: fct,f = α·fctk,inf = {N(c.AlfaF)} × {N(c.Fctkinf)} = " +
+                      $"{N(c.AlfaF * c.Fctkinf)} MPa; compressão 0,45·fck (quase permanente) e 0,6·fck (frequente e rara).");
+        foreach (var m in r.Modelos)
+        {
+            var ato = m.Tensoes[CombinacaoProtensao.Ato];
+            p6.Linhas.Add($"{m.Nome}: ato — topo de {N(ato.Topo.Min(), "0.00")} a {N(ato.Topo.Max(), "0.00")} MPa, base de {N(ato.Base.Min(), "0.00")} a {N(ato.Base.Max(), "0.00")} MPa (tração +); " +
+                          $"meio do vão na frequente: topo {N(m.Tensoes[CombinacaoProtensao.Frequente].Topo[m.IMeio], "0.00")} MPa, base {N(m.Tensoes[CombinacaoProtensao.Frequente].Base[m.IMeio], "0.00")} MPa.");
+        }
+        if (r.AsAtoTopo > 0 || r.AsAtoBase > 0)
+            p6.Linhas.Add($"Tração no ato absorvida por armadura passiva (17.2.4.3.2 c, Δσs ≤ {N(c.Ep_.SigmaAtoArmaduraMPa, "0")} MPa): topo {N(r.AsAtoTopo)} cm², base {N(r.AsAtoBase)} cm².");
+        if (r.Nivel >= 2)
+            foreach (var m in r.Modelos)
+            {
+                double wk = m.Wk.Where(w => !double.IsNaN(w)).DefaultIfEmpty(0).Max();
+                if (wk > 0) p6.Linhas.Add($"{m.Nome}: abertura de fissuras na frequente (informativo; no nível {r.Nivel} valem as tensões): wk,máx = {N(wk, "0.000")} mm.");
+            }
+        r.Memoria.Add(p6);
+
+        var p7 = new PassoMemoria { Titulo = "P7. ELU de flexão com o pré-alongamento de cada camada (NBR 6118, 17.2.2)" };
+        p7.Linhas.Add("Equilíbrio por fibras (parábola-retângulo, 180 faixas); cada grupo é uma camada com a própria altura útil, εp = 0,9·σp∞/Ep + εc,p (pré-alongamento com γp = 0,9) + ε da flexão, " +
+                      "tensão pela lei bilinear do aço de protensão (εpu = 3,5 %) e limitada pela ancoragem; armadura passiva elástica-perfeitamente plástica.");
+        foreach (var m in r.Modelos)
+            p7.Linhas.Add($"{m.Nome}: no meio do vão Md = {N(m.MSd[m.IMeio], "0.0")} kN·m; MRd = {N(m.MRdMeio, "0.0")} kN·m; x/d = {N(m.XdMeio, "0.000")}; σpd (camada mais baixa) = {N(m.SigmaPdMeio, "0")} MPa; " +
+                          $"Md,mín = 0,8·W0·fctk,sup = {N(m.MdMin, "0.0")} kN·m; As,nec (envoltória) = {N(m.AsNec.Where(a => !double.IsInfinity(a)).DefaultIfEmpty(0).Max())} cm².");
+        p7.Linhas.Add($"Armadura passiva considerada: inferior {N(r.Passiva.As)} cm² (y = {N(r.Passiva.YAs, "0.0")} cm); superior {N(r.Passiva.AsSup)} cm² (a {N(r.Passiva.CsSup, "0.0")} cm do topo).");
+        r.Memoria.Add(p7);
+
+        var p8 = new PassoMemoria { Titulo = "P8. Cisalhamento com a protensão (NBR 6118, 17.4.2.2, modelo I)" };
+        p8.Linhas.Add("d = máx(d das camadas tracionadas; 0,8·h) com armadura passiva; bw = menor largura ao longo de d; VRd2 = 0,27·αv2·fcd·bw·d; Vc = Vc0·(1 + M0/MSd,máx) ≤ 2·Vc0, " +
+                      "M0 = 0,9·P∞·(1/A + e/Wi)·W0 (descompressão da base); cordoalhas retas (Vp = 0).");
+        foreach (var m in r.Modelos)
+        {
+            int iv = Enumerable.Range(0, m.X.Length).OrderByDescending(j => m.VSd[j] / m.VRd2[j]).First();
+            p8.Linhas.Add($"{m.Nome}: pior seção x = {N(m.X[iv], "0")} cm: VSd = {N(m.VSd[iv], "0.0")} kN; VRd2 = {N(m.VRd2[iv], "0.0")} kN; Vc = {N(m.Vc[iv], "0.0")} kN; Asw/s = {N(m.Asw[iv])} cm²/m.");
+        }
+        r.Memoria.Add(p8);
+
+        var p9 = new PassoMemoria { Titulo = "P9. Flechas e contraflecha (NBR 6118, 17.3.2)" };
+        p9.Linhas.Add($"Curvaturas integradas ao longo da peça (Ecs·I; no ato Ecs(tj)·I com P0), corrigidas para zero nos apoios; rigidez equivalente onde a quase permanente fissura; " +
+                      $"tempo infinito = imediata × (1 + φ) = × {N(1 + r.Fluencia, "0.00")} (simplificação do motor).");
+        foreach (var m in r.Modelos)
+        {
+            int ia = Array.IndexOf(m.X, m.X.OrderBy(q => Math.Abs(q - m.Xa)).First()), ib = Array.IndexOf(m.X, m.X.OrderBy(q => Math.Abs(q - m.Xb)).First());
+            double ato = Enumerable.Range(ia, ib - ia + 1).Select(j => m.FlechaAto[j]).OrderBy(q => -Math.Abs(q)).First();
+            double inf = Enumerable.Range(ia, ib - ia + 1).Select(j => m.FlechaInfinita[j]).OrderBy(q => -Math.Abs(q)).First();
+            p9.Linhas.Add($"{m.Nome}: no ato {N(ato * 10, "0.0")} mm; quase permanente no tempo infinito {N(inf * 10, "0.0")} mm (para baixo +); carga variável {N(m.FlechaVariavel.Max() * 10, "0.0")} mm.");
+        }
+        r.Memoria.Add(p9);
+
+        var p10 = new PassoMemoria { Titulo = "P10. Fretagem e ancoragem nos apoios" };
+        p10.Linhas.Add($"Fretagem em cada ponta (21.2.3): Pi = {N(r.ForcaFretagem, "0")} kN (todas as cordoalhas, como no motor) → As = 0,04·Pi/fs = 0,04 × {N(r.ForcaFretagem, "0")} / 14 = {N(r.AsFretagem)} cm² em h/4 = {N(r.ZonaFretagem, "0")} cm.");
+        foreach (var m in r.Modelos)
+            p10.Linhas.Add($"{m.Nome}: ancoragem no apoio (18.3.2.4 b) — esquerdo Rst = {N(m.AncoragemE.Rst, "0.0")} kN, cordoalhas aderentes Fp = {N(m.AncoragemE.Fp, "0.0")} kN, As,nec = {N(m.AncoragemE.AsFalta)} cm²; " +
+                           $"direito Rst = {N(m.AncoragemD.Rst, "0.0")} kN, Fp = {N(m.AncoragemD.Fp, "0.0")} kN, As,nec = {N(m.AncoragemD.AsFalta)} cm² (Fp com a parcela ancorada até o eixo do apoio).");
+        r.Memoria.Add(p10);
+
+        var p11 = new PassoMemoria { Titulo = "P11. Adotado no cálculo (para conferência do engenheiro)" };
+        p11.Linhas.Add("Força por cordoalha em tf com 1 tf = 10 kN (convenção do motor e do escritório).");
+        p11.Linhas.Add("Seção do vão constante ao longo da peça nas tensões e no ELU (as pontas com dente são verificadas pelo dente; a cordoalha que passa no recorte começa na face dele).");
+        p11.Linhas.Add("Perdas progressivas por grupo: o denominador (η, ρp) é o da resultante e da armadura total, como no motor; o numerador usa a tensão do grupo e a do concreto na altura dele.");
+        p11.Linhas.Add("Fretagem com a força de todas as cordoalhas em cada ponta (também as isoladas, que transferem longe da ponta), como no motor.");
+        p11.Linhas.Add("Flecha só no vão entre apoios (as pontas além do apoio não são tratadas como balanço); tempo infinito = imediata × (1 + φ).");
+        p11.Linhas.Add("Carga variável aplicada no vão inteiro (sem alternância por trecho); hiperestático da protensão pelo αR das ligações (o EI da barra é o da análise).");
+        r.Memoria.Add(p11);
+    }
+}

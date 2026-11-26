@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Documentacao;
+using DEB.Core.Elementos.Viga.PreMoldada.Calculo.Protensao;
 using DEB.Core.Motor;
 using DEB.Core.Normas.Verificacao;
 
@@ -136,6 +137,9 @@ public sealed class ResultadoCalculoViga
     public double Contraflecha { get; set; }
     public double Wk { get; set; }
 
+    /// <summary>Cálculo da protensão (viga com "Protendida" = Sim, D55): grupos, forças, perdas, tensões, ELU, flechas; null = viga armada.</summary>
+    public ResultadoProtensao Protensao { get; set; }
+
     public ListaVerificacoes Verificacoes { get; } = new ListaVerificacoes();
     public List<PassoMemoria> Memoria { get; } = new List<PassoMemoria>();
     public List<string> Avisos { get; } = new List<string>();
@@ -196,6 +200,15 @@ public sealed class ResultadoCalculoViga
                 Titulo = "Momento de torção de cálculo Td (kN·m)", Unidade = "kN·m",
                 Pontos = DiagramaTorcao.ToList(), Apoios = { ApoioE, L - ApoioD },
             });
+        if (Protensao != null && Protensao.Modelos.Count > 0)
+        {
+            var mp = Protensao.Modelos[0];
+            g.Diagramas.Add(new DiagramaRelatorio
+            {
+                Titulo = "Força de protensão no tempo infinito P∞ (kN)", Unidade = "kN",
+                Pontos = mp.X.Select((x, i) => (x, mp.PInf[i])).ToList(), Apoios = { ApoioE, L - ApoioD },
+            });
+        }
     }
 }
 
@@ -222,8 +235,9 @@ public static class CalculoViga
 
     /// <param name="analise">Análise da viga (D51, CAD): a envoltória dos modelos rotulado e semirrígido dá Md (positivo e negativo), Vd e
     /// as reações; os apoios são os dela. Null = biapoiada pelas cargas (o cálculo do Revit, D40).</param>
+    /// <param name="protensao">Parâmetros da protensão (só com "Protendida" = Sim no template); null = os de partida.</param>
     public static ResultadoCalculoViga Calcular(ValoresTemplate v, CargasViga cargas, CoeficientesViga k = null, IReadOnlyList<TipoDente> catalogo = null,
-        ResultadoAnaliseViga analise = null)
+        ResultadoAnaliseViga analise = null, EntradaProtensao protensao = null)
     {
         k ??= new CoeficientesViga();
         cargas ??= new CargasViga();
@@ -298,6 +312,23 @@ public static class CalculoViga
         foreach (var p in cargas.Concentradas.Where(p => p.X < xa || p.X > xb))
             r.Avisos.Add($"Carga concentrada em x = {N(p.X, "0.#")} cm fica fora dos apoios (balanço): conferir.");
 
+        // ---------------- protensão (D55): esforços por modelo e o cálculo com a armadura passiva do padrão ----------------
+        bool protendida = v.SimNao("Protendida");
+        protensao ??= new EntradaProtensao();
+        List<SolicitacoesProtensao> solsProt = null;
+        ResultadoProtensao rp0 = null;
+        if (protendida)
+        {
+            solsProt = analise != null
+                ? analise.Modelos.Select(m => SolicitacoesProtensao.DaAnalise(analise, m, protensao.CargaConstrucao)).ToList()
+                : new List<SolicitacoesProtensao>
+                {
+                    SolicitacoesProtensao.Biapoiada(L, xa, xb, r.G1, r.GCapa, cargas.G + nAba * cargas.GAba, cargas.Q + nAba * cargas.QAba, cargas.Concentradas,
+                        protensao.CargaConstrucao * (b + 100) / 100),
+                };
+            rp0 = CalculoProtensao.Calcular(v, solsProt, PassivaDoPadrao(padrao, b, h, cobF, cobT, phiT0), cargas.FckCapa, protensao, k, catalogo);
+        }
+
         // ---------------- 2. esforços de cálculo (ELU, combinação normal) ----------------
         double Md(double x) => (k.GamaG * eg.M(x) + k.GamaQ * eq.M(x)) / 100;          // kN·m
         double Vd(double x) => k.GamaG * eg.V(x) + k.GamaQ * eq.V(x);                   // kN
@@ -332,11 +363,13 @@ public static class CalculoViga
         // ---------------- 3. flexão: armadura inferior ----------------
         var mat = new Flexao(fck, fcd, fyd);
         double phiTcm = phiT0 / 10;
-        r.AsMin = TabelasNbr.RhoMinVigaPct(fck) / 100 * b * h;
+        // viga protendida: a passiva inferior é a que falta ao ELU com as cordoalhas (com o Md,mín e a construção) e à tração no ato
+        r.AsMin = protendida ? 0 : TabelasNbr.RhoMinVigaPct(fck) / 100 * b * h;
         double asSupPadrao = padrao.Where(l => l.Funcao == TemplateVigaPreMoldada.FSuperior || l.Funcao == TemplateVigaPreMoldada.FConstrutiva)
             .Sum(l => l.Quantidade * A(l.Bitola));
         double AsNec(double dd, out double asCompr, out double xd)
         {
+            if (rp0 != null) { asCompr = 0; xd = 0; return Math.Max(rp0.AsPassivaNec, rp0.AsAtoBase); }
             var f2 = mat.Armadura(r.MdMax * 100, b, dd + capa, cobT + phiTcm + 0.8);
             asCompr = f2.AsCompr; xd = f2.XsobreD;
             double a = f2.As;
@@ -375,13 +408,24 @@ public static class CalculoViga
         }
         var m3 = new PassoMemoria { Titulo = "3. Flexão no ELU — armadura inferior (NBR 6118, 17.2.2)" };
         m3.Linhas.Add($"fcd = fck/γc = {N(fck)}/{N(k.GamaC)} = {N(fcd * 10, "0.00")} MPa; fyd = {N(fyd * 10, "0.0")} MPa; λ = {N(mat.Lambda, "0.00")}; αc = {N(mat.AlfaC, "0.00")}; x/d ≤ {N(mat.XdLim)} (14.6.4.3).");
-        m3.Linhas.Add($"As,mín = ρmín·b·h = {N(TabelasNbr.RhoMinVigaPct(fck), "0.000")} % × {N(b, "0.#")} × {N(h, "0.#")} = {N(r.AsMin)} cm² (Tabela 17.3).");
+        if (protendida)
+            m3.Linhas.Add($"Viga protendida: As,nec = a passiva que falta ao ELU com as cordoalhas (passo P7, com o Md,mín e a construção) = {N(rp0.AsPassivaNec)} cm² " +
+                          $"e a da tração no ato na base (P6) = {N(rp0.AsAtoBase)} cm²; o mínimo de concreto armado (Tabela 17.3) não se aplica.");
+        else
+            m3.Linhas.Add($"As,mín = ρmín·b·h = {N(TabelasNbr.RhoMinVigaPct(fck), "0.000")} % × {N(b, "0.#")} × {N(h, "0.#")} = {N(r.AsMin)} cm² (Tabela 17.3).");
         if (melhor == null)
         {
             r.Avisos.Add("Flexão: nenhum arranjo de até duas camadas resolve a armadura inferior nesta seção — aumentar a altura ou a largura da viga.");
             r.Verificacoes.Add(K("K1", "Flexão", "Armadura inferior de flexão (ELU)", $"Md = {N(r.MdMax, "0.0")} kN·m", "arranjo em até 2 camadas", true,
                 "NBR 6118, 17.2.2", dica: "Aumente a seção."));
             m3.Linhas.Add("Nenhum arranjo de barras cabe na seção: aumentar a seção.");
+        }
+        else if (protendida)
+        {
+            r.Inferior = melhor; r.AsNec = asNecMelhor;
+            m3.Linhas.Add($"Proposta: {melhor.Texto} = {N(melhor.Area)} cm² (espaçamento livre ≥ {N(ah, "0.0#")} cm, 18.3.2.2).");
+            r.Verificacoes.Add(K("K1", "Flexão", "Armadura passiva inferior (ELU com a protensão e tração no ato)", $"{melhor.Texto} = {N(melhor.Area)} cm²",
+                $"≥ As,nec = {N(asNecMelhor)} cm²", false, "NBR 6118, 17.2.2 e 17.2.4.3.2 c"));
         }
         else
         {
@@ -413,6 +457,11 @@ public static class CalculoViga
         double phiSup = padrao.Where(l => l.Funcao == TemplateVigaPreMoldada.FSuperior).Select(l => l.Bitola).DefaultIfEmpty(10).Max();
         int nSup = padrao.Where(l => l.Funcao == TemplateVigaPreMoldada.FSuperior).Select(l => l.Quantidade).DefaultIfEmpty(2).Max();
         double asSupNec = r.AsComprNec;
+        if (protendida && rp0.AsAtoTopo > 0)
+        {
+            asSupNec = Math.Max(asSupNec, rp0.AsAtoTopo);
+            m4.Linhas.Add($"Viga protendida: tração no topo no ato da protensão pede As,sup = {N(rp0.AsAtoTopo)} cm² (17.2.4.3.2 c, passo P6).");
+        }
         if (v.SimNao("Alcas"))
         {
             var xs = TemplateVigaPreMoldada.PosicaoAlcas(v, b, L, e, d);
@@ -454,6 +503,25 @@ public static class CalculoViga
             r.Verificacoes.Add(K("K4", "Içamento", "Armadura superior (içamento e compressão)", $"{N(asSup)} cm²", $"≥ {N(asSupNec)} cm²", asSup < asSupNec - 1e-9, "NBR 9062, 5.3"));
         }
         r.Memoria.Add(m4);
+
+        // ---------------- protensão com a armadura proposta (D55) ----------------
+        ResultadoProtensao rp = null;
+        if (protendida)
+        {
+            double phiIn = r.Inferior?.Bitola ?? padrao.Where(l => l.Inferior).Select(l => l.Bitola).DefaultIfEmpty(12.5).Max();
+            double asSupProp = capa > 0 ? Math.Max(0, v.Inteiro("PortaEstriboQtd")) * A(v.Numero("PortaEstriboBitola"))
+                                        : Math.Max(asSupPadrao, r.Superior.N * A(r.Superior.Bitola));
+            double phiSupP = capa > 0 ? v.Numero("PortaEstriboBitola") : r.Superior.Bitola;
+            var pas = new PassivaProtensao
+            {
+                As = r.Inferior?.Area ?? padrao.Where(l => l.Inferior).Sum(l => l.Quantidade * A(l.Bitola)),
+                YAs = r.Inferior != null ? h - r.Inferior.D : cobF + phiTcm + phiIn / 20,
+                AsSup = asSupProp, CsSup = cobT + phiTcm + phiSupP / 20, BitolaMm = phiIn,
+            };
+            rp = CalculoProtensao.Calcular(v, solsProt, pas, cargas.FckCapa, protensao, k, catalogo);
+            r.Protensao = rp;
+            if (rp.Modelos.Count > 0) r.MRd = rp.Modelos.Min(m => m.MRdMeio);
+        }
 
         // ---------------- torção: torque da carga na aba e seção vazada equivalente (verificações no passo 10) ----------------
         // Só com carga digitada na aba: a laje fora do eixo da alma é torção de EQUILÍBRIO (17.5.1.2), presa nos dois apoios.
@@ -578,6 +646,24 @@ public static class CalculoViga
             $"≥ {N(aswPonta * 100, "0.00")} cm²/m", 2 * A(phiEst) / sP < aswPonta - 1e-12, st != null ? "NBR 6118, 17.4.2.2 e 17.7.2.2" : "NBR 6118, 17.4.2.2"));
         r.Verificacoes.Add(K("K7", "Cisalhamento", "Espaçamento máximo dos estribos com o Vd", $"{N(Math.Max(sP, sV), "0.#")} cm",
             $"≤ {N(sMax, "0.#")} cm ({(rigoroso ? "Vd > 0,67·VRd2" : "Vd ≤ 0,67·VRd2")})", Math.Max(sP, sV) > sMax + 1e-9, "NBR 6118, 18.3.3.2"));
+        if (rp != null && rp.Modelos.Count > 0)
+        {
+            // estribos propostos (concreto armado, Vc sem a protensão) contra o Asw/s da protensão (Vc com M0 e o hiperestático)
+            double pior = double.PositiveInfinity, xPior = xa, tem = 0, nec = 0;
+            foreach (double xx in rp.Modelos[0].X.Where(q => q >= xa - 1e-6 && q <= xb + 1e-6))
+            {
+                double s = zona > 0 && (xx <= r.XZonaE || xx >= r.XZonaD) ? sP : sV, t = 2 * A(phiEst) / s * 100, nn = rp.AswNec(xx) + 2 * As90Em(xx) * 100 + SuspEm(xx) * 100;
+                if (nn > 1e-9 && t / nn < pior) { pior = t / nn; xPior = xx; tem = t; nec = nn; }
+            }
+            if (!double.IsInfinity(pior))
+                r.Verificacoes.Add(new ResultadoVerificacao
+                {
+                    Codigo = "KP27", Grupo = "Protensão — Cisalhamento", Descricao = "Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão)",
+                    Valor = $"{N(tem, "0.00")} cm²/m (x = {N(xPior, "0")} cm)", Limite = $"≥ {N(nec, "0.00")} cm²/m", Referencia = "NBR 6118, 17.4.2.2",
+                    Situacao = pior >= 1 - 1e-9 ? SituacaoVerificacao.Ok : SituacaoVerificacao.NaoAtende, Dica = pior >= 1 - 1e-9 ? "" : "Aumente os estribos.",
+                    Solicitacao = $"Vd = {N(rp.Modelos.Max(m => ResultadoProtensao.Valor(m.X, m.VSd, xPior)), "0.0")} kN (x = {N(xPior, "0")} cm)",
+                });
+        }
 
         // ---------------- 5b. armadura negativa nas pontas (ligação semirrígida, D51) ----------------
         if (r.DiagramaNegativo.Count > 0 && capa <= 0)
@@ -930,7 +1016,13 @@ public static class CalculoViga
         else if (pelePad != null) r.Pele = (pelePad.Quantidade, pelePad.Bitola);
 
         // ---------------- 9. ELS: flecha e fissuras ----------------
-        if (r.Inferior != null)
+        if (protendida)
+            r.Memoria.Add(new PassoMemoria
+            {
+                Titulo = "9. Estados-limite de serviço",
+                Linhas = { "Viga protendida: tensões em serviço, fissuração e flechas pelo cálculo da protensão (passos P6 e P9; verificações KP14 a KP19, KP28 e KP29)." },
+            });
+        else if (r.Inferior != null)
         {
             var m9 = new PassoMemoria { Titulo = "9. Estados-limite de serviço (NBR 6118, 17.3)" };
             double eci = fck <= 50 ? k.AlfaE * 5600 * Math.Sqrt(fck) : 21500 * k.AlfaE * Math.Pow(fck / 10 + 1.25, 1.0 / 3);
@@ -1151,6 +1243,12 @@ public static class CalculoViga
             });
 
         Solicitacoes(r, cargas, k);
+        if (rp != null)
+        {
+            r.Memoria.AddRange(rp.Memoria);
+            r.Verificacoes.AddRange(rp.Verificacoes);
+            foreach (var a in rp.Avisos) if (!r.Avisos.Contains(a)) r.Avisos.Add(a);
+        }
 
         // ---------------- proposta nos valores do template ----------------
         r.Proposta = Aplicar(v, r, padrao);
@@ -1264,6 +1362,19 @@ public static class CalculoViga
     public const string ChaveVdVRd2 = "CalcVdVRd2";
     /// <summary>Valores ocultos: Vd (kN) junto a cada apoio — o Fd das regras do dente (D7).</summary>
     public const string ChaveVdE = "CalcVdE", ChaveVdD = "CalcVdD";
+
+    /// <summary>Armadura passiva do padrão do template para a 1ª passada da protensão: inferior (CG da 1ª camada) e superior + construtiva.</summary>
+    private static PassivaProtensao PassivaDoPadrao(List<LinhaLongViga> padrao, double b, double h, double cobF, double cobT, double phiT)
+    {
+        var inf = padrao.Where(l => l.Inferior).ToList();
+        var sup = padrao.Where(l => l.Funcao == TemplateVigaPreMoldada.FSuperior || l.Funcao == TemplateVigaPreMoldada.FConstrutiva).ToList();
+        double phiI = inf.Select(l => l.Bitola).DefaultIfEmpty(12.5).Max(), phiS = sup.Select(l => l.Bitola).DefaultIfEmpty(10).Max();
+        return new PassivaProtensao
+        {
+            As = inf.Sum(l => l.Quantidade * A(l.Bitola)), YAs = cobF + phiT / 10 + phiI / 20,
+            AsSup = sup.Sum(l => l.Quantidade * A(l.Bitola)), CsSup = cobT + phiT / 10 + phiS / 20, BitolaMm = phiI,
+        };
+    }
 
     private static ResultadoVerificacao K(string cod, string grupo, string desc, string valor, string limite, bool falha, string refer,
         SituacaoVerificacao seFalha = SituacaoVerificacao.NaoAtende, string dica = "") => new ResultadoVerificacao

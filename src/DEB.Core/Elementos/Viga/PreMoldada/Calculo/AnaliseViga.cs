@@ -128,6 +128,9 @@ public sealed class ResultadoAnaliseViga
     public double As { get; set; }
     public double AsLinha { get; set; }
     public double AlfaF { get; set; }
+    /// <summary>Maior vão de influência das cargas de laje (cm; 0 = sem laje): largura de influência da viga (mesa colaborante e carga de
+    /// construção da protensão).</summary>
+    public double VaoInfluencia { get; set; }
     public List<ModeloAnaliseViga> Modelos { get; } = new List<ModeloAnaliseViga>();
     public List<PontoEnvoltoria> Envoltoria { get; } = new List<PontoEnvoltoria>();
     public List<string> Avisos { get; } = new List<string>();
@@ -237,6 +240,7 @@ public static class AnaliseViga
         r.Linear[CasoViga.PP] = r.PPViga + ent.LajePP.Linear;
         r.Linear[CasoViga.CP] = ent.VigaCP + ent.LajeCP.Linear;
         r.Linear[CasoViga.SC] = ent.VigaSC + ent.LajeSC.Linear;
+        r.VaoInfluencia = Math.Max(Math.Max(ent.LajePP.VaoInfluencia, ent.LajeCP.VaoInfluencia), ent.LajeSC.VaoInfluencia) * 100;
         foreach (var p in ent.Pontuais.Where(p => p.X < 0 || p.X > L))
             r.Avisos.Add($"Carga pontual em x = {Fmt.Virgula(p.X, "0.#")} cm fica fora da viga: ignorada.");
         var pontuais = ent.Pontuais.Where(p => p.X >= 0 && p.X <= L).ToList();

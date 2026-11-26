@@ -39,3 +39,4 @@ Situação: a fazer · em andamento · pausado · aguardando usuário · pronto 
 - D51 (25/11/2026): 0.1.50 na main e release v0.1.50 — análise a partir do detalhamento (valores guardados no bloco), paleta Armadura aba "Viga" (ARMVIGAATUALIZAR), memória abaixo da viga armada.
 - D53 (26/11/2026): aparência das armaduras em elevação da viga pré-moldada e solicitações nas verificações — aprovada e na main (sem release).
 - D54 (26/11/2026): branch `feat/viga-protensao-janela` (worktree `PCEB_viga-janela`), em andamento — protótipo em HTML da janela de análise de viga e protensão no cálculo das vigas; a D19 caiu.
+- D55 (26/11/2026): protensão por pré-tração no núcleo, por grupo de cordoalhas (`Calculo/Protensao/`, verificações KP), ligada ao `CalculoViga` quando "Protendida" = Sim — branch `feat/viga-protensao-janela`, aguardando a conferência do usuário.
