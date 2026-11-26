@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using DEB.Core.Elementos.Metalica;
 using DEB.Core.Elementos.Pilar.PreMoldado;
 using DEB.Core.Motor;
 using DEB.Core.Documentacao;
@@ -26,8 +28,8 @@ public sealed partial class TemplateVigaPreMoldada
           descricao: "Inserto no canto de baixo da viga, junto da face do recorte do dente Gerber, soldado em obra à cantoneira do consolo."),
         P(G3, "CantInfD", "Cantoneira inferior no dente direito", "Não", tipo: TipoParametro.SimNao),
         P(G3, "CantInfNome", "Cantoneira inferior: nome", "CANT-1", tipo: TipoParametro.Texto),
-        P(G3, "CantInfAba", "Cantoneira inferior: aba", "6.35", "cm", min: 1),
-        P(G3, "CantInfEsp", "Cantoneira inferior: espessura", "0.635", "cm", min: 0.1),
+        P(G3, "CantInfPerfil", "Cantoneira inferior: perfil (abas iguais, polegadas)", CantInfPerfilPadrao, tipo: TipoParametro.Opcao,
+          descricao: "Perfil do catálogo de cantoneiras de abas iguais (aba x espessura, em polegadas).", opcoes: CatalogoCantoneiras.Nomes.ToArray()),
         P(G3, "CantInfComp", "Cantoneira inferior: comprimento (na largura da viga)", "14", "cm", min: 1),
         P(G3, "CantInfAco", "Cantoneira inferior: aço", "ASTM A572 Gr50", tipo: TipoParametro.Texto),
         P(G3, "CantInfGrampoQtd", "Cantoneira inferior: grampos", "2", min: 0),
@@ -95,13 +97,23 @@ public sealed partial class TemplateVigaPreMoldada
     // Cantoneira inferior do dente Gerber (D52, 26/11/2026): inserto no canto de baixo da seção cheia, junto da face do recorte,
     // de frente para a cantoneira igual do consolo embutido; as duas são soldadas entre si em obra. Cada grampo é uma barra
     // soldável dobrada em V, soldada por dentro da cantoneira, com as duas pernas abertas em leque para dentro da viga.
-    // A prancha da viga representa a peça (elevações e planta), põe o nome e descreve o inserto numa nota; não entra na RA.
+    // O perfil vem do catálogo de cantoneiras de abas iguais. A prancha da viga representa a peça (elevações e planta), põe o nome e
+// descreve o inserto numa nota; os grampos são desenhados à parte e entram na relação do aço (a cantoneira, não).
     // -----------------------------------------------------------------------------------------------------------------
 
     /// <summary>Inclinação (graus, com o fundo da viga) das duas pernas do grampo da cantoneira inferior.</summary>
     public const double CantInfAnguloBaixo = 12, CantInfAnguloCima = 25;
 
-    private static bool TemCantInf(ValoresTemplate v, bool esquerda) => v.SimNao(esquerda ? "CantInfE" : "CantInfD");
+    public const string CantInfPerfilPadrao = "L 2 1/2 x 1/4";
+
+    /// <summary>Perfil escolhido (null = fora do catálogo) com a aba, a espessura e o raio interno em cm.</summary>
+    private static (PerfilCantoneira Perfil, double Aba, double Esp, double Raio) PerfilCantInf(ValoresTemplate v)
+    {
+        var p = CatalogoCantoneiras.Procurar(v["CantInfPerfil"]);
+        return p == null ? (null, 0, 0, 0) : (p, p.Aba / 10, p.Espessura / 10, p.RaioInterno / 10);
+    }
+
+    private static bool TemCantInf(ValoresTemplate v, bool esquerda) => v.SimNao(esquerda ? "CantInfE" : "CantInfD") && PerfilCantInf(v).Perfil != null;
 
     /// <summary>Cantoneira inferior pedida e possível: só existe em ponta com dente Gerber.</summary>
     private static bool TemCantInf(ValoresTemplate v, bool esquerda, ExtremidadeViga x) => x.TemDente && TemCantInf(v, esquerda);
@@ -133,15 +145,16 @@ public sealed partial class TemplateVigaPreMoldada
     {
         foreach (var (x, esq, lado) in new[] { (e, true, "esquerda"), (d, false, "direita") })
         {
-            if (!TemCantInf(v, esq)) continue;
+            if (!v.SimNao(esq ? "CantInfE" : "CantInfD")) continue;
+            if (PerfilCantInf(v).Perfil == null) { avisos.Add($"Cantoneira inferior da ponta {lado}: o perfil \"{v["CantInfPerfil"]}\" não está no catálogo de cantoneiras (a cantoneira não foi desenhada)."); continue; }
             if (!x.TemDente) { avisos.Add($"Cantoneira inferior da ponta {lado}: a ponta não tem dente Gerber (a cantoneira não foi desenhada)."); continue; }
-            double aba = v.Numero("CantInfAba");
+            var (_, aba, esp, _) = PerfilCantInf(v);
             if (v.Numero("CantInfComp") > b + 1e-6)
                 avisos.Add($"Cantoneira inferior da ponta {lado}: o comprimento ({Num(v.Numero("CantInfComp"), "0.#")} cm) passa da largura da viga.");
             if (aba > x.Recorte(h) + 1e-6)
                 avisos.Add($"Cantoneira inferior da ponta {lado}: a aba ({Num(aba, "0.##")} cm) passa da altura do recorte ({Num(x.Recorte(h), "0.#")} cm).");
             if (!TemGrampoCantInf(v)) continue;
-            var g = GrampoCantInf(v.Numero("CantInfEsp"), v.Numero("CantInfGrampoBitola"), v.Numero("CantInfGrampoPerna"));
+            var g = GrampoCantInf(esp, v.Numero("CantInfGrampoBitola"), v.Numero("CantInfGrampoPerna"));
             if (g[0].Y > h - v.Numero("CobTopo") + 1e-6 || x.CompDente + g[3].X > L - v.Numero("CobPontas") + 1e-6)
                 avisos.Add($"Cantoneira inferior da ponta {lado}: a perna do grampo ({Num(v.Numero("CantInfGrampoPerna"), "0.#")} cm) não cabe dentro da viga.");
         }
@@ -151,16 +164,18 @@ public sealed partial class TemplateVigaPreMoldada
     /// <paramref name="rotulo"/>, o nome com a linha de chamada no vazio do recorte. <paramref name="yB"/> = fundo da viga.</summary>
     private static void CantInfEmElevacao(Ctx c, ValoresTemplate v, double L, ExtremidadeViga e, ExtremidadeViga d, double yB, bool rotulo)
     {
-        double hv = c.hV, aba = v.Numero("CantInfAba"), t = Math.Min(v.Numero("CantInfEsp"), aba / 2);
+        var (perfil, aba, t, _) = PerfilCantInf(v);
+        if (perfil == null) return;
+        double hv = c.hV;
+        var (sv, sb) = perfil.Secao();
         foreach (var (x, esq) in new[] { (e, true), (d, false) })
         {
             if (!TemCantInf(v, esq, x)) continue;
             double xc = esq ? x.CompDente : L - x.CompDente, s = esq ? 1 : -1;
-            c.R.Contornos.Add(new ContornoTemplate
-            {
-                Fechado = true, Layer = "ARM-INSERTO",
-                Vertices = { (xc, yB), (xc + s * aba, yB), (xc + s * aba, yB + t), (xc + s * t, yB + t), (xc + s * t, yB + aba), (xc, yB + aba) },
-            });
+            // a seção do catálogo (mm), com o canto externo no canto da viga; espelhada na ponta direita (o bulge troca de sinal)
+            var kl = new ContornoTemplate { Fechado = true, Layer = "ARM-INSERTO" };
+            for (int i = 0; i < sv.Count; i++) { kl.Vertices.Add((xc + s * sv[i].X / 10, yB + sv[i].Y / 10)); kl.Bulges.Add(s * sb[i]); }
+            c.R.Contornos.Add(kl);
             if (TemGrampoCantInf(v))
             {
                 var k = new ContornoTemplate { Layer = "ARM-INSERTO" };
@@ -178,17 +193,43 @@ public sealed partial class TemplateVigaPreMoldada
         }
     }
 
+    /// <summary>Os grampos destacados abaixo das armaduras em elevação (entram na relação do aço): um desenho por ponta, com as
+    /// duas pernas em leque e o trecho soldado à cantoneira entre elas. Devolve o y abaixo deles.</summary>
+    private static double CantInfBarras(Ctx c, ValoresTemplate v, double L, ExtremidadeViga e, ExtremidadeViga d, double y)
+    {
+        if (!TemGrampoCantInf(v)) return y;
+        var (_, _, t, _) = PerfilCantInf(v);
+        var g = GrampoCantInf(t, v.Numero("CantInfGrampoBitola"), v.Numero("CantInfGrampoPerna"));
+        double hv = c.hV, alt = g[0].Y - g[2].Y, alc = g[3].X - g[2].X, passo = 9 * hv;
+        string nome = v["CantInfNome"] ?? "";
+        bool linha = false, cruzam = TemCantInf(v, true, e) && TemCantInf(v, false, d) && e.CompDente + alc + 8 * hv > L - d.CompDente - alc;
+        foreach (var (x, esq) in new[] { (e, true), (d, false) })
+        {
+            if (!TemCantInf(v, esq, x)) continue;
+            if (linha && cruzam) y -= passo + alt;
+            linha = true;
+            double xc = esq ? x.CompDente : L - x.CompDente, s = esq ? 1 : -1;
+            var pts = new List<(double X, double Y)>();
+            foreach (var (gx, gy) in g) pts.Add((xc + s * (gx - g[2].X), y + gy - g[2].Y));
+            BarraDoDente(c, "grampo_cantinf" + Sufixo(esq), v.Numero("CantInfGrampoBitola"), v["LongAco"], v.Inteiro("CantInfGrampoQtd"), pts,
+                $"GRAMPO DA {nome} (SOLDÁVEL)", $"{nome} HAIRPIN (WELDABLE)", c.escV);
+        }
+        return linha ? y - passo - alt : y;
+    }
+
     /// <summary>Planta: a cantoneira (no fundo da viga) centrada na largura, em linha de oculto, com as pernas dos grampos.</summary>
     private static void CantInfEmPlanta(Ctx c, ValoresTemplate v, double b, double L, ExtremidadeViga e, ExtremidadeViga d, double yP)
     {
-        double aba = v.Numero("CantInfAba"), comp = Math.Min(v.Numero("CantInfComp"), b);
+        var (perfil, aba, esp, _) = PerfilCantInf(v);
+        if (perfil == null) return;
+        double comp = Math.Min(v.Numero("CantInfComp"), b);
         foreach (var (x, esq) in new[] { (e, true), (d, false) })
         {
             if (!TemCantInf(v, esq, x)) continue;
             double xc = esq ? x.CompDente : L - x.CompDente, s = esq ? 1 : -1, y0 = yP + (b - comp) / 2;
             c.Retangulo(Math.Min(xc, xc + s * aba), y0, Math.Max(xc, xc + s * aba), y0 + comp, "ARM-FURO-OCULTO");
             if (!TemGrampoCantInf(v)) continue;
-            double alc = GrampoCantInf(v.Numero("CantInfEsp"), v.Numero("CantInfGrampoBitola"), v.Numero("CantInfGrampoPerna"))[3].X;
+            double alc = GrampoCantInf(esp, v.Numero("CantInfGrampoBitola"), v.Numero("CantInfGrampoPerna"))[3].X;
             foreach (double yg in PosicoesGramposCantInf(comp, v.Inteiro("CantInfGrampoQtd")))
                 c.Linha(xc, y0 + yg, xc + s * alc, y0 + yg, "ARM-FURO-OCULTO");
         }
@@ -198,14 +239,15 @@ public sealed partial class TemplateVigaPreMoldada
     public static (string Pt, string En) NotaCantInf(ValoresTemplate v)
     {
         string nome = v["CantInfNome"], aco = v["CantInfAco"];
-        double aba = v.Numero("CantInfAba") * 10, esp = v.Numero("CantInfEsp") * 10, comp = v.Numero("CantInfComp");
+        string perfil = PerfilCantInf(v).Perfil?.Designacao ?? v["CantInfPerfil"];
+        double comp = v.Numero("CantInfComp");
         int n = v.Inteiro("CantInfGrampoQtd");
         double phi = v.Numero("CantInfGrampoBitola"), perna = v.Numero("CantInfGrampoPerna");
         bool gr = TemGrampoCantInf(v);
-        string pt = $"{nome}: CANTONEIRA L {Num(aba, "0.##")} x {Num(esp, "0.##")} mm ({aco}), C = {Num(comp, "0.#")} cm"
-            + (gr ? $", COM {n} GRAMPO{(n > 1 ? "S" : "")} ø{Num(phi, "0.0")} (CA-50 SOLDÁVEL) DE 2 PERNAS DE {Num(perna, "0.#")} cm" : "")
+        string pt = $"{nome}: CANTONEIRA {perfil} ({aco}), C = {Num(comp, "0.#")} cm"
+            + (gr ? $", COM {n} GRAMPO{(n > 1 ? "S" : "")} ø{Num(phi, "0.0")} (CA-50 SOLDÁVEL) DE 2 PERNAS DE {Num(perna, "0.#")} cm (VER RELAÇÃO DO AÇO)" : "")
             + "; SOLDAR EM OBRA À CANTONEIRA DO CONSOLO;";
-        string en = FormattableString.Invariant($"{nome}: ANGLE L {aba:0.##} x {esp:0.##} mm ({aco}), L = {comp:0.#} cm")
+        string en = FormattableString.Invariant($"{nome}: ANGLE {perfil} ({aco}), L = {comp:0.#} cm")
             + (gr ? FormattableString.Invariant($", WITH {n} HAIRPIN{(n > 1 ? "S" : "")} ø{phi:0.0} (WELDABLE CA-50) WITH 2 LEGS OF {perna:0.#} cm") : "")
             + "; FIELD WELD TO THE CORBEL ANGLE;";
         return (pt, en);

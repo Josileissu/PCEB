@@ -228,10 +228,11 @@ Usa o contexto de desenho do pilar (`TemplatePilarPreMoldado.Ctx`, agora `intern
 - **Cantoneira nas pontas** (`LigacaoViga.cs`, padrão CAN-03 da 1071): por ponta (CantE/CantD), nome, altura, distância ao topo e
   aba; retângulo na elevação e L nos dois cantos na planta (layer ARM-INSERTO), cotas por fora e o nome com chamada; não entra
   na RA. Cordoalhas superiores (fiada acima de h/2) numa linha à parte acima das passivas.
-- **Cantoneira inferior no dente Gerber** (`LigacaoViga.cs`, D52): por ponta (CantInfE/CantInfD, só com dente), nome (CANT-1), aba,
-  espessura, comprimento, aço e grampos (quantidade, bitola, perna). L no canto de baixo da seção cheia junto da face do recorte, com o
+- **Cantoneira inferior no dente Gerber** (`LigacaoViga.cs`, D52): por ponta (CantInfE/CantInfD, só com dente), nome (CANT-1), perfil
+  (`CantInfPerfil`, do `CatalogoCantoneiras`: abas iguais em polegadas, seção com os raios), comprimento, aço e grampos (quantidade, bitola, perna). L no canto de baixo da seção cheia junto da face do recorte, com o
   grampo de duas pernas em leque (12° e 25°), nas elevações da forma e das armaduras (ARM-INSERTO); na planta, em linha de oculto; o nome
-  abaixo do fundo e uma nota com a descrição do inserto e a solda de obra à cantoneira do consolo. Não entra na RA.
+  abaixo do fundo e uma nota com a descrição do inserto e a solda de obra à cantoneira do consolo. A cantoneira não entra na RA; os grampos entram (`CantInfBarras`, uma posição por ponta, desenhada
+  à parte abaixo das barras do dente).
 - **Fretagem** (resposta do usuário: feita com estribos; no dente a suspensão ajuda): a zona dos estribos de cada ponta vai
   pelo menos até o fim da transferência das cordoalhas aderentes, ℓbpt da NBR 6118 9.4.5 (fbpd com o fcj do saque, ηp1 = 1,2;
   × 1,25 se a liberação não for gradual); nota no desenho. **Taxas** passiva e ativa (kg/m³) no quadro de produção da protendida

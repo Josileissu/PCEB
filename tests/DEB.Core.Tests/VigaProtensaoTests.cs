@@ -123,16 +123,26 @@ public class VigaProtensaoTests
         var e = TemplateVigaPreMoldada.LerExtremidade(v, true, TemplateVigaPreMoldada.CatalogoDentes, new List<string>());
         Assert.True(e.TemDente);
         // o L nas duas elevações (forma e armaduras), com o canto na face do recorte, no fundo da viga
-        var ls = r.Contornos.Where(k => k.Layer == "ARM-INSERTO" && k.Fechado && k.Vertices.Count == 6).ToList();
+        var ls = r.Contornos.Where(k => k.Layer == "ARM-INSERTO" && k.Fechado && k.Bulges.Count(q => q != 0) == 3).ToList();
         Assert.Equal(2, ls.Count);
         Assert.All(ls, k => Assert.Equal(e.CompDente, k.Vertices.Min(p => p.X), 6));
         Assert.All(ls, k => Assert.Equal(6.35, k.Vertices.Max(p => p.X) - k.Vertices.Min(p => p.X), 6));
         // o grampo (duas pernas em leque) em cada elevação, o nome uma vez e a nota do inserto
         Assert.Equal(2, r.Contornos.Count(k => k.Layer == "ARM-INSERTO" && !k.Fechado && k.Vertices.Count == 4));
         Assert.Single(r.Textos, q => q.Texto == "CANT-1" && q.Layer == "ARM-INSERTO");
-        Assert.Single(r.Textos, q => q.Texto.Contains("CANT-1: CANTONEIRA L 63,5 x 6,35 mm (ASTM A572 Gr50), C = 14 cm, COM 2 GRAMPOS ø12,5"));
-        Assert.DoesNotContain(r.Barras, b => b.Nome.StartsWith("cant"));   // não entra na relação do aço
-        Assert.Empty(r.Avisos.Where(a => a.StartsWith("Cantoneira inferior")));
+        Assert.Single(r.Textos, q => q.Texto.Contains("CANT-1: CANTONEIRA L 2 1/2\" x 1/4\" (ASTM A572 Gr50), C = 14 cm, COM 2 GRAMPOS ø12,5"));
+        // os grampos entram na relação do aço: 2 ø12,5 de 45 + 2,5 + 45 cm por ponta com cantoneira
+        var gr = Assert.Single(r.Barras, b => b.Nome.StartsWith("grampo_cantinf"));
+        Assert.Equal(("grampo_cantinf_E", 12.5, 2, 4), (gr.Nome, gr.Bitola, gr.Quantidade, gr.Vertices.Count));
+        // perfil do catálogo: aba 63,5, espessura 6,35, raio interno 8 mm; nome com ou sem aspas
+        var pf = DEB.Core.Elementos.Metalica.CatalogoCantoneiras.Procurar("L 2 1/2\" x 1/4\"");
+        Assert.Equal((63.5, 6.35, 8.0), (pf.Aba, pf.Espessura, pf.RaioInterno));
+        Assert.Equal(44, DEB.Core.Elementos.Metalica.CatalogoCantoneiras.Perfis.Count);
+        // perfil fora do catálogo: a validação do template recusa
+        var tv = new TemplateVigaPreMoldada();
+        var v3 = new ValoresTemplate(tv.Parametros) { ["CantInfE"] = "Sim", ["CantInfPerfil"] = "L 9 x 9" };
+        Assert.Contains(CatalogoTemplates.Validar(tv, v3), q => q.StartsWith("Cantoneira inferior: perfil"));
+        Assert.DoesNotContain(r.Avisos, a => a.StartsWith("Cantoneira inferior"));
         // pernas de 45 cm a 12° e 25°; 2 grampos em 14 cm = 3,5 | 7 | 3,5
         var g = TemplateVigaPreMoldada.GrampoCantInf(0.635, 12.5, 45);
         Assert.Equal(45, Math.Sqrt(Math.Pow(g[0].X - g[1].X, 2) + Math.Pow(g[0].Y - g[1].Y, 2)), 6);

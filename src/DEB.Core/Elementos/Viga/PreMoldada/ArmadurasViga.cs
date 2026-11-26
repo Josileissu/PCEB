@@ -379,6 +379,7 @@ public sealed partial class TemplateVigaPreMoldada
         if (aba.Existe && AbaLongitudinal(c, v, aba, y)) y -= passo;
         if (RessaltoLongitudinal(c, v, ress, L, y)) y -= passo;
         y = DenteBarras(c, v, b, L, e, d, y);
+        y = CantInfBarras(c, v, L, e, d, y);
         y = AberturasBarras(c, v, abs, h, L, y, passo);
         if (capa > 0)
         {
