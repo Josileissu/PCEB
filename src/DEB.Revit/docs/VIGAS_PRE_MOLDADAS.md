@@ -2,6 +2,11 @@
 
 Botão **Pré-moldados → Vigas pré-moldadas** (`Commands/PrecastBeamsCommand.cs`, código em `src/Vigas/`).
 
+Ao lado, **Análise de viga** (D56, `Commands/JanelaAnaliseVigaCommand.cs`, `src/Vigas/JanelaAnaliseViga.cs`): a janela de análise
+comum ao CAD (a página do núcleo no WebView2 do Revit) com os grupos deste levantamento (as cargas `PCEB_` viram a entrada da
+análise; o semirrígido começa desligado, como a biapoiada da D40). Só lê o modelo: "COLOCAR NO REVIT" fica desabilitado até a
+aplicação ser decidida (a janela usa laje por área, os dois modelos de ligação e coeficientes sem parâmetro no modelo).
+
 ## Fluxo
 1. **Levantamento**: o mesmo do "Conferir peças" e do "Exportar para o CAD" (`PieceReview` + `ConversorLevantamento`):
    grupos de vigas iguais (giradas 180° entram no grupo), marca = nome do detalhamento. Dente que falta no catálogo entra

@@ -127,6 +127,19 @@ namespace DEB.Revit
             };
             precast.AddItem(vigas);
 
+            var janelaViga = new PushButtonData("DEB_JanelaAnaliseViga", "Análise\nde viga", dll, typeof(JanelaAnaliseVigaCommand).FullName)
+            {
+                ToolTip = "Janela de análise de viga (a mesma do CAD): cargas, modelos rotulado e semirrígido, protensão por grupo de cordoalhas, folha, 3D e relatório.",
+                LongDescription =
+                    "Lista as vigas pré-moldadas do modelo (o levantamento de \"Vigas pré-moldadas\") e calcula no núcleo do PCEB, como no CAD (ARMVIGAJANELA): " +
+                    "análise com as ligações rotulada e semirrígida, concreto armado ou protensão por pré-tração, a folha do detalhamento proposto, " +
+                    "seções, 3D e o relatório. Não escreve no modelo (para armar, use \"Vigas pré-moldadas\").",
+                AvailabilityClassName = typeof(ProjectOnlyAvailability).FullName,
+                LargeImage = IconFactory.Create(32, "AV"),
+                Image = IconFactory.Create(16, "A")
+            };
+            precast.AddItem(janelaViga);
+
             var analitico = new PushButtonData("DEB_ModeloAnalitico", "Modelo de\nanálise", dll, typeof(ModeloAnaliticoCommand).FullName)
             {
                 ToolTip = "Monta pilares, vigas e ligações por consolo como objetos (D46), analisa e mostra na janela do PCEB: 3D, deformada, diagramas e mapa de cores.",
