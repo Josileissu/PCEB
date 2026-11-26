@@ -1,0 +1,590 @@
+/* =====================================================================================
+   PCEB — Janela de análise de viga · INTERFACE (D56)
+   A página não calcula engenharia: listas, cálculo, folha 2D (o desenho do template que vai para o CAD), seções, fretagem,
+   modelo 3D e relatório vêm do núcleo (DEB.Core, ServicoJanelaViga) pelas mensagens JSON. Aqui: formulário, lista, zoom da
+   folha, gráficos das séries que o núcleo manda (tensões e força de protensão), abas, tema, divisórias e exportação.
+   Hospedeiro: window.chrome.webview (CAD e Revit) ou, sem ele, a demonstração (respostas do núcleo gravadas em window.PCEB_DEMO).
+   ===================================================================================== */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const fmt = (v, d = 2) => (v === null || v === undefined || !isFinite(v)) ? '—' : (+v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const num = s => { if (typeof s === 'number') return s; const f = parseFloat(String(s ?? '').trim().replace(/\s/g, '').replace(',', '.')); return isFinite(f) ? f : NaN; };
+  const vir = s => String(s ?? '').replace('.', ',');
+  const Q = new URLSearchParams(location.search);
+
+  // ================================================================== PONTE COM O HOSPEDEIRO
+  const host = window.chrome && window.chrome.webview;
+  const DEMO = window.PCEB_DEMO || null;
+  let seq = 0;
+  const pend = new Map();
+  function pedir(pedido, dados) {
+    const id = ++seq, msg = Object.assign({ id, pedido, unidades: est.un }, dados || {});
+    return new Promise((ok, falha) => {
+      pend.set(id, { ok, falha });
+      if (host) host.postMessage(JSON.stringify(msg));
+      else setTimeout(() => receber(demoReceber(msg)), 15);
+    });
+  }
+  function receber(r) {
+    if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { return; } }
+    if (!r) return;
+    if (r.id && pend.has(r.id)) { const p = pend.get(r.id); pend.delete(r.id); if (r.ok === false) p.falha(new Error(r.erro || 'erro')); else p.ok(r); return; }
+    // mensagens do hospedeiro sem pedido: aviso (depois de aplicar no desenho) e recarregar a lista
+    if (r.pedido === 'aviso') toast(r.texto || '', !!r.ruim);
+    else if (r.pedido === 'recarregar') recarregar();
+  }
+  if (host) host.addEventListener('message', e => receber(e.data));
+
+  // demonstração: as respostas do núcleo gravadas no arquivo; o cálculo de uma viga editada precisa do CAD ou do Revit
+  function demoReceber(m) {
+    const r = { id: m.id, pedido: m.pedido, ok: true };
+    const erro = t => Object.assign(r, { ok: false, erro: t });
+    if (!DEMO) return erro('Sem hospedeiro: abra a janela pelo CAD (ARMVIGAJANELA) ou pelo Revit.');
+    const ini = DEMO.inicio[m.unidades] || DEMO.inicio.tf;
+    switch (m.pedido) {
+      case 'inicio': return Object.assign(r, JSON.parse(JSON.stringify(ini)));
+      case 'listar': return Object.assign(r, { vigas: JSON.parse(JSON.stringify(ini.vigas)) });
+      case 'unidades': return Object.assign(r, { unidades: ini.unidades });
+      case 'padrao': return Object.assign(r, { viga: JSON.parse(JSON.stringify(DEMO.padrao)) });
+      case 'calcular': {
+        const it = est.vigas.find(v => v.viga === m.viga) || {};
+        const tab = DEMO.resultados[m.unidades] || DEMO.resultados.tf;
+        if (it.sujo || !tab[m.viga.id]) return erro('Demonstração (sem o núcleo): só as vigas de exemplo, como vieram, estão calculadas. Para calcular uma viga editada, abra a janela no CAD (ARMVIGAJANELA) ou no Revit.');
+        return Object.assign(r, { resultado: tab[m.viga.id] });
+      }
+      case 'exportar': return m.formato === 'pdf' ? Object.assign(r, { corpo: corpoDemo(), nome: 'relatorio.pdf' }) : Object.assign(r, { html: documentoDemo(), nome: nomeArq() + '_relatorio.html', semHospedeiro: true });
+      case 'aplicar': return erro('Demonstração: não há desenho para aplicar.');
+      default: return erro('Demonstração: pedido "' + m.pedido + '" não disponível.');
+    }
+  }
+
+  // ================================================================== ESTADO
+  const CHAVE = 'pceb.janela-viga.v2';
+  const pref = (() => { try { return JSON.parse(localStorage.getItem(CHAVE) || '{}'); } catch (e) { return {}; } })();
+  const est = Object.assign({ un: 'tf', tema: 'escuro', fundo: 'escuro', aba: null, hInf: 270, inf: true, cols: { vigas: true, dados: true, secoes: true }, larg: {}, fechados: [] }, pref);
+  est.vigas = []; est.sel = -1; est.res = {}; est.opcoes = null; est.unidades = null; est.hospedeiro = null; est.modo = '2d';
+  if (Q.has('tema')) est.tema = Q.get('tema') === 'claro' ? 'claro' : 'escuro';
+  if (Q.has('fundo')) est.fundo = Q.get('fundo') === 'claro' ? 'claro' : 'escuro';
+  if (Q.has('un')) est.un = Q.get('un') === 'kN' ? 'kN' : 'tf';
+  if (Q.has('inf')) est.hInf = clamp(parseInt(Q.get('inf'), 10) || 270, 120, 900);
+  // parâmetros de teste na URL (tema, unidades…) valem só nesta abertura: não vão para as preferências gravadas
+  const SEM_GRAVAR = ['tema', 'fundo', 'un', 'inf', 'ocultar', 'aba'].some(k => Q.has(k));
+  function gravarPref() { if (SEM_GRAVAR) return; try { localStorage.setItem(CHAVE, JSON.stringify({ un: est.un, tema: est.tema, fundo: est.fundo, aba: est.aba, hInf: est.hInf, inf: est.inf, cols: est.cols, larg: est.larg, fechados: est.fechados })); } catch (e) { } }
+  const item = () => est.vigas[est.sel];
+  const viga = () => item() ? item().viga : null;
+  const U = k => (est.unidades && est.unidades[k]) || { s: '', f: 1 };
+
+  // ================================================================== FORMULÁRIO
+  const get = (o, path) => path.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+  const set = (o, path, val) => { const ks = path.split('.'); let a = o; for (let i = 0; i < ks.length - 1; i++) { if (a[ks[i]] == null) a[ks[i]] = {}; a = a[ks[i]]; } a[ks[ks.length - 1]] = val; };
+  // campo numérico: valores do template são texto com ponto; entrada/coef/protensão são números; data-u converte só para mostrar
+  function valorTela(path, u) {
+    const v = get(viga(), path);
+    if (v === undefined || v === null || v === '') return '';
+    if (u) { const f = U(u).f; const x = num(v) * f; return isFinite(x) ? vir(+x.toFixed(est.un === 'kN' ? 4 : 2)) : ''; }
+    return vir(v);
+  }
+  const attrs = o => `${o.iff ? ` data-if="${o.iff}"` : ''}${o.tip ? ` title="${esc(o.tip)}"` : ''}`;
+  const F = (path, label, un, o = {}) => `<label class="f${o.wide ? ' wide' : ''}"${attrs(o)}><span>${label}</span><div class="iu"><input type="text" inputmode="decimal" data-p="${path}"${o.u ? ` data-u="${o.u}"` : ''}${o.txt ? ' data-txt="1"' : ''} value="${esc(valorTela(path, o.u))}"${o.ro ? ' readonly' : ''}><i>${o.u ? U(o.u).s : (un || '')}</i></div></label>`;
+  const T = (path, label, o = {}) => `<label class="f${o.wide ? ' wide' : ''}"${attrs(o)}><span>${label}</span><div class="iu"><input type="text" class="txt" data-p="${path}" data-t="s" value="${esc(get(viga(), path) ?? '')}"><i></i></div></label>`;
+  const S = (path, label, opts, o = {}) => `<label class="f${o.wide ? ' wide' : ''}"${attrs(o)}><span>${label}</span><div class="iu"><select data-p="${path}" data-t="s">${opts.map(([k, t]) => `<option value="${esc(k)}"${String(get(viga(), path)) === String(k) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select><i>${o.un || ''}</i></div></label>`;
+  const C = (path, label, o = {}) => `<label class="ck${o.wide ? ' wide' : ''}"${attrs(o)}><input type="checkbox" data-p="${path}" data-t="${o.simnao ? 'sn' : 'b'}"${(o.simnao ? get(viga(), path) === 'Sim' : get(viga(), path)) ? ' checked' : ''}><span>${label}</span></label>`;
+  const card = (id, titulo, corpo, o = {}) => `<details class="card" data-card="${id}"${o.iff ? ` data-if="${o.iff}"` : ''}${(est.fechados || []).includes(id) ? '' : ' open'}><summary>${titulo}</summary><div class="cbody">${corpo}</div></details>`;
+  const ops = l => (l || []).map(s => [s, s]);
+  // tabela "Cordoalhas" do template: linhas por ";", células por "|" (fiada|qtd|bitola|isolE|isolD|força)
+  const lerTab = s => String(s || '').split(';').map(l => l.trim()).filter(Boolean).map(l => l.split('|').map(c => c.trim()));
+  const gravarTab = rows => rows.map(r => r.map(c => String(c ?? '').replace(/[|;]/g, '')).join('|')).join(';');
+  function formHTML() {
+    const v = viga(), o = est.opcoes || {};
+    const info = `<div class="grid2">
+      ${T('valores.Nome', 'Nome')}
+      ${S('valores.Protendida', 'Tipo', [['Não', 'Armada (CA)'], ['Sim', 'Protendida (pré-tração)']])}
+      ${S('forma', 'Seção', (o.formas || []).map(f => [f.id, f.rotulo]), { wide: true })}
+      ${F('valores.B', 'b (alma)', 'cm', { ro: v.forma === 'P', tip: v.forma === 'P' ? 'Pela seção poligonal: a menor largura (alma)' : '' })}${F('valores.H', 'h', 'cm', { ro: v.forma === 'P', tip: v.forma === 'P' ? 'Pela seção poligonal' : '' })}
+      <div class="wide" data-if="forma:P">${vertHTML(v)}</div>
+      ${S('valores.Aba', 'Lado da aba', ops((o.opAba || []).filter(a => !/^Sem/.test(a))), { iff: 'forma:L,aba', wide: true })}
+      ${F('valores.AbaLargura', 'aba: balanço', 'cm', { iff: 'forma:T,Ti,L,aba' })}${F('valores.AbaAltura', 'aba: altura', 'cm', { iff: 'forma:T,Ti,L,aba' })}
+      ${F('valores.AbaAlturaPonta', 'aba: altura na ponta', 'cm', { iff: 'forma:aba', tip: '0 = igual à altura (retangular)' })}${F('valores.AbaBase', 'aba: fundo acima do fundo', 'cm', { iff: 'forma:aba' })}
+      ${F('valores.L', 'Comprimento', 'cm', { tip: 'Comprimento total da peça' })}${S('valores.ClasseAgressividade', 'Agressividade', ops(o.opClasseAgressividade).map(([k]) => [k, 'CAA ' + k]))}
+      ${F('valores.Fck', 'fck', 'MPa')}${F('valores.FcjSaque', 'fcj (saque/liberação)', 'MPa', { tip: 'Resistência na liberação da protensão e no saque' })}
+      ${F('valores.CobFundo', 'cobr. fundo', 'cm')}${F('valores.CobTopo', 'cobr. topo', 'cm')}
+      ${F('valores.CobLateral', 'cobr. laterais', 'cm')}${F('valores.CobPontas', 'cobr. pontas', 'cm')}
+      ${S('valores.ExtE', 'Ponta esquerda', ops(o.opExtE))}${S('valores.ExtD', 'Ponta direita', ops(o.opExtE))}
+      ${C('valores.SegEstagio', 'Capa de 2º estágio', { wide: true, simnao: true })}
+      ${F('valores.SegEstagioCapa', 'espessura da capa', 'cm', { iff: 'capa' })}${F('entrada.fckCapa', 'fck da capa', 'MPa', { iff: 'capa' })}
+    </div>`;
+    const lj = (k, n) => `<tr><td>${n}</td><td><input type="text" inputmode="decimal" data-p="entrada.${k}.valor" data-u="superficie" value="${esc(valorTela('entrada.' + k + '.valor', 'superficie'))}"></td><td>${U('superficie').s}</td><td><input type="text" inputmode="decimal" data-p="entrada.${k}.vao" value="${esc(valorTela('entrada.' + k + '.vao'))}"></td><td>m</td><td class="n calc" data-out="lin-${k}"></td></tr>`;
+    const vg = (k, n) => `<tr><td>${n}</td><td><input type="text" inputmode="decimal" data-p="entrada.${k}" data-u="linear" value="${esc(valorTela('entrada.' + k, 'linear'))}"></td><td>${U('linear').s}</td></tr>`;
+    const pont = (v.entrada.pontuais || []).map((q, k) => `<tr><td class="idx">${k + 1}</td><td><input type="text" inputmode="decimal" data-p="entrada.pontuais.${k}.x" value="${esc(valorTela('entrada.pontuais.' + k + '.x'))}"></td><td><input type="text" inputmode="decimal" data-p="entrada.pontuais.${k}.g" data-u="forca" value="${esc(valorTela('entrada.pontuais.' + k + '.g', 'forca'))}"></td><td><input type="text" inputmode="decimal" data-p="entrada.pontuais.${k}.q" data-u="forca" value="${esc(valorTela('entrada.pontuais.' + k + '.q', 'forca'))}"></td><td><button type="button" class="del" data-del="pont" data-k="${k}" title="Remover carga">×</button></td></tr>`).join('');
+    const cargas = `
+      <div class="tt">CARGA DA LAJE</div>
+      <table class="tb"><thead><tr><th>TIPO</th><th>VALOR</th><th>UN.</th><th>VÃO INF.</th><th>UN.</th><th>LINEAR (${U('linear').s})</th></tr></thead><tbody>${lj('lajePP', 'PP,laje')}${lj('lajeCP', 'CP,laje')}${lj('lajeSC', 'SC,laje')}</tbody></table>
+      <div class="tt">CARGA DA VIGA</div>
+      <table class="tb"><thead><tr><th>TIPO</th><th>VALOR</th><th>UN.</th></tr></thead><tbody>
+        <tr><td>PP,viga</td><td class="n calc" data-out="ppv"></td><td>${U('linear').s}</td></tr>
+        <tr data-if="capa"><td>PP,capa</td><td class="n calc" data-out="ppc"></td><td>${U('linear').s}</td></tr>
+        ${vg('vigaCP', 'CP,viga')}${vg('vigaSC', 'SC,viga')}</tbody></table>
+      <div class="tt">CARGAS PONTUAIS</div>
+      <table class="tb"><thead><tr><th>#</th><th>X (cm)</th><th>G (${U('forca').s})</th><th>Q (${U('forca').s})</th><th></th></tr></thead><tbody>${pont || '<tr><td colspan="5" class="vazio">sem cargas pontuais</td></tr>'}</tbody></table>
+      <button type="button" class="mini" data-add="pont">+ carga pontual</button>
+      <p class="nota">Valores característicos. O peso próprio da viga e da capa é calculado pelo núcleo.</p>`;
+    const par = `<div class="grid2">
+      ${F('entrada.apoioE', 'Apoio esq. (da ponta)', 'cm', { tip: '0 = na ponta da viga (a favor da segurança)' })}${F('entrada.apoioD', 'Apoio dir. (da ponta)', 'cm')}
+      ${C('entrada.rotulado', 'Modelo rotulado')}${C('entrada.semirrigido', 'Modelo semirrígido')}
+      ${F('entrada.alfaRE', 'αR esquerdo', '', { iff: 'semi', tip: 'Fator de restrição à rotação (NBR 9062 5.1.2.3); 1 = engaste' })}${F('entrada.alfaRD', 'αR direito', '', { iff: 'semi' })}
+      ${F('entrada.rigidezSecante', 'Rigidez secante', '× Eci·Ic', { iff: 'semi', wide: true, tip: 'NBR 6118 15.7.3: 0,4 (As′ ≠ As) ou 0,5 (As′ = As)' })}
+      ${C('entrada.torcao', 'Torção (laje na aba)', { wide: true })}
+      ${F('coef.gamaG', 'γg', '')}${F('coef.gamaQ', 'γq', '')}
+      ${F('coef.psi1', 'ψ1', '')}${F('coef.psi2', 'ψ2', '')}
+    </div><p class="nota">O dimensionamento usa a envoltória dos modelos ligados (D51).</p>`;
+    const grupos = lerTab(v.valores.Cordoalhas);
+    const bits = (o.bitolasCordoalha || ['9.5', '12.7', '15.2']);
+    const gr = grupos.map((g, k) => `<tr><td class="idx">${k + 1}</td>${[0, 1].map(c => `<td><input type="text" inputmode="numeric" data-g="${k}" data-c="${c}" value="${esc(vir(g[c] ?? ''))}"></td>`).join('')}<td><select data-g="${k}" data-c="2">${bits.map(b => `<option value="${b}"${String(g[2]) === b ? ' selected' : ''}>${vir(b)}</option>`).join('')}</select></td>${[3, 4, 5].map(c => `<td><input type="text" inputmode="decimal" data-g="${k}" data-c="${c}" value="${esc(vir(g[c] ?? ''))}"></td>`).join('')}<td><button type="button" class="del" data-del="grupo" data-k="${k}" title="Remover grupo">×</button></td></tr>`).join('');
+    const prot = `
+      <table class="tb"><thead><tr><th>#</th><th title="1 = 5 cm do fundo; grade de 5 cm">FIADA</th><th>QTD</th><th>Ø (mm)</th><th title="Isolamento na ponta esquerda (0 = aderente)">ISO E (cm)</th><th>ISO D (cm)</th><th title="Força por cordoalha">F (tf)</th><th></th></tr></thead><tbody>${gr || '<tr><td colspan="8" class="vazio">sem cordoalhas</td></tr>'}</tbody></table>
+      <button type="button" class="mini" data-add="grupo">+ grupo de cordoalhas</button>
+      <p class="nota" data-out="protinfo"></p>
+      <div class="grid2">
+        ${F('protensao.idade', 'Idade na liberação', 'dias')}${F('protensao.umidade', 'Umidade', '%')}
+        ${F('protensao.pista', 'Compr. da pista', 'm')}${F('protensao.acomodacao', 'Acomodação anc.', 'mm')}
+        ${S('protensao.nivel', 'Nível de protensão', [[0, 'pela CAA'], [1, '1 — parcial'], [2, '2 — limitada'], [3, '3 — completa']], { wide: true })}
+        ${F('protensao.cargaConstrucao', 'Carga de construção', '', { u: 'superficie', iff: 'capa', tip: 'Na concretagem da capa (sobre a largura de influência)' })}${C('protensao.escorado', 'Capa com a viga escorada', { iff: 'capa' })}
+        ${C('valores.LiberacaoGradual', 'Liberação gradual', { wide: true, simnao: true })}
+      </div><p class="nota">Aço CP-190 RB, Ep = 200 GPa; σpi = F/Ap,1 ≤ 0,77·fptk (9.6.1.2.1). Cada grupo com bitola, força e isolamento próprios (D55).</p>`;
+    const det = `<div class="grid2">
+      ${S('valores.EstBitola', 'Estribo: bitola', ops(o.bitolasEstribo), { un: 'mm' })}${F('valores.EstEspVao', 'Estribo no vão', 'cm')}
+      ${F('valores.EstZonaPonta', 'Zona das pontas', 'cm')}${F('valores.EstEspPonta', 'Estribo nas pontas', 'cm')}
+      ${F('valores.Quantidade', 'Quantidade de peças', '')}${C('valores.Alcas', 'Alças de içamento', { simnao: true })}
+    </div><p class="nota">Partida do padrão do escritório: o cálculo só reforça (D40).</p>`;
+    const rad = (path, lista, cur) => (lista || []).map(q => `<label class="rd${q.ativo ? '' : ' dis'}"><input type="radio" name="${path}" data-p="${path}" data-t="s" value="${q.id}"${cur === q.id ? ' checked' : ''}${q.ativo ? '' : ' disabled'}><span>${esc(q.rotulo)}${q.ativo ? '' : ' — em breve'}</span></label>`).join('');
+    const solver = `<div class="radios">${rad('solver', o.solvers, v.solver)}</div><p class="nota">O cálculo roda no núcleo do PCEB (C#, SolverBarras).</p>`;
+    const tipoA = `<div class="radios">${rad('tipoAnalise', o.tiposAnalise, v.tipoAnalise)}</div>`;
+    return card('info', 'INFORMAÇÕES DA VIGA', info) + card('cargas', 'CARREGAMENTOS', cargas) + card('param', 'PARÂMETROS DA ANÁLISE', par)
+      + card('prot', 'PROTENSÃO', prot, { iff: 'prot' }) + card('det', 'DETALHAMENTO', det) + card('solver', 'ESCOLHA DO SOLVER', solver) + card('tipoA', 'TIPO DE ANÁLISE', tipoA);
+  }
+  function vertHTML(v) {
+    const vt = v.poligono || [];
+    return `<div class="tt">VÉRTICES DA SEÇÃO DO VÃO (cm) — contorno em ordem, sem repetir o 1º</div>
+      <div class="polyed"><div class="polytab"><table class="tb"><thead><tr><th>#</th><th>x</th><th>y</th><th></th></tr></thead><tbody>${vt.map((q, k) => `<tr><td class="idx">${k + 1}</td><td><input type="text" inputmode="decimal" data-p="poligono.${k}.0" value="${esc(vir(q[0]))}"></td><td><input type="text" inputmode="decimal" data-p="poligono.${k}.1" value="${esc(vir(q[1]))}"></td><td><button type="button" class="del" data-del="vert" data-k="${k}" title="Remover vértice">×</button></td></tr>`).join('')}</tbody></table>
+      <button type="button" class="mini" data-add="vert">+ vértice</button></div>
+      <div class="polyprev"><div data-out="polysvg"></div><div class="nota" data-out="polyprop"></div></div></div>
+      <details class="cola"><summary>colar vértices como texto ("x;y" por linha)</summary><textarea id="polyTxt" spellcheck="false" placeholder="-20;0&#10;20;0&#10;20;15&#10;...">${esc(vt.map(q => vir(q[0]) + ';' + vir(q[1])).join('\n'))}</textarea><button type="button" class="mini" data-act="colar">aplicar texto</button></details>`;
+  }
+  function condicao(c) {
+    const v = viga(); if (!v) return false;
+    if (c === 'prot') return v.valores.Protendida === 'Sim';
+    if (c === 'capa') return v.valores.SegEstagio === 'Sim';
+    if (c === 'semi') return !!v.entrada.semirrigido;
+    if (c.startsWith('forma:')) return c.slice(6).split(',').includes(v.forma);
+    return true;
+  }
+  function visibilidade() { document.querySelectorAll('#form [data-if]').forEach(el => { el.hidden = !condicao(el.dataset.if); }); }
+  // saídas do formulário que vêm do núcleo (último cálculo desta viga) e a prévia do contorno digitado
+  function saidasForm() {
+    const v = viga(); if (!v) return;
+    const r = est.res[item().id], cg = r && r.cargas || {}, L = U('linear');
+    const put = (k, x) => { const el = document.querySelector(`[data-out="${k}"]`); if (el) el.textContent = x === undefined ? '—' : fmt(x * L.f, est.un === 'kN' ? 2 : 0); };
+    put('lin-lajePP', cg.lajePP); put('lin-lajeCP', cg.lajeCP); put('lin-lajeSC', cg.lajeSC); put('ppv', cg.ppViga); put('ppc', cg.ppCapa);
+    const pi = document.querySelector('[data-out="protinfo"]'); if (pi) pi.textContent = r && r.protInfo ? r.protInfo : '';
+    const ps = document.querySelector('[data-out="polysvg"]'), pr = document.querySelector('[data-out="polyprop"]');
+    if (ps && v.forma === 'P') {
+      const pts = (v.poligono || []).map(q => [num(q[0]), -num(q[1])]).filter(q => isFinite(q[0]) && isFinite(q[1]));
+      if (pts.length >= 3) {
+        const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), pd = Math.max(x1 - x0, y1 - y0, 1) * 0.08;
+        ps.innerHTML = `<svg viewBox="${x0 - pd} ${y0 - pd} ${x1 - x0 + 2 * pd} ${y1 - y0 + 2 * pd}"><polygon points="${pts.map(q => q.join(',')).join(' ')}" class="pp"/>${pts.map((q, k) => `<circle cx="${q[0]}" cy="${q[1]}" r="${pd * 0.18}" class="pv"/><text x="${q[0] + pd * 0.25}" y="${q[1] - pd * 0.2}" font-size="${pd * 0.6}">${k + 1}</text>`).join('')}</svg>`;
+      } else ps.innerHTML = '';
+      const p = r && r.poligono;
+      if (pr) pr.innerHTML = p ? `A = ${fmt(p.A, 1)} cm²<br>I = ${fmt(p.I, 0)} cm⁴<br>yg = ${fmt(p.yc, 2)} cm (da base)<br>h = ${fmt(p.h, 1)} cm · bw,mín = ${fmt(p.bwMin, 1)} cm<br><small>(núcleo)</small>` : 'propriedades: calcule';
+    }
+  }
+  function montarForm() { if (!viga()) { $('form').innerHTML = '<p class="vazio">Nenhuma viga.</p>'; return; } $('form').innerHTML = formHTML(); visibilidade(); saidasForm(); }
+  function aplicarCampo(el) {
+    const path = el.dataset.p; if (!path) return false;
+    const v = viga();
+    if (el.dataset.t === 'b') { set(v, path, el.checked); return true; }
+    if (el.dataset.t === 'sn') { set(v, path, el.checked ? 'Sim' : 'Não'); return true; }
+    if (el.dataset.t === 's') { set(v, path, path === 'protensao.nivel' ? +el.value : el.value); return true; }
+    const txt = el.value.trim(), x = num(txt);
+    el.classList.toggle('ruim', txt !== '' && !isFinite(x));
+    if (txt !== '' && !isFinite(x)) return false;
+    if (path.startsWith('valores.')) { set(v, path, txt === '' ? '0' : String(x)); return true; }
+    if (path.startsWith('poligono.')) { const [, k, c] = path.split('.'); v.poligono[+k][+c] = isFinite(x) ? x : 0; return true; }
+    const f = el.dataset.u ? U(el.dataset.u).f : 1;
+    set(v, path, isFinite(x) ? x / f : 0);
+    return true;
+  }
+  function sujar() { const it = item(); if (!it) return; it.sujo = true; it.nome = it.viga.valores.Nome || it.nome; it.tipo = it.viga.valores.Protendida === 'Sim' ? 'CP' : 'CA'; it.secao = it.viga.forma === 'P' ? 'poligonal' : `${vir(it.viga.valores.B)}×${vir(it.viga.valores.H)}`; }
+  $('form').addEventListener('input', e => {
+    const el = e.target;
+    if (el.dataset.g !== undefined) {
+      const rows = lerTab(viga().valores.Cordoalhas), k = +el.dataset.g, c = +el.dataset.c;
+      const x = num(el.value); el.classList.toggle('ruim', el.value.trim() !== '' && !isFinite(x) && el.tagName !== 'SELECT');
+      while (rows[k].length < 6) rows[k].push('0');
+      rows[k][c] = el.tagName === 'SELECT' ? el.value : (isFinite(x) ? String(x) : rows[k][c]);
+      viga().valores.Cordoalhas = gravarTab(rows); sujar(); agendar(); return;
+    }
+    if (el.type === 'radio' || el.tagName === 'SELECT' || el.type === 'checkbox') return;   // tratados no "change"
+    if (!aplicarCampo(el)) return;
+    sujar();
+    if (el.dataset.p === 'valores.Nome') listaVigas();
+    if (el.dataset.p && el.dataset.p.startsWith('poligono.')) saidasForm();
+    agendar();
+  });
+  $('form').addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset.g !== undefined) return;
+    if (!(el.type === 'radio' || el.tagName === 'SELECT' || el.type === 'checkbox')) return;
+    aplicarCampo(el); sujar();
+    const v = viga();
+    if (el.dataset.p === 'valores.Protendida' && v.valores.Protendida === 'Sim' && !lerTab(v.valores.Cordoalhas).length) v.valores.Cordoalhas = '1|4|12.7|0|0|14';
+    if (el.dataset.p === 'forma' && v.forma === 'P' && !(v.poligono || []).length) v.poligono = [[-20, 0], [20, 0], [20, 15], [8, 25], [8, 63], [25, 68], [25, 80], [-25, 80], [-25, 68], [-8, 63], [-8, 25], [-20, 15]];
+    if (['forma', 'valores.Protendida'].includes(el.dataset.p)) montarForm(); else visibilidade();
+    listaVigas(); agendar();
+  });
+  $('form').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const v = viga();
+    if (b.dataset.add === 'pont') v.entrada.pontuais.push({ x: Math.round(num(v.valores.L) / 2) || 300, g: 0, q: 0 });
+    else if (b.dataset.add === 'grupo') { const rows = lerTab(v.valores.Cordoalhas), last = rows[rows.length - 1]; rows.push([last ? String(num(last[0]) + 1) : '1', '2', last ? last[2] : '12.7', '0', '0', last ? last[5] : '14']); v.valores.Cordoalhas = gravarTab(rows); }
+    else if (b.dataset.del === 'pont') v.entrada.pontuais.splice(+b.dataset.k, 1);
+    else if (b.dataset.del === 'grupo') { const rows = lerTab(v.valores.Cordoalhas); rows.splice(+b.dataset.k, 1); v.valores.Cordoalhas = gravarTab(rows); }
+    else if (b.dataset.add === 'vert') { const vt = v.poligono, a = vt[vt.length - 1] || [0, 0]; vt.push([a[0], a[1]]); }
+    else if (b.dataset.del === 'vert') { if (v.poligono.length <= 3) { toast('O contorno precisa de pelo menos 3 vértices.', true); return; } v.poligono.splice(+b.dataset.k, 1); }
+    else if (b.dataset.act === 'colar') {
+      const vt = []; String($('polyTxt').value).split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).forEach(l => { const p = l.includes(';') ? l.split(';') : l.split(/[\s\t]+/); const x = num(p[0]), y = num(p[1]); if (isFinite(x) && isFinite(y)) vt.push([x, y]); });
+      if (vt.length < 3) { toast('Texto sem 3 vértices válidos. Use uma linha por vértice: x;y (cm).', true); return; }
+      v.poligono = vt; toast(`${vt.length} vértices aplicados.`);
+    } else return;
+    sujar(); montarForm(); agendar();
+  });
+  $('form').addEventListener('toggle', e => { const d = e.target; if (!d.dataset || !d.dataset.card) return; const f = new Set(est.fechados || []), antes = f.size; if (d.open) f.delete(d.dataset.card); else f.add(d.dataset.card); if (f.size === antes) return; est.fechados = [...f]; gravarPref(); }, true);
+
+  // ================================================================== LISTA DE VIGAS
+  function listaVigas() {
+    $('listaVigas').innerHTML = est.vigas.map((v, k) => `<li class="${k === est.sel ? 'sel' : ''}" data-k="${k}" title="${esc(v.nome)} — ${esc(v.origem || '')}"><b>${esc(v.nome)}</b><small>${esc(v.tipo)} · ${esc(v.secao)}</small><small>${esc(v.origem || '')}${v.sujo ? ' · editada' : ''}</small><i class="dot ${v.sit || ''}"></i></li>`).join('');
+    const it = item();
+    $('hdrViga').textContent = it ? (est.res[it.id] && !it.sujo ? est.res[it.id].resumo.titulo : `${it.nome} (${it.secao})`) : '';
+    $('origem').textContent = it ? 'origem: ' + (it.origem || '') : '';
+  }
+  $('listaVigas').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; est.sel = +li.dataset.k; trocouViga(); });
+  $('btNova').onclick = async () => { try { const r = await pedir('padrao'); const v = r.viga; v.id = 'nova' + Date.now(); v.valores.Nome = 'V' + (est.vigas.length + 1); est.vigas.push(itemDe(v)); est.sel = est.vigas.length - 1; trocouViga(); } catch (e) { toast(e.message, true); } };
+  $('btDup').onclick = () => { const it = item(); if (!it) return; const v = JSON.parse(JSON.stringify(it.viga)); v.id = 'copia' + Date.now(); v.origem = 'janela'; v.valores.Nome = (v.valores.Nome || 'V') + ' (cópia)'; est.vigas.splice(est.sel + 1, 0, Object.assign(itemDe(v), { sujo: true })); est.sel++; trocouViga(); };
+  $('btDel').onclick = () => { if (!item()) return; est.vigas.splice(est.sel, 1); est.sel = Math.min(est.sel, est.vigas.length - 1); trocouViga(); };
+  $('btRecarregar').onclick = () => recarregar();
+  function itemDe(v) { return { id: v.id, nome: v.valores.Nome || v.nome || 'VIGA', origem: v.origem || 'janela', tipo: v.valores.Protendida === 'Sim' ? 'CP' : 'CA', secao: v.forma === 'P' ? 'poligonal' : `${vir(v.valores.B)}×${vir(v.valores.H)}`, viga: v, sujo: false, sit: '' }; }
+  async function recarregar() {
+    try {
+      const r = await pedir('listar');
+      const novas = r.vigas.map(q => itemDe(q.viga));
+      const locais = est.vigas.filter(v => v.origem === 'janela' || v.origem === 'projeto');
+      est.vigas = novas.concat(locais); est.sel = est.vigas.length ? 0 : -1;
+      if (r.avisosLista) r.avisosLista.forEach(t => toast(t, true));
+      trocouViga();
+    } catch (e) { toast(e.message, true); }
+  }
+  function trocouViga() { montarForm(); listaVigas(); vista = null; if (item()) calcularAgora(); else limparResultado(); }
+
+  // ================================================================== CÁLCULO (no núcleo, com atraso)
+  let calcT = null, calcN = 0;
+  function agendar() { clearTimeout(calcT); status('calculando', 'calculando…'); calcT = setTimeout(calcularAgora, 450); }
+  async function calcularAgora() {
+    clearTimeout(calcT);
+    const it = item(); if (!it) return;
+    if (document.querySelector('#form input.ruim')) { status('erro', 'número inválido'); return; }
+    const n = ++calcN;
+    status('calculando', 'calculando…');
+    try {
+      const r = await pedir('calcular', { viga: it.viga });
+      if (n !== calcN || it !== item()) return;
+      const res = r.resultado;
+      est.res[it.id] = res;
+      if (res.unidades) est.unidades = res.unidades;
+      it.sit = res.resumo.situacao === 'OK' ? 'ok' : res.resumo.situacao === 'NÃO ATENDE' ? 'nao' : 'conf';
+      // o núcleo devolve a viga normalizada (b e h da seção poligonal, aba pela forma): o formulário acompanha
+      const vn = res.viga; ['B', 'H', 'Aba', 'AbaBase', 'AbaAlturaPonta'].forEach(k => { it.viga.valores[k] = vn.valores[k]; });
+      ['valores.B', 'valores.H', 'valores.AbaBase', 'valores.AbaAlturaPonta'].forEach(p => { const el = document.querySelector(`#form [data-p="${p}"]`); if (el && document.activeElement !== el) el.value = valorTela(p); });
+      $('erroFolha').hidden = true; $('folhaWrap').classList.remove('stale');
+      mostrarResultado(res);
+    } catch (e) {
+      if (n !== calcN) return;
+      status('erro', 'erro'); it.sit = 'erro'; $('tempo').textContent = '';
+      $('erroFolha').hidden = false; $('erroFolha').innerHTML = `<b>Não foi possível calcular:</b> ${esc(e.message)}<br><small>A folha mostra o último cálculo válido desta viga.</small>`;
+      $('folhaWrap').classList.add('stale'); listaVigas();
+    }
+  }
+  function status(cls, txt) { const el = $('status'); el.className = 'pill ' + cls; el.textContent = txt; }
+  function limparResultado() { $('folha').innerHTML = ''; $('secoes').innerHTML = ''; $('fretagem').innerHTML = ''; $('abas').innerHTML = ''; $('conteudoInf').innerHTML = ''; $('cabInf').innerHTML = ''; $('vazioFolha').hidden = false; status('calculando', '—'); }
+
+  let avisoFechado = false;
+  $('avisoFolha').addEventListener('click', e => { if (e.target.id === 'btFecharAviso') { avisoFechado = true; $('avisoFolha').hidden = true; } });
+  function mostrarResultado(res) {
+    const rs = res.resumo;
+    status(rs.situacao === 'OK' ? 'ok' : rs.situacao === 'NÃO ATENDE' ? 'nao' : 'conf', rs.situacao === 'OK' ? (rs.nConf ? `OK · ${rs.nConf} a conferir` : 'OK') : rs.situacao === 'NÃO ATENDE' ? `NÃO ATENDE (${rs.nNao})` : `CONFERIR (${rs.nConf})`);
+    $('tempo').textContent = `${rs.ms} ms · ${rs.modelos}`;
+    $('vazioFolha').hidden = true;
+    const pol = viga().forma === 'P';
+    $('avisoFolha').hidden = !pol || avisoFechado; if (pol) $('avisoFolha').innerHTML = '<button type="button" class="del" id="btFecharAviso" title="Fechar" style="float:right">×</button>Seção poligonal: a análise e a protensão usam o contorno digitado; o detalhamento da folha (template) e o 3D usam a alma b × h — o template não tem seção poligonal (D31). "Colocar no desenho" fica desabilitado.';
+    desenharFolha(res);
+    $('secoes').innerHTML = res.secoes.map(s => `<div class="sec"><div class="sect">${esc(s.titulo)} <small>x = ${fmt(s.x, 1)} cm</small></div>${s.svg}<div class="secleg">${s.legenda.map(esc).join('<br>')}</div></div>`).join('')
+      + (res.protensao ? '<div class="leg"><span class="lg1"></span> cordoalha aderente <span class="lg2"></span> cordoalha isolada na seção · números = ordem das cordoalhas · à esquerda, a fiada (×5 cm)</div>' : '');
+    $('fretagem').innerHTML = res.fretagem.svg + `<ul>${res.fretagem.textos.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+    if (window.PCEB3D) PCEB3D.definir(res.modelo3d);
+    abasInf();
+    listaVigas(); saidasForm(); botoes();
+  }
+
+  // ================================================================== FOLHA 2D (SVG do núcleo) + gráficos da protensão
+  let vista = null, bbFolha = null;
+  function desenharFolha(res) {
+    const box = $('folha');
+    box.innerHTML = res.folha.svg;
+    const svg = box.querySelector('svg');
+    if (!svg) return;
+    svg.removeAttribute('preserveAspectRatio'); svg.setAttribute('preserveAspectRatio', 'xMidYMin meet');
+    const vb = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+    let yFim = res.folha.yFim;
+    if (res.protensao) yFim = graficosProtensao(svg, res, yFim + 80);
+    const h = Math.max(vb[3], yFim + 30 - vb[1]);
+    svg.setAttribute('viewBox', `${vb[0]} ${vb[1]} ${vb[2]} ${h}`);
+    bbFolha = { x: vb[0], y: vb[1], w: vb[2], h };
+    if (!vista) enquadrarLargura(); else aplicarVista();
+  }
+  // tensões normais e força de protensão (séries do núcleo; x em cm alinhado com a viga da folha)
+  function graficosProtensao(svg, res, y0) {
+    const P = res.protensao, L = res.folha.L, T = clamp(L / 85, 8, 18), xs = P.x, out = [];
+    const n = v => Math.round(v * 100) / 100;
+    const tx = (x, y, s, h, o = {}) => out.push(`<text class="${o.c || ''}" x="${n(x)}" y="${n(y)}" font-size="${n(h * 1.3)}" text-anchor="${o.a || 'start'}">${esc(s)}</text>`);
+    const ln = (x1, y1, x2, y2, c) => out.push(`<line class="${c}" x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}"/>`);
+    const pl = (pts, c, fechado) => out.push(`<${fechado ? 'polygon' : 'polyline'} class="${c}" points="${pts.map(p => n(p[0]) + ',' + n(p[1])).join(' ')}"/>`);
+    let y = y0;
+    const diag = (tit, series, op) => {
+      tx(L / 2, y, tit, T * 1.1, { a: 'middle' });
+      const Hd = (op.alto || 1) * clamp(L * 0.09, 35, 130), yb = y + T * 1.2 + Hd * (op.cima ?? 0.5) + T * 0.5;
+      let mx = 0; series.forEach(s => s.v.forEach(q => { if (isFinite(q)) mx = Math.max(mx, Math.abs(q)); })); (op.lins || []).forEach(l => { mx = Math.max(mx, Math.abs(l.v)); });
+      const k = mx > 0 ? Hd * 0.5 / mx : 0, Y = v => yb - v * k;
+      ln(0, yb, L, yb, 'eixoG');
+      series.forEach(s => {
+        const pts = []; for (let i = 0; i < xs.length; i++) if (s.v[i] !== null && isFinite(s.v[i])) pts.push([xs[i], Y(s.v[i])]);
+        if (!pts.length) return;
+        if (s.area) pl([[pts[0][0], yb], ...pts, [pts[pts.length - 1][0], yb]], s.area, true);
+        pl(pts, s.c);
+      });
+      let yU = -Infinity; (op.lins || []).map(l => Object.assign({ yy: Y(l.v) }, l)).sort((a, b) => a.yy - b.yy).forEach(l => { ln(0, l.yy, L, l.yy, 'lim'); const yt = Math.max(l.yy + T * 0.3, yU + T * 0.85); tx(L + T * 0.5, yt, l.t, T * 0.65, { c: 'tx2' }); yU = yt; });
+      (op.notas || []).forEach(q => tx(clamp(q.x, T * 2, L - T * 2), Y(q.v) + (q.v >= 0 ? -T * 0.45 : T * 1.15), q.t, T * 0.8, { a: 'middle' }));
+      (op.leg || []).forEach((g, j) => { const yy = y + T * 0.2 + j * T; ln(L + T * 0.6, yy - T * 0.3, L + T * 2.4, yy - T * 0.3, g.c); tx(L + T * 2.8, yy, g.t, T * 0.6, { c: 'tx2' }); });
+      y = yb + Hd * (1 - (op.cima ?? 0.5)) + T * 2.6;
+    };
+    const t = P.tensoes, ext = (a, mx) => a.reduce((b, v, i) => (v !== null && (b < 0 || (mx ? v > a[b] : v < a[b]))) ? i : b, -1);
+    const series = [];
+    if (t.ato) series.push({ v: t.ato.topo, c: 'st1' }, { v: t.ato.base, c: 'st2' });
+    if (t.frequente) series.push({ v: t.frequente.topo, c: 'st3' }, { v: t.frequente.base, c: 'st4' });
+    const notas = [];
+    if (t.ato) { const i = ext(t.ato.topo, true), j = ext(t.ato.base, false); if (i >= 0) notas.push({ x: xs[i], v: t.ato.topo[i], t: fmt(t.ato.topo[i], 2) }); if (j >= 0) notas.push({ x: xs[j], v: t.ato.base[j], t: fmt(t.ato.base[j], 2) }); }
+    diag(`TENSÕES NORMAIS (MPa, tração +) — ${P.modelo}`, series, {
+      alto: 1.7, notas,
+      lins: [{ v: P.limites.atoT, t: `1,2·fctm,j = ${fmt(P.limites.atoT, 2)}` }, { v: P.limites.fctf, t: `α·fctk,inf = ${fmt(P.limites.fctf, 2)}` }, { v: P.limites.atoC, t: `0,7·fckj = ${fmt(P.limites.atoC, 1)}` }],
+      leg: [{ t: 'ato — topo', c: 'st1' }, { t: 'ato — base', c: 'st2' }, { t: 'serviço freq. — topo', c: 'st3' }, { t: 'serviço freq. — base', c: 'st4' }]
+    });
+    const f = U('forca'), P0 = P.p0.map(q => q * f.f), Pi = P.pinf.map(q => q * f.f), im = P.iMeio;
+    diag(`FORÇA DE PROTENSÃO (${f.s})`, [{ v: P0, c: 'pp0', area: 'ap0' }, { v: Pi, c: 'ppi' }], {
+      cima: 0.95, notas: [{ x: L / 2, v: P0[im], t: `P0 = ${fmt(P0[im], est.un === 'kN' ? 1 : 2)}` }, { x: L / 2 + T * 8, v: Pi[im] * 0.82, t: `P∞ = ${fmt(Pi[im], est.un === 'kN' ? 1 : 2)}` }],
+      leg: [{ t: 'P0 (depois das perdas imediatas)', c: 'pp0' }, { t: 'P∞ (depois das perdas progressivas)', c: 'ppi' }]
+    });
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('data-parte', 'graficos'); g.innerHTML = out.join('');
+    svg.appendChild(g);
+    return y;
+  }
+  function svgF() { return $('folha').querySelector('svg'); }
+  function aplicarVista() { const s = svgF(); if (vista && s) s.setAttribute('viewBox', `${vista.x} ${vista.y} ${vista.w} ${vista.h}`); }
+  function razao() { const r = $('folha').getBoundingClientRect(); return r.width > 0 ? r.height / r.width : 1; }
+  function enquadrar() { if (!bbFolha) return; const k = razao(), p = bbFolha.w * 0.03; let w = bbFolha.w + 2 * p, h = w * k; if (h < bbFolha.h + 2 * p) { h = bbFolha.h + 2 * p; w = h / k; } vista = { x: bbFolha.x + bbFolha.w / 2 - w / 2, y: bbFolha.y - p, w, h }; aplicarVista(); }
+  function enquadrarLargura() { if (!bbFolha) return; const k = razao(), p = bbFolha.w * 0.02, w = bbFolha.w + 2 * p; vista = { x: bbFolha.x - p, y: bbFolha.y - p, w, h: w * k }; aplicarVista(); }
+  function zoom(f, cx, cy) { if (!vista) return; const nx = cx ?? vista.x + vista.w / 2, ny = cy ?? vista.y + vista.h / 2; vista = { x: nx - (nx - vista.x) * f, y: ny - (ny - vista.y) * f, w: vista.w * f, h: vista.h * f }; aplicarVista(); }
+  const ptMundo = e => { const r = $('folha').getBoundingClientRect(); return [vista.x + (e.clientX - r.left) / r.width * vista.w, vista.y + (e.clientY - r.top) / r.height * vista.h]; };
+  const box = $('folha');
+  box.addEventListener('wheel', e => { if (!vista) return; e.preventDefault(); const [x, y] = ptMundo(e); zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, x, y); }, { passive: false });
+  let arr = null;
+  box.addEventListener('pointerdown', e => { if (!vista) return; arr = { x: e.clientX, y: e.clientY, v: Object.assign({}, vista) }; box.setPointerCapture(e.pointerId); box.classList.add('arrastando'); });
+  box.addEventListener('pointermove', e => {
+    if (vista) { const [x] = ptMundo(e); $('coord').textContent = `x = ${fmt(x, 1)} cm`; }
+    if (!arr) return; const r = box.getBoundingClientRect(); vista = Object.assign({}, arr.v, { x: arr.v.x - (e.clientX - arr.x) / r.width * arr.v.w, y: arr.v.y - (e.clientY - arr.y) / r.height * arr.v.h }); aplicarVista();
+  });
+  const solta = () => { arr = null; box.classList.remove('arrastando'); };
+  box.addEventListener('pointerup', solta); box.addEventListener('pointercancel', solta);
+  box.addEventListener('dblclick', enquadrarLargura);
+  $('btFit').onclick = enquadrar; $('btLarg').onclick = enquadrarLargura; $('btZin').onclick = () => zoom(1 / 1.3); $('btZout').onclick = () => zoom(1.3);
+  new ResizeObserver(() => { if (vista && bbFolha) { vista.h = vista.w * razao(); aplicarVista(); } }).observe(box);
+
+  // ================================================================== ABAS DE BAIXO (HTML do núcleo)
+  function abasInf() {
+    const r = item() && est.res[item().id];
+    if (!r) { $('abas').innerHTML = ''; $('conteudoInf').innerHTML = '<p class="vazio">Sem cálculo válido.</p>'; $('cabInf').innerHTML = ''; return; }
+    const abas = r.relatorio.abas;
+    if (!est.aba || !abas.some(a => a.id === est.aba)) est.aba = abas[0].id;
+    if (Q.has('aba') && !abasInf.feito) { const q = Q.get('aba'); const a = abas.find(x => x.id === q || x.titulo.toLowerCase().startsWith(q.toLowerCase())); if (a) est.aba = a.id; abasInf.feito = true; }
+    $('abas').innerHTML = abas.map(a => `<button type="button" class="${est.aba === a.id ? 'on' : ''}" data-aba="${a.id}">${esc(a.titulo)}${a.marca ? ` <span class="cnt ${a.marca.includes('✗') ? 'nao' : 'ok'}">${esc(a.marca)}</span>` : ''}</button>`).join('');
+    const a = abas.find(x => x.id === est.aba);
+    $('cabInf').innerHTML = r.protensao ? r.relatorio.cabecalho : '';
+    $('conteudoInf').innerHTML = a ? a.html : '';
+  }
+  $('abas').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; est.aba = b.dataset.aba; if (!est.inf) { est.inf = true; layoutInf(); } abasInf(); gravarPref(); });
+  $('conteudoInf').addEventListener('click', e => {
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    const box_ = b.closest('.filtros'), tab = box_ && box_.nextElementSibling;
+    box_.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    if (tab) tab.querySelectorAll('tbody tr').forEach(tr => { tr.hidden = b.dataset.f !== 'todas' && tr.dataset.sit !== b.dataset.f; });
+  });
+
+  // ================================================================== BOTÕES: exportar, aplicar, projeto
+  const nomeArq = () => String((viga() && viga().valores.Nome) || 'viga').replace(/[^\w\-]+/g, '_');
+  function baixar(nome, conteudo, tipo) {
+    const blob = new Blob([conteudo], { type: tipo }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  // demonstração (sem o núcleo): o relatório é montado com as partes que o núcleo já devolveu no cálculo
+  function corpoDemo() {
+    const r = est.res[item().id]; if (!r) return '<p>Sem cálculo.</p>';
+    return `<header class="rh"><h1>${esc(r.resumo.titulo)}</h1><p>${esc(r.resumo.subtitulo)}</p><p>PCEB · janela de análise de viga (demonstração)</p></header>`
+      + `<section class="pg folha-p fx">${r.folha.svg.replace('class="fx folha"', 'class="fx folha svgfolha"')}</section>`
+      + `<section class="pg fx"><h2>Seções com as armaduras e protensão</h2><div class="secs-p">${r.secoes.map(s => `<figure><figcaption>${esc(s.titulo)}</figcaption>${s.svg}<div class="sub">${s.legenda.map(esc).join('<br>')}</div></figure>`).join('')}</div><h2>Tipo de fretagem adicionada</h2><div class="fret-p">${r.fretagem.svg}</div><ul>${r.fretagem.textos.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>`
+      + `<section class="pg">${r.relatorio.cabecalho}</section>` + r.relatorio.abas.map(a => `<section class="pg"><h2>${esc(a.titulo)}</h2>${a.html}</section>`).join('');
+  }
+  function documentoDemo() { return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(nomeArq())} — relatório PCEB</title><style>${$('cssRel').textContent}</style></head><body class="rel">${corpoDemo()}</body></html>`; }
+  $('btHtml').onclick = async () => {
+    if (!item() || !est.res[item().id]) { toast('Calcule a viga antes de exportar.', true); return; }
+    try {
+      const r = await pedir('exportar', { viga: viga(), formato: 'html' });
+      if (r.html) { baixar(r.nome, r.html, 'text/html;charset=utf-8'); toast('Relatório HTML gerado.'); }
+      else toast(r.cancelado ? 'Exportação cancelada.' : 'Relatório gravado em ' + r.caminho);
+    } catch (e) { toast(e.message, true); }
+  };
+  $('btPdf').onclick = async () => {
+    if (!item() || !est.res[item().id]) { toast('Calcule a viga antes de exportar.', true); return; }
+    try {
+      const r = await pedir('exportar', { viga: viga(), formato: 'pdf' });
+      $('impressao').innerHTML = `<div class="rel">${r.corpo}</div>`;
+      setTimeout(() => window.print(), 60);
+    } catch (e) { toast(e.message, true); }
+  };
+  window.addEventListener('afterprint', () => { $('impressao').innerHTML = ''; });
+  $('btAplicar').onclick = async () => {
+    if (!item()) return;
+    try { const r = await pedir('aplicar', { viga: viga() }); toast(r.mensagem || 'Aplicado.'); } catch (e) { toast(e.message, true); }
+  };
+  $('btSalvar').onclick = async () => {
+    const lista = est.vigas.map(v => v.viga);
+    if (!host) { baixar('projeto_vigas_pceb.json', JSON.stringify({ app: 'PCEB', tipo: 'projeto-vigas-janela', versao: 1, vigas: lista }, null, 2), 'application/json'); toast('Projeto salvo (todas as vigas da lista).'); return; }
+    try { const r = await pedir('salvarProjeto', { vigas: lista }); toast(r.cancelado ? 'Cancelado.' : 'Projeto salvo em ' + r.caminho); } catch (e) { toast(e.message, true); }
+  };
+  $('btAbrir').onclick = async () => {
+    if (!host) { $('arq').click(); return; }
+    try { const r = await pedir('abrirProjeto'); if (!r.cancelado) acrescentar(r.vigas); } catch (e) { toast(e.message, true); }
+  };
+  $('arq').onchange = e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => { try { const o = JSON.parse(rd.result), l = Array.isArray(o) ? o : o.vigas; if (!Array.isArray(l)) throw new Error('o arquivo não tem a lista "vigas"'); acrescentar(l.map((v, i) => ({ viga: Object.assign(v, { id: v.id || 'p' + i, origem: 'projeto' }) }))); } catch (err) { toast('Não foi possível abrir: ' + err.message, true); } };
+    rd.readAsText(f);
+  };
+  function acrescentar(lista) { const n0 = est.vigas.length; lista.forEach(q => est.vigas.push(Object.assign(itemDe(q.viga), { sujo: !host }))); if (est.vigas.length > n0) { est.sel = n0; trocouViga(); toast(`${est.vigas.length - n0} viga(s) do projeto acrescentada(s) à lista.`); } }
+  function botoes() {
+    const h = est.hospedeiro || {}, b = $('btAplicar'), pol = viga() && viga().forma === 'P';
+    b.textContent = h.rotuloAplicar || 'COLOCAR NO DESENHO';
+    b.disabled = !h.podeAplicar || pol || !item();
+    const motivo = !h.podeAplicar ? (h.motivoSemAplicar || '') : pol ? 'Seção poligonal: o template não tem seção poligonal (D31).' : '';
+    b.title = motivo; $('notaAplicar').hidden = !motivo; $('notaAplicar').textContent = motivo;
+    $('notaHost').textContent = host ? `Hospedeiro: ${h.nome || ''}. Salvar/abrir projeto = todas as vigas da lista (.json).` : 'Demonstração sem hospedeiro: respostas do núcleo gravadas no arquivo; as vigas editadas não recalculam.';
+  }
+  let toastT = null;
+  function toast(msg, ruim) { const el = $('toast'); el.textContent = msg; el.className = 'toast on' + (ruim ? ' ruim' : ''); clearTimeout(toastT); toastT = setTimeout(() => { el.className = 'toast'; }, 6000); }
+
+  // ================================================================== LAYOUT, TEMA E UNIDADES
+  function aplicarTema() {
+    document.documentElement.dataset.tema = est.tema; document.documentElement.dataset.fundo = est.fundo;
+    $('btFundo').textContent = est.fundo === 'claro' ? 'Fundo escuro' : 'Fundo claro';
+    $('btTema').textContent = est.tema === 'claro' ? '◐ Escuro' : '◐ Claro';
+    if (window.PCEB3D) PCEB3D.fundo(est.fundo === 'claro');
+  }
+  $('btTema').onclick = () => { est.tema = est.tema === 'claro' ? 'escuro' : 'claro'; aplicarTema(); gravarPref(); };
+  $('btFundo').onclick = () => { est.fundo = est.fundo === 'escuro' ? 'claro' : 'escuro'; aplicarTema(); gravarPref(); };
+  $('selUn').value = est.un;
+  $('selUn').onchange = async e => { est.un = e.target.value; gravarPref(); try { const r = await pedir('unidades'); est.unidades = r.unidades; } catch (x) { } montarForm(); calcularAgora(); };
+  const PADRAO = () => { const W = window.innerWidth; return W >= 1600 ? { vigas: 96, dados: 330, secoes: 290, botoes: 118 } : W >= 1400 ? { vigas: 84, dados: 300, secoes: 250, botoes: 104 } : { vigas: 80, dados: 286, secoes: 228, botoes: 100 }; };
+  const MINIMO = { vigas: 60, dados: 220, secoes: 160, botoes: 84 }, MAXIMO = { vigas: 220, dados: 620, secoes: 620, botoes: 200 };
+  const VAR = { vigas: '--wV', dados: '--wD', secoes: '--wS', botoes: '--wB' };
+  function larguras() { const d = PADRAO(), o = {}; Object.keys(d).forEach(k => { o[k] = est.larg[k] > 0 ? est.larg[k] : d[k]; }); return o; }
+  function aplicarLarguras() { const w = larguras(); Object.keys(VAR).forEach(k => document.documentElement.style.setProperty(VAR[k], w[k] + 'px')); }
+  function layoutCols() {
+    const c = est.cols;
+    document.body.classList.toggle('semVigas', !c.vigas); document.body.classList.toggle('semDados', !c.dados); document.body.classList.toggle('semSecoes', !c.secoes);
+    ['vigas', 'dados', 'secoes'].forEach(k => $('tg-' + k).classList.toggle('on', !!c[k]));
+    aplicarLarguras();
+  }
+  function reenquadrar() { requestAnimationFrame(() => { if (est.modo === '3d') { if (window.PCEB3D) PCEB3D.redimensionar(); } else if (bbFolha) enquadrarLargura(); }); }
+  ['vigas', 'dados', 'secoes'].forEach(k => { $('tg-' + k).onclick = () => { est.cols[k] = !est.cols[k]; layoutCols(); gravarPref(); reenquadrar(); }; });
+  document.querySelectorAll('.gut').forEach(g => {
+    const col = g.dataset.col, sinal = (col === 'vigas' || col === 'dados') ? 1 : -1;
+    let ini = null;
+    g.addEventListener('pointerdown', e => { ini = { x: e.clientX, w: larguras()[col] }; g.setPointerCapture(e.pointerId); g.classList.add('on'); e.preventDefault(); });
+    g.addEventListener('pointermove', e => {
+      if (!ini) return;
+      const w = larguras(), outros = Object.keys(w).filter(k => k !== col && (k === 'botoes' || est.cols[k])).reduce((a, k) => a + w[k], 0);
+      const maxW = Math.min(MAXIMO[col], window.innerWidth - outros - 20 - 300);
+      est.larg[col] = clamp(ini.w + sinal * (e.clientX - ini.x), MINIMO[col], Math.max(MINIMO[col], maxW));
+      aplicarLarguras();
+    });
+    const fim = () => { if (!ini) return; ini = null; g.classList.remove('on'); gravarPref(); reenquadrar(); };
+    g.addEventListener('pointerup', fim); g.addEventListener('pointercancel', fim);
+    g.addEventListener('dblclick', () => { delete est.larg[col]; aplicarLarguras(); gravarPref(); reenquadrar(); });
+  });
+  function layoutInf() { document.documentElement.style.setProperty('--hInf', (est.inf ? clamp(est.hInf, 120, Math.max(140, window.innerHeight - 220)) : 34) + 'px'); $('btInf').textContent = est.inf ? '▾' : '▴'; }
+  $('btInf').onclick = () => { est.inf = !est.inf; layoutInf(); gravarPref(); reenquadrar(); };
+  let rz = null;
+  $('resizer').addEventListener('pointerdown', e => { rz = { y: e.clientY, h: est.hInf }; $('resizer').setPointerCapture(e.pointerId); $('resizer').classList.add('on'); e.preventDefault(); });
+  $('resizer').addEventListener('pointermove', e => { if (!rz) return; est.inf = true; est.hInf = clamp(rz.h + (rz.y - e.clientY), 120, Math.max(140, window.innerHeight - 220)); layoutInf(); });
+  const fimRz = () => { if (!rz) return; rz = null; $('resizer').classList.remove('on'); gravarPref(); reenquadrar(); };
+  $('resizer').addEventListener('pointerup', fimRz); $('resizer').addEventListener('pointercancel', fimRz);
+  $('resizer').addEventListener('dblclick', () => { est.hInf = 270; est.inf = true; layoutInf(); gravarPref(); reenquadrar(); });
+  // janela redimensionada: a folha mantém o zoom e a posição (o ResizeObserver ajusta a proporção); o 3D reenquadra
+  window.addEventListener('resize', () => { aplicarLarguras(); layoutInf(); if (est.modo === '3d' && window.PCEB3D) PCEB3D.redimensionar(); });
+  function setModo(m) {
+    est.modo = m === '3d' ? '3d' : '2d';
+    $('folhaWrap').classList.toggle('modo3d', est.modo === '3d'); $('bt2d').classList.toggle('on', est.modo === '2d'); $('bt3d').classList.toggle('on', est.modo === '3d');
+    if (window.PCEB3D) PCEB3D.mostrar(est.modo === '3d');
+    if (est.modo === '2d') reenquadrar();
+  }
+  $('bt2d').onclick = () => setModo('2d'); $('bt3d').onclick = () => setModo('3d');
+
+  window.PCEB = { toast, pedir, est };
+
+  // ================================================================== INICIALIZAÇÃO
+  if (Q.has('ocultar')) Q.get('ocultar').split(',').forEach(k => { if (k in est.cols) est.cols[k] = false; });
+  aplicarTema(); layoutCols(); layoutInf();
+  (async () => {
+    try {
+      const r = await pedir('inicio');
+      est.opcoes = r.opcoes; est.unidades = r.unidades; est.hospedeiro = r.hospedeiro;
+      est.vigas = r.vigas.map(q => itemDe(q.viga));
+      if (DEMO && DEMO.situacoes) est.vigas.forEach(v => { v.sit = DEMO.situacoes[v.id] || ''; });
+      est.sel = est.vigas.length ? clamp((parseInt(Q.get('viga'), 10) || 1) - 1, 0, est.vigas.length - 1) : -1;
+      botoes(); montarForm(); listaVigas();
+      if (!item()) { limparResultado(); return; }
+      await calcularAgora();
+      if (Q.get('previa') === 'relatorio') { $('impressao').innerHTML = `<div class="rel">${corpoDemo()}</div>`; document.body.classList.add('previa'); }
+      if (Q.has('enquadrar')) enquadrar();
+      if (Q.has('zoom')) { const z = parseFloat(Q.get('zoom')); if (z > 0 && bbFolha) zoom(1 / z, bbFolha.x, bbFolha.y); }
+      if (Q.has('rolar') && vista && bbFolha) { vista.y = bbFolha.y + parseFloat(Q.get('rolar')) * bbFolha.h; aplicarVista(); }
+      if (Q.get('modo') === '3d') {
+        setModo('3d');
+        if (window.PCEB3D) PCEB3D.teste({ def: Q.has('def'), conc: Q.get('conc3') || undefined, zoom: parseFloat(Q.get('zoom3')) || undefined, foco: Q.has('foco3') ? parseFloat(Q.get('foco3')) : undefined, yaw: Q.has('yaw3') ? parseFloat(Q.get('yaw3')) : undefined, pitch: Q.has('pitch3') ? parseFloat(Q.get('pitch3')) : undefined });
+        if (Q.has('vista3') && window.PCEB3D) PCEB3D.vista(Q.get('vista3'));
+      }
+      document.documentElement.dataset.pronto = '1';
+    } catch (e) { toast(e.message, true); status('erro', 'sem hospedeiro'); $('vazioFolha').textContent = e.message; }
+  })();
+})();

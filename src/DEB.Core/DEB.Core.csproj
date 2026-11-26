@@ -19,6 +19,10 @@
     <EmbeddedResource Include="Elementos\Metalica\FixadoresPceb.json" LogicalName="DEB.Core.FixadoresPceb.json" />
     <EmbeddedResource Include="Elementos\Metalica\Ligacoes\TelaBibliotecaLigacoes.html" LogicalName="DEB.Core.TelaBibliotecaLigacoes.html" />
     <EmbeddedResource Include="Elementos\Contencao\TelaMuro.html" LogicalName="DEB.Core.TelaMuro.html" />
+    <!-- janela de análise de viga (D56): a mesma página no CAD e no Revit -->
+    <EmbeddedResource Include="Elementos\Viga\PreMoldada\Janela\TelaJanelaViga.html" LogicalName="DEB.Core.JanelaViga.html" />
+    <EmbeddedResource Include="Elementos\Viga\PreMoldada\Janela\janela_viga.js" LogicalName="DEB.Core.JanelaViga.js" />
+    <EmbeddedResource Include="Elementos\Viga\PreMoldada\Janela\janela_viga_3d.js" LogicalName="DEB.Core.JanelaViga3D.js" />
   </ItemGroup>
 
 </Project>
