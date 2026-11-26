@@ -37,4 +37,5 @@ Situação: a fazer · em andamento · pausado · aguardando usuário · pronto 
 - Consolos digitados nas faces 1/3 em modelos salvos antes da 0.1.37 trocam de lado (a face 1 passou a ser oeste).
 - D51 (25/11/2026): análise e detalhamento da viga no CAD (`ARMVIGAANALISE`) na main, releases v0.1.49 e revit-v0.4.1. Pendências: ressalto com ligação à capa da laje (b e barras da interface), estribos extras do consolo com alojamento a conferir.
 - D51 (25/11/2026): 0.1.50 na main e release v0.1.50 — análise a partir do detalhamento (valores guardados no bloco), paleta Armadura aba "Viga" (ARMVIGAATUALIZAR), memória abaixo da viga armada.
-- D53 (26/11/2026): branch `feat/viga-armaduras-aparencia` (worktree `PCEB_viga-aparencia`), pronta p/ revisão — aparência das armaduras em elevação da viga pré-moldada e solicitações nas verificações; testada no GstarCAD 2021 em cópia (3 vigas). Depois (pedido do usuário): protensão nas vigas e janela de análise de viga, com protótipo em HTML.
+- D53 (26/11/2026): aparência das armaduras em elevação da viga pré-moldada e solicitações nas verificações — aprovada e na main (sem release).
+- D54 (26/11/2026): branch `feat/viga-protensao-janela` (worktree `PCEB_viga-janela`), em andamento — protótipo em HTML da janela de análise de viga e protensão no cálculo das vigas; a D19 caiu.
