@@ -229,40 +229,64 @@ public sealed partial class TemplateVigaPreMoldada
     }
 
     /// <summary>
-    /// Faixas da cadeia dos estribos (embaixo da forma): as zonas (com as de reforço contadas) e os estribos curtos das aberturas,
-    /// da esquerda para a direita, em duas linhas alternadas. Devolve a linha (0 ou 1) do primeiro e do último item.
+    /// Faixas da cadeia dos estribos (embaixo da forma): as zonas (com as de reforço contadas) numa linha só de cotas, em
+    /// <paramref name="yF"/>, encadeadas (a cota de cada zona vai até a divisa; o estribo da divisa fica com a zona seguinte), com o
+    /// texto quebrado em linhas nas zonas estreitas. Os estribos curtos das aberturas, que ocupam o mesmo trecho das zonas, vão em
+    /// linhas próprias a partir de <paramref name="yCurtos"/>. Devolve quantas linhas os curtos ocuparam.
     /// </summary>
-    private static (int Primeiro, int Ultimo) CadeiaEstribos(Ctx c, ValoresTemplate v, ConfiguracaoArmadura cfg, List<ZonaEstriboViga> zonas,
-        List<AberturaViga> abs, double h, double yF)
+    private static int CadeiaEstribos(Ctx c, ValoresTemplate v, ConfiguracaoArmadura cfg, List<ZonaEstriboViga> zonas,
+        List<AberturaViga> abs, double h, double yF, double yCurtos)
     {
         double hv = c.hV, esc = c.escV;
-        var itens = new List<(double X1, Func<double, FaixaTemplate[]> Criar)>();
         foreach (var z in zonas)
         {
-            var zz = z;
-            itens.Add((zz.X1, y => new[]
+            FaixaTemplate f;
+            if (z.Contada > 0) f = FaixaContada("estribo", z.X1, z.X2, yF, z.Contada, yF + 0.8 * hv, esc, cfg);
+            else
             {
-                zz.Contada > 0
-                    ? FaixaContada("estribo", zz.X1, zz.X2, y, zz.Contada, y + 0.8 * hv, esc, cfg)
-                    : new FaixaTemplate { Barra = "estribo", Tipo = TipoFaixa.Ortogonal, P1 = (zz.X1, y), P2 = (zz.FimFaixa ?? zz.X2, y), Posicao = ((zz.X1 + zz.X2) / 2, y + 0.8 * hv), Espacamento = zz.Esp, Escala = esc },
-            }));
+                // cota até a divisa: o trecho sem estribo no fim = o que a faixa encurtada (D30) deixava + o afastamento normal dela
+                double fim = z.FimFaixa ?? z.X2, e0 = Math.Max(0, Math.Min(1, cfg.EspacamentoInicialFaixa)) * z.Esp;
+                f = new FaixaTemplate { Barra = "estribo", Tipo = TipoFaixa.Ortogonal, P1 = (z.X1, yF), P2 = (z.X2, yF), Posicao = ((z.X1 + z.X2) / 2, yF + 0.8 * hv),
+                    Espacamento = z.Esp, Escala = esc, AfastamentoFinal = z.X2 - fim > 1e-6 ? z.X2 - fim + e0 : 0 };
+            }
+            f.TextoCentrado = true;
+            f.Quebras = QuebrasDaFaixa(z.X2 - z.X1, hv, z.Posicoes.Count, f.MostrarEspacamento);
+            c.R.Faixas.Add(f);
         }
         double esp = Math.Max(2, v.Numero("AbertCurtoEsp"));
+        int linhas = 0;
         foreach (var a in abs.Where(a => a.Reforcada))
         {
             var curtos = CurtosDaAbertura(v, a, h);
-            if (curtos.Count == 0) continue;
-            var aa = a;
-            itens.Add((aa.X0, y => curtos.Select((ct, i) =>
+            for (int i = 0; i < curtos.Count; i++)
             {
-                double yy = y - i * 3.2 * hv;   // de baixo (diferente do de cima): uma linha abaixo
-                return new FaixaTemplate { Barra = ct.Nome, Tipo = TipoFaixa.Ortogonal, P1 = (aa.X0, yy), P2 = (aa.X1, yy), Posicao = (aa.X, yy + 0.8 * hv),
-                    Espacamento = esp, Repeticoes = ct.Rep, Escala = esc };
-            }).ToArray()));
+                double yy = yCurtos - i * 4.5 * hv;
+                c.R.Faixas.Add(new FaixaTemplate { Barra = curtos[i].Nome, Tipo = TipoFaixa.Ortogonal, P1 = (a.X0, yy), P2 = (a.X1, yy), Posicao = (a.X, yy + 0.8 * hv),
+                    Espacamento = esp, Repeticoes = curtos[i].Rep, Escala = esc, TextoCentrado = true,
+                    Quebras = QuebrasDaFaixa(a.X1 - a.X0, hv, 10, true) });
+            }
+            linhas = Math.Max(linhas, curtos.Count);
         }
-        itens = itens.OrderBy(i => i.X1).ToList();
-        for (int i = 0; i < itens.Count; i++) c.R.Faixas.AddRange(itens[i].Criar(yF - (i % 2) * 3.2 * hv));
-        return (0, Math.Max(0, itens.Count - 1) % 2);
+        return linhas;
+    }
+
+    /// <summary>
+    /// Quebras de linha do texto de uma faixa em cota para caber na largura dela ("10 N1 ø6.3 c/10"): inteiro; com o espaçamento na
+    /// linha de baixo ("10 N1 ø6.3" / "c/10"); ou, nas muito estreitas, também o diâmetro ("4 N2" / "ø8.0"). Largura do texto
+    /// estimada em 0,72·h por caractere.
+    /// </summary>
+    public static List<int> QuebrasDaFaixa(double largura, double h, int quantidade, bool comEspacamento)
+    {
+        const double porCaractere = 0.72, ocupa = 0.9;
+        int qtd = Math.Max(1, quantidade).ToString(System.Globalization.CultureInfo.InvariantCulture).Length;
+        int semEsp = qtd + 1 + 2 + 1 + 4, inteiro = semEsp + (comEspacamento ? 6 : 0);   // "10 N1 ø6.3" e " c/7.5"
+        double cabe = ocupa * largura / (porCaractere * h);
+        var r = new List<int>();
+        if (inteiro <= cabe) return r;
+        if (comEspacamento && semEsp <= cabe) { r.Add(3); return r; }
+        r.Add(2);
+        if (comEspacamento) r.Add(3);
+        return r;
     }
 
     /// <summary>As barras horizontais de cada abertura numa linha fora da forma ("REFORÇO ABERTURA"); devolve o y abaixo delas.</summary>
@@ -278,9 +302,9 @@ public sealed partial class TemplateVigaPreMoldada
             c.R.Barras.Add(new BarraTemplate
             {
                 Nome = $"abert{a.Indice}h", Bitola = v.Numero("AbertBarrasBitola"), Aco = v["LongAco"], Quantidade = q, Repeticoes = lados, Escala = c.escV,
-                Vertices = { (i0, y), (f0, y) }, Formatos = { FormatoSegmento.Linha }, PosicaoDescricao = ((i0 + f0) / 2, y + 2.6 * hv),
+                Vertices = { (i0, y), (f0, y) }, Formatos = { FormatoSegmento.Linha }, PosicaoDescricao = ((i0 + f0) / 2, y + DescReta * hv), SemCotas = true,
             });
-            c.Texto(string.Join(" / ", c.Linhas("REFORÇO ABERTURA", "OPENING REINFORCEMENT")), (i0 + f0) / 2, y - 3.4 * hv, 0.75 * hv, 1);
+            c.Texto(string.Join(" / ", c.Linhas("REFORÇO ABERTURA", "OPENING REINFORCEMENT")), (i0 + f0) / 2, y - FuncReta * hv, 0.75 * hv, 1);
             y -= passo;
         }
         return y;

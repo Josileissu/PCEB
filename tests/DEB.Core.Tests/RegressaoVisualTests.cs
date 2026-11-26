@@ -148,12 +148,14 @@ public class RegressaoVisualTests
                   (b.Bulges.Any(x => x != 0) ? " bulges " + string.Join(" ", b.Bulges.Select(N)) : "") +
                   " fmt " + string.Join("", b.Formatos.Select(f => ((int)f).ToString(CultureInfo.InvariantCulture))) +
                   (b.Sobrepostos.Count > 0 ? " sob " + string.Join(",", b.Sobrepostos.OrderBy(x => x)) : "") +
-                  (b.Cotados.Count > 0 ? " cot " + string.Join(",", b.Cotados.OrderBy(x => x)) : "") +
+                  (b.Cotados.Count > 0 ? " cot " + string.Join(",", b.Cotados.OrderBy(x => x)) : "") + (b.SemCotas ? " semcot" : "") +
+                  (b.Quebras.Count > 0 ? " qbr " + string.Join(",", b.Quebras) : "") +
                   (b.ComprimentosVar.Count > 0 ? " var " + string.Join(" ", b.ComprimentosVar.Select(N)) : "") +
                   (b.PosicaoDescricao is { } pd ? $" desc {P(pd)} rot {N(b.RotacaoDescricao)}" : ""));
         foreach (var f in r.Faixas)
             l.Add($"FAIXA {f.Barra} {f.Tipo} {P(f.P1)} {P(f.P2)} pos {P(f.Posicao)} e{N(f.Espacamento)} esc {N(f.Escala)} x{f.Repeticoes}" +
                   (f.MostrarDiametro ? "" : " semdiam") + (f.MostrarComprimento ? "" : " semcomp") + (f.Patamar ? " patamar" : "") +
+                  (f.Quebras.Count > 0 ? " qbr " + string.Join(",", f.Quebras) : "") + (f.LadoTexto != 0 ? " lado " + f.LadoTexto : "") + (f.TextoCentrado ? " centrado" : "") + (f.AfastamentoFinal > 0 ? " aff " + N(f.AfastamentoFinal) : "") +
                   (f.Referencias.Count > 0 ? $" refs [{Ps(f.Referencias)}]" : ""));
         foreach (var t in r.Textos) l.Add($"TEXTO {t.Layer} {N(t.X)},{N(t.Y)} h {N(t.Altura)} ang {N(t.Angulo)} al {t.Alinhamento} «{T(t.Texto)}»");
         foreach (var c in r.Cotas) l.Add($"COTA {P(c.P1)} {P(c.P2)} pos {P(c.Posicao)} ang {N(c.Angulo)} esc {N(c.Escala)}" + (c.Texto.Length > 0 ? $" «{T(c.Texto)}»" : ""));

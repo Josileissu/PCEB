@@ -1150,9 +1150,56 @@ public static class CalculoViga
                 },
             });
 
+        Solicitacoes(r, cargas, k);
+
         // ---------------- proposta nos valores do template ----------------
         r.Proposta = Aplicar(v, r, padrao);
         return r;
+    }
+
+    /// <summary>
+    /// Escreve em cada verificação a solicitação que ela considerou (carga, força, cortante, momento, torção), para o relatório e a
+    /// memória mostrarem de onde saiu o número (pedido do usuário, 26/11/2026). As regras de detalhe ficam sem solicitação.
+    /// </summary>
+    private static void Solicitacoes(ResultadoCalculoViga r, CargasViga cargas, CoeficientesViga k)
+    {
+        double vdMax = Math.Max(r.VdE, r.VdD), meio = r.L / 2;
+        string md = $"Md = {N(r.MdMax, "0.0")} kN·m (x = {N(r.XMdMax, "0")} cm)";
+        string vd = Math.Abs(r.VdE - r.VdD) < 0.05 ? $"Vd = {N(vdMax, "0.0")} kN" : $"Vd = {N(r.VdE, "0.0")} kN (esq.) e {N(r.VdD, "0.0")} kN (dir.)";
+        string td = r.TdMax > 0 ? $"Td = {N(r.TdMax, "0.00")} kN·m" : "";
+        string servico = $"g = {N(r.G1 + r.GCapa + cargas.G + cargas.GAba)} kN/m (peso próprio {N(r.G1 + r.GCapa)} + permanentes {N(cargas.G + cargas.GAba)}); q = {N(cargas.Q + cargas.QAba)} kN/m" +
+                         (cargas.Concentradas.Count > 0 ? $"; {cargas.Concentradas.Count} carga(s) concentrada(s): G = {N(cargas.Concentradas.Sum(c => c.G), "0.0")} kN, Q = {N(cargas.Concentradas.Sum(c => c.Q), "0.0")} kN" : "");
+        string Junta(params string[] p) => string.Join("; ", p.Where(x => !string.IsNullOrEmpty(x)));
+        foreach (var x in r.Verificacoes)
+        {
+            bool esq = x.Descricao.Contains("esquerd") || x.Grupo.EndsWith(" E"), dir = x.Descricao.Contains("direit") || x.Grupo.EndsWith(" D");
+            double vdLado = esq ? r.VdE : dir ? r.VdD : vdMax;
+            string doLado = esq ? " (esq.)" : dir ? " (dir.)" : "";
+            switch (x.Codigo)
+            {
+                case "K1": case "K2": case "K3": x.Solicitacao = md; break;
+                case "K4": x.Solicitacao = $"peso próprio g1 = {N(r.G1)} kN/m (içamento, γ = {N(k.GamaG)})"; break;
+                case "K5": case "K7": x.Solicitacao = vd; break;
+                case "K6": x.Solicitacao = Junta(vd, td); break;
+                case "K8": x.Solicitacao = $"Vd = {N(vdLado, "0.0")} kN{doLado}"; break;
+                case "K9": case "K10": case "K11": case "K27": case "K28": case "K29":
+                    x.Solicitacao = $"Fd = Vd = {N(vdLado, "0.0")} kN{doLado}"; break;
+                case "K12": x.Solicitacao = servico + $" — quase permanente (ψ2 = {N(k.Psi2)})"; break;
+                case "K13": x.Solicitacao = servico + $" — frequente (ψ1 = {N(k.Psi1)})"; break;
+                case "K14": case "K15": case "K16": case "K17": case "K18": case "K19": x.Solicitacao = Junta(vd, td); break;
+                case "K21": x.Solicitacao = Junta(md, td); break;
+                case "K22": case "K23":
+                {
+                    var pts = r.DiagramaNegativo.Where(p => esq ? p.X <= meio : !dir || p.X >= meio).ToList();
+                    if (pts.Count > 0) x.Solicitacao = $"Md− = {N(pts.Min(p => p.Md), "0.0")} kN·m{doLado}";
+                    break;
+                }
+                case "K24": case "K25": case "K26":
+                    x.Solicitacao = $"Fd = {N(r.FdAba, "0.0")} kN/m por lado (carga na aba: g = {N(cargas.GAba)} kN/m, q = {N(cargas.QAba)} kN/m)"; break;
+                case "K30": case "K31": case "K32": x.Solicitacao = $"Fd = {N(r.FdConsolo, "0.0")} kN (reação no consolo)"; break;
+                case "K33": case "K34": x.Solicitacao = vd; break;
+            }
+        }
     }
 
     /// <summary>Copia os valores e troca a armadura pela proposta (longitudinais, estribos, zonas, contraflecha, Vd/VRd2 das verificações).</summary>

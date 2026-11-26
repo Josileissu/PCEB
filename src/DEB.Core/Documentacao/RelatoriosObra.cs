@@ -70,6 +70,7 @@ public static class RelatoriosObra
             x.Definir("descricao", r.Descricao);
             x.Definir("valor", r.Valor);
             x.Definir("limite", r.Limite);
+            x.Definir("solicitacao", r.Solicitacao);
             x.Definir("situacao", r.Situacao.ToString());
             x.Definir("referencia", r.Referencia);
             x.Definir("dica", r.Dica);
@@ -87,7 +88,7 @@ public static class RelatoriosObra
         foreach (var x in o?["verificacoes"]?.Itens ?? Array.Empty<ValorJson>())
             g.Verificacoes.Add(new ResultadoVerificacao
             {
-                Codigo = T(x, "codigo"), Grupo = T(x, "grupo"), Descricao = T(x, "descricao"), Valor = T(x, "valor"), Limite = T(x, "limite"),
+                Codigo = T(x, "codigo"), Grupo = T(x, "grupo"), Descricao = T(x, "descricao"), Valor = T(x, "valor"), Limite = T(x, "limite"), Solicitacao = T(x, "solicitacao"),
                 Situacao = Enum.TryParse(T(x, "situacao"), out SituacaoVerificacao s) ? s : SituacaoVerificacao.Conferir,
                 Referencia = T(x, "referencia"), Dica = T(x, "dica"),
             });

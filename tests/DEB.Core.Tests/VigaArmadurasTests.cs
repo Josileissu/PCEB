@@ -158,7 +158,8 @@ public class VigaArmadurasTests
         // inferior com barra soldada nas duas pontas, "VER DET. DE SOLDA"
         Assert.Contains(r.Barras, b => b.Nome == "solda_inf1_E");
         Assert.Contains(r.Barras, b => b.Nome == "solda_inf1_D");
-        Assert.Contains(r.Textos, x => x.Texto == "VER DET. DE SOLDA");
+        Assert.Contains(r.Textos, x => x.Texto == "VER DET.");   // em duas linhas, logo abaixo do círculo
+        Assert.Contains(r.Textos, x => x.Texto == "DE SOLDA");
         Assert.Contains(r.Textos, x => x.Texto.StartsWith("TIRANTE"));
         Assert.Contains(r.Textos, x => x.Texto.StartsWith("GRAMPO"));
         Assert.Contains(r.Textos, x => x.Texto.StartsWith("COSTURA"));

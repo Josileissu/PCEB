@@ -179,6 +179,10 @@ public sealed class DadosFaixa
     public bool MostrarEspacamento { get; set; } = true;
     /// <summary>Faixa em cota: o comprimento da faixa abaixo da linha de cota (pedido do usuário, 2026-10-30; liga/desliga na paleta).</summary>
     public bool MostrarComprimento { get; set; } = true;
+    /// <summary>Faixa em cota: de que lado da linha ficam o texto e o comprimento (cadeia de faixas estreitas vizinhas).</summary>
+    public LadoTextoFaixa LadoTexto { get; set; }
+    /// <summary>Faixa em cota: o texto fica centrado entre as linhas de chamada mesmo sem caber (o CAD não o joga para o lado).</summary>
+    public bool TextoCentrado { get; set; }
 
     /// <summary>
     /// Indicação com mais dados no texto (pedido do usuário, 2026-11-03): quantidade (a digitada; 0 = a da barra), diâmetro e
@@ -308,9 +312,35 @@ public static class CalculoFaixa
     }
 }
 
+/// <summary>Lado do texto de uma faixa em cota em relação à linha de cota.</summary>
+public enum LadoTextoFaixa
+{
+    /// <summary>Texto acima da linha e o comprimento abaixo.</summary>
+    Padrao = 0,
+    /// <summary>Texto e comprimento acima da linha.</summary>
+    Acima = 1,
+    /// <summary>Texto e comprimento abaixo da linha.</summary>
+    Abaixo = 2,
+}
+
 /// <summary>Textos das faixas.</summary>
 public static class TextoFaixa
 {
+    /// <summary>
+    /// Texto da cota da faixa: o texto (já com as quebras) e, se ligado, o comprimento — abaixo da linha ("\X" do texto de cota)
+    /// ou, nas faixas estreitas de uma cadeia, tudo acima ou tudo abaixo dela.
+    /// </summary>
+    public static string NaCota(string texto, string comprimento, bool mostrarComprimento, LadoTextoFaixa lado)
+    {
+        bool comp = mostrarComprimento && !string.IsNullOrEmpty(comprimento);
+        switch (lado)
+        {
+            case LadoTextoFaixa.Acima: return comp ? texto + "\\P" + comprimento : texto;
+            case LadoTextoFaixa.Abaixo: return "\\X" + texto + (comp ? "\\P" + comprimento : "");
+            default: return comp ? texto + "\\X" + comprimento : texto;
+        }
+    }
+
     public static string Formatar(DadosFaixa f, DadosArmadura barra, Configuracao.ConfiguracaoArmadura cfg)
     {
         string n = cfg.PrefixoPosicao + barra.Numero.ToString(CultureInfo.InvariantCulture);

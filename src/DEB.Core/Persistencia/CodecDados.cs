@@ -268,6 +268,8 @@ public static class CodecDados
         if (!f.MostrarDiametro) I("MDIA", 0);
         if (!f.MostrarEspacamento) I("MESP", 0);
         if (!f.MostrarComprimento) I("MCMP", 0);
+        if (f.LadoTexto != LadoTextoFaixa.Padrao) I("LTX", (int)f.LadoTexto);
+        if (f.TextoCentrado) I("TXC", 1);
         return l;
     }
 
@@ -319,6 +321,8 @@ public static class CodecDados
                 case "MDIA": f.MostrarDiametro = Int(v) != 0; break;
                 case "MESP": f.MostrarEspacamento = Int(v) != 0; break;
                 case "MCMP": f.MostrarComprimento = Int(v) != 0; break;
+                case "LTX": f.LadoTexto = Int(v) == 1 ? LadoTextoFaixa.Acima : Int(v) == 2 ? LadoTextoFaixa.Abaixo : LadoTextoFaixa.Padrao; break;
+                case "TXC": f.TextoCentrado = Int(v) != 0; break;
             }
         }
         return f;

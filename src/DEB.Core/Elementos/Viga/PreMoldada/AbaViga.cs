@@ -426,10 +426,10 @@ public sealed partial class TemplateVigaPreMoldada
         c.R.Barras.Add(new BarraTemplate
         {
             Nome = "abalong", Bitola = v.Numero("AbaLongBitola"), Aco = v["LongAco"], Quantidade = q, Escala = c.escV,
-            Vertices = { (x0, y), (x1, y) }, Formatos = { FormatoSegmento.Linha }, PosicaoDescricao = ((x0 + x1) / 2, y + 2.6 * hv),
+            Vertices = { (x0, y), (x1, y) }, Formatos = { FormatoSegmento.Linha }, PosicaoDescricao = ((x0 + x1) / 2, y + DescReta * hv), SemCotas = true,
         });
         c.Texto(string.Join(" / ", a.Consolo ? c.Linhas("ARMADURA CONSOLO", "CORBEL REINFORCEMENT") : c.Linhas("ARMADURA ABA LAJE", "SLAB LEDGE REINFORCEMENT")),
-            (x0 + x1) / 2, y - 3.4 * hv, 0.75 * hv, 1);
+            (x0 + x1) / 2, y - FuncReta * hv, 0.75 * hv, 1);
         return true;
     }
 

@@ -99,7 +99,13 @@ public sealed partial class TemplateVigaPreMoldada
         double X(double d) => esquerda ? d : L - d;   // distância à ponta → x da elevação
         var g = PosicoesGerber(t, cob, esquerda, L);
         foreach (var xx in g) c.Linha(xx, yT - t.Altura + cobF, xx, yT - cobT, "ARM-BARRA-DETALHE");
-        if (g.Count > 0) c.R.Faixas.Add(FaixaContada("gerber" + suf, X(0), X(x.CompDente), yF, g.Count, yF + 0.8 * hv, c.escV, cfg));
+        if (g.Count > 0)
+        {
+            // dente: texto e comprimento acima da linha ("4 N2" / "ø8.0" / "25"); a suspensão, vizinha e estreita como ele, abaixo
+            var fg = FaixaContada("gerber" + suf, X(0), X(x.CompDente), yF, g.Count, yF + 0.8 * hv, c.escV, cfg);
+            fg.TextoCentrado = true; fg.LadoTexto = LadoTextoFaixa.Acima; fg.Quebras = QuebrasDaFaixa(x.CompDente, hv, g.Count, false);
+            c.R.Faixas.Add(fg);
+        }
         var s = PosicoesSuspensao(t, cob, esquerda, L, x.TrechoSuspensao);
         foreach (var xx in s) c.Linha(xx, yB + cobF, xx, yT - cobT, "ARM-BARRA-DETALHE");
         // barras horizontais do dente dentro da forma (pedido do usuário, 25/11/2026): tirante junto da face de baixo do dente, costura
@@ -118,7 +124,9 @@ public sealed partial class TemplateVigaPreMoldada
         {
             // até onde começa a faixa dos estribos da alma (ZonasEstribos), para a cadeia de cotas não ter folga
             double fim = x.CompDente + ExtensaoSuspensao(x, cob, v.Numero("EstBitola") / 10) + cob + v.Numero("EstBitola") / 20;
-            c.R.Faixas.Add(FaixaContada("suspensao" + suf, X(x.CompDente), X(fim), yF, s.Count, yF - 2.4 * hv, c.escV, cfg));
+            var fs = FaixaContada("suspensao" + suf, X(x.CompDente), X(fim), yF, s.Count, yF + 0.8 * hv, c.escV, cfg);
+            fs.TextoCentrado = true; fs.LadoTexto = LadoTextoFaixa.Abaixo; fs.Quebras = QuebrasDaFaixa(fim - x.CompDente, hv, s.Count, false);
+            c.R.Faixas.Add(fs);
         }
     }
 
@@ -140,22 +148,32 @@ public sealed partial class TemplateVigaPreMoldada
         };
     }
 
-    /// <summary>Uma barra do dente desenhada fora da forma, na ponta dela: descrição em cima, função embaixo.</summary>
+    /// <summary>
+    /// Uma barra do dente desenhada fora da forma, na ponta dela: descrição em cima, função embaixo. Barra reta: sem cota (o
+    /// comprimento está na descrição) e os textos junto da linha. <paramref name="cotados"/> = só estes segmentos cotados (U do
+    /// grampo e da costura: a largura e a perna de baixo; a perna de cima fica livre para a descrição).
+    /// </summary>
     private static BarraTemplate BarraDoDente(Ctx c, string nome, double phi, string aco, int qtd, List<(double X, double Y)> pts,
-        string pt, string en, double esc)
+        string pt, string en, double esc, int[] cotados = null, double? xTexto = null)
     {
         double hv = c.hV;
-        var bt = new BarraTemplate { Nome = nome, Bitola = phi, Aco = aco, Quantidade = Math.Max(1, qtd), Escala = esc };
+        bool reta = pts.Count == 2;
+        var bt = new BarraTemplate { Nome = nome, Bitola = phi, Aco = aco, Quantidade = Math.Max(1, qtd), Escala = esc, SemCotas = reta };
         bt.Vertices.AddRange(pts);
         for (int i = 0; i + 1 < pts.Count; i++) bt.Formatos.Add(FormatoSegmento.Linha);
+        if (cotados != null) foreach (int s in cotados) bt.Cotados.Add(s);
         double x0 = pts.Min(p => p.X), x1 = pts.Max(p => p.X), y0 = pts.Min(p => p.Y), y1 = pts.Max(p => p.Y);
-        bt.PosicaoDescricao = ((x0 + x1) / 2, y1 + 2.6 * hv);
+        double xm = xTexto ?? (x0 + x1) / 2;
+        bt.PosicaoDescricao = (xm, y1 + (reta || cotados != null ? DescReta : 2.6) * hv);
         c.R.Barras.Add(bt);
-        c.Texto(string.Join(" / ", c.Linhas(pt, en)), (x0 + x1) / 2, y0 - 3.4 * hv, 0.75 * hv, 1);
+        c.Texto(string.Join(" / ", c.Linhas(pt, en)), xm, y0 - (reta ? FuncReta : cotados != null ? 3.0 : 3.4) * hv, 0.75 * hv, 1);
         return bt;
     }
 
-    /// <summary>Barra transversal soldada na ponta (círculo + "VER DET. DE SOLDA" + a barra curta descrita na diagonal).</summary>
+    /// <summary>
+    /// Barra transversal soldada na ponta: círculo, a barra curta na diagonal com a descrição em três linhas acima do círculo
+    /// ("1 N9" / "ø16.0" / "C=14") e "VER DET." / "DE SOLDA" logo abaixo dele (padrão de 26/11/2026).
+    /// </summary>
     private static void BarraSoldada(Ctx c, string nome, double x, double y, double phi, string aco, double comp, bool esquerda, double esc)
     {
         double hv = c.hV, r = Math.Max(1.2, 0.6 * hv);
@@ -167,14 +185,13 @@ public sealed partial class TemplateVigaPreMoldada
         {
             Nome = nome, Bitola = phi, Aco = aco, Quantidade = 1, Escala = esc,
             Vertices = { (x + s * (r + 1), y + r + 1), (x + s * (r + 1) + s * dx, y + r + 1 + dy) },
-            Formatos = { FormatoSegmento.Linha },
-            PosicaoDescricao = (x + s * (r + 1 + dx / 2) - s * 1.2 * hv, y + r + 1 + dy / 2 + 1.2 * hv),
+            Formatos = { FormatoSegmento.Linha }, SemCotas = true, Quebras = { 2, 3 },
+            PosicaoDescricao = (x - s * 0.8 * hv, y + r + 3.4 * hv),
             RotacaoDescricao = esquerda ? -ang : ang,
         };
         c.R.Barras.Add(bt);
-        var txt = c.Linhas("VER DET. DE SOLDA", "SEE WELDING DET.");
-        double yy = y - r - 5.2 * hv;   // abaixo da função da barra
-        foreach (var t in txt) { c.Texto(t, x, yy, 0.6 * hv, 1); yy -= 0.9 * hv; }
+        double yy = y - r - 0.9 * hv;
+        foreach (var t in c.Linhas("VER DET.|DE SOLDA", "SEE WELDING|DET.").SelectMany(t => t.Split('|'))) { c.Texto(t, x, yy, 0.6 * hv, 1); yy -= 1.1 * hv; }
     }
 
     /// <summary>Grampo, costura e tirante (com a barra soldada) de cada ponta com dente, em linhas abaixo de <paramref name="y"/>.</summary>
@@ -182,23 +199,26 @@ public sealed partial class TemplateVigaPreMoldada
     {
         double hv = c.hV, esc = c.escV, cob = v.Numero("CobPontas"), cobL = v.Numero("CobLateral");
         string aco = v["LongAco"];
-        double w = b - 2 * cobL, passo = 9 * hv;
+        double w = b - 2 * cobL, passo = 9.5 * hv;
         // as barras das duas pontas dividem a linha só se não se cruzarem (viga curta: a da direita vai na linha de baixo)
         bool Cruzam(double alcanceE, double alcanceD) => cob + alcanceE + 8 * hv > L - cob - alcanceD;
         // tirante
         bool tE = e.TemDente && e.Dente.TiranteQtd > 0, tD = d.TemDente && d.Dente.TiranteQtd > 0;
         bool separa = tE && tD && Cruzam(e.Dente.TiranteComp, d.Dente.TiranteComp);
+        if (tE || tD) y -= 2 * hv;   // o rótulo em diagonal da barra soldada sobe acima da linha
         foreach (var (x, esq) in new[] { (e, true), (d, false) })
         {
             if (!x.TemDente || x.Dente.TiranteQtd <= 0) continue;
             var t = x.Dente;
             if (!esq && separa) y -= passo;
             double x0 = esq ? cob : L - cob, x1 = esq ? cob + t.TiranteComp : L - cob - t.TiranteComp;
-            BarraDoDente(c, "tirante" + Sufixo(esq), t.TiranteBitola, aco, t.TiranteQtd, new List<(double, double)> { (x0, y), (x1, y) }, "TIRANTE", "TIE", esc);
+            BarraDoDente(c, "tirante" + Sufixo(esq), t.TiranteBitola, aco, t.TiranteQtd, new List<(double, double)> { (x0, y), (x1, y) }, "TIRANTE", "TIE", esc,
+                xTexto: esq ? Math.Max((x0 + x1) / 2, x0 + 9.5 * hv) : Math.Min((x0 + x1) / 2, x0 - 9.5 * hv));   // livre do rótulo da barra soldada
             BarraSoldada(c, "solda_tirante" + Sufixo(esq), x0, y, t.TiranteBitola, aco, w, esq, esc);
         }
-        if (tE || tD) y -= passo;
-        // grampo e costura: U horizontal (vistos de cima) com as pernas entrando na viga
+        if (tE || tD) y -= 7.5 * hv + w;
+        // grampo e costura: U horizontal (vistos de cima) com as pernas entrando na viga; a descrição acima da perna de cima, a
+        // largura cotada ao lado, a perna de baixo cotada e a função embaixo
         foreach (var (rotPt, rotEn, nome, sel) in new (string, string, string, Func<TipoDente, (double Phi, int Q, double Perna)>)[]
                  {
                      ("GRAMPO", "HAIRPIN", "grampo", t => (t.GrampoBitola, t.GrampoQtd, t.GrampoPerna)),
@@ -218,7 +238,7 @@ public sealed partial class TemplateVigaPreMoldada
                 double ini = nome == "grampo" ? x.CompDente + cob : cob;   // grampo: do canto do recorte para dentro (D51)
                 double xb = esq ? ini : L - ini, s = esq ? 1 : -1;
                 var pts = new List<(double X, double Y)> { (xb + s * perna, y + w), (xb, y + w), (xb, y), (xb + s * perna, y) };
-                BarraDoDente(c, nome + Sufixo(esq), phi, aco, q, pts, rotPt, rotEn, esc);
+                BarraDoDente(c, nome + Sufixo(esq), phi, aco, q, pts, rotPt, rotEn, esc, new[] { 1, 2 });
             }
             if (linha) y -= passo + w;
         }

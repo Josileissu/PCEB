@@ -251,7 +251,7 @@ footer { margin-top: 28px; color: var(--suave); font-size: 12px; border-top: 1px
         foreach (var grupo in lista.GroupBy(r => string.IsNullOrEmpty(r.Grupo) ? "Geral" : r.Grupo))
         {
             sb.Append($"<h2>{H(grupo.Key)}</h2>\n<div class=\"tabela\"><table>\n");
-            sb.Append("<thead><tr><th>Código</th><th>Verificação</th><th>Valor</th><th>Limite</th><th>Situação</th><th>Norma</th></tr></thead>\n<tbody>\n");
+            sb.Append("<thead><tr><th>Código</th><th>Verificação</th><th>Solicitação</th><th>Valor</th><th>Limite</th><th>Situação</th><th>Norma</th></tr></thead>\n<tbody>\n");
             foreach (var r in grupo)
             {
                 var ac = Aceite(r);
@@ -261,7 +261,7 @@ footer { margin-top: 28px; color: var(--suave); font-size: 12px; border-top: 1px
                 if (ac != null)
                     sb.Append($"<div class=\"aceite\">Aceito por {H(ac.Engenheiro)} em {H(ac.Data)}" +
                               (string.IsNullOrWhiteSpace(ac.Comentario) ? "" : $": {H(ac.Comentario)}") + "</div>");
-                sb.Append($"</td><td>{H(r.Valor)}</td><td>{H(r.Limite)}</td>");
+                sb.Append($"</td><td>{H(r.Solicitacao)}</td><td>{H(r.Valor)}</td><td>{H(r.Limite)}</td>");
                 sb.Append($"<td class=\"sit {Classe(sit)}\">{(ac != null ? "ACEITO" : Selo(r.Situacao))}</td><td>{H(r.Referencia)}</td></tr>\n");
             }
             sb.Append("</tbody></table></div>\n");

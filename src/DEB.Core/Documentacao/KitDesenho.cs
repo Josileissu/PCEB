@@ -60,6 +60,30 @@ internal sealed class Ctx
         R.Contornos.Add(new ContornoTemplate { Vertices = { (x - w, topo), (x + w, topo), (x, ponta) }, Fechado = true, Layer = "ARM-CORTE" });
         Texto(id, x, topo + 0.35 * h, h, 1, 0, "ARM-CORTE");
     }
+
+    /// <summary>
+    /// Marca de seção em cantoneira (padrão das pranchas de viga, 26/11/2026): um traço na posição do corte com a aba virada para
+    /// a direita e a letra ao lado; <paramref name="acima"/> = em cima da vista (a de baixo é espelhada).
+    /// </summary>
+    public void MarcaSecao(string id, double x, double y, double h, bool acima)
+    {
+        double s = acima ? 1 : -1, a = 0.8 * h;
+        R.Contornos.Add(new ContornoTemplate { Vertices = { (x, y), (x, y + s * a), (x + 0.6 * h, y + s * a) }, Layer = "ARM-CORTE" });
+        Texto(id, x + 0.8 * h, acima ? y + 0.1 * h : y - 1.0 * h, h, 0, 0, "ARM-CORTE");
+    }
+
+    /// <summary>Linha tracejada (traços desenhados: as camadas do template não têm tipo de linha).</summary>
+    public void Tracejada(double x1, double y1, double x2, double y2, double traco, double vazio, string layer = "ARM-NIVEL")
+    {
+        double dx = x2 - x1, dy = y2 - y1, comp = Math.Sqrt(dx * dx + dy * dy);
+        if (comp < 1e-9 || traco <= 0) return;
+        double ux = dx / comp, uy = dy / comp;
+        for (double s = 0; s < comp - 1e-9; s += traco + Math.Max(0, vazio))
+        {
+            double f = Math.Min(comp, s + traco);
+            Linha(x1 + ux * s, y1 + uy * s, x1 + ux * f, y1 + uy * f, layer);
+        }
+    }
 }
 
 /// <summary>Funções comuns aos templates de peças pré-moldadas (formatação dos textos da prancha, idioma, quadro de produção, alças).</summary>

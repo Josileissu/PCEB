@@ -88,6 +88,19 @@ public class VigaCalculoTests
     }
 
     [Fact]
+    public void VerificacoesMostramASolicitacaoConsiderada()
+    {
+        // pedido do usuário (26/11/2026): o relatório mostra a carga, a força, o cortante e o momento que cada verificação usou
+        var r = CalculoViga.Calcular(Viga(), Cargas());
+        string De(string cod) => r.Verificacoes.First(x => x.Codigo == cod).Solicitacao;
+        Assert.StartsWith("Md = 102,1 kN·m", De("K1"));
+        Assert.Equal("Vd = 71,8 kN", De("K5"));
+        Assert.Contains("g = 13 kN/m", De("K12"));
+        Assert.Contains("q = 5 kN/m", De("K12"));
+        Assert.Contains("peso próprio g1 = 3 kN/m", De("K4"));
+    }
+
+    [Fact]
     public void CargaAltaPedeEstribosMaisFechadosNasPontas()
     {
         var r = CalculoViga.Calcular(Viga(v => v["H"] = "50"), Cargas(25, 12));

@@ -239,9 +239,9 @@ public sealed partial class TemplateVigaPreMoldada
         c.R.Barras.Add(new BarraTemplate
         {
             Nome = "resslong", Bitola = v.Numero("RessLongBitola"), Aco = v["LongAco"], Quantidade = q, Escala = c.escV,
-            Vertices = { (cob, y), (L - cob, y) }, Formatos = { FormatoSegmento.Linha }, PosicaoDescricao = (L / 2, y + 2.6 * hv),
+            Vertices = { (cob, y), (L - cob, y) }, Formatos = { FormatoSegmento.Linha }, PosicaoDescricao = (L / 2, y + DescReta * hv), SemCotas = true,
         });
-        c.Texto(string.Join(" / ", c.Linhas("ARMADURA CONSTRUTIVA RESSALTO", "UPSTAND CONSTRUCTION REINFORCEMENT")), L / 2, y - 3.4 * hv, 0.75 * hv, 1);
+        c.Texto(string.Join(" / ", c.Linhas("ARMADURA CONSTRUTIVA RESSALTO", "UPSTAND CONSTRUCTION REINFORCEMENT")), L / 2, y - FuncReta * hv, 0.75 * hv, 1);
         return true;
     }
 

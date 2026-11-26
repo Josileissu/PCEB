@@ -132,6 +132,10 @@ public sealed class BarraTemplate
     public HashSet<int> Sobrepostos { get; set; } = new HashSet<int>();
     /// <summary>Segmentos cotados (vazio = todos os retos que não são gancho nem sobrepostos).</summary>
     public HashSet<int> Cotados { get; set; } = new HashSet<int>();
+    /// <summary>Nenhum segmento cotado (barra reta: o comprimento já está na descrição, "C=597").</summary>
+    public bool SemCotas { get; set; }
+    /// <summary>Quebras de linha da descrição (depois da palavra k; ver <c>QuebrasTexto</c>): "1 N9" / "ø16.0" / "C=14".</summary>
+    public List<int> Quebras { get; set; } = new List<int>();
     public double Bitola { get; set; }
     public string Aco { get; set; } = "CA-50";
     public int Quantidade { get; set; } = 1;
@@ -173,6 +177,14 @@ public sealed class FaixaTemplate
     public bool MostrarEspacamento { get; set; } = true;
     /// <summary>Comprimento da faixa abaixo da linha de cota (faixas lado a lado: só a primeira mostra).</summary>
     public bool MostrarComprimento { get; set; } = true;
+    /// <summary>Quebras de linha do texto (depois da palavra k; ver <c>QuebrasTexto</c>): "10 N1 ø6.3" / "c/10" nas faixas estreitas.</summary>
+    public List<int> Quebras { get; set; } = new List<int>();
+    /// <summary>Lado do texto na faixa em cota (ver <see cref="Modelo.LadoTextoFaixa"/>).</summary>
+    public Modelo.LadoTextoFaixa LadoTexto { get; set; }
+    /// <summary>Texto sempre centrado entre as linhas de chamada, mesmo sem caber (cadeia de faixas estreitas).</summary>
+    public bool TextoCentrado { get; set; }
+    /// <summary>Trecho sem barra no fim da faixa (cm; 0 = regra da configuração): a cota vai até a divisa e o último estribo fica com a zona seguinte.</summary>
+    public double AfastamentoFinal { get; set; }
     /// <summary>Indicação com patamar (linhas que se encontram e um trecho horizontal até o texto, como no P56).</summary>
     public bool Patamar { get; set; }
 }

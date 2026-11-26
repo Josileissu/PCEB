@@ -565,20 +565,12 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         if (e.TemDente || d.TemDente) CadeiaH(c, PontosComprimento(L, e, d), yE, yE - 5.5 * hv, esc);
         c.Cota(0, yE, L, yE, L / 2, yE - 8.5 * hv, 0, esc);
 
-        // marcas das seções: em cima (apontando para baixo) e embaixo (para cima)
+        // marcas das seções: cantoneira com a letra, em cima e embaixo
         foreach (var (id, xc) in cortes)
         {
-            c.MarcaCorte(id, xc, yT + acimaDoTopo + 0.2 * hv, hv);
-            MarcaCorteBaixo(c, id, xc, yE - 0.2 * hv, hv);
+            c.MarcaSecao(id, xc, yT + acimaDoTopo + 0.3 * hv, hv, acima: true);
+            c.MarcaSecao(id, xc, yE - 0.3 * hv, hv, acima: false);
         }
-    }
-
-    /// <summary>Marca de corte embaixo da vista: triângulo vazado apontando para cima e a letra embaixo.</summary>
-    private static void MarcaCorteBaixo(Ctx c, string id, double x, double y, double h)
-    {
-        double w = 1.05 * h, base0 = y - 1.0 * h, ponta = y - 0.47 * h;
-        c.R.Contornos.Add(new ContornoTemplate { Vertices = { (x - w, base0), (x + w, base0), (x, ponta) }, Fechado = true, Layer = "ARM-CORTE" });
-        c.Texto(id, x, base0 - 1.35 * h, h, 1, 0, "ARM-CORTE");
     }
 
     /// <summary>

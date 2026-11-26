@@ -282,12 +282,14 @@ public sealed partial class TemplateVigaPreMoldada
         double hv = c.hV, esc = c.escV;
         TituloVista(c, "ARMADURAS EM ELEVAÇÃO", "REINFORCEMENT ELEVATION", 0, yTopo, esc);
         string aco = v["LongAco"];
-        double passo = 7.5 * hv;   // descrição em cima (acima da cota do comprimento) e a função embaixo das cotas
+        // barras retas: descrição logo acima da linha e a função logo abaixo (padrão de 26/11/2026); com dobra, a descrição sobe
+        // acima da cota do trecho reto e a função desce abaixo das cotas das dobras
+        double passo = (longs.Any(l => l.DobraE > 0 || l.DobraD > 0) ? 7.5 : 6) * hv;
 
         // linhas de cima (superior, construtiva, pele) e de baixo (inferior), cada uma numa linha fora da forma
         var cima = longs.Where(l => !l.Inferior).OrderBy(l => l.Pele ? 1 : 0).ThenBy(l => l.Camada).ToList();
         var baixo = longs.Where(l => l.Inferior).OrderBy(l => l.Camada).ToList();
-        double y = yTopo - 7 * hv;
+        double y = yTopo - 6 * hv;
         // cordoalhas superiores (VP-3) acima das passivas
         if (cordSup.Count > 0) y = CordoalhasEmElevacao(c, cordSup, h, L, e, d, yTopo - 6 * hv, superiores: true) + 1 * hv;
         double capa = Capa(v);
@@ -300,9 +302,9 @@ public sealed partial class TemplateVigaPreMoldada
             r.Barras.Add(new BarraTemplate
             {
                 Nome = "portaestribo", Bitola = v.Numero("PortaEstriboBitola"), Aco = aco, Quantidade = nPorta, Escala = esc,
-                Vertices = { (cobP, y), (L - cobP, y) }, Formatos = { FormatoSegmento.Linha }, PosicaoDescricao = (L / 2, y + 2.6 * hv),
+                Vertices = { (cobP, y), (L - cobP, y) }, Formatos = { FormatoSegmento.Linha }, PosicaoDescricao = (L / 2, y + DescReta * hv), SemCotas = true,
             });
-            c.Texto(string.Join(" / ", c.Linhas("PORTA-ESTRIBO", "STIRRUP HANGER")), L / 2, y - 3.4 * hv, 0.75 * hv, 1);
+            c.Texto(string.Join(" / ", c.Linhas("PORTA-ESTRIBO", "STIRRUP HANGER")), L / 2, y - FuncReta * hv, 0.75 * hv, 1);
             y -= passo;
         }
 
@@ -331,25 +333,31 @@ public sealed partial class TemplateVigaPreMoldada
         AbaEmElevacao(c, aba, L, yB, cotar: false);
         AberturasEmElevacaoArmaduras(c, v, cfg, abs, h, L, yB);
         // marcas das seções também aqui
-        foreach (var (id, xc) in cortes) { c.MarcaCorte(id, xc, yT + ress.Altura + 0.2 * hv, hv); MarcaCorteBaixo(c, id, xc, yB - 0.2 * hv, hv); }
+        foreach (var (id, xc) in cortes) { c.MarcaSecao(id, xc, yT + ress.Altura + 0.3 * hv, hv, acima: true); c.MarcaSecao(id, xc, yB - 0.3 * hv, hv, acima: false); }
 
-        // faixas de estribos por zona, em cota embaixo da forma (cadeia a partir das pontas); o dente e a suspensão na mesma linha da
-        // zona vizinha de cada ponta
-        double yF = yB - 4.5 * hv;
-        // zonas vizinhas (e os estribos curtos das aberturas) com o texto em alturas alternadas (zonas curtas não se encavalam)
-        var (_, linhaUltima) = CadeiaEstribos(c, v, cfg, zonas, abs, h, yF);
+        // faixas de estribos numa cadeia só de cotas embaixo da forma (padrão de 26/11/2026): dente | suspensão | zonas | suspensão |
+        // dente. Texto acima da linha e o comprimento abaixo; nas faixas estreitas o texto quebra em linhas; o do dente fica todo
+        // acima e o da suspensão todo abaixo da linha, para os vizinhos não se encavalarem
+        bool temDente = e.TemDente || d.TemDente;
+        bool temSusp = (e.TemDente && e.Dente.SuspQtd > 0) || (d.TemDente && d.Dente.SuspQtd > 0);
+        double yF = yB - (temDente ? 9 : 5.5) * hv;
+        double yLinha = yF, folga = (temSusp ? 7 : 4.5) * hv;   // última linha de faixas e a distância até a próxima
+        void Desce() { yLinha -= folga; folga = 4.5 * hv; }
+        int linhasCurtos = CadeiaEstribos(c, v, cfg, zonas, abs, h, yF, yF - folga);
+        if (linhasCurtos > 0) { Desce(); yLinha -= (linhasCurtos - 1) * 4.5 * hv; }
         DenteEmElevacao(c, v, cfg, L, e, true, yT, yB, yF);
-        DenteEmElevacao(c, v, cfg, L, d, false, yT, yB, yF - linhaUltima * 3.2 * hv);
+        DenteEmElevacao(c, v, cfg, L, d, false, yT, yB, yF);
         CantInfEmElevacao(c, v, L, e, d, yB, rotulo: false);
 
         // estribos da aba: traços na altura da aba e a faixa deles numa linha própria, abaixo das faixas dos estribos da alma
-        bool faixaAba = AbaEstribosEmElevacao(c, v, cfg, aba, yB, yF - (zonas.Count > 1 ? 6.4 : 3.2) * hv);
+        bool faixaAba = AbaEstribosEmElevacao(c, v, cfg, aba, yB, yLinha - folga);
+        if (faixaAba) Desce();
         // ressalto: a faixa dele acima do topo, os estribos em traços e as faixas (estribos e ligação com a capa) abaixo das outras
-        int faixasRess = RessaltoEmElevacaoArmaduras(c, v, cfg, ress, L, h, yT, yF - ((zonas.Count > 1 ? 6.4 : 3.2) + (faixaAba ? 3.2 : 0)) * hv);
+        int faixasRess = RessaltoEmElevacaoArmaduras(c, v, cfg, ress, L, h, yT, yLinha - folga);
+        if (faixasRess > 0) { Desce(); yLinha -= (faixasRess - 1) * 3.2 * hv; }
         // consolo lateral para outra viga: estribos de suspensão EXTRAS da alma no trecho do consolo (D51, NBR 9062 7.3.8), entre os
         // da zona, numa faixa própria abaixo das outras (mesma barra "estribo": a relação do aço soma)
         int nExtra = aba.Existe && aba.Consolo ? Math.Max(0, v.Inteiro("ConsoloSuspQtd")) : 0;
-        bool faixaConsolo = false;
         if (nExtra > 0)
         {
             double cobPc = v.Numero("CobPontas"), x0c = aba.Ini + cobPc, x1c = aba.Fim - cobPc;
@@ -357,14 +365,16 @@ public sealed partial class TemplateVigaPreMoldada
             {
                 var xs = nExtra == 1 ? new List<double> { (x0c + x1c) / 2 } : Enumerable.Range(0, nExtra).Select(i => x0c + i * (x1c - x0c) / (nExtra - 1)).ToList();
                 foreach (var xx in xs) c.Linha(xx, yB + cobF, xx, topoEst, "ARM-BARRA-DETALHE");
-                double yFc = yF - ((zonas.Count > 1 ? 6.4 : 3.2) + (faixaAba ? 3.2 : 0) + faixasRess * 3.2) * hv;
+                double yFc = yLinha - folga;
                 c.R.Faixas.Add(FaixaContada("estribo", x0c, x1c, yFc, nExtra, yFc + 0.8 * hv, c.escV, cfg));
-                c.Texto(string.Join(" / ", c.Linhas("SUSPENSÃO DO CONSOLO", "CORBEL HANGER")), (x0c + x1c) / 2, yFc - 1.6 * hv, 0.6 * hv, 1);
-                faixaConsolo = true;
+                c.Texto(string.Join(" / ", c.Linhas("SUSPENSÃO DO CONSOLO", "CORBEL HANGER")), (x0c + x1c) / 2, yFc - 3.2 * hv, 0.6 * hv, 1);
+                Desce();
+                yLinha -= 1.5 * hv;
             }
         }
-        y = yF - (zonas.Count > 1 ? 10 : 7) * hv - (faixaAba ? 3.2 * hv : 0) - faixasRess * 3.2 * hv - (faixaConsolo ? 3.2 * hv : 0);
         bool soldada = v.SimNao("InfSoldada");
+        // a primeira barra de baixo: abaixo do comprimento da última faixa (e do rótulo em diagonal da barra soldada)
+        y = yLinha - folga - (soldada ? 3.2 : 1.5) * hv;
         foreach (var l in baixo)
         {
             BarraLongitudinal(c, l, aco, y, esc);
@@ -381,6 +391,8 @@ public sealed partial class TemplateVigaPreMoldada
         y = DenteBarras(c, v, b, L, e, d, y);
         y = CantInfBarras(c, v, L, e, d, y);
         y = AberturasBarras(c, v, abs, h, L, y, passo);
+        // pontas da viga em tracejado, de cima a baixo da vista
+        foreach (double xp in new[] { 0.0, L }) c.Tracejada(xp, yTopo - 4 * hv, xp, y + 3 * hv, 1.5 * hv, 1.0 * hv);
         if (capa > 0)
         {
             c.Texto(string.Join(" / ", c.Linhas("**VIGA COM SEGUNDO ESTÁGIO DE CONCRETAGEM**", "**BEAM WITH SECOND CONCRETING STAGE**")), L / 2, y + 1 * hv, 0.9 * hv, 1);
@@ -390,14 +402,23 @@ public sealed partial class TemplateVigaPreMoldada
         return y;
     }
 
-    /// <summary>Uma linha de longitudinais desenhada fora da forma: a barra com as dobras, a descrição em cima e a função embaixo.</summary>
+    /// <summary>Barra reta fora da forma: centro da descrição acima da linha e base do texto da função abaixo dela (× altura do texto).</summary>
+    internal const double DescReta = 1.2, FuncReta = 1.5;
+
+    /// <summary>
+    /// Uma linha de longitudinais desenhada fora da forma: a barra com as dobras, a descrição em cima e a função embaixo. Barra reta
+    /// (padrão de 26/11/2026): sem a cota do comprimento (já está no "C=" da descrição), descrição e função junto da linha, e a
+    /// pele só com "(PELE)" na ponta direita, acima da linha.
+    /// </summary>
     private static void BarraLongitudinal(Ctx c, LinhaLongViga l, string aco, double y, double esc)
     {
         double hv = c.hV, s = l.Inferior ? 1 : -1;
+        bool reta = l.DobraE <= 0 && l.DobraD <= 0;
         var bt = new BarraTemplate
         {
             Nome = l.Nome, Bitola = l.Bitola, Aco = aco, Quantidade = l.Quantidade, Repeticoes = l.Pele ? 2 : 1, Escala = esc,
-            PosicaoDescricao = ((l.Ini + l.Fim) / 2, y + 2.6 * hv),   // acima da cota do comprimento
+            PosicaoDescricao = ((l.Ini + l.Fim) / 2, y + (reta ? DescReta : 2.6) * hv),   // com dobra: acima da cota do trecho reto
+            SemCotas = reta,
         };
         if (l.DobraE > 0) bt.Vertices.Add((l.Ini, y + s * l.DobraE));
         bt.Vertices.Add((l.Ini, y));
@@ -405,7 +426,8 @@ public sealed partial class TemplateVigaPreMoldada
         if (l.DobraD > 0) bt.Vertices.Add((l.Fim, y + s * l.DobraD));
         for (int i = 0; i + 1 < bt.Vertices.Count; i++) bt.Formatos.Add(FormatoSegmento.Linha);
         c.R.Barras.Add(bt);
-        c.Texto(RotuloFuncao(c, l), (l.Ini + l.Fim) / 2, y - 3.4 * hv, 0.75 * hv, 1);   // abaixo das cotas das dobras e das soldadas
+        if (reta && l.Pele) c.Texto(RotuloFuncao(c, l), l.Fim, y + 0.4 * hv, 0.6 * hv, 2);
+        else c.Texto(RotuloFuncao(c, l), (l.Ini + l.Fim) / 2, y - (reta ? FuncReta : 3.4) * hv, 0.75 * hv, 1);   // com dobra: abaixo das cotas
     }
 
     /// <summary>Barras da linha na seção (centros, coordenadas da seção com a origem no canto inferior esquerdo).</summary>

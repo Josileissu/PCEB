@@ -134,14 +134,15 @@ internal static class ServicoFaixa
         string texto = Core.Descricao.QuebrasTexto.Aplicar(TextoFaixa.Formatar(f, barra, cfg), f.Quebras); // Enter do usuário
         if (ent is Dimension d2)
         {
-            // comprimento da faixa abaixo da linha de cota (\X do texto da cota), se ligado
-            if (f.MostrarComprimento) texto += "\\X" + CalculoComprimento.TextoCota(comprimentoCm, false, cfg);
-            bool mudou = d2.DimensionText != texto || Math.Abs(d2.Dimtxt - h) > 1e-9;
+            // comprimento da faixa abaixo da linha de cota (\X do texto da cota), se ligado; nas cadeias de faixas estreitas, tudo de um lado
+            texto = TextoFaixa.NaCota(texto, CalculoComprimento.TextoCota(comprimentoCm, false, cfg), f.MostrarComprimento, f.LadoTexto);
+            bool mudou = d2.DimensionText != texto || Math.Abs(d2.Dimtxt - h) > 1e-9 || d2.Dimtix != f.TextoCentrado;
             if (mudou)
             {
                 if (!d2.IsWriteEnabled) d2.UpgradeOpen();
                 d2.DimensionText = texto;
                 AplicarEstiloCota(d2, h);
+                d2.Dimtix = f.TextoCentrado;   // cadeia de faixas estreitas: o texto fica entre as linhas de chamada mesmo sem caber
                 // o desenho guardado da cota (bloco anônimo) não acompanha o texto sozinho: dentro de um detalhamento
                 // (bloco) a faixa ficava "N0" no plot até um REGEN (2026-11-05, template de reservatório)
                 try { d2.RecomputeDimensionBlock(true); } catch (Rt.Exception) { }

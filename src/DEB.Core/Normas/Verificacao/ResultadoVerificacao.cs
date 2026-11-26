@@ -29,6 +29,11 @@ public sealed class ResultadoVerificacao
     public string Valor { get; set; } = "";
     /// <summary>Limite da norma, já formatado ("≤ 25 mm", "≥ 0,40 %").</summary>
     public string Limite { get; set; } = "";
+    /// <summary>
+    /// Solicitação considerada na verificação, já formatada ("Md = 318,4 kN·m", "Vd = 296,0 kN", "Fd = 52,1 kN/m"); vazio = a
+    /// verificação não depende de esforço (regra de detalhe). Só informa: não entra na comparação dos aceites.
+    /// </summary>
+    public string Solicitacao { get; set; } = "";
     public SituacaoVerificacao Situacao { get; set; }
     /// <summary>Norma e item ("NBR 6118, 18.4.2.1").</summary>
     public string Referencia { get; set; } = "";

@@ -385,7 +385,7 @@ public sealed class ComandosTemplate
             {
                 Bitola = b.Bitola, Aco = b.Aco, Quantidade = Math.Max(1, b.Quantidade), Espacamento = b.Espacamento, Estribo = b.Estribo,
                 Escala = b.Escala > 0 ? b.Escala : r.Escala, Repeticoes = Math.Max(1, b.Repeticoes), Corrido = b.Corrido,
-                ComprimentosVar = new List<double>(b.ComprimentosVar),
+                ComprimentosVar = new List<double>(b.ComprimentosVar), QuebrasDescricao = new List<int>(b.Quebras),
             };
             if (!string.IsNullOrWhiteSpace(b.Tela))
             {
@@ -403,7 +403,7 @@ public sealed class ComandosTemplate
                 d.Segmentos.Add(new Segmento
                 {
                     Formato = f, Sobreposto = sob, Var = b.SegmentosVar.Contains(s),
-                    Cotar = !Segmento.EhGancho(f) && !sob && (b.Cotados.Count == 0 || b.Cotados.Contains(s)),
+                    Cotar = !Segmento.EhGancho(f) && !sob && !b.SemCotas && (b.Cotados.Count == 0 || b.Cotados.Contains(s)),
                 });
             }
             ServicoBarra.Criar(tr, pl, d, cfg);
@@ -438,6 +438,7 @@ public sealed class ComandosTemplate
                 P1X = a.X, P1Y = a.Y, P2X = b.X, P2Y = b.Y,
                 Referencias = f.Referencias.Select(x => { var q = P(x.X, x.Y); return (q.X, q.Y); }).ToList(),
                 Repeticoes = Math.Max(1, f.Repeticoes), MostrarDiametro = f.MostrarDiametro, MostrarComprimento = f.MostrarComprimento, Patamar = f.Patamar,
+                Quebras = new List<int>(f.Quebras), LadoTexto = f.LadoTexto, TextoCentrado = f.TextoCentrado, AfastamentoFinal = Math.Max(0, f.AfastamentoFinal),
             };
             if (!f.MostrarEspacamento) dados.EspacamentoNoTexto = false;
             ServicoFaixa.Criar(tr, (Polyline)tr.GetObject(bid, OpenMode.ForWrite), dados, P3(f.Posicao.X, f.Posicao.Y), cfg);
