@@ -29,6 +29,9 @@ public sealed class GrupoProtensao
     public double IsolD { get; set; }
     public double Ini { get; set; }
     public double Fim { get; set; }
+    /// <summary>Posição horizontal de cada cordoalha do grupo na seção (cm a partir do eixo vertical da alma) e o número dela.</summary>
+    public List<double> PosicoesX { get; set; } = new List<double>();
+    public List<int> Numeros { get; set; } = new List<int>();
     /// <summary>ℓbp com fctd na protensão e aos 28 dias, e ℓbpt (9.4.5; × 1,25 se a liberação não for gradual).</summary>
     public double LbpJ { get; set; }
     public double Lbp28 { get; set; }
@@ -144,6 +147,15 @@ public sealed class ProtensaoModelo
     public double[] Xd { get; set; }
     public double[] DEfetiva { get; set; }
     public double[] SigmaPd { get; set; }
+    /// <summary>ELU por seção: tensão de cada grupo de cordoalhas no estado último ([grupo][estação], MPa) e a da armadura passiva
+    /// inferior (MPa; NaN sem passiva).</summary>
+    public double[][] SigmaPdCamadas { get; set; }
+    public double[] SigmaSdPassiva { get; set; }
+    /// <summary>Cisalhamento por seção: Vc0 = 0,6·fctd·bw·d (kN) e o momento de descompressão M0 (kN·m), 17.4.2.2 b.</summary>
+    public double[] Vc0 { get; set; }
+    public double[] M0 { get; set; }
+    /// <summary>Abertura de fissuras na seção crítica (17.3.3.2): σs, Acr, ρr e wk de cada camada de controle.</summary>
+    public List<FissuraCamada> FissuraCritica { get; set; } = new List<FissuraCamada>();
     /// <summary>MRd no meio do vão só com as cordoalhas (As = 0), kN·m (o <see cref="MRdMeio"/> é com Ap + As).</summary>
     public double MRdMeioSoAp { get; set; }
     /// <summary>Menor MRd/MSd (seções com MSd &gt; 0) e onde; maior VSd/VRd2 e onde (x em cm).</summary>
@@ -175,9 +187,24 @@ public sealed class ProtensaoModelo
         MSd = MSd[i], MRd = MRd[i], MSdNeg = MSdNeg[i], MRdNeg = MRdNeg?[i] ?? double.NaN, Xd = Xd[i], AsNec = AsNec[i],
         VSd = VSd[i], VRd2 = VRd2[i], Vc = Vc[i], Asw = Asw[i], D = AlturaUtil[i], Bw = Bw[i],
         Wk = Wk[i], FlechaAto = FlechaAto[i], FlechaInfinita = FlechaInfinita[i], FlechaVariavel = FlechaVariavel[i],
+        SigmaPdPorGrupo = SigmaPdCamadas?.Select(g => g[i]).ToArray() ?? new double[0], SigmaSdPassiva = SigmaSdPassiva?[i] ?? double.NaN,
+        Vc0 = Vc0?[i] ?? double.NaN, M0 = M0?[i] ?? double.NaN,
     };
 
     internal List<ItemVerificacao> Itens { get; } = new List<ItemVerificacao>();
+}
+
+/// <summary>Uma camada de controle da fissuração (grupo de cordoalhas ou passiva) na seção crítica: σs (MPa), Acr (cm²), ρr e wk (mm).</summary>
+public sealed class FissuraCamada
+{
+    public string Nome { get; set; } = "";
+    public double X { get; set; }
+    public double SigmaS { get; set; }
+    public double Acr { get; set; }
+    public double Rho { get; set; }
+    public double Wk { get; set; }
+    /// <summary>Calculada para o momento negativo (fibra de cima tracionada).</summary>
+    public bool Negativo { get; set; }
 }
 
 /// <summary>Valores de uma seção de cálculo (kN, kN·m, cm, MPa, cm²; Asw em cm²/m; wk em mm).</summary>
@@ -187,6 +214,9 @@ public sealed class SecaoCalculoProtensao
     public double[] P0PorGrupo, PInfPorGrupo;
     public Dictionary<CombinacaoProtensao, (double Topo, double Base, double TopoCapa)> Tensoes;
     public double Mg1, MgL, Mg2, Mq, MhInf, MSd, MRd, MSdNeg, MRdNeg, Xd, AsNec, VSd, VRd2, Vc, Asw, D, Bw, Wk, FlechaAto, FlechaInfinita, FlechaVariavel;
+    /// <summary>Tensão de cada grupo de cordoalhas e da passiva no ELU (MPa); Vc0 (kN) e M0 (kN·m) do cisalhamento.</summary>
+    public double[] SigmaPdPorGrupo;
+    public double SigmaSdPassiva, Vc0, M0;
 }
 
 /// <summary>Resultado do cálculo da protensão (todos os modelos de ligação), no formato do núcleo.</summary>

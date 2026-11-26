@@ -266,7 +266,8 @@ public static class CalculoViga
         r.ApoioE = analise != null ? analise.ApoioE : cargas.ApoioE > 0 ? cargas.ApoioE : ApoioAutomatico(e);
         r.ApoioD = analise != null ? analise.ApoioD : cargas.ApoioD > 0 ? cargas.ApoioD : ApoioAutomatico(d);
         double vol = TemplateVigaPreMoldada.Volume(b, h, L, e, d) + aba.VolumeCm3 / 1e6 + ress.VolumeCm3(L) / 1e6;   // m³
-        r.G1 = vol * gc / (L / 100);
+        // com a análise, o peso próprio é o dela (o mesmo volume; com a seção do vão poligonal, o do polígono — D56)
+        r.G1 = analise != null ? analise.PPViga : vol * gc / (L / 100);
         r.GCapa = capa > 0 ? b * capa / 1e4 * gc : 0;
         // carga da laje na aba (por lado): entra nas verticais como distribuída no comprimento todo (a favor da segurança quando a
         // aba é parcial) e gera a torção do passo 10

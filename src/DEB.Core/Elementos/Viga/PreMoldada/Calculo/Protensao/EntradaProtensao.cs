@@ -39,6 +39,8 @@ public sealed class EntradaProtensao
     public double? RetracaoManualPorMil { get; set; }
     /// <summary>Estações ao longo da peça (o motor de referência usa 400).</summary>
     public int Estacoes { get; set; } = 400;
+    /// <summary>Seção do vão por vértices (cm: Y horizontal, Z a partir do fundo; D56); null = a do template (alma + aba).</summary>
+    public List<(double Y, double Z)> ContornoVao { get; set; }
 }
 
 /// <summary>Armadura passiva considerada no cálculo da protensão: área e posição (cm da face), e a bitola (mm) para a fissuração.</summary>

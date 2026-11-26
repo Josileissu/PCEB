@@ -58,6 +58,12 @@ public sealed class EntradaAnaliseViga
     public bool Torcao { get; set; } = true;
     /// <summary>fck do concreto da capa (2º estágio, MPa), para a ligação viga–capa (NBR 9062 6.3).</summary>
     public double FckCapa { get; set; } = 25;
+    /// <summary>
+    /// Seção do vão medida por vértices (D56, janela de análise; cm: Y horizontal, Z a partir do fundo), no lugar da alma + aba do
+    /// template: entra na rigidez das barras do vão e no peso próprio. Os dentes continuam pelo template (b × altura do dente).
+    /// null = a seção do template.
+    /// </summary>
+    public List<(double Y, double Z)> ContornoVao { get; set; }
 }
 
 /// <summary>Ponto dos diagramas: x (cm), momento fletor (kN·m, positivo = tração embaixo), cortante (kN, forças à esquerda, para
@@ -211,6 +217,28 @@ public static class AnaliseViga
         return c.Where((p, i) => i == 0 || Math.Abs(p.Item1 - c[i - 1].Item1) > 1e-6 || Math.Abs(p.Item2 - c[i - 1].Item2) > 1e-6).ToList();
     }
 
+    /// <summary>O contorno digitado, se for um polígono com área (pelo menos 3 vértices); senão null (vale o template).</summary>
+    public static SecaoPoligonal PoligonoValido(IList<(double Y, double Z)> contorno)
+    {
+        if (contorno == null || contorno.Count < 3) return null;
+        double z0 = contorno.Min(p => p.Z);
+        var s = new SecaoPoligonal { Contorno = contorno.Select(p => (p.Y, p.Z - z0)).ToList() };
+        return s.Area > 1e-6 ? s : null;
+    }
+
+    /// <summary>Seção em x com a seção do vão digitada (polígono) no lugar da alma + aba; nos dentes, a do template.</summary>
+    public static (double A, double Zg, double I, string Nome) SecaoEm(double x, double b, double h, double L, ExtremidadeViga e, ExtremidadeViga d, AbaViga aba,
+        SecaoPoligonal poli)
+    {
+        bool dente = e.TemDente && x < e.CompDente - 1e-6 || d.TemDente && x > L - d.CompDente + 1e-6;
+        if (poli == null || dente) return Secao(x, b, h, L, e, d, aba);
+        return (poli.Area, poli.CG.Z, poli.Iy, "poligonal");
+    }
+
+    /// <summary>Volume (m³) com a seção do vão poligonal: o polígono entre os dentes e, nos dentes, b × altura do dente.</summary>
+    public static double VolumePoligonal(SecaoPoligonal poli, double b, double h, double L, ExtremidadeViga e, ExtremidadeViga d) =>
+        (poli.Area * (L - e.CompDente - d.CompDente) + b * e.AlturaPonta(h) * e.CompDente + b * d.AlturaPonta(h) * d.CompDente) / 1e6;
+
     public static ResultadoAnaliseViga Rodar(ValoresTemplate v, EntradaAnaliseViga ent, CoeficientesViga k = null, IReadOnlyList<TipoDente> catalogo = null)
     {
         k ??= new CoeficientesViga();
@@ -230,11 +258,13 @@ public static class AnaliseViga
         var matSec = new MaterialBarra { E = fator * eci, G = fator * eci / 2.4, Peso = matEls.Peso, Descricao = $"(EI)sec = {fator:0.##}·Eci·Ic" };
 
         var r = new ResultadoAnaliseViga { L = L, Eci = eci, Ecs = matEls.E, FatorRigidezSecante = fator };
+        var poli = PoligonoValido(ent.ContornoVao);
         r.ApoioE = Math.Max(0, ent.ApoioE);
         r.ApoioD = Math.Max(0, ent.ApoioD);
         double xa = r.ApoioE, xb = L - r.ApoioD;
         if (xb - xa < 1) throw new ArgumentException("Vão de cálculo nulo: confira os apoios.");
-        double vol = TemplateVigaPreMoldada.Volume(b, h, L, e, d) + aba.VolumeCm3 / 1e6 + ress.VolumeCm3(L) / 1e6;   // m³
+        double vol = poli != null ? VolumePoligonal(poli, b, h, L, e, d)
+            : TemplateVigaPreMoldada.Volume(b, h, L, e, d) + aba.VolumeCm3 / 1e6 + ress.VolumeCm3(L) / 1e6;   // m³
         r.PPViga = vol * gc / (L / 100);
         if (ress.VolumeCm3(L) > 0) r.Avisos.Add("Ressalto: entra no peso próprio, não na rigidez do modelo.");
         r.Linear[CasoViga.PP] = r.PPViga + ent.LajePP.Linear;
@@ -265,12 +295,12 @@ public static class AnaliseViga
         // trechos de seção (para o relatório e o desenho do modelo)
         for (int i = 0; i < xs.Count - 1; i++)
         {
-            var s = Secao((xs[i] + xs[i + 1]) / 2, b, h, L, e, d, aba);
+            var s = SecaoEm((xs[i] + xs[i + 1]) / 2, b, h, L, e, d, aba, poli);
             if (r.Trechos.Count > 0 && r.Trechos[r.Trechos.Count - 1].Secao == s.Nome)
             { var t = r.Trechos[r.Trechos.Count - 1]; r.Trechos[r.Trechos.Count - 1] = (t.X0, xs[i + 1], t.Secao, t.A, t.I); }
             else r.Trechos.Add((xs[i], xs[i + 1], s.Nome, s.A, s.I));
         }
-        var sVao = Secao((xa + xb) / 2, b, h, L, e, d, aba);
+        var sVao = SecaoEm((xa + xb) / 2, b, h, L, e, d, aba, poli);
         r.Ic = sVao.I;
         r.EIsec = matSec.E * sVao.I;
 
@@ -303,7 +333,7 @@ public static class AnaliseViga
             double kE = RsecPorAlfaR(mod.AlfaRE, r.EIsec, xb - xa), kD = RsecPorAlfaR(mod.AlfaRD, r.EIsec, xb - xa);
             mod.RsecE = kE / 100; mod.RsecD = kD / 100;   // kN·cm/rad → kN·m/rad
             // esforços com a rigidez secante (a do αR); flecha com Ecs·Ic e a MESMA rigidez das ligações
-            Func<double, (double A, double Zg, double I, string Nome)> sec = x => Secao(x, b, h, L, e, d, aba);
+            Func<double, (double A, double Zg, double I, string Nome)> sec = x => SecaoEm(x, b, h, L, e, d, aba, poli);
             var esf = Resolver(mod, est, xa, xb, kE, kD, matSec, r, pontuais, sec);
             var fl = Resolver(null, est, xa, xb, kE, kD, matEls, r, pontuais, sec);
             foreach (var c in esf.Keys)

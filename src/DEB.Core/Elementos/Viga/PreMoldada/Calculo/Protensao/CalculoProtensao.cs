@@ -69,9 +69,10 @@ public static class CalculoProtensao
         if (fckj < 21 - 1e-9) r.Avisos.Add($"fcj na protensão ({N(fckj, "0.#")} MPa) é baixo para protender; confira a resistência mínima do sistema de protensão.");
 
         // ---------------- seção do vão (pré-moldada) ----------------
-        var S = PerfilLarguras.DePoligono(AnaliseViga.ContornoSecao(L / 2, b, h, L, e, d, aba));
+        var poli = AnaliseViga.PoligonoValido(ep.ContornoVao);
+        var S = PerfilLarguras.DePoligono(poli != null ? poli.Contorno : AnaliseViga.ContornoSecao(L / 2, b, h, L, e, d, aba));
         r.Secao = S;
-        bool comAba = aba.Existe && aba.Em(L / 2);
+        bool comAba = poli != null || aba.Existe && aba.Em(L / 2);
         // αF (fct,f = α·fctk,inf; 17.3.1): 1,5 retangular, 1,3 T invertido/I/poligonal; com capa, 1,2 na retangular (motor de referência)
         double alfaF = comAba ? 1.3 : capa > 0 ? 1.2 : 1.5;
 
@@ -87,6 +88,7 @@ public static class CalculoProtensao
             {
                 Linha = g.Linha, Fiada = g.Fiada, Quantidade = g.Quantidade, Bitola = g.Bitola, Ap1 = ap1, Y = g.Y, ForcaTf = g.Forca,
                 SigmaPi = g.Forca * 100 / ap1, IsolE = g.IsolE, IsolD = g.IsolD, Ini = ini, Fim = fim,
+                PosicoesX = g.Cordoalhas.Select(q => q.X).ToList(), Numeros = g.Cordoalhas.Select(q => q.Numero).ToList(),
             };
             gp.LbpJ = 7 * g.Bitola / 36 * fpyd0 / fbpdJ / 10;   // cm
             gp.Lbp28 = 7 * g.Bitola / 36 * fpyd0 / fbpd28 / 10;
@@ -389,11 +391,14 @@ public static class CalculoProtensao
             else if (Estado(lo).F > 0) xnS = lo;
             else { for (int it = 0; it < 55; it++) { double md = 0.5 * (lo + hi); if (Estado(md).F > 0) hi = md; else lo = md; } xnS = 0.5 * (lo + hi); }
             var sS = Estado(xnS);
+            // tensão de cada camada no estado último (MPa): as cordoalhas na ordem dos grupos e, por último, a passiva (se houver)
+            double kapS = xnS < x23 ? 0.010 / (dmax - xnS) : ecu / xnS;
+            var sigCam = lay.Select(l => 10 * (l.P ? Math.Min(l.Cap, SigPs(l.Ep0 + kapS * (l.D - xnS))) : SigSs(kapS * (l.D - xnS)))).ToArray();
             double num = 0, den = 0;
             foreach (var l in lay) { if (l.D <= Htop / 2 && l.P && lay.Count > 1) continue; double ff = l.P ? fpyd : fyd; num += l.A * ff * l.D; den += l.A * ff; }
             if (!(den > 0)) foreach (var l in lay) { double ff = l.P ? fpyd : fyd; num += l.A * ff * l.D; den += l.A * ff; }
             double dEff = num / den;
-            return new Flex { MRd = sS.M, X = xnS, Xd = xnS / dEff, SigP = sS.SigP, DEff = dEff, FLaje = sS.CcL };
+            return new Flex { MRd = sS.M, X = xnS, Xd = xnS / dEff, SigP = sS.SigP, DEff = dEff, FLaje = sS.CcL, SigCamadas = sigCam };
         }
         // ELU: γg ou 1,0 nas permanentes; γq ou 0 na variável; γp = 1,2 ou 0,9 no hiperestático (Tabela 11.1; o isostático está na resistência)
         var combos = new List<(double G, double Q, double H)>();
@@ -466,6 +471,8 @@ public static class CalculoProtensao
         int iAs = ArgMax(AsNec);
         m.MSd = MSd.Select(q => q / 100).ToArray(); m.MSdNeg = MSdNeg.Select(q => q / 100).ToArray(); m.MRd = MRd.Select(q => q / 100).ToArray(); m.AsNec = AsNec;
         m.Xd = flexAt.Select(f => f.Xd).ToArray(); m.DEfetiva = flexAt.Select(f => f.DEff).ToArray(); m.SigmaPd = flexAt.Select(f => f.SigP * 10).ToArray();
+        m.SigmaPdCamadas = Enumerable.Range(0, ng).Select(g => flexAt.Select(f => f.SigCamadas != null && g < f.SigCamadas.Length ? f.SigCamadas[g] : double.NaN).ToArray()).ToArray();
+        m.SigmaSdPassiva = flexAt.Select(f => f.SigCamadas != null && pas.As > 0 && f.SigCamadas.Length > ng ? f.SigCamadas[ng] : double.NaN).ToArray();
         m.MRdMeioSoAp = Flexao(iMid, true, 0, false).MRd / 100;
         m.Mg1 = Mg1.Select(q => q / 100).ToArray(); m.MgL = MgL.Select(q => q / 100).ToArray(); m.Mg2 = Mg2.Select(q => q / 100).ToArray(); m.Mq = Mq.Select(q => q / 100).ToArray();
         {
@@ -511,12 +518,13 @@ public static class CalculoProtensao
         double Ec2 = Es / 15;
         double Bw2(double y) => y <= S.H ? S.Largura(Math.Min(y, S.H)) : c.NL * C.Bc;
         var wkArr = Enumerable.Repeat(double.NaN, n).ToArray();
-        (double Wk, bool Falta, string Grupo) Fissura(int i, bool neg)
+        (double Wk, bool Falta, string Grupo, List<FissuraCamada> Camadas) Fissura(int i, bool neg)
         {
+            var camadas = new List<FissuraCamada>();
             double MGh = Mg1[i] + MgL[i] + Mg2[i] + Mhi[i];
             double Mtot = neg ? -(MGh + psi1 * Math.Min(Mq[i], 0)) : MGh + psi1 * Math.Max(Mq[i], 0);
             double sB = neg ? sTenv[i] : sBenv[i];
-            if (!(sB > fctf)) return (0, false, "");
+            if (!(sB > fctf)) return (0, false, "", camadas);
             double Ht = C.H;
             double DOf(double y) => neg ? y : Ht - y;
             var aco = new List<(double A, double D, double E, double Phi, double Eta, bool Ctrl, int Nb, double Y, string Nome)>();
@@ -544,7 +552,7 @@ public static class CalculoProtensao
             }
             double Hx(double xn) { var q = FG(xn); return q.G * Pd - (Mtot - Pd * dp) * q.F; }
             double lo = 0.1, hi = Ht, hLo = Hx(lo), hHi = Hx(hi);
-            if (hLo * hHi > 0) return (0, true, "");
+            if (hLo * hHi > 0) return (0, true, "", camadas);
             for (int it = 0; it < 60; it++) { double md = 0.5 * (lo + hi), hm = Hx(md); if (hm * hLo > 0) { lo = md; hLo = hm; } else hi = md; }
             double xnF = 0.5 * (lo + hi); var fg = FG(xnF);
             double kap = Pd > 0 ? Pd / fg.F : Mtot / fg.G;
@@ -557,11 +565,13 @@ public static class CalculoProtensao
                 double hcr = Math.Min(faceD, 7.5 * phc) + 7.5 * phc, bLarg = S.Largura(sv.Y), bcr = Math.Min(bLarg > 0 ? bLarg : 0.1, sv.Nb * 15 * phc);
                 double rho = sv.A / (hcr * bcr), bas = sv.Phi / (12.5 * sv.Eta) * sig / sv.E;
                 double w = Math.Min(bas * 3 * sig / fctm, bas * (4 / rho + 45));
+                camadas.Add(new FissuraCamada { Nome = sv.Nome, X = x[i], SigmaS = sig * 10, Acr = hcr * bcr, Rho = rho, Wk = w, Negativo = neg });
                 if (double.IsNaN(wk) || w > wk) { wk = w; nome = sv.Nome; }
             }
-            return (wk, double.IsNaN(wk), nome);
+            return (wk, double.IsNaN(wk), nome, camadas);
         }
         double wkCrit = 0; int iW = iMid, nFalta = 0; string grW = "";
+        List<FissuraCamada> camW = new List<FissuraCamada>();
         for (int i = 0; i <= NU; i += 10)
         {
             if (i == 0 || i == NU) { wkArr[i] = 0; continue; }
@@ -569,8 +579,9 @@ public static class CalculoProtensao
             if (c1.Falta) nFalta++;
             if (sTenv[i] > fctf) { var c2 = Fissura(i, true); if (c2.Falta) nFalta++; if (!double.IsNaN(c2.Wk) && (double.IsNaN(c1.Wk) || c2.Wk > c1.Wk)) c1 = c2; }
             wkArr[i] = c1.Wk;
-            if (!double.IsNaN(c1.Wk) && c1.Wk > wkCrit) { wkCrit = c1.Wk; iW = i; grW = c1.Grupo; }
+            if (!double.IsNaN(c1.Wk) && c1.Wk > wkCrit) { wkCrit = c1.Wk; iW = i; grW = c1.Grupo; camW = c1.Camadas; }
         }
+        m.FissuraCritica = camW;
         if (NU % 10 != 0) wkArr[NU] = 0;
         for (int i = 0; i < n; i++)
             if (double.IsNaN(wkArr[i]) && i % 10 != 0) { int i0 = i - i % 10, i1 = Math.Min(NU, i0 + 10); wkArr[i] = wkArr[i0] + (wkArr[i1] - wkArr[i0]) * (i - i0) / (i1 - i0); }
@@ -580,6 +591,7 @@ public static class CalculoProtensao
         bool use08h = pas.As > 0;
         double av2 = 1 - c.Fck / 250, rhoMin = 0.2 * c.Fctm / c.Fywk;
         double[] VSd = new double[n], VRd2 = new double[n], Vc = new double[n], Asw = new double[n], dSh = new double[n], bwArr = new double[n];
+        double[] Vc0s = new double[n], M0s = new double[n];
         for (int i = 0; i < n; i++)
         {
             double dd = use08h ? Math.Max(flexAt[i].DEff, 0.8 * C.H) : flexAt[i].DEff;
@@ -606,6 +618,7 @@ public static class CalculoProtensao
             bool negDom = -MSdNeg[i] > MSd[i];
             double M0 = Math.Max(0, negDom ? sigTopP * C.WsB : sigBotP * C.WiB);
             Vc[i] = Math.Min(2 * vc0, vc0 * (1 + M0 / Math.Max(negDom ? -MSdNeg[i] : MSd[i], 1e-4)));
+            Vc0s[i] = vc0; M0s[i] = M0 / 100;
             // 17.4.1.1.1: a armadura mínima usa a largura média da alma ao longo de d; as mesas (largura > 1,5·mínima) ficam de fora
             double sW = 0, yb_ = Math.Max(0, C.H - dd), yt_ = S.H; int nW = 0;
             for (int q = 0; q < 40; q++) { double w = S.Largura(yb_ + (yt_ - yb_) * (q + 0.5) / 40); if (w > 0 && w <= 1.5 * bmin) { sW += w; nW++; } }
@@ -629,6 +642,7 @@ public static class CalculoProtensao
             m.ReacaoE = Reac(ia, true); m.ReacaoD = Reac(ib, false);
         }
         m.VSd = VSd; m.VRd2 = VRd2; m.Vc = Vc; m.Asw = Asw.Select(a => a * 100).ToArray(); m.AlturaUtil = dSh; m.Bw = bwArr;
+        m.Vc0 = Vc0s; m.M0 = M0s;
 
         // ---- flechas (17.3.2): curvaturas integradas e corrigidas para zero nos apoios; rigidez equivalente onde fissura (qp)
         double EcsJ = TabelasProtensao.AlfaI(c.Fck) * Ecij;
@@ -856,6 +870,8 @@ public static class CalculoProtensao
     internal sealed class Flex
     {
         public double MRd, X, Xd, SigP, DEff, FLaje;
+        /// <summary>Tensão de cada camada no estado último (MPa): cordoalhas por grupo e a passiva no fim.</summary>
+        public double[] SigCamadas;
     }
 
     // Momento hiperestático (kN·cm) e cortante (kN) da protensão no vão entre xa e xb com molas pelo αR: compatibilidade das rotações
