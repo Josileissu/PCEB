@@ -91,6 +91,21 @@ Source: "{#Bin}\AutoCAD2026\DEB.AutoCAD.dll"; DestDir: "{#Bundle}\Contents\Windo
 Source: "{#Bin}\AutoCAD2026\DEB.Core.dll"; DestDir: "{#Bundle}\Contents\Windows\2026"; Components: autocad; Flags: ignoreversion
 Source: "{#Bin}\AutoCAD2027\DEB.AutoCAD.dll"; DestDir: "{#Bundle}\Contents\Windows\2027"; Components: autocad; Flags: ignoreversion
 Source: "{#Bin}\AutoCAD2027\DEB.Core.dll"; DestDir: "{#Bundle}\Contents\Windows\2027"; Components: autocad; Flags: ignoreversion
+; janela de análise de viga (ARMVIGAJANELA, D56): as DLLs do WebView2 e o carregador nativo x64, ao lado da DLL do plugin
+Source: "{#Bin}\AutoCAD2021\Microsoft.Web.WebView2.*.dll"; DestDir: "{#Bundle}\Contents\Windows\2021"; Components: autocad; Flags: ignoreversion
+Source: "{#Bin}\AutoCAD2021\WebView2Loader.dll"; DestDir: "{#Bundle}\Contents\Windows\2021"; Components: autocad; Flags: ignoreversion
+Source: "{#Bin}\AutoCAD2022\Microsoft.Web.WebView2.*.dll"; DestDir: "{#Bundle}\Contents\Windows\2022"; Components: autocad; Flags: ignoreversion
+Source: "{#Bin}\AutoCAD2022\WebView2Loader.dll"; DestDir: "{#Bundle}\Contents\Windows\2022"; Components: autocad; Flags: ignoreversion
+Source: "{#Bin}\AutoCAD2023\Microsoft.Web.WebView2.*.dll"; DestDir: "{#Bundle}\Contents\Windows\2023"; Components: autocad; Flags: ignoreversion
+Source: "{#Bin}\AutoCAD2023\WebView2Loader.dll"; DestDir: "{#Bundle}\Contents\Windows\2023"; Components: autocad; Flags: ignoreversion
+Source: "{#Bin}\AutoCAD2024\Microsoft.Web.WebView2.*.dll"; DestDir: "{#Bundle}\Contents\Windows\2024"; Components: autocad; Flags: ignoreversion
+Source: "{#Bin}\AutoCAD2024\WebView2Loader.dll"; DestDir: "{#Bundle}\Contents\Windows\2024"; Components: autocad; Flags: ignoreversion
+Source: "{#Bin}\AutoCAD2025\Microsoft.Web.WebView2.*.dll"; DestDir: "{#Bundle}\Contents\Windows\2025"; Components: autocad; Flags: ignoreversion
+Source: "{#Bin}\AutoCAD2025\WebView2Loader.dll"; DestDir: "{#Bundle}\Contents\Windows\2025"; Components: autocad; Flags: ignoreversion
+Source: "{#Bin}\AutoCAD2026\Microsoft.Web.WebView2.*.dll"; DestDir: "{#Bundle}\Contents\Windows\2026"; Components: autocad; Flags: ignoreversion
+Source: "{#Bin}\AutoCAD2026\WebView2Loader.dll"; DestDir: "{#Bundle}\Contents\Windows\2026"; Components: autocad; Flags: ignoreversion
+Source: "{#Bin}\AutoCAD2027\Microsoft.Web.WebView2.*.dll"; DestDir: "{#Bundle}\Contents\Windows\2027"; Components: autocad; Flags: ignoreversion
+Source: "{#Bin}\AutoCAD2027\WebView2Loader.dll"; DestDir: "{#Bundle}\Contents\Windows\2027"; Components: autocad; Flags: ignoreversion
 Source: "{#Raiz}\INSTALACAO_AUTOCAD.txt"; DestDir: "{#Bundle}\Contents\Help"; Components: autocad; Flags: ignoreversion
 
 ; ZWCAD: o registro Applications aponta direto para a DLL da versão

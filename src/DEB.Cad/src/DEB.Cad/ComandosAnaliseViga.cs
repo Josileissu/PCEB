@@ -69,6 +69,16 @@ public sealed class ComandosAnaliseViga
     {
         var dados = LerRegistro(db, id);
         if (dados == null) { ed?.WriteMessage("\nOs dados desta análise não estão no desenho (dicionário PCEB_ANALISE_VIGA)."); return; }
+        var erros = new List<string>();
+        var ent = EntradaDaAnalise(db, id, erros);
+        foreach (var e in erros) ed?.WriteMessage("\nTabela: " + e);
+        Apagar(db, Entidades(db, id));
+        Desenhar(ed, db, cfg, id, dados.Value.Valores, ent, dados.Value.Origem, dados.Value.Escala);
+    }
+
+    /// <summary>A entrada da análise <paramref name="id"/> lida das tabelas dela no desenho (o que o engenheiro digitou).</summary>
+    internal static EntradaAnaliseViga EntradaDaAnalise(Database db, string id, List<string> erros)
+    {
         var tabelas = new List<(string, List<string[]>)>();
         var ids = Entidades(db, id);
         using (var tr = db.TransactionManager.StartTransaction())
@@ -83,11 +93,23 @@ public sealed class ComandosAnaliseViga
                 }
             tr.Commit();
         }
-        var erros = new List<string>();
-        var ent = TabelasAnaliseViga.Ler(tabelas, erros);
-        foreach (var e in erros) ed?.WriteMessage("\nTabela: " + e);
-        Apagar(db, ids);
-        Desenhar(ed, db, cfg, id, dados.Value.Valores, ent, dados.Value.Origem, dados.Value.Escala);
+        return TabelasAnaliseViga.Ler(tabelas, erros);
+    }
+
+    /// <summary>Ids das análises de viga guardadas no desenho (chaves do dicionário PCEB_ANALISE_VIGA).</summary>
+    internal static List<string> Analises(Database db)
+    {
+        var l = new List<string>();
+        using var tr = db.TransactionManager.StartTransaction();
+        try
+        {
+            var nod = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForRead);
+            if (!nod.Contains(Dicionario)) return l;
+            var dic = (DBDictionary)tr.GetObject(nod.GetAt(Dicionario), OpenMode.ForRead);
+            foreach (DBDictionaryEntry e in dic) l.Add(e.Key);
+            return l;
+        }
+        finally { tr.Commit(); }
     }
 
     /// <summary>Roda a análise, desenha, marca as entidades e grava o registro (viga, origem, escala).</summary>
@@ -338,7 +360,7 @@ public sealed class ComandosAnaliseViga
         return l;
     }
 
-    private static void Apagar(Database db, IEnumerable<ObjectId> ids)
+    internal static void Apagar(Database db, IEnumerable<ObjectId> ids)
     {
         using var tr = db.TransactionManager.StartTransaction();
         var defs = new List<ObjectId>();

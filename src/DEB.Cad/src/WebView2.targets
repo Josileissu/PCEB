@@ -1,0 +1,21 @@
+<Project>
+  <!--
+    WebView2 no plugin do CAD (D56, janela de análise de viga — ARMVIGAJANELA): pacote oficial da Microsoft no NuGet, nos três CADs
+    (GstarCAD, AutoCAD, ZWCAD; net48 e net8/net10). As DLLs gerenciadas (Microsoft.Web.WebView2.Core/WinForms/Wpf) vão para a pasta de
+    saída; o carregador nativo (WebView2Loader.dll, x64) é copiado para a RAIZ da saída, porque o carregador do GstarCAD (DEB.Carregador)
+    e o instalador levam só os *.dll da pasta. A janela chama SetLoaderDllFolderPath com a pasta da DLL do plugin.
+    O runtime do WebView2 (Microsoft Edge) é do Windows: sem ele, o comando avisa e não abre.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3856.49" />
+  </ItemGroup>
+
+  <Target Name="CopiarCarregadorWebView2" AfterTargets="Build">
+    <ItemGroup>
+      <_CarregadorWv2 Include="$(OutputPath)runtimes\win-x64\native\WebView2Loader.dll" Condition="Exists('$(OutputPath)runtimes\win-x64\native\WebView2Loader.dll')" />
+      <_CarregadorWv2 Include="$(NuGetPackageRoot)microsoft.web.webview2\1.0.3856.49\runtimes\win-x64\native\WebView2Loader.dll"
+                      Condition="!Exists('$(OutputPath)runtimes\win-x64\native\WebView2Loader.dll') And Exists('$(NuGetPackageRoot)microsoft.web.webview2\1.0.3856.49\runtimes\win-x64\native\WebView2Loader.dll')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_CarregadorWv2)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

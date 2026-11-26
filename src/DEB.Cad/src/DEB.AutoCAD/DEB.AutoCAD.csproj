@@ -75,4 +75,6 @@
     <ProjectReference Include="..\..\..\DEB.Core\DEB.Core.csproj" />
   </ItemGroup>
 
+  <Import Project="..\WebView2.targets" />
+
 </Project>
