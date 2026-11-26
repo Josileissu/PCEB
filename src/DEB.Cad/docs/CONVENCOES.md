@@ -352,6 +352,24 @@ Consulte quando for mexer na funcionalidade. O que vale em toda sessão (compila
   O Sincronizador passou a isolar a falha de uma barra na atualização (uma exceção derrubava a atualização de todas as outras).
   Autoteste: `ARMTESTEPECAS` (3 pilares e 3 vigas de exemplo; `ARM_PECAS_ENTRADA` = um JSON real), `autoteste_pecas.dwg/.png`.
 
+## Janela de análise de viga e WebView2 no CAD (D56, 26/11/2026)
+- `ARMVIGAJANELA` abre a janela não modal (WinForms + WebView2, `Janela/JanelaViga.cs`; uma por vez) com a página do núcleo
+  (`PaginaJanelaViga.Pagina`) e o `ServicoJanelaViga`; o CAD só lê o desenho e aplica (`ComandosJanelaViga.cs`, `HospedeiroCad`).
+- Lista de vigas: as análises do ARMVIGAANALISE (dicionário `PCEB_ANALISE_VIGA`: valores do registro + cargas lidas das tabelas,
+  `ComandosAnaliseViga.EntradaDaAnalise`) e os detalhamentos soltos de viga pré-moldada (blocos com os valores no bloco, sem o XData
+  `PCEB_ANALISE`). Ids: `a:<id da análise>`, `b:<handle do bloco>`; viga criada na janela: sem id.
+- "COLOCAR NO CAD": a página pede `aplicar`, o hospedeiro guarda o pedido e manda `_ARMVIGAJANELAAPLICAR` (comando de verdade: lock
+  do documento, transações com commit). Análise → registro gravado, entidades apagadas e `ComandosAnaliseViga.Desenhar` com a
+  entrada da janela (as tabelas passam a mostrar as cargas dela). Detalhamento → dentes calculados no catálogo (ARMDENTES) e
+  `AtualizarViga` com a proposta (o que a folha da janela mostra). Viga nova → ponto de inserção e o detalhamento proposto.
+  Coeficientes (γ, ψ) e parâmetros da protensão alterados na janela não ficam no desenho (a mensagem avisa; decisão pendente, D56).
+- WebView2: pacote oficial `Microsoft.Web.WebView2` (`src/WebView2.targets`, importado pelos três csproj); o `WebView2Loader.dll` x64
+  vai para a RAIZ da saída (o carregador e o instalador levam só os `*.dll` da pasta) e a janela chama `SetLoaderDllFolderPath` com a
+  pasta da DLL do plugin antes de qualquer outra chamada. Dados do WebView2 em `%LocalAppData%\PCEB\DEB.Cad\WebView2`. Sem o
+  runtime (Edge WebView2), mensagem e nada mais; sem as DLLs, o comando avisa (o tipo da janela só é carregado dentro do try).
+- Autoteste: `ARMTESTEJANELAVIGA`/`ARMTESTEJANELAFIM` (`Testes/AutoTesteJanela.cs`) com `ARM_JANELA_ACOES`/`ARM_JANELA_CAPTURA`
+  (capturas pelo próprio WebView2 e cliques por script na página, sem mouse).
+
 ## Pendências [VALIDAR com o engenheiro]
 Espelhadas = mesmo N; catálogos (cordoalhas, treliças, telas) e traspasse;
 BEDIT (ele confirma). Validados em 2026-10-27 pela planilha/tabela dele: gancho = ponta reta + pino/2 + φ

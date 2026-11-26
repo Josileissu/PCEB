@@ -30,3 +30,22 @@ Remove-Item Env:ARM_ATUALIZAR_REFERENCIAS
 - Revit: AutoRun (`SD_AUTORUN`, `SD_AUTOEXIT`, `SD_SAVEAS`) numa instância nova — tarefas em `src/DEB.Revit/AGENTS.md`.
   Resultados em `%AppData%\PCEB\DEB.Revit\logs\`.
 - Nunca use mouse/teclado reais nos testes: o usuário usa o computador ao mesmo tempo.
+
+## Janela de análise de viga (D56)
+- CAD: `ARMVIGAJANELA` (paleta "DEB - Comandos", grupo Vigas → "Janela de viga") abre a janela; "COLOCAR NO CAD" roda o
+  `ARMVIGAJANELAAPLICAR`. Revit: botão "Análise de viga" (painel dos pré-moldados), sem aplicar no modelo.
+- Página e serviço no núcleo: `src/DEB.Core/Elementos/Viga/PreMoldada/Janela/` (`TelaJanelaViga.html`, `janela_viga.js`,
+  `janela_viga_3d.js` incorporados; `ServicoJanelaViga`, `ContratoJanelaViga`, `RespostaJanelaViga`, `RelatorioJanelaViga`,
+  `SecoesJanelaViga`, `PaginaJanelaViga`); conversão do desenho do template em SVG: `src/DEB.Core/Documentacao/DesenhoSvg.cs`.
+- Mensagens (página → hospedeiro → `ServicoJanelaViga.Receber`): `{"id", "pedido", "unidades": "tf"|"kN", ...}` →
+  `{"id", "pedido", "ok", "erro"?, ...}`. Pedidos: `inicio` (hospedeiro, opções, unidades, vigas), `listar`, `unidades`,
+  `ler` (`idViga`), `padrao`, `calcular` (`viga` → `resultado`: resumo, avisos, folha.svg, diagramas, protensao, secoes, fretagem,
+  modelo3d, relatorio.abas, proposta, cargas), `exportar` (`viga`, `formato`: html → diálogo do hospedeiro; pdf → `corpo` para a
+  página imprimir), `aplicar` (`viga`), `salvarProjeto` (`vigas`), `abrirProjeto`. Mensagens do hospedeiro sem pedido: `aviso`, `recarregar`.
+- Testes: `dotnet test tests\DEB.Core.Tests -c Release --filter "FullyQualifiedName~JanelaViga"`. Página de demonstração (sem
+  hospedeiro, respostas do núcleo gravadas) para abrir no navegador ou capturar no Edge sem cabeça (`--headless=new --screenshot`,
+  `--use-angle=swiftshader --enable-unsafe-swiftshader`, perfil próprio; parâmetros `?viga=N&aba=id&tema=claro&un=kN&modo=3d&rolar=0.6`):
+  `$env:PCEB_JANELA_DEMO = "<arquivo.html>"; dotnet test tests\DEB.Core.Tests -c Release --filter "FullyQualifiedName~PaginaDeDemonstracao"`.
+- Autoteste no CAD (instância nova): `.scr` com `NETLOAD` + `ARMTESTEJANELAVIGA`, variáveis `ARM_AUTOTESTE_SAIDA`,
+  `ARM_JANELA_CAPTURA` (pasta das imagens) e `ARM_JANELA_ACOES` (ex.: `cap=inicio;viga=1;aba=verif;aplicar;cap=aplicada;3d;cap=3d;fim`);
+  relatório em `%AppData%\PCEB\DEB.Cad\logs\autoteste_janela.txt`. Ver `src/DEB.Cad/AGENTS.md` (config.json e carga dupla).

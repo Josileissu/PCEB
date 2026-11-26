@@ -167,6 +167,18 @@ XData `ARMADURA_BR`), e não entidade C++ (GRX). O DWG tem de abrir legível sem
 - O csproj do plugin tem `IncludeSourceRevisionInInformationalVersion=false`: sem isso, com o Git, a ProductVersion
   ganha "+hash" e o nome do Setup sai errado.
 
+## WebView2 no CAD (D56, 26/11/2026)
+- Janelas HTML do núcleo no CAD (a 1ª: `ARMVIGAJANELA`) usam o pacote oficial `Microsoft.Web.WebView2` por `src/WebView2.targets`
+  (importado nos csproj do GstarCAD, AutoCAD e ZWCAD). O `WebView2Loader.dll` x64 é copiado para a raiz da saída; chame
+  `CoreWebView2Environment.SetLoaderDllFolderPath(<pasta da DLL do plugin>)` ANTES de qualquer outra chamada do WebView2 (senão vale o
+  carregador do processo). Dados em `%LocalAppData%\PCEB\DEB.Cad\WebView2`, nunca ao lado da DLL. Sem o runtime: mensagem, o CAD segue.
+  O instalador do AutoCAD lista as DLLs (`Microsoft.Web.WebView2.*.dll`, `WebView2Loader.dll`) por versão; GstarCAD/ZWCAD levam `*.dll`.
+- No AutoCAD, `Json` colide com outro namespace: use `DEB.Core.Persistencia.Json.Ler/Gravar` com o nome completo.
+- Autoteste com o plugin instalado: a instância de teste carrega a DLL DUAS vezes (NETLOAD do roteiro + carregador) e um comando de teste
+  pode rodar duas vezes (estáticos separados). Comandos de teste novos: guarda por processo (`AppDomain.CurrentDomain.SetData`). O
+  backup do `config.json` tem de ser o de ANTES do teste (em 26/11 a 2ª execução guardou o já alterado; recuperado pelo hash) —
+  confira o hash antes e depois. Pasta instalada: guarde e devolva (só copie a build se o teste precisar; diga ao usuário).
+
 ## Port para AutoCAD (2021 a 2027)
 - `src/DEB.AutoCAD`: csproj + `GlobalUsings.cs` (Autodesk.AutoCAD.*); compila `src/DEB.Cad` com os defines
   `AUTOCAD` e `AUTOCAD<ano>`. Bibliotecas do pacote OFICIAL "AutoCAD.NET" no NuGet (2026-11-03): compila sem o AutoCAD.
