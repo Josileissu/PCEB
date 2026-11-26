@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Configuracao;
 using DEB.Core.Motor;
@@ -112,6 +113,35 @@ public class VigaProtensaoTests
         Assert.DoesNotContain(r.Barras, b => b.Nome.StartsWith("can"));                            // não entra na relação do aço
         var (r2, _) = Gerar(v => { v["Protendida"] = "Não"; v["CantE"] = "Sim"; v["CantAlt"] = "45"; });
         Assert.Contains(r2.Avisos, a => a.StartsWith("Cantoneira da ponta esquerda"));
+    }
+
+    [Fact]
+    public void CantoneiraInferiorNoDenteGerber()
+    {
+        // inserto do consolo embutido repetido no dente: L 63,5 x 6,35 de 14 cm com 2 grampos ø12,5 de pernas de 45 cm
+        var (r, v) = Gerar(x => { x["Protendida"] = "Não"; x["Idioma"] = "PT"; x["CantInfE"] = "Sim"; });
+        var e = TemplateVigaPreMoldada.LerExtremidade(v, true, TemplateVigaPreMoldada.CatalogoDentes, new List<string>());
+        Assert.True(e.TemDente);
+        // o L nas duas elevações (forma e armaduras), com o canto na face do recorte, no fundo da viga
+        var ls = r.Contornos.Where(k => k.Layer == "ARM-INSERTO" && k.Fechado && k.Vertices.Count == 6).ToList();
+        Assert.Equal(2, ls.Count);
+        Assert.All(ls, k => Assert.Equal(e.CompDente, k.Vertices.Min(p => p.X), 6));
+        Assert.All(ls, k => Assert.Equal(6.35, k.Vertices.Max(p => p.X) - k.Vertices.Min(p => p.X), 6));
+        // o grampo (duas pernas em leque) em cada elevação, o nome uma vez e a nota do inserto
+        Assert.Equal(2, r.Contornos.Count(k => k.Layer == "ARM-INSERTO" && !k.Fechado && k.Vertices.Count == 4));
+        Assert.Single(r.Textos, q => q.Texto == "CANT-1" && q.Layer == "ARM-INSERTO");
+        Assert.Single(r.Textos, q => q.Texto.Contains("CANT-1: CANTONEIRA L 63,5 x 6,35 mm (ASTM A572 Gr50), C = 14 cm, COM 2 GRAMPOS ø12,5"));
+        Assert.DoesNotContain(r.Barras, b => b.Nome.StartsWith("cant"));   // não entra na relação do aço
+        Assert.Empty(r.Avisos.Where(a => a.StartsWith("Cantoneira inferior")));
+        // pernas de 45 cm a 12° e 25°; 2 grampos em 14 cm = 3,5 | 7 | 3,5
+        var g = TemplateVigaPreMoldada.GrampoCantInf(0.635, 12.5, 45);
+        Assert.Equal(45, Math.Sqrt(Math.Pow(g[0].X - g[1].X, 2) + Math.Pow(g[0].Y - g[1].Y, 2)), 6);
+        Assert.Equal(45, Math.Sqrt(Math.Pow(g[3].X - g[2].X, 2) + Math.Pow(g[3].Y - g[2].Y, 2)), 6);
+        Assert.Equal(new[] { 3.5, 10.5 }, TemplateVigaPreMoldada.PosicoesGramposCantInf(14, 2));
+        // ponta reta: avisa e não desenha
+        var (r2, _) = Gerar(x => { x["Protendida"] = "Não"; x["ExtE"] = TemplateVigaPreMoldada.Reta; x["CantInfE"] = "Sim"; });
+        Assert.Contains(r2.Avisos, a => a.StartsWith("Cantoneira inferior da ponta esquerda: a ponta não tem dente"));
+        Assert.DoesNotContain(r2.Textos, q => q.Texto == "CANT-1");
     }
 
     [Fact]

@@ -340,6 +340,7 @@ public sealed partial class TemplateVigaPreMoldada
         var (_, linhaUltima) = CadeiaEstribos(c, v, cfg, zonas, abs, h, yF);
         DenteEmElevacao(c, v, cfg, L, e, true, yT, yB, yF);
         DenteEmElevacao(c, v, cfg, L, d, false, yT, yB, yF - linhaUltima * 3.2 * hv);
+        CantInfEmElevacao(c, v, L, e, d, yB, rotulo: false);
 
         // estribos da aba: traços na altura da aba e a faixa deles numa linha própria, abaixo das faixas dos estribos da alma
         bool faixaAba = AbaEstribosEmElevacao(c, v, cfg, aba, yB, yF - (zonas.Count > 1 ? 6.4 : 3.2) * hv);

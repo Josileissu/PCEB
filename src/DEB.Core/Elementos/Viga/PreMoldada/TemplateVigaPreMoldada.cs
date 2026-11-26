@@ -204,6 +204,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         var d = LerExtremidade(v, false, CatalogoDentes, r.Avisos);
         ValidarExtremidades(r, b, h, L, e, d, v.Numero("FuroDiam") / 10);
         ValidarCantoneiras(v, b, h, e, d, r.Avisos);
+        ValidarCantInf(v, b, h, L, e, d, r.Avisos);
         var aba = LerAba(v, h, L, e, d, r.Avisos);   // VP-4: aba de apoio de laje (L / T invertido)
         DadosParaRelatorio(r, v, e, d, aba);
         var ress = LerRessalto(v, b, h, r.Avisos);   // VP-4: ressalto sobre a alma (ligação com a capa)
@@ -354,7 +355,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
 
         // ---------------- notas e informações para produção ----------------
         double xD = xEst + b + wAba + 30 * hc, yD = 0;
-        yD = Notas(c, v, L, xD, yD, fret.Lbpt);
+        yD = Notas(c, v, L, xD, yD, fret.Lbpt, TemCantInf(v, true, e) || TemCantInf(v, false, d));
         double vol = Volume(b, h, L, e, d) + aba.VolumeCm3 / 1e6 + ress.VolumeCm3(L) / 1e6, peso = vol * v.Numero("PesoEspecifico") / 1000;
         r.Tabelas.Add(KitDesenho.TabelaProducao(c.Idioma, v.Numero("FcjSaque"), v.Numero("FcjMontagem"), v.Numero("Fck"),
             vol, peso, qtd, xD, yD, escV, protendida: prot,
@@ -480,6 +481,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         c.Cota(0, yP, L, yP, L / 2, yP - a.LargD - 6 * hv, 0, esc);
         if (AbaParcial(a, L, e, d)) CadeiaH(c, new[] { 0, a.Ini, a.Fim, L }, yP, yP - a.LargD - 9 * hv, esc);
         CantoneirasEmPlanta(c, v, b, L, yP);
+        CantInfEmPlanta(c, v, b, L, e, d, yP);
     }
 
     /// <summary>Posições das duas alças (cm da ponta esquerda): simétricas ao CG, como no pilar; valores digitados mandam.</summary>
@@ -527,6 +529,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         }
 
         CantoneirasEmElevacao(c, v, L, yT);
+        CantInfEmElevacao(c, v, L, e, d, yE, rotulo: true);
 
         // alças: laço acima do topo; cadeia ponta → alça → alça → ponta em cima
         double yCadeiaTopo = yT + acimaDoTopo + 2.5 * hv;
@@ -620,7 +623,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
     public static double PesoAtivo(ResultadoTemplate r, ConfiguracaoArmadura cfg) =>
         r.Barras.Where(b => b.Nome.StartsWith("cord")).Sum(b => MedidaBarra.Peso(b, cfg));
 
-    private static double Notas(Ctx c, ValoresTemplate v, double L, double x, double y, double lbpt = 0)
+    private static double Notas(Ctx c, ValoresTemplate v, double L, double x, double y, double lbpt = 0, bool cantInf = false)
     {
         double hn = 0.9 * c.hV;
         string N(double q) => Num(q, "0.0#");
@@ -660,6 +663,11 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         {
             pt.Add($"{n}) FRETAGEM: ESTRIBOS DAS PONTAS ATÉ O FIM DA TRANSFERÊNCIA DA PROTENSÃO (lbpt = {Num(lbpt, "0")} cm, NBR 6118 9.4.5.2);");
             en.Add(FormattableString.Invariant($"{n++}) BURSTING REINFORCEMENT: END STIRRUPS ALONG THE PRESTRESS TRANSFER LENGTH (lbpt = {lbpt:0} cm, NBR 6118 9.4.5.2);"));
+        }
+        if (cantInf)
+        {
+            var (npt, nen) = NotaCantInf(v);
+            pt.Add($"{n}) {npt}"); en.Add($"{n++}) {nen}");
         }
         if (c.Idioma != IdiomaDesenho.EN) y = c.Bloco(pt, x, y, hn) - hn;
         if (c.Idioma != IdiomaDesenho.PT) y = c.Bloco(en, x, y, hn) - hn;
