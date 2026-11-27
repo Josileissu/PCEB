@@ -180,6 +180,125 @@ public static class DeslocamentoPoligono
         return m;
     }
 
+    /// <summary>
+    /// Linha da barra na seção desenhada pela FACE (pedido do engenheiro, 27/11/2026: "as seções de armadura devem sair da extremidade,
+    /// não pelo eixo"): o eixo afastado φ/2, de modo que a linha fique a cobrimento da face (rente ao contorno interno do cobrimento,
+    /// como nas pranchas do escritório). É a mesma linha das medidas externas da forma da barra (a regra do CAD: em cada dobra, o lado de
+    /// fora). Só o desenho 2D usa: o 3D e o comprimento continuam pelo eixo.
+    /// Fechada (estribo): o eixo afastado para fora. Aberta: cada trecho vai para o lado de fora das suas dobras; o trecho sem dobra (ou
+    /// com dobras para lados opostos) vai para o lado em que a face do concreto está mais perto, na normal dele (empate — a perna no
+    /// meio da alma fina — fica no eixo). Os vértices são as interseções dos trechos deslocados. Ponta livre: se encosta na própria
+    /// barra (o chanfro do estribo da I prolongado até o ramo reto), vai até a face daquele trecho; se termina a cobrimento de uma face
+    /// (até <paramref name="cobrimento"/> + φ/2 dela), avança φ/2 até ela.
+    /// </summary>
+    /// <param name="eixo">vértices do eixo (cm)</param>
+    /// <param name="meia">φ/2 da barra (cm)</param>
+    /// <param name="concreto">contorno do concreto da seção, nas mesmas coordenadas</param>
+    /// <param name="cobrimento">maior cobrimento da seção (cm), para reconhecer a ponta livre que termina junto de uma face</param>
+    public static List<(double Y, double Z)> FaceDaBarra(IReadOnlyList<(double Y, double Z)> eixo, bool fechada, double meia,
+        IReadOnlyList<(double Y, double Z)> concreto, double cobrimento)
+    {
+        var e = new List<(double Y, double Z)>();
+        foreach (var q in eixo ?? new List<(double Y, double Z)>())
+            if (e.Count == 0 || Math.Abs(q.Y - e[e.Count - 1].Y) > 1e-9 || Math.Abs(q.Z - e[e.Count - 1].Z) > 1e-9) e.Add(q);
+        if (e.Count < 2 || meia <= 0) return e;
+        if (fechada && e.Count >= 3 && Math.Abs(AreaComSinal(e)) > 1e-9) return ParaDentro(e, -meia);
+        int ns = e.Count - 1;
+        var u = new List<(double Y, double Z)>();
+        for (int i = 0; i < ns; i++)
+        {
+            double dy = e[i + 1].Y - e[i].Y, dz = e[i + 1].Z - e[i].Z, l = Math.Sqrt(dy * dy + dz * dz);
+            u.Add((dy / l, dz / l));
+        }
+        // lado de fora da dobra no vértice i (1..ns-1): +1 = à esquerda do sentido, −1 = à direita, 0 = sem dobra
+        int Fora(int i)
+        {
+            double cr = u[i - 1].Y * u[i].Z - u[i - 1].Z * u[i].Y;
+            return Math.Abs(cr) < 1e-6 ? 0 : cr > 0 ? -1 : 1;   // virou à esquerda: o lado de fora é a direita
+        }
+        var lados = new double[ns];
+        for (int i = 0; i < ns; i++)
+        {
+            int a = i > 0 ? Fora(i) : 0, b = i + 1 < ns ? Fora(i + 1) : 0;
+            if (a != 0 && b != 0 && a != b) a = b = 0;   // dobras para lados opostos: decide a face mais perto
+            lados[i] = a != 0 ? a : b != 0 ? b : LadoDaFace(concreto, e[i], e[i + 1], u[i]);
+        }
+        var linhas = new List<((double Y, double Z) P, (double Y, double Z) D)>();
+        for (int i = 0; i < ns; i++)
+        {
+            (double Y, double Z) nl = (-u[i].Z, u[i].Y);   // normal à esquerda do sentido do trecho
+            linhas.Add(((e[i].Y + nl.Y * lados[i] * meia, e[i].Z + nl.Z * lados[i] * meia), u[i]));
+        }
+        (double Y, double Z)? Cruza(((double Y, double Z) P, (double Y, double Z) D) l0, ((double Y, double Z) P, (double Y, double Z) D) l1)
+        {
+            double den = l0.D.Y * l1.D.Z - l0.D.Z * l1.D.Y;
+            if (Math.Abs(den) < 1e-9) return null;   // trechos alinhados
+            double t = ((l1.P.Y - l0.P.Y) * l1.D.Z - (l1.P.Z - l0.P.Z) * l1.D.Y) / den;
+            return (l0.P.Y + t * l0.D.Y, l0.P.Z + t * l0.D.Z);
+        }
+        // ponta livre: na própria barra (até a face daquele trecho) ou a cobrimento de uma face (avança φ/2)
+        (double Y, double Z) Ponta((double Y, double Z) p, int seg, (double Y, double Z) eixoP, (double Y, double Z) sentido)
+        {
+            for (int j = 0; j < ns; j++)
+                if (Math.Abs(j - seg) > 1 && DistSegmento(e[j], e[j + 1], eixoP.Y, eixoP.Z) < 1e-4 && Cruza(linhas[seg], linhas[j]) is { } q) return q;
+            if (concreto == null || concreto.Count < 3) return p;
+            double dist = Raio(concreto, eixoP, sentido);
+            return dist <= cobrimento + meia + 0.05 ? (p.Y + sentido.Y * meia, p.Z + sentido.Z * meia) : p;
+        }
+        var r = new List<(double Y, double Z)> { Ponta(linhas[0].P, 0, e[0], (-u[0].Y, -u[0].Z)) };
+        for (int i = 1; i < ns; i++)
+        {
+            // a face troca de lado num vértice quase reto (o S da barra da parede da calha: desce pela face da parede e dobra para dentro
+            // no fundo): a interseção iria longe; em vez dela, um degrau de φ no vértice
+            var q = Cruza(linhas[i - 1], linhas[i]);
+            if (q is { } k && Math.Sqrt(Math.Pow(k.Y - e[i].Y, 2) + Math.Pow(k.Z - e[i].Z, 2)) <= 4 * meia) { r.Add(k); continue; }
+            var l0 = linhas[i - 1];
+            double c0 = Math.Sqrt(Math.Pow(e[i].Y - e[i - 1].Y, 2) + Math.Pow(e[i].Z - e[i - 1].Z, 2));
+            r.Add((l0.P.Y + l0.D.Y * c0, l0.P.Z + l0.D.Z * c0));
+            r.Add(linhas[i].P);
+        }
+        var ul = linhas[ns - 1];
+        double comp = Math.Sqrt(Math.Pow(e[ns].Y - e[ns - 1].Y, 2) + Math.Pow(e[ns].Z - e[ns - 1].Z, 2));
+        r.Add(Ponta((ul.P.Y + ul.D.Y * comp, ul.P.Z + ul.D.Z * comp), ns - 1, e[ns], ul.D));
+        return r.Where((q, i) => i == 0 || Math.Abs(q.Y - r[i - 1].Y) > 1e-9 || Math.Abs(q.Z - r[i - 1].Z) > 1e-9).ToList();
+    }
+
+    /// <summary>
+    /// Lado (+1 esquerda, −1 direita do sentido <paramref name="u"/>) em que a face do concreto está mais perto do trecho a–b, na normal,
+    /// pelos pontos do trecho dentro do concreto; 0 no empate ou sem concreto.
+    /// </summary>
+    private static double LadoDaFace(IReadOnlyList<(double Y, double Z)> concreto, (double Y, double Z) a, (double Y, double Z) b, (double Y, double Z) u)
+    {
+        if (concreto == null || concreto.Count < 3) return 0;
+        (double Y, double Z) nl = (-u.Z, u.Y);
+        double de = double.PositiveInfinity, dd = double.PositiveInfinity;
+        for (int k = 1; k <= 9; k++)
+        {
+            double y = a.Y + (b.Y - a.Y) * k / 10, z = a.Z + (b.Z - a.Z) * k / 10;
+            if (!Dentro(concreto, y, z, 1e-6)) continue;
+            de = Math.Min(de, Raio(concreto, (y, z), nl));
+            dd = Math.Min(dd, Raio(concreto, (y, z), (-nl.Y, -nl.Z)));
+        }
+        if (double.IsInfinity(de) && double.IsInfinity(dd) || Math.Abs(de - dd) < 1e-3) return 0;
+        return de < dd ? 1 : -1;
+    }
+
+    /// <summary>Distância de <paramref name="p"/> ao contorno no sentido <paramref name="u"/> (unitário); infinito se não o encontra.</summary>
+    private static double Raio(IReadOnlyList<(double Y, double Z)> c, (double Y, double Z) p, (double Y, double Z) u)
+    {
+        double m = double.PositiveInfinity;
+        for (int i = 0; i < c.Count; i++)
+        {
+            var a = c[i]; var b = c[(i + 1) % c.Count];
+            double ey = b.Y - a.Y, ez = b.Z - a.Z, den = u.Y * ez - u.Z * ey;
+            if (Math.Abs(den) < 1e-12) continue;
+            double wy = a.Y - p.Y, wz = a.Z - p.Z;
+            double t = (wy * ez - wz * ey) / den, s = (wy * u.Z - wz * u.Y) / den;
+            if (t > 1e-9 && s >= -1e-9 && s <= 1 + 1e-9) m = Math.Min(m, t);
+        }
+        return m;
+    }
+
     private static double DistSegmento((double Y, double Z) a, (double Y, double Z) b, double y, double z)
     {
         double ey = b.Y - a.Y, ez = b.Z - a.Z, l2 = ey * ey + ez * ez;

@@ -19,6 +19,11 @@ public sealed class PecaSecao
     /// <summary>Nome para a legenda e a prancha ("ESTRIBO DA ALMA", "PAR DE ESTRIBOS ABERTOS (C)"…).</summary>
     public string Nome { get; set; } = "";
     public List<(double Y, double Z)> Eixo { get; set; } = new List<(double, double)>();
+    /// <summary>
+    /// Linha da peça pela face do lado do concreto (a cobrimento da face; pedido do engenheiro, 27/11/2026): é o que o desenho 2D da seção
+    /// mostra. O 3D e o comprimento usam o <see cref="Eixo"/>.
+    /// </summary>
+    public List<(double Y, double Z)> Face { get; set; } = new List<(double, double)>();
     public bool Fechada { get; set; }
     /// <summary>Ganchos de 135° nas pontas (estribo fechado, grampo, perna única).</summary>
     public bool Ganchos { get; set; }
@@ -153,6 +158,7 @@ public static class PadroesArmaduraSecao
             // sem trechos nulos (gancho de comprimento zero numa parede fina, pontos repetidos)
             e = e.Where((q, i) => i == 0 || Math.Abs(q.Y - e[i - 1].Y) > 0.05 || Math.Abs(q.Z - e[i - 1].Z) > 0.05).ToList();
             var p = new PecaSecao { Id = id, Nome = nome, Eixo = e, Fechada = fechada, Ganchos = ganchos, Bitola = phi, Aco = o.AcoEstribo, Ramos = ramos };
+            p.Face = DeslocamentoPoligono.FaceDaBarra(e, fechada, phi / 20, c, Math.Max(o.CobFundo, Math.Max(o.CobTopo, o.CobLateral)));
             try { p.Comprimento = ComprimentoPorEixo.Calcular(e.Select(q => (q.Y, q.Z, 0.0)).ToList(), fechada, phi, o.AcoEstribo, true, ganchos, cfg); }
             catch (ArgumentException) { p.Comprimento = DeslocamentoPoligono.Comprimento(e, fechada); }
             catch (ArithmeticException) { p.Comprimento = DeslocamentoPoligono.Comprimento(e, fechada); }
