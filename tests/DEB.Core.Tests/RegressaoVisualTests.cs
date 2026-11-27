@@ -12,6 +12,8 @@ using DEB.Core.Elementos.Fundacao.BaseReservatorio;
 using DEB.Core.Elementos.Pilar.PreMoldado;
 using DEB.Core.Elementos.Reservatorio;
 using DEB.Core.Elementos.Viga.PreMoldada;
+using DEB.Core.Elementos.Viga.PreMoldada.Calculo;
+using DEB.Core.Elementos.Viga.PreMoldada.Janela;
 using Xunit;
 
 namespace DEB.Core.Tests;
@@ -40,7 +42,7 @@ public class RegressaoVisualTests
     public static IEnumerable<object[]> Casos() => new[]
     {
         "pilar_padrao", "viga_padrao_dentes", "viga_reta_protendida", "viga_aba_topo_dois_lados", "viga_aba_elevada_um_lado", "viga_L_aba_no_fundo",
-        "viga_consolo_lateral", "viga_aba_e_ressalto", "viga_cantoneira_inferior", "viga_secao_I", "viga_calha_U", "viga_terca_T", "bloco_motor_padrao", "bloco_motor_b28", "base_reservatorio_padrao", "reservatorio_padrao",
+        "viga_consolo_lateral", "viga_aba_e_ressalto", "viga_cantoneira_inferior", "viga_secao_I", "viga_calha_U", "viga_terca_T", "analise_secao_I_protendida", "bloco_motor_padrao", "bloco_motor_b28", "base_reservatorio_padrao", "reservatorio_padrao",
     }.Select(c => new object[] { c });
 
     private static ResultadoTemplate Caso(string nome)
@@ -81,12 +83,31 @@ public class RegressaoVisualTests
                 return Gerar(viga, ("Nome", "T1"), ("L", "1014"), ("ExtE", TemplateVigaPreMoldada.Reta), ("ExtD", TemplateVigaPreMoldada.Reta), ("SecaoForma", TemplateVigaPreMoldada.SecaoTerca),
                     ("SecaoParametros", "bf=21;h=30;hf=6;hfp=3.5;bwTopo=7;bwBase=5;biP=18;cP=20;tP=20"), ("EstBitola", "5"), ("EstAco", "CA-60"), ("Alcas", "Sim"),
                     ("Protendida", "Sim"), ("Longitudinais", "Superior|2|5|1|0|0||"), ("Cordoalhas", "1|1|12.7|0|0|14"));
+            // desenho da análise (ARMVIGAANALISE e folha da janela) de uma I protendida: seção do modelo = o polígono; δ = flechas da protensão
+            case "analise_secao_I_protendida": return AnaliseSecaoI();
             case "bloco_motor_padrao": return Gerar(new TemplateBlocoMotor());
             case "bloco_motor_b28": return new TemplateBlocoMotor().Gerar(ConversorBloco.Valores(ImportadorBlocos.ExemploB28()), new ConfiguracaoArmadura());
             case "base_reservatorio_padrao": return Gerar(new TemplateBaseReservatorio());
             case "reservatorio_padrao": return Gerar(new TemplateReservatorio());
             default: throw new ArgumentException(nome);
         }
+    }
+
+    /// <summary>I com mísulas protendida (os padrões do gerador), 15 m, laje de 5 m: o desenho da análise com o cálculo da janela.</summary>
+    private static ResultadoTemplate AnaliseSecaoI()
+    {
+        var d = new DadosVigaJanela { Id = "r1", Origem = "teste", Forma = "I" };
+        var v = d.Valores;
+        v["Nome"] = "V20"; v["L"] = "1500"; v["Fck"] = "45"; v["FcjSaque"] = "30"; v["EstBitola"] = "8";
+        v["ExtE"] = TemplateVigaPreMoldada.Reta; v["ExtD"] = TemplateVigaPreMoldada.Reta;
+        v["CobFundo"] = "3"; v["CobTopo"] = "3"; v["CobLateral"] = "3"; v["CobPontas"] = "3";
+        v["Protendida"] = "Sim"; v["Cordoalhas"] = "2|4|12.7|0|0|14;3|4|12.7|200|200|14";
+        v["Longitudinais"] = "Superior|5|10|1|0|0||;Pele|5|8|1|0|0||";
+        d.Entrada.LajePP = new CargaLaje { Valor = 2.75, VaoInfluencia = 5 };
+        d.Entrada.LajeCP = new CargaLaje { Valor = 1.5, VaoInfluencia = 5 };
+        d.Entrada.LajeSC = new CargaLaje { Valor = 3, VaoInfluencia = 5 };
+        var c = CalculoJanelaViga.Rodar(d, new ConfiguracaoArmadura());
+        return DesenhoAnaliseViga.Gerar(c.Analise, c.Dados.Entrada, c.Dados.Valores, UnidadesJanela.De("tf"), c.Catalogo, 50, 2.0, c.Calculo);
     }
 
     [Theory]
@@ -214,7 +235,7 @@ public class RegressaoVisualTests
         string pasta = Environment.GetEnvironmentVariable("ARM_REGRESSAO_SVG");
         if (string.IsNullOrEmpty(pasta)) return;
         Directory.CreateDirectory(pasta);
-        foreach (var caso in new[] { "viga_secao_I", "viga_calha_U", "viga_terca_T" })
+        foreach (var caso in new[] { "viga_secao_I", "viga_calha_U", "viga_terca_T", "analise_secao_I_protendida" })
         {
             var d = Documentacao.DesenhoSvg.De(Caso(caso), new ConfiguracaoArmadura());
             string svg = Documentacao.DesenhoSvg.Documento(new[] { d });

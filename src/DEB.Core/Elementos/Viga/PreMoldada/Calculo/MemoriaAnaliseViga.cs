@@ -18,7 +18,7 @@ public static class MemoriaAnaliseViga
     private static string N(double x, string f = "0.##") => Fmt.Virgula(x, f);
 
     /// <summary>Passos da análise (A1 a A5), com as contas e os números de cada um.</summary>
-    public static List<PassoMemoria> PassosAnalise(ResultadoAnaliseViga r, EntradaAnaliseViga e)
+    public static List<PassoMemoria> PassosAnalise(ResultadoAnaliseViga r, EntradaAnaliseViga e, Protensao.ResultadoProtensao rp = null)
     {
         var l = new List<PassoMemoria>();
         var a1 = new PassoMemoria { Titulo = "A1. Seções do modelo e materiais" };
@@ -65,6 +65,14 @@ public static class MemoriaAnaliseViga
                 : $"{m.Nome}: Ma = {N(m.Ma, "0.0")} kN·m; Ie (Branson) = {N(m.Ie, "0")} cm⁴; flecha elástica = {N(el * 10)} mm; com fissuração e fluência = " +
                   $"{N(m.FlechaTotal.Max(p => p.Flecha) * 10)} mm ≤ ℓ/250 = {N(r.Vao / 250 * 10, "0.0")} mm.");
         }
+        if (rp?.ModeloDaFlecha is { } mf)
+        {
+            double fa = mf.FlechaAto[mf.IMeio], fi = mf.FlechaInfinita[mf.IMeio];
+            string S(double f) => f < 0 ? "para cima: contraflecha" : "para baixo";
+            a5.Linhas.Add($"Viga protendida: as flechas acima não contam a protensão; a flecha da viga é a do cálculo da protensão ({mf.Nome.ToLowerInvariant()}), " +
+                          $"no meio do vão: no ato (P0 + PP) {N(fa * 10, "0.0")} mm ({S(fa)}); no tempo infinito (P∞ com as perdas, quase permanente, × (1 + φ)) " +
+                          $"{N(fi * 10, "0.0")} mm ({S(fi)}) — as do diagrama δ.");
+        }
         l.Add(a5);
         return l;
     }
@@ -81,7 +89,7 @@ public static class MemoriaAnaliseViga
             foreach (var linha in p.Linhas)
                 foreach (var pedaco in Quebrar(u.ConverterTexto(linha), largura)) o.Add(("  " + pedaco, false));
         }
-        foreach (var p in PassosAnalise(r, e)) Passo(p);
+        foreach (var p in PassosAnalise(r, e, calc?.Protensao)) Passo(p);
         if (calc != null)
         {
             foreach (var p in calc.Memoria) Passo(p);

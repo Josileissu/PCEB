@@ -107,6 +107,41 @@ public class VigaAnaliseSecaoPoligonalTests
     }
 
     [Fact]
+    public void FlechaDaProtendidaNoDesenhoEADoCalculoDaProtensao()
+    {
+        var c = CalculoJanelaViga.Rodar(Exemplo("V5"), new ConfiguracaoArmadura());
+        var mp = c.Calculo.Protensao.ModeloDaFlecha;
+        Assert.NotNull(mp);
+        int im = mp.IMeio;
+        double fa = mp.FlechaAto[im], fi = mp.FlechaInfinita[im];
+        Assert.True(fa < 0, "a protensão dá contraflecha no ato");
+        var des = Desenho(c);
+        // o eixo do δ e as curvas: no meio do vão, a distância ao eixo = flecha × escala do diagrama
+        var linhasD = des.Contornos.Where(q => q.Layer == DesenhoAnaliseViga.LDeslocada).ToList();
+        var eixo = linhasD.First(q => q.Vertices.Count == 2 && Math.Abs(q.Vertices[0].X) < 1e-9 && Math.Abs(q.Vertices[1].X - c.Analise.L) < 1e-9);
+        double yD = eixo.Vertices[0].Y;
+        var ato = linhasD.OrderByDescending(q => q.Vertices.Count).First();
+        var tinf = des.Contornos.Where(q => q.Layer == DesenhoAnaliseViga.LDeslocadaTotal).OrderByDescending(q => q.Vertices.Count).First();
+        Assert.Equal(mp.X.Length, ato.Vertices.Count);
+        double fmax = mp.FlechaAto.Concat(mp.FlechaInfinita).Max(Math.Abs), esc = 45 / fmax;
+        Assert.Equal(mp.X[im], ato.Vertices[im].X, 9);
+        Assert.Equal(-fa * esc, ato.Vertices[im].Y - yD, 6);
+        Assert.Equal(-fi * esc, tinf.Vertices[im].Y - yD, 6);
+        // contraflecha para cima (acima do eixo) e os valores escritos são os do cálculo da protensão (mm)
+        Assert.True(ato.Vertices[im].Y > yD);
+        Assert.Contains(des.Textos, q => q.Layer == DesenhoAnaliseViga.LDeslocada && q.Texto == Fmt.Virgula(fa * 10, "0.00"));
+        Assert.Contains(des.Textos, q => q.Layer == DesenhoAnaliseViga.LDeslocadaTotal && q.Texto == Fmt.Virgula(fi * 10, "0.00"));
+        Assert.Contains(des.Textos, q => q.Texto.Contains("contraflecha"));
+        Assert.DoesNotContain(des.Textos, q => q.Texto.StartsWith("elástica", StringComparison.Ordinal));
+        // a janela: a deformada do 3D e as séries da protensão usam o mesmo modelo
+        var json = RespostaJanelaViga.Montar(c, "tf", new ConfiguracaoArmadura());
+        Assert.Equal(fi, json["protensao"]["flechaInfMeio"].Numero, 9);
+        Assert.Equal(fa, json["protensao"]["flechaAtoMeio"].Numero, 9);
+        var def = json["modelo3d"]["deformada"]["d"];
+        Assert.Equal(Math.Round(fi, 4), def[im].Numero, 9);
+    }
+
+    [Fact]
     public void SecoesQueSeEncostamSaoAfastadasEAsOutrasNaoMudam()
     {
         var c = DesenhoAnaliseViga.CentrosSemSobrepor(new[] { 10.0, 30, 500 }, new[] { 50.0, 50, 50 });

@@ -165,7 +165,12 @@ public static class RespostaJanelaViga
                 t.Definir(k, ValorJson.NovoObjeto().Definir("topo", Arr(Am(tf.Topo))).Definir("base", Arr(Am(tf.Base))));
         o.Definir("tensoes", t);
         o.Definir("limites", ValorJson.NovoObjeto().Definir("atoT", rp.LimiteTracaoAto).Definir("atoC", rp.LimiteCompressaoAto).Definir("fctf", rp.Fctf));
-        o.Definir("flechaAto", Arr(Am(m.FlechaAto))); o.Definir("flechaInf", Arr(Am(m.FlechaInfinita)));
+        // flechas: as do modelo que o desenho da análise (δ), o 3D e o relatório mostram (o da KP28), nas mesmas estações
+        var mf = rp.ModeloDaFlecha ?? m;
+        if (mf.X.Length != m.X.Length) mf = m;
+        o.Definir("flechaAto", Arr(Am(mf.FlechaAto))); o.Definir("flechaInf", Arr(Am(mf.FlechaInfinita)));
+        o.Definir("modeloFlecha", mf.Nome);
+        o.Definir("flechaAtoMeio", mf.FlechaAto[mf.IMeio]); o.Definir("flechaInfMeio", mf.FlechaInfinita[mf.IMeio]);
         o.Definir("iMeio", m.IMeio / passo);
         return o;
     }
@@ -357,9 +362,11 @@ public static class RespostaJanelaViga
             aps.Adicionar(ValorJson.NovoObjeto().Definir("x", xc).Definir("w", w).Definir("y", ext.TemDente ? ext.Recorte(h) : 0));
         }
         o.Definir("apoios", aps);
-        // deformada (envoltória do ELS quase permanente com fissuração e fluência; sem ela, a elástica), cm
+        // deformada (envoltória do ELS quase permanente com fissuração e fluência; sem ela, a elástica), cm; na protendida, a flecha no
+        // tempo infinito do cálculo da protensão (com a contraflecha), a mesma do desenho da análise
         var mod = r.Modelos.OrderByDescending(m => m.FlechaTotal.Count > 0 ? m.FlechaTotal.Max(p => p.Flecha) : m.Els.Max(p => p.Flecha)).First();
         var fl = mod.FlechaTotal.Count > 0 ? mod.FlechaTotal.Select(p => (p.X, p.Flecha)).ToList() : mod.Els.Select(p => (p.X, p.Flecha)).ToList();
+        if (rp?.ModeloDaFlecha is { } mp) fl = mp.X.Select((x, i) => (x, mp.FlechaInfinita[i])).ToList();
         o.Definir("deformada", ValorJson.NovoObjeto().Definir("x", Arr(fl.Select(p => p.X))).Definir("d", Arr(fl.Select(p => p.Item2))));
         return o;
     }

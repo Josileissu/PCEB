@@ -190,8 +190,41 @@ public static class DesenhoAnaliseViga
                     Valor(LFletor, x + (x < L / 2 ? 2 : -2) * k, yM - pt.MMin * esc + k, T("kN·m", pt.MMin).V, x < L / 2 ? 0 : 2);
                 }
         }
-        // δ: elástica (pior dos modelos) e, embaixo, com fissuração e fluência; para baixo +
+        // δ: elástica (pior dos modelos) e, embaixo, com fissuração e fluência; para baixo +. Na protendida, as flechas do cálculo da
+        // protensão (no ato e no tempo infinito, com a contraflecha), as mesmas da janela e do relatório.
         double yD = yM - 2 * AlturaDiagrama * k - Folga * k;
+        var mp = calc?.Protensao?.ModeloDaFlecha;
+        if (mp != null)
+        {
+            double fmax = Math.Max(1e-9, mp.FlechaAto.Concat(mp.FlechaInfinita).Max(Math.Abs));
+            double esc = AlturaDiagrama * k / fmax;
+            // a contraflecha sobe: o eixo desce o tanto que a curva passa acima dele (a folga até o Md fica a de sempre)
+            double acima = Math.Max(0, -mp.FlechaAto.Concat(mp.FlechaInfinita).Min()) * esc;
+            yD -= acima;
+            Txt("δ (mm) — flechas da protensão", L / 2, yD + acima + 2 * ht + 6 * k, hTit, 1, LTextos);
+            Eixo(yD, LDeslocada);
+            Poli(LDeslocada, mp.X.Select((x, i) => (x, yD - mp.FlechaAto[i] * esc)));
+            Poli(LDeslocadaTotal, mp.X.Select((x, i) => (x, yD - mp.FlechaInfinita[i] * esc)));
+            int im = mp.IMeio;
+            double xm = mp.X[im], fa = mp.FlechaAto[im], fi = mp.FlechaInfinita[im];
+            string Sentido(double f) => f < 0 ? "para cima: contraflecha" : "para baixo";
+            // no meio do vão: linha do eixo até cada curva com a seta no sentido do deslocamento e o valor ao lado
+            foreach (var (f, layer, lado) in new[] { (fa, LDeslocada, -1), (fi, LDeslocadaTotal, 1) })
+            {
+                double yf = yD - f * esc, s = f < 0 ? 1 : -1;   // s = +1: seta para cima
+                Lin(layer, (xm, yD), (xm, yf));
+                if (Math.Abs(yf - yD) > 3 * k) Lin(layer, (xm - 1.5 * k, yf - s * 3.5 * k), (xm, yf), (xm + 1.5 * k, yf - s * 3.5 * k));
+                Valor(layer, xm + lado * 3 * k, yf + (f < 0 ? k : -ht - k), f * 10, lado < 0 ? 2 : 0);
+            }
+            string modelo = calc.Protensao.Modelos.Count > 1 ? $" — modelo {mp.Nome.ToLowerInvariant()}" : "";
+            // legenda embaixo do diagrama (à direita ficam as tabelas)
+            double yLeg = yD - Math.Max(0, mp.FlechaAto.Concat(mp.FlechaInfinita).Max()) * esc - 3.5 * ht;
+            Txt($"no ato (P0 + PP): {N(fa * 10, "0.0")} no meio do vão ({Sentido(fa)})", 0, yLeg, ht, 0, LDeslocada);
+            Txt($"tempo infinito (P∞ com as perdas, quase permanente, × (1 + φ) = {N(1 + calc.Protensao.Fluencia, "0.00")}): {N(fi * 10, "0.0")} no meio do vão ({Sentido(fi)})",
+                0, yLeg - 1.8 * ht, ht, 0, LDeslocadaTotal);
+            Txt($"flechas do cálculo da protensão{modelo}; limite ℓ/250 = {N(r.Vao / 250 * 10, "0.0")}", 0, yLeg - 3.6 * ht, ht, 0, LDeslocadaTotal);
+        }
+        else
         {
             var elast = r.Modelos[0].Els.Select((p, i) => (p.X, r.Modelos.Max(m => m.Els[i].Flecha))).ToList();
             var total = r.Modelos.All(m => m.FlechaTotal.Count > 0)

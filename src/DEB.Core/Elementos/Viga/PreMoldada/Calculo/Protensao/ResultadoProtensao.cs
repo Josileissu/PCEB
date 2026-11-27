@@ -224,6 +224,20 @@ public sealed class ResultadoProtensao
 {
     public List<GrupoProtensao> Grupos { get; } = new List<GrupoProtensao>();
     public List<ProtensaoModelo> Modelos { get; } = new List<ProtensaoModelo>();
+    /// <summary>
+    /// O modelo das flechas que a viga protendida mostra (desenho da análise, janela, 3D e relatório): o da verificação KP28 — a maior
+    /// |flecha no tempo infinito| entre os apoios. null sem modelo com flechas.
+    /// </summary>
+    public ProtensaoModelo ModeloDaFlecha =>
+        Modelos.Where(m => m.X != null && m.FlechaAto != null && m.FlechaInfinita != null && m.X.Length > 0).OrderByDescending(MaiorFlechaNoVao).FirstOrDefault();
+
+    private static double MaiorFlechaNoVao(ProtensaoModelo m)
+    {
+        double f = 0;
+        for (int i = 0; i < m.X.Length; i++)
+            if (m.X[i] >= m.Xa - 1e-6 && m.X[i] <= m.Xb + 1e-6) f = Math.Max(f, Math.Abs(m.FlechaInfinita[i]));
+        return f;
+    }
     public ListaVerificacoes Verificacoes { get; } = new ListaVerificacoes();
     public List<PassoMemoria> Memoria { get; } = new List<PassoMemoria>();
     public List<string> Avisos { get; } = new List<string>();

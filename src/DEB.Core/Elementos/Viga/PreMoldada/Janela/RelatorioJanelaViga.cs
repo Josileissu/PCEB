@@ -184,6 +184,10 @@ public static class RelatorioJanelaViga
             sb.Append(Kpi("MRd/MSd mín.", N(rm, "0.00"), $"x = {N(qm.XMRdSobreMSdMin, "0")} cm", rm < 1 ? "nao" : "ok"));
             double rv = rp.Modelos.Max(q => q.VSdSobreVRd2Max); var qv = rp.Modelos.OrderByDescending(q => q.VSdSobreVRd2Max).First();
             sb.Append(Kpi("VSd/VRd2 máx.", N(rv, "0.00"), $"x = {N(qv.XVSdSobreVRd2Max, "0")} cm", rv > 1 ? "nao" : "ok"));
+            // a flecha da protendida é a do cálculo da protensão (a mesma do δ da folha e do 3D), não a elástica das cargas da análise
+            if (rp.ModeloDaFlecha is { } mf)
+                sb.Append(Kpi("Flecha no meio (ato · t∞)", $"{N(mf.FlechaAto[mf.IMeio] * 10, "0.0")} · {N(mf.FlechaInfinita[mf.IMeio] * 10, "0.0")} mm",
+                    "cálculo da protensão (− = contraflecha)"));
         }
         else
         {
@@ -238,7 +242,7 @@ public static class RelatorioJanelaViga
         string.Concat(passos.Select(p => $"<section class=\"mem\"><h4>{H(x.T(p.Titulo))}</h4><ol>{string.Concat(p.Linhas.Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => $"<li>{H(x.T(l))}</li>"))}</ol></section>"));
 
     private static string AbaMemorial(Ctx x) =>
-        Passos(x, MemoriaAnaliseViga.PassosAnalise(x.C.Analise, x.C.Dados.Entrada).Concat(x.C.Calculo.Memoria));
+        Passos(x, MemoriaAnaliseViga.PassosAnalise(x.C.Analise, x.C.Dados.Entrada, x.C.Calculo.Protensao).Concat(x.C.Calculo.Memoria));
 
     /// <summary>
     /// Validações (conferências independentes do resultado, só estática): equilíbrio das reações com as cargas de cada caso e, no
@@ -497,7 +501,17 @@ public static class RelatorioJanelaViga
                 $"{N(m.FlechaVariavel[iq] * 10, "0.0")} ≤ {N(l / 350 * 10, "0.0")}" });
         }
         sb.Append(Tabela(new[] { "Modelo", "Ato (contraflecha −)", "Imediata (qp)", "t∞ (qp) ≤ ℓ/250", "Variável ≤ ℓ/350" }, lin, numericas: new[] { false, true, true, true, true }));
-        sb.Append($"<p class=\"sub\">Flechas em mm (para baixo +). t∞ = imediata × (1 + φ), φ = {N(rp.Fluencia, "0.00")} (pendente de confirmação, D55); rigidez equivalente de 17.3.2.1.1 onde a quase permanente fissura.</p>");
+        if (rp.ModeloDaFlecha is { } mf)
+        {
+            int im = mf.IMeio;
+            string S(double f) => f < 0 ? "para cima (contraflecha)" : "para baixo";
+            sb.Append("<h4>No meio do vão (as do δ da folha e da deformada do 3D)</h4>").Append(Tabela(new[] { "Modelo", "x (cm)", "Ato", "t∞ (qp)" }, new[]
+            {
+                new[] { mf.Nome, N(mf.X[im], "0"), $"{N(mf.FlechaAto[im] * 10, "0.0")} — {S(mf.FlechaAto[im])}", $"{N(mf.FlechaInfinita[im] * 10, "0.0")} — {S(mf.FlechaInfinita[im])}" },
+            }, numericas: new[] { false, true, true, true }));
+        }
+        sb.Append($"<p class=\"sub\">Flechas em mm (para baixo +). Na viga protendida, a flecha é a do cálculo da protensão (P0 + PP no ato; P∞ com as perdas, PP + CP + ψ2·SC, no tempo infinito) — não a elástica das cargas da análise. " +
+                  $"t∞ = imediata × (1 + φ), φ = {N(rp.Fluencia, "0.00")} (pendente de confirmação, D55); rigidez equivalente de 17.3.2.1.1 onde a quase permanente fissura.</p>");
         return sb.ToString();
     }
 
