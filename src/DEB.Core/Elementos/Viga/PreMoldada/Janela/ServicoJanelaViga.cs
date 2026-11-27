@@ -48,6 +48,8 @@ public sealed class CalculoJanelaViga
     public List<TipoDente> Catalogo { get; set; }
     /// <summary>Barras 3D da proposta (pés, sistema local da viga), as mesmas do Revit (<see cref="VigaRebarLayout"/>).</summary>
     public List<BarDef> Barras3D { get; set; }
+    /// <summary>Seção do vão como polígono (D57): a do concreto armado e a do padrão de armadura.</summary>
+    public Secoes.SecaoViga Secao { get; set; }
     public List<string> Avisos { get; } = new List<string>();
     public long Milissegundos { get; set; }
 
@@ -67,7 +69,8 @@ public sealed class CalculoJanelaViga
         if (erros.Count > 0) throw new ArgumentException(string.Join(" ", erros));
         var cat = TemplateVigaPreMoldada.CatalogoDentes;
         c.Analise = AnaliseViga.Rodar(d.Valores, d.Entrada, d.Coef, cat);
-        c.Calculo = CalculoViga.Calcular(d.Valores, AnaliseViga.CargasParaCalculo(d.Entrada, d.Valores, cat), d.Coef, cat, c.Analise, d.Protensao);
+        c.Secao = d.SecaoVao(cat);
+        c.Calculo = CalculoViga.Calcular(d.Valores, AnaliseViga.CargasParaCalculo(d.Entrada, d.Valores, cat), d.Coef, cat, c.Analise, d.Protensao, c.Secao);
         c.Catalogo = c.Calculo.CatalogoComPropostos(cat);
         // o detalhamento da proposta usa os dentes calculados (nomes novos do catálogo), como o ARMVIGAANALISE
         var antes = TemplateVigaPreMoldada.CatalogoDentes;

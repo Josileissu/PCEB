@@ -102,7 +102,7 @@ public sealed class DadosVigaJanela
                 var s = AnaliseViga.PoligonoValido(ContornoVao());
                 if (s == null) { avisos?.Add("Seção poligonal sem um contorno válido (pelo menos 3 vértices com área): vale a seção b × h."); break; }
                 var perfil = PerfilLarguras.DePoligono(s.Contorno);
-                v["B"] = Fmt.N(Math.Max(1, perfil.BwMin), "0.#");
+                v["B"] = Fmt.N(Math.Max(10, perfil.BwMin), "0.#");   // b do template ≥ 10 cm (mínimo do parâmetro): o cálculo usa o polígono
                 v["H"] = Fmt.N(s.H, "0.#");
                 break;
             }
