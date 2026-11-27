@@ -64,7 +64,7 @@
   // ================================================================== ESTADO
   const CHAVE = 'pceb.janela-viga.v2';
   const pref = (() => { try { return JSON.parse(localStorage.getItem(CHAVE) || '{}'); } catch (e) { return {}; } })();
-  const est = Object.assign({ un: 'tf', tema: 'escuro', fundo: 'escuro', aba: null, hInf: 270, inf: true, cols: { vigas: true, dados: true, secoes: true }, larg: {}, fechados: [] }, pref);
+  const est = Object.assign({ un: 'tf', tema: 'escuro', fundo: 'escuro', aba: null, hInf: 270, inf: true, cols: { vigas: true, dados: true, secoes: true }, larg: {}, fechados: [], colunas: {} }, pref);
   est.vigas = []; est.sel = -1; est.res = {}; est.opcoes = null; est.unidades = null; est.hospedeiro = null; est.modo = '2d';
   if (Q.has('tema')) est.tema = Q.get('tema') === 'claro' ? 'claro' : 'escuro';
   if (Q.has('fundo')) est.fundo = Q.get('fundo') === 'claro' ? 'claro' : 'escuro';
@@ -72,7 +72,7 @@
   if (Q.has('inf')) est.hInf = clamp(parseInt(Q.get('inf'), 10) || 270, 120, 900);
   // parâmetros de teste na URL (tema, unidades…) valem só nesta abertura: não vão para as preferências gravadas
   const SEM_GRAVAR = ['tema', 'fundo', 'un', 'inf', 'ocultar', 'aba'].some(k => Q.has(k));
-  function gravarPref() { if (SEM_GRAVAR) return; try { localStorage.setItem(CHAVE, JSON.stringify({ un: est.un, tema: est.tema, fundo: est.fundo, aba: est.aba, hInf: est.hInf, inf: est.inf, cols: est.cols, larg: est.larg, fechados: est.fechados })); } catch (e) { } }
+  function gravarPref() { if (SEM_GRAVAR) return; try { localStorage.setItem(CHAVE, JSON.stringify({ un: est.un, tema: est.tema, fundo: est.fundo, aba: est.aba, hInf: est.hInf, inf: est.inf, cols: est.cols, larg: est.larg, fechados: est.fechados, colunas: est.colunas })); } catch (e) { } }
   const item = () => est.vigas[est.sel];
   const viga = () => item() ? item().viga : null;
   const U = k => (est.unidades && est.unidades[k]) || { s: '', f: 1 };
@@ -94,6 +94,44 @@
   const C = (path, label, o = {}) => `<label class="ck${o.wide ? ' wide' : ''}"${attrs(o)}><input type="checkbox" data-p="${path}" data-t="${o.simnao ? 'sn' : 'b'}"${(o.simnao ? get(viga(), path) === 'Sim' : get(viga(), path)) ? ' checked' : ''}><span>${label}</span></label>`;
   const card = (id, titulo, corpo, o = {}) => `<details class="card" data-card="${id}"${o.iff ? ` data-if="${o.iff}"` : ''}${(est.fechados || []).includes(id) ? '' : ' open'}><summary>${titulo}</summary><div class="cbody">${corpo}</div></details>`;
   const ops = l => (l || []).map(s => [s, s]);
+  // tabelas editáveis dos cartões com colunas de largura ajustável (arrastando a divisa do cabeçalho, como as divisórias da janela;
+  // duplo clique volta ao padrão). As larguras iniciais (px) mostram o conteúdo inteiro — bitola "12,7" no seletor, "kgf/m²" — e a
+  // tabela rola na horizontal dentro do cartão quando a coluna de dados é estreita. Ficam gravadas nas preferências (localStorage).
+  const COLS = {
+    // somas ≤ 260 px: cabem na coluna de dados estreita (1366×768); os títulos quebram em duas linhas
+    laje: [42, 48, 42, 34, 22, 62], viga: [50, 70, 42], pont: [16, 50, 56, 56, 18],
+    cord: [14, 35, 28, 51, 35, 35, 32, 18], vert: [16, 56, 56, 18],
+  };
+  const largCols = id => { const s = (est.colunas || {})[id], d = COLS[id]; return Array.isArray(s) && s.length === d.length && s.every(x => isFinite(x) && x >= 14) ? s.slice() : d.slice(); };
+  function tabela(id, cab, corpo) {
+    const w = largCols(id), tot = w.reduce((a, b) => a + b, 0);
+    return `<div class="tbw"><table class="tb tbr" data-tab="${id}" style="width:${tot}px"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup>`
+      + `<thead><tr>${cab.map((c, i) => { const [h, tip] = Array.isArray(c) ? c : [c, '']; return `<th${tip ? ` title="${esc(tip)}"` : ''}>${h}<span class="rz" data-tab="${id}" data-col="${i}" title="Arraste para ajustar a largura (duplo clique: padrão)"></span></th>`; }).join('')}</tr></thead>`
+      + `<tbody>${corpo}</tbody></table></div>`;
+  }
+  function gravarLarguras(tab) {
+    est.colunas = Object.assign({}, est.colunas || {});
+    est.colunas[tab.dataset.tab] = [...tab.querySelectorAll('col')].map(c => Math.round(parseFloat(c.style.width) || 0));
+    gravarPref();
+  }
+  document.addEventListener('pointerdown', e => {
+    const rz = e.target.closest && e.target.closest('.rz'); if (!rz) return;
+    e.preventDefault(); e.stopPropagation();
+    const tab = rz.closest('table'), cols = [...tab.querySelectorAll('col')], col = cols[+rz.dataset.col];
+    const x0 = e.clientX, w0 = parseFloat(col.style.width) || col.getBoundingClientRect().width, t0 = parseFloat(tab.style.width) || tab.getBoundingClientRect().width;
+    rz.classList.add('ativo'); try { rz.setPointerCapture(e.pointerId); } catch (er) { }
+    const mover = ev => { const w = Math.max(14, w0 + ev.clientX - x0); col.style.width = w + 'px'; tab.style.width = (t0 - w0 + w) + 'px'; };
+    const soltar = () => { rz.classList.remove('ativo'); rz.removeEventListener('pointermove', mover); rz.removeEventListener('pointerup', soltar); rz.removeEventListener('pointercancel', soltar); gravarLarguras(tab); };
+    rz.addEventListener('pointermove', mover); rz.addEventListener('pointerup', soltar); rz.addEventListener('pointercancel', soltar);
+  }, true);
+  document.addEventListener('dblclick', e => {
+    const rz = e.target.closest && e.target.closest('.rz'); if (!rz) return;
+    const tab = rz.closest('table'), cols = [...tab.querySelectorAll('col')], i = +rz.dataset.col, d = COLS[tab.dataset.tab];
+    if (!d) return;
+    cols[i].style.width = d[i] + 'px';
+    tab.style.width = cols.reduce((a, c) => a + (parseFloat(c.style.width) || 0), 0) + 'px';
+    gravarLarguras(tab);
+  });
   // tabela "Cordoalhas" do template: linhas por ";", células por "|" (fiada|qtd|bitola|isolE|isolD|força)
   const lerTab = s => String(s || '').split(';').map(l => l.trim()).filter(Boolean).map(l => l.split('|').map(c => c.trim()));
   const gravarTab = rows => rows.map(r => r.map(c => String(c ?? '').replace(/[|;]/g, '')).join('|')).join(';');
@@ -122,14 +160,14 @@
     const pont = (v.entrada.pontuais || []).map((q, k) => `<tr><td class="idx">${k + 1}</td><td><input type="text" inputmode="decimal" data-p="entrada.pontuais.${k}.x" value="${esc(valorTela('entrada.pontuais.' + k + '.x'))}"></td><td><input type="text" inputmode="decimal" data-p="entrada.pontuais.${k}.g" data-u="forca" value="${esc(valorTela('entrada.pontuais.' + k + '.g', 'forca'))}"></td><td><input type="text" inputmode="decimal" data-p="entrada.pontuais.${k}.q" data-u="forca" value="${esc(valorTela('entrada.pontuais.' + k + '.q', 'forca'))}"></td><td><button type="button" class="del" data-del="pont" data-k="${k}" title="Remover carga">×</button></td></tr>`).join('');
     const cargas = `
       <div class="tt">CARGA DA LAJE</div>
-      <table class="tb"><thead><tr><th>TIPO</th><th>VALOR</th><th>UN.</th><th>VÃO INF.</th><th>UN.</th><th>LINEAR (${U('linear').s})</th></tr></thead><tbody>${lj('lajePP', 'PP,laje')}${lj('lajeCP', 'CP,laje')}${lj('lajeSC', 'SC,laje')}</tbody></table>
+      ${tabela('laje', ['TIPO', 'VALOR', 'UN.', 'VÃO INF.', 'UN.', `LINEAR (${U('linear').s})`], lj('lajePP', 'PP,laje') + lj('lajeCP', 'CP,laje') + lj('lajeSC', 'SC,laje'))}
       <div class="tt">CARGA DA VIGA</div>
-      <table class="tb"><thead><tr><th>TIPO</th><th>VALOR</th><th>UN.</th></tr></thead><tbody>
+      ${tabela('viga', ['TIPO', 'VALOR', 'UN.'], `
         <tr><td>PP,viga</td><td class="n calc" data-out="ppv"></td><td>${U('linear').s}</td></tr>
         <tr data-if="capa"><td>PP,capa</td><td class="n calc" data-out="ppc"></td><td>${U('linear').s}</td></tr>
-        ${vg('vigaCP', 'CP,viga')}${vg('vigaSC', 'SC,viga')}</tbody></table>
+        ${vg('vigaCP', 'CP,viga')}${vg('vigaSC', 'SC,viga')}`)}
       <div class="tt">CARGAS PONTUAIS</div>
-      <table class="tb"><thead><tr><th>#</th><th>X (cm)</th><th>G (${U('forca').s})</th><th>Q (${U('forca').s})</th><th></th></tr></thead><tbody>${pont || '<tr><td colspan="5" class="vazio">sem cargas pontuais</td></tr>'}</tbody></table>
+      ${tabela('pont', ['#', 'X (cm)', `G (${U('forca').s})`, `Q (${U('forca').s})`, ''], pont || '<tr><td colspan="5" class="vazio">sem cargas pontuais</td></tr>')}
       <button type="button" class="mini" data-add="pont">+ carga pontual</button>
       <p class="nota">Valores característicos. O peso próprio da viga e da capa é calculado pelo núcleo.</p>`;
     const par = `<div class="grid2">
@@ -149,7 +187,8 @@
     const bits = (o.bitolasCordoalha || ['9.5', '12.7', '15.2']);
     const gr = grupos.map((g, k) => `<tr><td class="idx">${k + 1}</td>${[0, 1].map(c => `<td><input type="text" inputmode="numeric" data-g="${k}" data-c="${c}" value="${esc(vir(g[c] ?? ''))}"></td>`).join('')}<td><select data-g="${k}" data-c="2">${bits.map(b => `<option value="${b}"${String(g[2]) === b ? ' selected' : ''}>${vir(b)}</option>`).join('')}</select></td>${[3, 4, 5].map(c => `<td><input type="text" inputmode="decimal" data-g="${k}" data-c="${c}" value="${esc(vir(g[c] ?? ''))}"></td>`).join('')}<td><button type="button" class="del" data-del="grupo" data-k="${k}" title="Remover grupo">×</button></td></tr>`).join('');
     const prot = `
-      <table class="tb"><thead><tr><th>#</th><th title="1 = 5 cm do fundo; grade de 5 cm">FIADA</th><th>QTD</th><th>Ø (mm)</th><th title="Isolamento na ponta esquerda (0 = aderente)">ISO E (cm)</th><th>ISO D (cm)</th><th title="Força por cordoalha">F (tf)</th><th></th></tr></thead><tbody>${gr || '<tr><td colspan="8" class="vazio">sem cordoalhas</td></tr>'}</tbody></table>
+      ${tabela('cord', ['#', ['FIADA', '1 = 5 cm do fundo; grade de 5 cm'], 'QTD', ['Ø (mm)', 'Bitola da cordoalha'], ['ISO E (cm)', 'Isolamento na ponta esquerda (0 = aderente)'],
+        ['ISO D (cm)', 'Isolamento na ponta direita (0 = aderente)'], ['F (tf)', 'Força por cordoalha'], ''], gr || '<tr><td colspan="8" class="vazio">sem cordoalhas</td></tr>')}
       <button type="button" class="mini" data-add="grupo">+ grupo de cordoalhas</button>
       <p class="nota" data-out="protinfo"></p>
       <div class="grid2">
@@ -183,7 +222,7 @@
   function vertHTML(v) {
     const vt = v.poligono || [];
     return `<div class="tt">VÉRTICES DA SEÇÃO DO VÃO (cm) — contorno em ordem, sem repetir o 1º</div>
-      <div class="polyed"><div class="polytab"><table class="tb"><thead><tr><th>#</th><th>x</th><th>y</th><th></th></tr></thead><tbody>${vt.map((q, k) => `<tr><td class="idx">${k + 1}</td><td><input type="text" inputmode="decimal" data-p="poligono.${k}.0" value="${esc(vir(q[0]))}"></td><td><input type="text" inputmode="decimal" data-p="poligono.${k}.1" value="${esc(vir(q[1]))}"></td><td><button type="button" class="del" data-del="vert" data-k="${k}" title="Remover vértice">×</button></td></tr>`).join('')}</tbody></table>
+      <div class="polyed"><div class="polytab">${tabela('vert', ['#', 'x', 'y', ''], vt.map((q, k) => `<tr><td class="idx">${k + 1}</td><td><input type="text" inputmode="decimal" data-p="poligono.${k}.0" value="${esc(vir(q[0]))}"></td><td><input type="text" inputmode="decimal" data-p="poligono.${k}.1" value="${esc(vir(q[1]))}"></td><td><button type="button" class="del" data-del="vert" data-k="${k}" title="Remover vértice">×</button></td></tr>`).join(''))}
       <button type="button" class="mini" data-add="vert">+ vértice</button></div>
       <div class="polyprev"><div data-out="polysvg"></div><div class="nota" data-out="polyprop"></div></div></div>
       <details class="cola"><summary>colar vértices como texto ("x;y" por linha)</summary><textarea id="polyTxt" spellcheck="false" placeholder="-20;0&#10;20;0&#10;20;15&#10;...">${esc(vt.map(q => vir(q[0]) + ';' + vir(q[1])).join('\n'))}</textarea><button type="button" class="mini" data-act="colar">aplicar texto</button></details>`;
@@ -595,6 +634,8 @@
       await calcularAgora();
       if (Q.get('previa') === 'relatorio') { $('impressao').innerHTML = `<div class="rel">${corpoDemo()}</div>`; document.body.classList.add('previa'); }
       if (Q.has('enquadrar')) enquadrar();
+      // teste/captura: rola a coluna de dados até um cartão (cartao=prot, cargas…)
+      if (Q.has('cartao')) { const cd = document.querySelector(`[data-card="${Q.get('cartao')}"]`); if (cd) { cd.open = true; cd.scrollIntoView({ block: 'start' }); } }
       if (Q.has('zoom')) { const z = parseFloat(Q.get('zoom')); if (z > 0 && bbFolha) zoom(1 / z, bbFolha.x, bbFolha.y); }
       if (Q.has('rolar') && vista && bbFolha) { vista.y = bbFolha.y + parseFloat(Q.get('rolar')) * bbFolha.h; aplicarVista(); }
       if (Q.get('modo') === '3d') {
