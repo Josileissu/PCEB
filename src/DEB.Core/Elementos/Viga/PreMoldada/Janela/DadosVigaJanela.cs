@@ -6,6 +6,7 @@ using DEB.Core.Analise.Objetos;
 using DEB.Core.Configuracao.Projeto;
 using DEB.Core.Elementos.Viga.PreMoldada.Calculo;
 using DEB.Core.Elementos.Viga.PreMoldada.Calculo.Protensao;
+using DEB.Core.Elementos.Viga.PreMoldada.Secoes;
 using DEB.Core.Motor;
 using DEB.Core.Persistencia;
 
@@ -23,10 +24,15 @@ public sealed class DadosVigaJanela
     /// <summary>De onde veio (texto para a lista: "detalhamento", "análise", "modelo do Revit", "janela").</summary>
     public string Origem { get; set; } = "janela";
     public ValoresTemplate Valores { get; set; } = new ValoresTemplate(new TemplateVigaPreMoldada().Parametros);
-    /// <summary>Forma da seção (<see cref="FormasSecao"/>): ret, T, Ti, L, aba (aba livre) ou P (poligonal pelos vértices).</summary>
+    /// <summary>
+    /// Forma da seção (<see cref="FormasSecao"/>): ret, T, Ti, L, aba (aba livre), os geradores I, U (calha) e terca (terça T) pelos
+    /// parâmetros (D57), ou P (poligonal pelos vértices).
+    /// </summary>
     public string Forma { get; set; } = "ret";
-    /// <summary>Vértices da seção do vão (cm: x horizontal, y a partir do fundo), só com a forma "P".</summary>
+    /// <summary>Vértices da seção do vão (cm: x horizontal, y a partir do fundo): os digitados (forma "P") ou os do gerador (I, U, terça).</summary>
     public List<(double X, double Y)> Poligono { get; set; } = new List<(double, double)>();
+    /// <summary>Parâmetros do gerador da seção (I, U, terça; cm); os ausentes = os padrões de <see cref="SecaoViga.ParametrosGerador"/>.</summary>
+    public Dictionary<string, double> SecaoParametros { get; set; } = new Dictionary<string, double>();
     public EntradaAnaliseViga Entrada { get; set; } = new EntradaAnaliseViga();
     public CoeficientesViga Coef { get; set; } = new CoeficientesViga();
     public EntradaProtensao Protensao { get; set; } = new EntradaProtensao();
@@ -36,13 +42,17 @@ public sealed class DadosVigaJanela
 
     public string Nome => string.IsNullOrWhiteSpace(Valores["Nome"]) ? "VIGA" : Valores["Nome"].Trim();
     public bool Protendida => Valores.SimNao("Protendida");
-    public bool Poligonal => Forma == "P";
+    /// <summary>A seção do vão vem de um polígono (digitado ou de um gerador), e não da alma + aba do template.</summary>
+    public bool Poligonal => Forma == "P" || Gerador;
+    /// <summary>Forma por gerador com parâmetros (I, calha U, terça T; D57).</summary>
+    public bool Gerador => SecaoViga.Geradores.Contains(Forma);
 
-    /// <summary>Formas de seção que a janela oferece (id, rótulo). "I" não há: o template tem uma aba só.</summary>
+    /// <summary>Formas de seção que a janela oferece (id, rótulo).</summary>
     public static readonly (string Id, string Rotulo)[] FormasSecao =
     {
         ("ret", "Retangular"), ("T", "T (aba no topo, dois lados)"), ("Ti", "T invertido (aba no fundo, dois lados)"),
-        ("L", "L (aba de um lado, no fundo)"), ("aba", "Com aba (posição livre)"), ("P", "Poligonal (vértices do vão)"),
+        ("L", "L (aba de um lado, no fundo)"), ("aba", "Com aba (posição livre)"), ("I", "I com mísulas"), ("U", "Calha U"),
+        ("terca", "Terça T (pontas cheias)"), ("P", "Poligonal (vértices do vão)"),
     };
 
     /// <summary>Forma pelos valores do template (a que a página mostra quando a viga vem do desenho).</summary>
@@ -78,8 +88,16 @@ public sealed class DadosVigaJanela
                 if (v["Aba"] != TemplateVigaPreMoldada.AbaEsq) v["Aba"] = TemplateVigaPreMoldada.AbaDir;
                 v["AbaBase"] = "0"; v["AbaAlturaPonta"] = "0";
                 break;
+            case "I": case "U": case "terca":
             case "P":
             {
+                if (Gerador)
+                {
+                    // o gerador monta os vértices (com o eixo de simetria em x = 0)
+                    var g = SecaoViga.DoGerador(Forma, SecaoParametros);
+                    double cy = (g.YMin + g.YMax) / 2;
+                    Poligono = g.Contorno.Contorno.Select(p => (p.Y - cy, p.Z)).ToList();
+                }
                 v["Aba"] = TemplateVigaPreMoldada.AbaSem;
                 var s = AnaliseViga.PoligonoValido(ContornoVao());
                 if (s == null) { avisos?.Add("Seção poligonal sem um contorno válido (pelo menos 3 vértices com área): vale a seção b × h."); break; }
@@ -105,6 +123,40 @@ public sealed class DadosVigaJanela
         var c = ContornoVao();
         Entrada.ContornoVao = c;
         Protensao.ContornoVao = c;
+        // terça T: seção cheia nas pontas e transição até a do vão (D57); o mesmo eixo de simetria do contorno do vão
+        if (Forma == "terca")
+        {
+            var par = SecaoParametros; double L = Valores.Numero("L");
+            Entrada.ContornoEm = x =>
+            {
+                var g = SecaoViga.DoGerador("terca", par, x, L);
+                double cy = (g.YMin + g.YMax) / 2;
+                return g.Contorno.Contorno.Select(p => (p.Y - cy, p.Z)).ToList();
+            };
+        }
+        else Entrada.ContornoEm = null;
+    }
+
+    /// <summary>
+    /// Seção do vão como polígono (D57), a que o cálculo de concreto armado e o padrão de armadura usam: a do gerador, a digitada
+    /// (reconhecida) ou a do template (alma + aba no meio do vão; se a aba não pega o meio, no meio dela).
+    /// </summary>
+    public SecaoViga SecaoVao(IReadOnlyList<TipoDente> catalogo = null)
+    {
+        if (Gerador) return SecaoViga.DoGerador(Forma, SecaoParametros);
+        if (Forma == "P")
+        {
+            var c = ContornoVao();
+            return c == null ? null : SecaoViga.Digitada(c);
+        }
+        var v = Valores; var lixo = new List<string>();
+        catalogo ??= TemplateVigaPreMoldada.CatalogoDentes;
+        double b = v.Numero("B"), h = v.Numero("H"), L = v.Numero("L");
+        var e = TemplateVigaPreMoldada.LerExtremidade(v, true, catalogo, lixo);
+        var d = TemplateVigaPreMoldada.LerExtremidade(v, false, catalogo, lixo);
+        var aba = TemplateVigaPreMoldada.LerAba(v, h, L, e, d, lixo);
+        double x = aba.Existe && !aba.Em(L / 2) ? (aba.Ini + aba.Fim) / 2 : L / 2;
+        return SecaoViga.DoTemplate(x, b, h, L, e, d, aba, Forma);
     }
 
     public DadosVigaJanela Copia() => ContratoJanelaViga.DeJson(ContratoJanelaViga.ParaJson(this));
@@ -156,6 +208,9 @@ public static class ContratoJanelaViga
         var pol = ValorJson.NovaLista();
         foreach (var (x, y) in d.Poligono) pol.Adicionar(ValorJson.NovaLista().Adicionar(ValorJson.De(x)).Adicionar(ValorJson.De(y)));
         o.Definir("poligono", pol);
+        var sp = ValorJson.NovoObjeto();
+        foreach (var kv in d.SecaoParametros) sp.Definir(kv.Key, kv.Value);
+        o.Definir("secao", sp);
         var e = d.Entrada;
         var en = ValorJson.NovoObjeto();
         ValorJson Laje(CargaLaje c) => ValorJson.NovoObjeto().Definir("valor", c.Valor).Definir("vao", c.VaoInfluencia);
@@ -168,6 +223,8 @@ public static class ContratoJanelaViga
         en.Definir("rotulado", e.Rotulado); en.Definir("semirrigido", e.Semirrigido);
         en.Definir("alfaRE", e.AlfaRE); en.Definir("alfaRD", e.AlfaRD); en.Definir("rigidezSecante", e.FatorRigidezSecante);
         en.Definir("torcao", e.Torcao); en.Definir("fckCapa", e.FckCapa);
+        en.Definir("obliqua", e.FlexaoObliqua); en.Definir("lateralG", e.LateralG); en.Definir("lateralQ", e.LateralQ);
+        en.Definir("torcaoSecao", e.TorcaoSecao); en.Definir("excTorcao", e.ExcTorcao); en.Definir("estagios", e.Estagios);
         o.Definir("entrada", en);
         var k = d.Coef;
         o.Definir("coef", ValorJson.NovoObjeto().Definir("gamaG", k.GamaG).Definir("gamaQ", k.GamaQ).Definir("psi1", k.Psi1).Definir("psi2", k.Psi2));
@@ -205,6 +262,11 @@ public static class ContratoJanelaViga
                 if (!q.EhLista || q.Quantidade < 2) throw new FormatException($"viga.poligono[{i}]: esperado [x, y].");
                 d.Poligono.Add((LeitorJson.NumDeValor(q[0], $"viga.poligono[{i}][0]"), LeitorJson.NumDeValor(q[1], $"viga.poligono[{i}][1]")));
             }
+        if (LeitorJson.Presente(o, "secao"))
+        {
+            var sp = LeitorJson.Objeto(o["secao"], "viga.secao");
+            foreach (var kv in sp.Campos) d.SecaoParametros[kv.Key] = LeitorJson.NumDeValor(kv.Value, "viga.secao." + kv.Key);
+        }
         if (LeitorJson.Presente(o, "entrada"))
         {
             var en = LeitorJson.Objeto(o["entrada"], "viga.entrada");
@@ -235,6 +297,9 @@ public static class ContratoJanelaViga
             e.AlfaRE = LeitorJson.Num(en, "alfaRE", 0.10, c); e.AlfaRD = LeitorJson.Num(en, "alfaRD", 0.10, c);
             e.FatorRigidezSecante = LeitorJson.Num(en, "rigidezSecante", 0.4, c);
             e.Torcao = LeitorJson.Bool(en, "torcao", true, c); e.FckCapa = LeitorJson.Num(en, "fckCapa", 25, c);
+            e.FlexaoObliqua = LeitorJson.Bool(en, "obliqua", false, c); e.LateralG = LeitorJson.Num(en, "lateralG", 0, c); e.LateralQ = LeitorJson.Num(en, "lateralQ", 0, c);
+            e.TorcaoSecao = LeitorJson.Bool(en, "torcaoSecao", false, c); e.ExcTorcao = LeitorJson.Num(en, "excTorcao", 0, c);
+            e.Estagios = LeitorJson.Bool(en, "estagios", false, c);
         }
         if (LeitorJson.Presente(o, "coef"))
         {
@@ -265,7 +330,12 @@ public static class ContratoJanelaViga
         if (e.Semirrigido && (e.AlfaRE < 0 || e.AlfaRE > 1 || e.AlfaRD < 0 || e.AlfaRD > 1)) erros.Add("αR: use um valor entre 0 e 1 (1 = engaste).");
         if (!e.Rotulado && !e.Semirrigido) erros.Add("Parâmetros da análise: ligue ao menos um modelo (rotulado ou semirrígido).");
         if (d.Coef.GamaG <= 0 || d.Coef.GamaQ <= 0) erros.Add("γg e γq têm de ser positivos.");
-        if (d.Poligonal && AnaliseViga.PoligonoValido(d.ContornoVao()) == null) erros.Add("Seção poligonal: informe pelo menos 3 vértices que formem uma área.");
+        if (d.Gerador)
+        {
+            try { SecaoViga.DoGerador(d.Forma, d.SecaoParametros); }
+            catch (ArgumentException ex) { erros.Add(ex.Message); }
+        }
+        else if (d.Poligonal && AnaliseViga.PoligonoValido(d.ContornoVao()) == null) erros.Add("Seção poligonal: informe pelo menos 3 vértices que formem uma área.");
         if (d.Solver != "auto") erros.Add($"Solver \"{d.Solver}\" ainda não está disponível: use o automático (núcleo C#).");
         if (d.TipoAnalise != "barra") erros.Add($"Tipo de análise \"{d.TipoAnalise}\" ainda não está disponível: use barra/viga.");
         return erros;

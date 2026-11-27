@@ -82,6 +82,51 @@ public sealed class SecaoPoligonal
         }
     }
 
+    /// <summary>
+    /// Produto de inércia pelo CG, ∫(y − yg)·(z − zg) dA (cm⁴): zero nas seções simétricas em relação a um eixo vertical ou horizontal;
+    /// diferente de zero nas assimétricas (L, aba de um lado), cujos eixos principais ficam inclinados (flexão oblíqua).
+    /// </summary>
+    public double Iyz
+    {
+        get
+        {
+            double iyz = IntegralProduto(Contorno) - Furos.Sum(IntegralProduto);
+            var (yg, zg) = CG;
+            return iyz - Area * yg * zg;
+        }
+    }
+
+    /// <summary>Perímetro do contorno externo (cm), sem os furos (o u da torção e da espessura fictícia).</summary>
+    public double Perimetro
+    {
+        get
+        {
+            double u = 0;
+            for (int i = 0; i < Contorno.Count; i++)
+            {
+                var (y0, z0) = Contorno[i];
+                var (y1, z1) = Contorno[(i + 1) % Contorno.Count];
+                u += Math.Sqrt((y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0));
+            }
+            return u;
+        }
+    }
+
+    /// <summary>∫y·z dA em torno da origem de um polígono simples, com o sinal do sentido corrigido.</summary>
+    private static double IntegralProduto(IReadOnlyList<(double Y, double Z)> p)
+    {
+        double a = 0, s = 0;
+        for (int i = 0; i < p.Count; i++)
+        {
+            var (y0, z0) = p[i];
+            var (y1, z1) = p[(i + 1) % p.Count];
+            double cr = y0 * z1 - y1 * z0;
+            a += cr;
+            s += (y0 * z1 + 2 * y0 * z0 + 2 * y1 * z1 + y1 * z0) * cr;
+        }
+        return (a < 0 ? -1 : 1) * s / 24;
+    }
+
     /// <summary>Área, momentos estáticos e de inércia (em torno da origem) de um polígono simples, sempre positivos.</summary>
     private static (double A, double Sy, double Sz, double Iyy, double Izz) Integrais(IReadOnlyList<(double Y, double Z)> p)
     {
