@@ -116,6 +116,10 @@ public class JanelaVigaTests
         Assert.Contains("A", secoes); Assert.Contains("B", secoes);
         Assert.All(res["secoes"].Itens, q => Assert.Contains("<svg", q["svg"].Texto));
         Assert.Contains(res["secoes"].Itens, q => q["legenda"].Itens.Any(l => l.Texto.StartsWith("Inferior")));
+        // na seção do dente, a costura (U horizontal) com as duas pernas: a contagem é par (antes, só a 1ª perna de cada U)
+        var cost = res["secoes"].Itens.First(q => q["letra"].Texto == "A")["legenda"].Itens.Select(l => l.Texto).Single(l => l.StartsWith("Costura do dente: "));
+        int nCost = int.Parse(cost.Substring("Costura do dente: ".Length).Split(' ')[0], CultureInfo.InvariantCulture);
+        Assert.True(nCost >= 2 && nCost % 2 == 0, cost);   // ex1: 3 níveis → 6
         // séries da análise e modelo 3D
         Assert.True(res["diagramas"]["modelos"][0]["md"].Quantidade > 10);
         Assert.True(res["modelo3d"]["barras"].Quantidade > 10);
