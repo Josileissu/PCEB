@@ -164,10 +164,10 @@ BARRA solda_inf1_E ø10 CA-50 q1 x1 e0 esc 50 [-5.5,-1014 -31.66,-987.84] fmt 0 
 BARRA solda_inf1_D ø10 CA-50 q1 x1 e0 esc 50 [1202.5,-1014 1228.66,-987.84] fmt 0 semcot qbr 2,3 desc 1187.5,-981 rot 0.79
 BARRA cord1 ø12.7 CP-190 q4 x1 e0 esc 50 layer ARM-CORDOALHA [0,-1183 1197,-1183] fmt 0 desc 598.5,-1157 rot 0
 BARRA longsec ø8 CA-50 q4 x1 e0 esc 50 [1.5,-1303 1195.5,-1303] fmt 0 semcot desc 598.5,-1291 rot 0
-BARRA estribo ø5 CA-60 q1 x1 e0 esc 25 estribo [1843.5,-44 1843.5,-35 1842,-35 1842,-88.5 1878.5,-88.5 1878.5,-52 1877,-52 1877,-58] fmt 0000000 desc 1860.25,-103.5 rot 0
-BARRA estribo_parede_esq ø5 CA-60 q88 x1 e0 esc 25 estribo [1842,-139.5 1842,-133.5 1843.5,-133.5 1846.36,-180 1846.36,-186 1851.36,-186] fmt 00000 desc 1846.68,-201 rot 0
-BARRA estribo_parede_dir ø5 CA-60 q88 x1 e0 esc 25 estribo [1851.28,-237 1851.28,-231 1849.78,-231 1847,-260.5 1847,-266.5 1842,-266.5] fmt 00000 desc 1846.64,-281.5 rot 0
-BARRA estribo_fundo ø5 CA-60 q88 x1 e0 esc 25 estribo [1847,-311.5 1842,-311.5 1842,-316.5 1877.5,-316.5 1877.5,-311.5 1872.5,-311.5] fmt 00000 desc 1859.75,-331.5 rot 0
+BARRA estribo ø5 CA-60 q1 x1 e0 esc 25 estribo [1844,-44.25 1844,-35 1842,-35 1842,-89 1879,-89 1879,-52 1877,-52 1877,-58.25] fmt 0000000 desc 1860.5,-104 rot 0
+BARRA estribo_parede_esq ø5 CA-60 q88 x1 e0 esc 25 estribo [1842,-140.25 1842,-134 1843.99,-134 1846.86,-180.74 1846.36,-187 1851.61,-187] fmt 00000 desc 1846.8,-202 rot 0
+BARRA estribo_parede_dir ø5 CA-60 q88 x1 e0 esc 25 estribo [1851.52,-238.25 1851.52,-232 1849.55,-232 1846.75,-261.74 1847.25,-268 1842,-268] fmt 00000 desc 1846.76,-283 rot 0
+BARRA estribo_fundo ø5 CA-60 q88 x1 e0 esc 25 estribo [1847.25,-313 1842,-313 1842,-318.5 1878,-318.5 1878,-313 1872.75,-313] fmt 00000 desc 1860,-333.5 rot 0
 BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [1455,-351.5 1475,-351.5 1475,-286 1485,-286 1485,-351.5 1505,-351.5] bulges 0 0 -1 0 0 0 fmt 
 FAIXA estribo Ortogonal 1.75,-944 101.75,-944 pos 51.75,-936 e10 esc 50 x1 qbr 3 centrado aff 10
 FAIXA estribo Ortogonal 101.75,-944 1085.25,-944 pos 593.5,-936 e15 esc 50 x1 centrado
@@ -276,6 +276,6 @@ TABELA 2072,-248.4 esc 50 «INFORMAÇÕES PARA PRODUÇÃO⏎(MANUFACTURING INFOR
   | VOLUME DE CONCRETO:⏎(CONCRETE VOLUME) | 1,078 m³
   | PESO:⏎(WEIGHT) | 2,695 ton.
   | QUANTIDADE:⏎(QUANTITY) | 1 un.
-  | TAXA DE ARM. PASSIVA:⏎(PASSIVE REINF. RATIO) | 82,7 kg/m³
+  | TAXA DE ARM. PASSIVA:⏎(PASSIVE REINF. RATIO) | 83,9 kg/m³
   | TAXA DE ARM. ATIVA:⏎(ACTIVE REINF. RATIO) | 35,2 kg/m³
 TEXTOS SOBREPOSTOS 0

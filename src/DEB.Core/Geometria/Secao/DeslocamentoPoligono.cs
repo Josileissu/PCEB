@@ -264,6 +264,56 @@ public static class DeslocamentoPoligono
     }
 
     /// <summary>
+    /// Medidas externas de uma barra descrita pelo eixo, para a FORMA da relação do aço (o CAD lê os vértices da forma como medidas
+    /// externas): fechada = o eixo afastado φ/2 para fora; aberta = cada vértice dobrado vai para o lado de fora da sua dobra (na
+    /// interseção dos dois trechos afastados φ/2) e as pontas acompanham a dobra mais perto. Cada trecho fica com o eixo + (φ/2)·tan(δ/2)
+    /// em cada ponta dobrada — a mesma conta de <see cref="Calculo.ComprimentoPorEixo"/> —, então o comprimento da relação é o da peça.
+    /// Sem as pontas estendidas nem os degraus de <see cref="FaceDaBarra"/> (que são só do desenho).
+    /// </summary>
+    public static List<(double Y, double Z)> MedidaExterna(IReadOnlyList<(double Y, double Z)> eixo, bool fechada, double meia)
+    {
+        var e = new List<(double Y, double Z)>();
+        foreach (var q in eixo ?? new List<(double Y, double Z)>())
+            if (e.Count == 0 || Math.Abs(q.Y - e[e.Count - 1].Y) > 1e-9 || Math.Abs(q.Z - e[e.Count - 1].Z) > 1e-9) e.Add(q);
+        if (e.Count < 2 || meia <= 0) return e;
+        if (fechada && e.Count >= 3 && Math.Abs(AreaComSinal(e)) > 1e-9) return ParaDentro(e, -meia);
+        int ns = e.Count - 1;
+        var u = new List<(double Y, double Z)>();
+        for (int i = 0; i < ns; i++)
+        {
+            double dy = e[i + 1].Y - e[i].Y, dz = e[i + 1].Z - e[i].Z, l = Math.Sqrt(dy * dy + dz * dz);
+            u.Add((dy / l, dz / l));
+        }
+        // lado de fora da dobra em cada vértice interno: +1 = à esquerda do sentido, −1 = à direita, 0 = sem dobra
+        var lado = new int[e.Count];
+        for (int i = 1; i < ns; i++)
+        {
+            double cr = u[i - 1].Y * u[i].Z - u[i - 1].Z * u[i].Y;
+            lado[i] = Math.Abs(cr) < 1e-9 && u[i - 1].Y * u[i].Y + u[i - 1].Z * u[i].Z > 0 ? 0 : cr > 0 ? -1 : 1;
+        }
+        (double Y, double Z) Esq((double Y, double Z) d) => (-d.Z, d.Y);
+        var r = new List<(double Y, double Z)>();
+        for (int i = 0; i <= ns; i++)
+        {
+            if (i == 0 || i == ns)
+            {
+                // ponta: do lado da dobra mais perto (a ponta reta acompanha o trecho dela)
+                int k = i == 0 ? 1 : ns - 1, passo = i == 0 ? 1 : -1, s = 0;
+                for (; k >= 1 && k <= ns - 1 && s == 0; k += passo) s = lado[k];
+                var n = Esq(u[i == 0 ? 0 : ns - 1]);
+                r.Add((e[i].Y + n.Y * s * meia, e[i].Z + n.Z * s * meia));
+                continue;
+            }
+            int si = lado[i];
+            var n0 = Esq(u[i - 1]); var n1 = Esq(u[i]);
+            n0 = (n0.Y * si, n0.Z * si); n1 = (n1.Y * si, n1.Z * si);
+            double den = 1 + n0.Y * n1.Y + n0.Z * n1.Z;
+            r.Add(den < 1e-9 ? e[i] : (e[i].Y + (n0.Y + n1.Y) / den * meia, e[i].Z + (n0.Z + n1.Z) / den * meia));
+        }
+        return r;
+    }
+
+    /// <summary>
     /// Lado (+1 esquerda, −1 direita do sentido <paramref name="u"/>) em que a face do concreto está mais perto do trecho a–b, na normal,
     /// pelos pontos do trecho dentro do concreto; 0 no empate ou sem concreto.
     /// </summary>

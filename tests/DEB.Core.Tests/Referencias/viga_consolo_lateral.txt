@@ -257,7 +257,7 @@ BARRA gerber_E ø8 CA-50 q4 x1 e0 esc 25 estribo [1083,-334 1073,-334 1073,-330 
 BARRA suspensao_E ø10 CA-50 q5 x1 e0 esc 25 estribo [1085.5,-419.2 1073,-419.2 1073,-415 1087,-415 1087,-480 1073,-480 1073,-415 1077.2,-415 1077.2,-427.5] fmt 20000002 sob 1,6 cot 2,5 desc 1080,-495 rot 0
 BARRA gerber_D ø8 CA-50 q4 x1 e0 esc 25 estribo [1083,-529 1073,-529 1073,-525 1087,-525 1087,-565 1073,-565 1073,-525 1077,-525 1077,-535] fmt 20000002 sob 1,6 cot 2,5 desc 1080,-580 rot 0
 BARRA suspensao_D ø10 CA-50 q5 x1 e0 esc 25 estribo [1085.5,-614.2 1073,-614.2 1073,-610 1087,-610 1087,-675 1073,-675 1073,-610 1077.2,-610 1077.2,-622.5] fmt 20000002 sob 1,6 cot 2,5 desc 1080,-690 rot 0
-BARRA abaestribo ø8 CA-50 q1 x1 e0 esc 25 estribo [1083,-724 1073,-724 1073,-720 1111.2,-720 1111.2,-737.7 1073,-737.7 1073,-720 1077,-720 1077,-730] fmt 20000002 sob 1,6 cot 2,5 desc 1092.1,-752.7 rot 0
+BARRA abaestribo ø8 CA-50 q1 x1 e0 esc 25 estribo [1083,-724 1073,-724 1073,-720 1112,-720 1112,-738.5 1073,-738.5 1073,-720 1077,-720 1077,-730] fmt 20000002 sob 1,6 cot 2,5 desc 1092.5,-753.5 rot 0
 BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [758,-689.5 778,-689.5 778,-612 788,-612 788,-689.5 808,-689.5] bulges 0 0 -1 0 0 0 fmt 
 FAIXA estribo Ortogonal 44,-1159 144,-1159 pos 94,-1151 e10 esc 50 x1 qbr 3 centrado aff 10
 FAIXA estribo Ortogonal 144,-1159 346,-1159 pos 245,-1151 e15 esc 50 x1 centrado

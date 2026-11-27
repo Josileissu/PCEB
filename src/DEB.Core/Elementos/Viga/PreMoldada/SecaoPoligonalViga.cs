@@ -255,8 +255,11 @@ public sealed partial class TemplateVigaPreMoldada
             }
             else
             {
-                bt.Vertices.AddRange(p.Eixo.Select(q => (q.Y, q.Z)));
-                for (int i = 0; i + 1 < p.Eixo.Count; i++) bt.Formatos.Add(FormatoSegmento.Linha);
+                // medidas externas (o CAD lê os vértices da forma assim): o comprimento da relação é o da peça (antes ia o eixo e a relação
+                // saía menor; correção aprovada pelo engenheiro, 27/11/2026)
+                var me = DeslocamentoPoligono.MedidaExterna(p.Eixo, p.Fechada, p.Bitola / 20);
+                bt.Vertices.AddRange(me.Select(q => (q.Y, q.Z)));
+                for (int i = 0; i + 1 < me.Count; i++) bt.Formatos.Add(FormatoSegmento.Linha);
                 if (p.Fechada) { bt.Fechada = true; bt.Formatos.Add(FormatoSegmento.Linha); }
             }
             r.Add(bt);

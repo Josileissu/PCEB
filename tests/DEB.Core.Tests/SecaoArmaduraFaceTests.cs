@@ -141,6 +141,87 @@ public class SecaoArmaduraFaceTests
                                          && Math.Abs(k.Vertices.Max(q => q.X) - k.Vertices.Min(q => q.X) - (40 - 2 * cobL)) < 1e-6);
     }
 
+    private static double Peca(IReadOnlyList<(double X, double Y)> eixo, bool fechada, double phi, string aco, bool estribo, bool ganchos) =>
+        Calculo.ComprimentoPorEixo.Calcular(eixo.Select(q => (q.X, q.Y, 0.0)).ToList(), fechada, phi, aco, estribo, ganchos, new ConfiguracaoArmadura());
+
+    [Fact]
+    public void RelacaoDoAcoDasPecasDoPadraoBateComAPeca()
+    {
+        // a forma da relação vai pelas medidas externas: o comprimento é o da peça (ComprimentoPorEixo); antes, pelo eixo, saía menor
+        var cfg = new ConfiguracaoArmadura();
+        var casos = new[]
+        {
+            (TemplateVigaPreMoldada.SecaoI, "bw=12;h=140;bs=40;hs=12;ms=8;bi=40;hi=18;mi=8", "8", "2.5"),
+            (TemplateVigaPreMoldada.SecaoU, "b=40;hE=57;hD=40;hf=10;tTopo=5;tBase=8", "5", "1.5"),
+        };
+        foreach (var (forma, par, est, cob) in casos)
+        {
+            var t = new TemplateVigaPreMoldada();
+            var v = new ValoresTemplate(t.Parametros);
+            foreach (var (k, x) in new[] { ("L", "1200"), ("ExtE", TemplateVigaPreMoldada.Reta), ("ExtD", TemplateVigaPreMoldada.Reta), ("SecaoForma", forma),
+                ("SecaoParametros", par), ("EstBitola", est), ("CobFundo", cob), ("CobTopo", cob), ("CobLateral", cob), ("Longitudinais", "Inferior|4|12.5|1|0|0||;Superior|2|10|1|0|0||") })
+                v[k] = x;
+            var r = t.Gerar(v, cfg);
+            var arr = PadroesArmaduraSecao.Montar(TemplateVigaPreMoldada.SecaoPoligonalEm(v), OpcoesPadraoSecao.DoTemplate(v, false, cfg));
+            var grupos = arr.Pecas.GroupBy(p => p.Id).ToList();
+            foreach (var g in grupos)
+            {
+                var bt = r.Barras.Single(b => b.Nome == (g.Key == grupos[0].Key ? "estribo" : "estribo_" + g.Key));
+                Assert.True(Math.Abs(MedidaBarra.Unitario(bt, cfg) - g.First().Comprimento) < 0.5, $"{forma} {g.Key}: relação {MedidaBarra.Unitario(bt, cfg)} × peça {g.First().Comprimento}");
+            }
+            if (forma == TemplateVigaPreMoldada.SecaoI) Assert.Equal(239, MedidaBarra.Unitario(r.Barras.Single(b => b.Nome == "estribo"), cfg));
+        }
+    }
+
+    /// <summary>Entre as coordenadas dos vértices da forma há dois que distam <paramref name="d"/> (a medida externa de um lado; os ganchos ficam de fora).</summary>
+    private static void Dist(IEnumerable<double> cs, double d)
+    {
+        var l = cs.ToList();
+        Assert.True(l.Any(a => l.Any(b => Math.Abs(b - a - d) < 1e-6)), $"nenhum lado com a medida externa {d}: {string.Join(" ", l)}");
+    }
+
+    [Fact]
+    public void RelacaoDoAcoDaAbaRessaltoELigacaoPelasMedidasExternas()
+    {
+        var cfg = new ConfiguracaoArmadura();
+        var t = new TemplateVigaPreMoldada();
+        foreach (var ajuste in new Action<ValoresTemplate>[]
+        {
+            VigaRessaltoTests.V119,
+            v => { v["B"] = "30"; v["H"] = "70"; v["L"] = "457"; v["Aba"] = TemplateVigaPreMoldada.AbaDois; v["AbaLargura"] = "15"; v["AbaAltura"] = "15"; v["AbaAlturaPonta"] = "12"; v["AbaBase"] = "55"; v["AbaEstForma"] = TemplateVigaPreMoldada.AbaGrampo; },
+            v => { v["B"] = "40"; v["H"] = "50"; v["L"] = "600"; v["Aba"] = TemplateVigaPreMoldada.AbaDir; v["AbaLargura"] = "15"; v["AbaAltura"] = "20"; v["AbaEstForma"] = TemplateVigaPreMoldada.AbaFechado; },
+            v => { v["B"] = "40"; v["H"] = "50"; v["L"] = "600"; v["Aba"] = TemplateVigaPreMoldada.AbaDir; v["AbaLargura"] = "15"; v["AbaAltura"] = "20"; v["AbaEstForma"] = TemplateVigaPreMoldada.AbaEstribo; },
+        })
+        {
+            var v = new ValoresTemplate(t.Parametros);
+            ajuste(v);
+            var r = t.Gerar(v, cfg);
+            double b = v.Numero("B"), h = v.Numero("H"), L = v.Numero("L");
+            var e = TemplateVigaPreMoldada.LerExtremidade(v, true, TemplateVigaPreMoldada.CatalogoDentes, new List<string>());
+            var d = TemplateVigaPreMoldada.LerExtremidade(v, false, TemplateVigaPreMoldada.CatalogoDentes, new List<string>());
+            var aba = TemplateVigaPreMoldada.LerAba(v, h, L, e, d, new List<string>());
+            double phiA = v.Numero("AbaEstBitola");
+            var fa = r.Barras.Single(x => x.Nome == "abaestribo");
+            if (TemplateVigaPreMoldada.GrampoNaAba(v, aba) && !TemplateVigaPreMoldada.EstriboNaAba(v, aba))
+                Perto(Peca(TemplateVigaPreMoldada.PoligonoGrampoAba(v, aba, b, 0, 0, true), false, phiA, v["EstAco"], false, false), MedidaBarra.Unitario(fa, cfg), 0.5);
+            else
+            {
+                // estribo fechado da aba: a forma tem as medidas externas (o eixo + φ)
+                var eixo = TemplateVigaPreMoldada.EstriboNaAba(v, aba) ? TemplateVigaPreMoldada.PoligonoEstriboProprioAba(v, aba, b, 0, 0, true) : TemplateVigaPreMoldada.PoligonoEstriboAba(v, aba, b, 0, 0);
+                Dist(fa.Vertices.Select(q => q.X), eixo.Max(q => q.X) - eixo.Min(q => q.X) + phiA / 10);
+            }
+            var rs = TemplateVigaPreMoldada.LerRessalto(v, b, h, new List<string>());
+            if (!rs.Existe) continue;
+            var (x1, y1, x2, y2) = TemplateVigaPreMoldada.CaixaEstriboRessalto(v, rs, b, h, 0, 0);
+            var fr = r.Barras.Single(x => x.Nome == "ressestribo");
+            double phiR = v.Numero("RessEstBitola");
+            Dist(fr.Vertices.Select(q => q.X), x2 - x1 + phiR / 10);
+            Dist(fr.Vertices.Select(q => q.Y), y2 - y1 + phiR / 10);
+            var lc = r.Barras.Single(x => x.Nome == "ligcapa");
+            Perto(Peca(TemplateVigaPreMoldada.PoligonoLigacaoCapa(v, rs, b, h, 0, 0), false, v.Numero("LigCapaBitola"), v["LongAco"], false, false), MedidaBarra.Unitario(lc, cfg), 0.5);
+        }
+    }
+
     [Fact]
     public void FaceDaBarraAbertaPeloLadoDeForaDasDobras()
     {

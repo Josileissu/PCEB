@@ -256,8 +256,9 @@ public sealed partial class TemplateVigaPreMoldada
         var (x1, y1, x2, y2) = CaixaEstriboRessalto(v, rs, b, h, 0, 0);
         if (x2 - x1 > 2 && y2 - y1 > 2)
         {
-            double phi = v.Numero("RessEstBitola");
-            var f = GeradorEstribo.FechadoPadrao(new List<(double X, double Y)> { (0, 0), (x2 - x1, 0), (x2 - x1, y2 - y1), (0, y2 - y1) }, phi, v["EstAco"], cfg.Dobramento);
+            // a caixa é o eixo: a forma leva as medidas externas (+ φ), como o estribo da viga (correção aprovada, 27/11/2026)
+            double phi = v.Numero("RessEstBitola"), wR = x2 - x1 + phi / 10, hR = y2 - y1 + phi / 10;
+            var f = GeradorEstribo.FechadoPadrao(new List<(double X, double Y)> { (0, 0), (wR, 0), (wR, hR), (0, hR) }, phi, v["EstAco"], cfg.Dobramento);
             var bt = new BarraTemplate { Nome = "ressestribo", Bitola = phi, Aco = v["EstAco"], Estribo = true, Quantidade = 1 };
             bt.Vertices.AddRange(f.Vertices.Select(p => (p.X, p.Y)));
             bt.Formatos.AddRange(f.Formatos);
@@ -265,7 +266,8 @@ public sealed partial class TemplateVigaPreMoldada
             foreach (var s in f.Cotados) bt.Cotados.Add(s);
             r.Add(bt);
         }
-        var l = PoligonoLigacaoCapa(v, rs, b, h, 0, 0);
+        // medidas externas da barra em L (o polígono é o eixo)
+        var l = Geometria.Secao.DeslocamentoPoligono.MedidaExterna(PoligonoLigacaoCapa(v, rs, b, h, 0, 0), false, v.Numero("LigCapaBitola") / 20).Select(q => (X: q.Y, Y: q.Z)).ToList();
         var lc = new BarraTemplate { Nome = "ligcapa", Bitola = v.Numero("LigCapaBitola"), Aco = v["LongAco"], Quantidade = 1, Formatos = { FormatoSegmento.Linha, FormatoSegmento.Linha } };
         // perna vertical à esquerda e a horizontal para a direita (a forma não depende do lado)
         double hv = l[1].Y - l[0].Y, hz = Math.Abs(l[2].X - l[1].X);

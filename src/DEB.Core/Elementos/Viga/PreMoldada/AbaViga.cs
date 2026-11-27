@@ -444,8 +444,10 @@ public sealed partial class TemplateVigaPreMoldada
     {
         if (EstriboNaAba(v, a))
         {
-            var pe = PoligonoEstriboProprioAba(v, a, b, 0, 0, true);
-            if (pe == null) return null;
+            // os polígonos da aba são o eixo: a forma leva as medidas externas (correção aprovada pelo engenheiro, 27/11/2026)
+            var pe0 = PoligonoEstriboProprioAba(v, a, b, 0, 0, true);
+            if (pe0 == null) return null;
+            var pe = Geometria.Secao.DeslocamentoPoligono.ParaDentro(pe0.Select(q => (q.X, q.Y)).ToList(), -v.Numero("AbaEstBitola") / 20).Select(q => (X: q.Y, Y: q.Z)).ToList();
             double ex = pe.Min(q => q.X), ey = pe.Min(q => q.Y), phiE = v.Numero("AbaEstBitola");
             var fe = GeradorEstribo.FechadoPadrao(pe.Select(q => (q.X - ex + x, q.Y - ey + y)).ToList(), phiE, v["EstAco"], cfg.Dobramento);
             var be = new BarraTemplate { Nome = "abaestribo", Bitola = phiE, Aco = v["EstAco"], Estribo = true, Escala = 0, Quantidade = 1 };
@@ -458,16 +460,18 @@ public sealed partial class TemplateVigaPreMoldada
         if (GrampoNaAba(v, a))
         {
             // o grampo como na prancha: aberto à esquerda, ponta à direita (a forma não depende do lado)
-            var g = PoligonoGrampoAba(v, a, b, 0, 0, true);
-            if (g == null) return null;
+            var g0 = PoligonoGrampoAba(v, a, b, 0, 0, true);
+            if (g0 == null) return null;
+            var g = Geometria.Secao.DeslocamentoPoligono.MedidaExterna(g0.Select(q => (q.X, q.Y)).ToList(), false, v.Numero("AbaEstBitola") / 20).Select(q => (X: q.Y, Y: q.Z)).ToList();
             double gx = g.Min(q => q.X), gy = g.Min(q => q.Y);
             var bg = new BarraTemplate { Nome = "abaestribo", Bitola = v.Numero("AbaEstBitola"), Aco = v["EstAco"], Escala = 0, Quantidade = 1,
                 Formatos = { FormatoSegmento.Linha, FormatoSegmento.Linha, FormatoSegmento.Linha } };
             bg.Vertices.AddRange(g.Select(q => (q.X - gx + x, q.Y - gy + y)));
             return bg;
         }
-        var pol = PoligonoEstriboAba(v, a, b, 0, 0);
-        if (pol == null) return null;
+        var pol0 = PoligonoEstriboAba(v, a, b, 0, 0);
+        if (pol0 == null) return null;
+        var pol = Geometria.Secao.DeslocamentoPoligono.ParaDentro(pol0.Select(q => (q.X, q.Y)).ToList(), -v.Numero("AbaEstBitola") / 20).Select(q => (X: q.Y, Y: q.Z)).ToList();
         double mx = pol.Min(q => q.X), my = pol.Min(q => q.Y), phi = v.Numero("AbaEstBitola");
         var f = GeradorEstribo.FechadoPadrao(pol.Select(q => (q.X - mx + x, q.Y - my + y)).ToList(), phi, v["EstAco"], cfg.Dobramento);
         var bt = new BarraTemplate { Nome = "abaestribo", Bitola = phi, Aco = v["EstAco"], Estribo = true, Escala = 0, Quantidade = 1 };
