@@ -488,9 +488,11 @@ public sealed class Comandos
     public void ArmRaAtualizar() => Executar("ARMRAATUALIZAR", (doc, ed, db, cfg) =>
     {
         using var tr = db.TransactionManager.StartTransaction();
-        var (barras, posicoes) = ServicoRA.Atualizar(db, tr, cfg);
+        // a regra do REGEN (27/11/2026): no editor de bloco ou no REFEDIT, só o bloco em edição
+        var r = ServicoRA.AtualizarNoEscopo(db, tr, cfg, "por ARMRAATUALIZAR");
         tr.Commit();
-        ed.WriteMessage($"\nRelação do aço atualizada: {barras} barra(s), {posicoes} posição(ões).");
+        ed.WriteMessage(r.Feita ? $"\nRelação do aço atualizada{r.Modo}: {r.Barras} barra(s), {r.Posicoes} posição(ões)."
+                                : $"\nRelação do aço não atualizada{r.Modo}: feche o bloco e rode de novo.");
     });
 
     [Rt.CommandMethod("ARMRAINSERIR")]
@@ -628,7 +630,7 @@ public sealed class Comandos
         using (Sincronizador.Suspender(doc))
         using (var tr = db.TransactionManager.StartTransaction())
         {
-            if (ServicoRA.TemBarras(db, tr)) ServicoRA.Atualizar(db, tr, cfg);
+            if (ServicoRA.TemBarras(db, tr)) ServicoRA.AtualizarNoEscopo(db, tr, cfg, "por ARMCONFIG", logarSempre: false);
             tr.Commit();
         }
         doc.Editor.Regen();

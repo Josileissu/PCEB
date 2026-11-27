@@ -47,6 +47,7 @@ public sealed class AutoTesteRegenBloco
     public void Preparar() => Comandos.Executar("ARMTESTERBPREP", (doc, ed, db, cfg) =>
     {
         Rel.Clear(); _ok = _falhas = 0; H.Clear();
+        if (_infoCarregador != null) Rel.AppendLine(_infoCarregador);
         using (var tr = db.TransactionManager.StartTransaction())
         {
             var esp = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite);
@@ -102,15 +103,23 @@ public sealed class AutoTesteRegenBloco
         Gravar();
     }, suspender: true);
 
-    /// <summary>Estraga o número da barra solta e das barras do bloco e a 1ª célula de dados das duas tabelas.</summary>
+    /// <summary>
+    /// Estraga o número da barra solta, das barras do bloco (na definição e, no BEDIT/REFEDIT, das cópias em edição, pelo GUID) e a 1ª
+    /// célula de dados das duas tabelas.
+    /// </summary>
     [Rt.CommandMethod("ARMTESTERBSUJAR")]
     public void Sujar() => Comandos.Executar("ARMTESTERBSUJAR", (doc, ed, db, cfg) =>
     {
         using (var tr = db.TransactionManager.StartTransaction())
         {
-            foreach (var k in H.Keys.Where(k => k == "F" || k.StartsWith("BB")).ToList())
+            var ids = H.Keys.Where(k => k == "F" || k.StartsWith("BB")).Select(k => Id(db, H[k])).ToList();
+            var esp = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
+            foreach (ObjectId id in esp)
+                if (!ids.Contains(id) && tr.GetObject(id, OpenMode.ForRead) is Polyline cp && XDataCad.LerBarra(cp) is DadosArmadura dc && _guids.Contains(dc.Id))
+                    ids.Add(id);
+            foreach (var id in ids)
             {
-                var pl = (Polyline)tr.GetObject(Id(db, H[k]), OpenMode.ForWrite);
+                var pl = (Polyline)tr.GetObject(id, OpenMode.ForWrite);
                 var d = XDataCad.LerBarra(pl);
                 d.Numero = 99;
                 XDataCad.Gravar(pl, d);
@@ -143,6 +152,9 @@ public sealed class AutoTesteRegenBloco
             Checar(nbb.Count == 2 && nbb.All(n => n != 99 && n > 0), $"barras do bloco em edição renumeradas ({string.Join(", ", nbb.Select(n => "N" + n))})");
             Checar(Cel("RAG") == "SUJO", $"RA geral não foi tocada ({Cel("RAG")})");
             Checar(Cel("RAP") != "SUJO", $"RA parcial do bloco (fora dele) atualizada ({Cel("RAP")})");
+            // o plugin instalado (carregador) não pode estar carregado junto: os comandos dele tratariam o desenho inteiro
+            var carregadas = PluginsCarregados();
+            Checar(carregadas.Count == 1, $"uma só cópia do plugin carregada ({string.Join("; ", carregadas)})");
             _rap = Celulas((Table)tr.GetObject(Id(db, H["RAP"]), OpenMode.ForRead));
             tr.Commit();
         }
@@ -158,6 +170,7 @@ public sealed class AutoTesteRegenBloco
         return r;
     }
     private static HashSet<Guid> _guids = new HashSet<Guid>();
+    private static string _infoCarregador;
     private static string _rap;
 
     private static string Celulas(Table t)
@@ -277,6 +290,37 @@ public sealed class AutoTesteRegenBloco
             Checar(ln != null && ln.EndPoint.DistanceTo(esperado) < 1e-6, $"texto movido: a ponta junto ao texto acompanha ({ln?.EndPoint.X:0.##},{ln?.EndPoint.Y:0.##})");
             tr.Commit();
         }
+        Gravar();
+    }, suspender: true);
+
+    /// <summary>Locais das cópias do plugin (DEB.GstarCAD, DEB.AutoCAD…) carregadas no processo.</summary>
+    private static List<string> PluginsCarregados() => AppDomain.CurrentDomain.GetAssemblies()
+        .Where(a => a.GetName().Name == typeof(AutoTesteRegenBloco).Assembly.GetName().Name)
+        .Select(a => { try { return a.Location; } catch (Exception) { return "(sem local)"; } }).ToList();
+
+    /// <summary>
+    /// ARMTESTESEMCARREGADOR (só na instância de teste, 1º comando do roteiro, logo depois do NETLOAD da build): desliga, neste processo, o
+    /// NETLOAD que o carregador instalado faria no 1º momento ocioso — sem ele a instância carregaria também o plugin instalado e os comandos
+    /// dele rodariam junto. Nada no disco nem no registro muda. Registra se ainda deu tempo (o carregador pode já ter carregado).
+    /// </summary>
+    [Rt.CommandMethod("ARMTESTESEMCARREGADOR")]
+    public void SemCarregador() => Comandos.Executar("ARMTESTESEMCARREGADOR", (doc, ed, db, cfg) =>
+    {
+        string r = "carregador não encontrado no processo";
+        var tipo = AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name == "DEB.Carregador")
+            .Select(a => a.GetType("DEB.Carregador.Carregador")).FirstOrDefault(t => t != null);
+        if (tipo != null)
+        {
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+            var alvo = tipo.GetField("_alvo", flags);
+            var metodo = tipo.GetMethod("AoFicarOcioso", flags);
+            string antes = alvo?.GetValue(null) as string;
+            alvo?.SetValue(null, null);
+            if (metodo != null) CadApp.Idle -= (EventHandler)Delegate.CreateDelegate(typeof(EventHandler), metodo);
+            r = $"carregador desligado neste processo (alvo era {antes ?? "nulo"})";
+        }
+        _infoCarregador = $"        {r}; plugin carregado de: {string.Join("; ", PluginsCarregados())}";
+        Rel.AppendLine(_infoCarregador);
         Gravar();
     }, suspender: true);
 

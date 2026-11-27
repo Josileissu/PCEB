@@ -367,17 +367,8 @@ internal sealed class Sincronizador
     {
         var db = _doc.Database;
         if (!Relacao.ServicoRA.TemBarras(db, tr)) return;
-        var edicao = Relacao.EdicaoDeBloco.Detectar(_doc, tr);
-        if (edicao != null && !edicao.Identificado)
-        {
-            // atualizar o desenho inteiro aqui misturaria as cópias em edição com as barras soltas: melhor não mexer
-            Log.Info($"RA não atualizada antes de {nome} ({edicao.Descricao}).");
-            return;
-        }
-        var relogio = System.Diagnostics.Stopwatch.StartNew();
-        var (barras, posicoes) = Relacao.ServicoRA.Atualizar(db, tr, cfg, edicao: edicao);
-        string modo = edicao == null ? "" : $" ({edicao.Descricao})";
-        Log.Info($"RA atualizada antes de {nome}{modo}: {barras} barra(s), {posicoes} posição(ões) em {relogio.ElapsedMilliseconds} ms.");
+        // a regra (e o log) é a mesma dos comandos que atualizam a RA (ARMRAATUALIZAR…): ServicoRA.AtualizarNoEscopo
+        Relacao.ServicoRA.AtualizarNoEscopo(db, tr, cfg, "antes de " + nome);
     }
 
     private void Limpar()
@@ -652,7 +643,8 @@ internal sealed class Sincronizador
                 foreach (var id in barras)
                     if (!id.IsErased && tr.GetObject(id, OpenMode.ForRead) is Polyline pl)
                         ServicoTraspasse.VerificarLimite(tr, pl, cfg);
-                if (atualizarRA) Relacao.ServicoRA.Atualizar(db, tr, cfg);
+                // tabela copiada / propriedades copiadas: no escopo do bloco em edição, se houver (a regra do REGEN)
+                if (atualizarRA) Relacao.ServicoRA.AtualizarNoEscopo(db, tr, cfg, "pelo sincronizador (tabela ou propriedades copiadas)", logarSempre: false);
                 tr.Commit();
             }
         }

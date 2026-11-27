@@ -390,7 +390,7 @@ internal static class PaletaArmadura
                         else ComandosDetalhamento.Renomear(db, tr, btr, p.NovoNome);
                     }
                 }
-                Relacao.ServicoRA.Atualizar(db, tr, cfg);
+                Relacao.ServicoRA.AtualizarNoEscopo(db, tr, cfg, "pela paleta (detalhamentos)", logarSempre: false);
                 tr.Commit();
             }
         }
@@ -429,7 +429,7 @@ internal static class PaletaArmadura
                     p.Pendentes.Clear();
                     Relacao.ServicoRA.GravarOpcoes(t, op);
                 }
-                Relacao.ServicoRA.Atualizar(doc.Database, tr, cfg);
+                Relacao.ServicoRA.AtualizarNoEscopo(doc.Database, tr, cfg, "pela paleta (tabelas)", logarSempre: false);
                 tr.Commit();
             }
         }
@@ -490,7 +490,7 @@ internal static class PaletaArmadura
                     renumerarTelas |= d.EhTela && (d.TelaIdentificada || d.NumeroTela > 0);
                 }
                 // tela identificada: o T (T1, T2…) sai da renumeração do desenho
-                if (renumerarTelas) Relacao.ServicoRA.Atualizar(doc.Database, tr, cfg);
+                if (renumerarTelas) Relacao.ServicoRA.AtualizarNoEscopo(doc.Database, tr, cfg, "pela paleta (telas)", logarSempre: false);
                 tr.Commit();
             }
         }

@@ -236,6 +236,43 @@ internal static class ServicoRA
         return (barras.Count, posicoes);
     }
 
+    /// <summary>Resultado de <see cref="AtualizarNoEscopo"/>: barras e posições, o bloco em edição (null = desenho inteiro) e se atualizou.</summary>
+    public readonly struct AtualizacaoEscopo
+    {
+        public AtualizacaoEscopo(int barras, int posicoes, EdicaoDeBloco edicao, bool feita) { Barras = barras; Posicoes = posicoes; Edicao = edicao; Feita = feita; }
+        public int Barras { get; }
+        public int Posicoes { get; }
+        public EdicaoDeBloco Edicao { get; }
+        /// <summary>false = bloco em edição não identificado: nada foi gravado.</summary>
+        public bool Feita { get; }
+        /// <summary>" (editor de bloco X)", " (REFEDIT X)" ou "" (desenho inteiro).</summary>
+        public string Modo => Edicao == null ? "" : $" ({Edicao.Descricao})";
+    }
+
+    /// <summary>
+    /// RA no escopo do que está em edição — a regra do REGEN vale para os comandos que atualizam a RA (pedido do usuário, 27/11/2026): o
+    /// desenho inteiro ou, com um bloco aberto no editor de bloco ou no REFEDIT, só esse bloco (números e descrições das barras dele e as
+    /// tabelas que o listam; ver <see cref="EdicaoDeBloco"/>). Bloco em edição não identificado: não atualiza (o desenho inteiro misturaria as
+    /// cópias em edição com as barras soltas).
+    /// </summary>
+    /// <param name="contexto">para o log: "antes de REGEN", "por ARMRAATUALIZAR"…</param>
+    /// <param name="logarSempre">false: só registra no log quando há um bloco em edição (comandos que antes não registravam)</param>
+    public static AtualizacaoEscopo AtualizarNoEscopo(Database db, Transaction tr, ConfiguracaoArmadura cfg, string contexto, bool logarSempre = true)
+    {
+        var edicao = EdicaoDeBloco.Detectar(db, tr);
+        if (edicao != null && !edicao.Identificado)
+        {
+            Log.Info($"RA não atualizada {contexto} ({edicao.Descricao}).");
+            return new AtualizacaoEscopo(0, 0, edicao, false);
+        }
+        var relogio = System.Diagnostics.Stopwatch.StartNew();
+        var (barras, posicoes) = Atualizar(db, tr, cfg, edicao: edicao);
+        var r = new AtualizacaoEscopo(barras, posicoes, edicao, true);
+        if (logarSempre || edicao != null)
+            Log.Info($"RA atualizada {contexto}{r.Modo}: {barras} barra(s), {posicoes} posição(ões) em {relogio.ElapsedMilliseconds} ms.");
+        return r;
+    }
+
     /// <summary>
     /// Telas identificadas: T1, T2… na ordem em que foram desenhadas; painéis iguais (modelo, lados e
     /// quantidade) ficam com o mesmo T. Numeração do desenho inteiro.
@@ -335,7 +372,8 @@ internal static class ServicoRA
         esp.AppendEntity(t);
         tr.AddNewlyCreatedDBObject(t, true);
         GravarOpcoes(t, op ?? OpcoesTabelaRA.Padrao(cfg));
-        if (atualizar) Atualizar(db, tr, cfg); // numera e preenche esta e as demais tabelas
+        // numera e preenche esta e as demais tabelas (com um bloco em edição, só as que o listam: a regra do REGEN)
+        if (atualizar) AtualizarNoEscopo(db, tr, cfg, "ao inserir a relação do aço", logarSempre: false);
         return t.ObjectId;
     }
 
@@ -363,7 +401,7 @@ internal static class ServicoRA
                 outras++;
             }
         }
-        Atualizar(db, tr, cfg);
+        AtualizarNoEscopo(db, tr, cfg, "por ARMRAASSOCIAR", logarSempre: false);
         return outras;
     }
 

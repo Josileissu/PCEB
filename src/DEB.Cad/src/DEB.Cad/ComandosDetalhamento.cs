@@ -150,6 +150,14 @@ public sealed class ComandosDetalhamento
     public void Bloquear() => Comandos.Executar("ARMRABLOQUEAR", (doc, ed, db, cfg) =>
     {
         using var tr = new TransacaoSegura(db);
+        // o bloqueio trava os números do desenho inteiro: com um bloco em edição (só ele seria gravado), espera o bloco fechar
+        if (EdicaoDeBloco.Detectar(db, tr) is { } edicao)
+        {
+            Log.Info($"ARMRABLOQUEAR recusado ({edicao.Descricao}).");
+            ed.WriteMessage($"\nFeche o bloco em edição ({edicao.Descricao}: BCLOSE ou REFCLOSE) antes de bloquear ou desbloquear a relação do aço.");
+            tr.Commit();
+            return;
+        }
         bool travada = ServicoRA.AlternarBloqueio(db, tr, cfg);
         tr.Commit();
         ed.WriteMessage(travada

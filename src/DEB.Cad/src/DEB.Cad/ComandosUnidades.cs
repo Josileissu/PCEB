@@ -51,7 +51,7 @@ public sealed class ComandosUnidades
         {
             ConfigDesenho.GravarUnidades(db, tr, desenho, apresentacao);
             var cfg = ConfigDesenho.Obter(db);
-            if (Relacao.ServicoRA.TemBarras(db, tr)) Relacao.ServicoRA.Atualizar(db, tr, cfg);
+            if (Relacao.ServicoRA.TemBarras(db, tr)) Relacao.ServicoRA.AtualizarNoEscopo(db, tr, cfg, "por ARMUNIDADES", logarSempre: false);
             tr.Commit();
         }
         ed?.WriteMessage($"\nDesenho em {Nome(desenho)}; medidas escritas em {Nome(apresentacao)}. Descrições, cotas e tabelas atualizadas.");

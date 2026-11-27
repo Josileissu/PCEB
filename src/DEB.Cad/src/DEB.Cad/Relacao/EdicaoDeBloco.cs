@@ -61,9 +61,11 @@ internal sealed class EdicaoDeBloco
     }
 
     /// <summary>O bloco em edição, ou null fora desses modos.</summary>
-    public static EdicaoDeBloco Detectar(Document doc, Transaction tr)
+    public static EdicaoDeBloco Detectar(Document doc, Transaction tr) => Detectar(doc.Database, tr);
+
+    /// <summary>O bloco em edição no desenho (o ativo: as variáveis BLOCKEDITOR e REFEDITNAME são dele), ou null fora desses modos.</summary>
+    public static EdicaoDeBloco Detectar(Database db, Transaction tr)
     {
-        var db = doc.Database;
         var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
         var esp = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForRead);
         if (Convert.ToInt32(Variavel("BLOCKEDITOR") ?? 0) != 0)
