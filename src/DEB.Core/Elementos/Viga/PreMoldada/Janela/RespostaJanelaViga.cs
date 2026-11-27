@@ -348,7 +348,9 @@ public static class RespostaJanelaViga
             double bc = c.Dados.Poligonal && c.Secao != null && noDente ? c.Secao.B : b;
             var cont = c.Dados.Forma == "terca" && !noDente ? TemplateVigaPreMoldada.ContornoCentrado(SecoesJanelaViga.SecaoEm(c, xm)).Select(p => (p.Y + bc / 2, p.Z)).ToList()
                 : c.Dados.Poligonal && !noDente ? SecoesJanelaViga.PoligonoCentrado(c.Dados).Select(p => (p.Y + bc / 2, p.Z)).ToList()
-                : AnaliseViga.ContornoSecao(xm, bc, h, L, e, d, aba);
+                // o contorno do template está nas coordenadas da seção do CAD (lado esquerdo à esquerda, x = b − y do 3D); as barras 3D
+                // (VigaRebarLayout, as do Revit) usam y = b − x: sem espelhar, a aba de um lado só ficava do lado oposto ao da armadura
+                : AnaliseViga.ContornoSecao(xm, bc, h, L, e, d, aba).Select(p => (bc - p.Item1, p.Item2)).Reverse().ToList();
             var pol = ValorJson.NovaLista();
             foreach (var (y, z) in cont) pol.Adicionar(ValorJson.NovaLista().Adicionar(ValorJson.De(Math.Round(y - bc / 2, 2))).Adicionar(ValorJson.De(Math.Round(z, 2))));
             conc.Adicionar(ValorJson.NovoObjeto().Definir("x0", xa).Definir("x1", xb).Definir("pol", pol));

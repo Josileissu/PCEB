@@ -223,6 +223,40 @@ public class SecaoArmaduraFaceTests
     }
 
     [Fact]
+    public void JanelaAbaDeUmLadoComAArmaduraDentroDoConcreto()
+    {
+        // ex3: L com aba à direita. As barras 3D (VigaRebarLayout, as do Revit) e o contorno da seção do CAD estavam espelhados: a armadura
+        // da aba aparecia fora do concreto, do lado oposto
+        var dv = Elementos.Viga.PreMoldada.Janela.ExemplosJanelaViga.Vigas().Single(q => q.Id == "ex3");
+        var c = Elementos.Viga.PreMoldada.Janela.CalculoJanelaViga.Rodar(dv, new ConfiguracaoArmadura());
+        // 3D da janela: cada ponto das barras da aba dentro do concreto do trecho
+        var m = Elementos.Viga.PreMoldada.Janela.RespostaJanelaViga.Modelo3D(c);
+        var trechos = m["concreto"].Itens.Select(t => (X0: t["x0"].Numero, X1: t["x1"].Numero,
+            Pol: t["pol"].Itens.Select(p => (Y: p.Itens.ElementAt(0).Numero, Z: p.Itens.ElementAt(1).Numero)).ToList())).ToList();
+        var aba = m["barras"].Itens.Where(bb => bb["papel"].Texto.StartsWith("BeamLedge")).ToList();
+        Assert.NotEmpty(aba);
+        foreach (var bb in aba)
+            foreach (var p in bb["p"].Itens)
+            {
+                double x = p.Itens.ElementAt(0).Numero, z = p.Itens.ElementAt(1).Numero, y = p.Itens.ElementAt(2).Numero;
+                var tr = trechos.First(t => x >= t.X0 - 1e-6 && x <= t.X1 + 1e-6);
+                Assert.True(DeslocamentoPoligono.Dentro(tr.Pol, y, z, 0.01), $"{bb["papel"].Texto} ({x}; {y}; {z}) fora do concreto");
+            }
+        // seção 2D da janela: linhas e pontos das barras dentro do contorno
+        foreach (var (letra, x, _) in Elementos.Viga.PreMoldada.Janela.SecoesJanelaViga.Posicoes(c))
+        {
+            string svg = Elementos.Viga.PreMoldada.Janela.SecoesJanelaViga.Secao(c, x).Svg;
+            List<(double Y, double Z)> Pts(string s) => s.Split(' ').Select(q => q.Split(',')).Select(q => (double.Parse(q[0], System.Globalization.CultureInfo.InvariantCulture), double.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture))).ToList();
+            var cc = Pts(System.Text.RegularExpressions.Regex.Match(svg, "class=\"cc\" points=\"([^\"]+)\"").Groups[1].Value);
+            var linhas = System.Text.RegularExpressions.Regex.Matches(svg, "class=\"ae2\" points=\"([^\"]+)\"").Cast<System.Text.RegularExpressions.Match>().SelectMany(k => Pts(k.Groups[1].Value)).ToList();
+            var pontos = System.Text.RegularExpressions.Regex.Matches(svg, "class=\"arS\" cx=\"([^\"]+)\" cy=\"([^\"]+)\"").Cast<System.Text.RegularExpressions.Match>()
+                .Select(k => (double.Parse(k.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), double.Parse(k.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture))).ToList();
+            Assert.NotEmpty(linhas);
+            foreach (var q in linhas.Concat(pontos)) Assert.True(DeslocamentoPoligono.Dentro(cc, q.Item1, q.Item2, 0.05), $"seção {letra}: ({q.Item1}; {q.Item2}) fora do concreto");
+        }
+    }
+
+    [Fact]
     public void FaceDaBarraAbertaPeloLadoDeForaDasDobras()
     {
         // U aberto para cima dentro de um retângulo 20 × 30, eixo a 3 + 0,5: a linha vai a 3 da face (lado de fora das dobras)

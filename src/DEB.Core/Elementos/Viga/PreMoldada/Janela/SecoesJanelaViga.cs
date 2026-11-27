@@ -268,7 +268,8 @@ public static class SecoesJanelaViga
                 double lo = Math.Min(p.X, q.X), hi = Math.Max(p.X, q.X);
                 if (hi - lo < 1e-6 || x < lo - 1e-6 || x > hi + 1e-6) continue;
                 double t = (x - p.X) / (q.X - p.X);
-                double yy = p.Y + t * (q.Y - p.Y), zz = p.Z + t * (q.Z - p.Z);
+                // a seção olha a viga como a do CAD (lado esquerdo = y maior do 3D à esquerda): y da seção = b − y do 3D
+                double yy = b - (p.Y + t * (q.Y - p.Y)), zz = p.Z + t * (q.Z - p.Z);
                 if (cortes.Any(k => Math.Abs(k.Y - yy) < 0.05 && Math.Abs(k.Z - zz) < 0.05)) continue;
                 cortes.Add((yy, zz));
                 Circ(yy, zz, Math.Max(bar.DiameterMm / 20, 0.45), "arS");
@@ -280,7 +281,7 @@ public static class SecoesJanelaViga
             var pts = kv.Value.Pts;
             // pela face do lado do concreto (a cobrimento da face), não pelo eixo do 3D
             double cobMax = Math.Max(cobF, Math.Max(cobT, v.Numero("CobLateral")));
-            Pol(Geometria.Secao.DeslocamentoPoligono.FaceDaBarra(pts.Select(p => (p.Y, p.Z)).ToList(), kv.Value.Bar.Closed, kv.Value.Bar.DiameterMm / 20, cont, cobMax),
+            Pol(Geometria.Secao.DeslocamentoPoligono.FaceDaBarra(pts.Select(p => (b - p.Y, p.Z)).ToList(), kv.Value.Bar.Closed, kv.Value.Bar.DiameterMm / 20, cont, cobMax),
                 "ae2", kv.Value.Bar.Closed);
         }
         var est = planos.TryGetValue(BarRole.Stirrup, out var pe) ? pe.Bar : null;
