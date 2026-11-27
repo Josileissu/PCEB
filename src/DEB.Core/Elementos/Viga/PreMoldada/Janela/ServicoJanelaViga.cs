@@ -250,7 +250,10 @@ public sealed class ServicoJanelaViga
         foreach (var v in vigas)
         {
             if (string.IsNullOrEmpty(v.Id)) v.Id = "v" + (++k);
-            if (v.Forma == "ret" && v.Poligono.Count == 0) { v.Forma = DadosVigaJanela.FormaDe(v.Valores); v.SincronizarDoTemplate(); }
+            // a forma e a seção pelos valores do template; o hospedeiro pode já ter dado a forma (o CAD dá, pela FormaDe) sem os parâmetros
+            // da seção nem os vértices — sem eles a seção lida voltava aos padrões do gerador
+            if (v.Forma == "ret" && v.Poligono.Count == 0) v.Forma = DadosVigaJanela.FormaDe(v.Valores);
+            if (v.Poligonal && v.Poligono.Count == 0 && v.SecaoParametros.Count == 0) v.SincronizarDoTemplate();
             _lidas[v.Id] = v;
             l.Adicionar(ResumoLista(v));
         }

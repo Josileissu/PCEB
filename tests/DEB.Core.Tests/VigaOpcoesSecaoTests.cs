@@ -171,6 +171,56 @@ public class VigaOpcoesSecaoTests
         Assert.Contains("sem padrão", rp["erro"].Texto);
     }
 
+    /// <summary>Hospedeiro que lista as vigas como o CAD: valores do bloco e a forma pela <see cref="DadosVigaJanela.FormaDe"/>, sem mais nada.</summary>
+    private sealed class HospedeiroComVigas : IHospedeiroJanelaViga
+    {
+        public List<DadosVigaJanela> Vigas = new List<DadosVigaJanela>();
+        public string Nome => "teste";
+        public ConfiguracaoArmadura Configuracao { get; } = new ConfiguracaoArmadura();
+        public List<DadosVigaJanela> Listar(List<string> avisos) => Vigas.Select(v => v.Copia()).ToList();
+        public bool PodeAplicar => true;
+        public string RotuloAplicar => "COLOCAR NO CAD";
+        public string MotivoSemAplicar => "";
+        public string Aplicar(DadosVigaJanela dados, CalculoJanelaViga calculo) => "ok";
+        public string SalvarArquivo(string n, string e, string c) => null;
+        public string AbrirArquivo(string e) => null;
+    }
+
+    [Fact]
+    public void VigaLidaDoDesenhoMantemOsParametrosDaSecao()
+    {
+        // GstarCAD 2021 (27/11/2026): o hospedeiro do CAD já devolve a forma ("I") pela FormaDe; o serviço só sincronizava os parâmetros da
+        // seção quando a forma vinha "ret" — a I lida de volta perdia os parâmetros (h = 150 voltava ao padrão do gerador, 140)
+        var h = new HospedeiroComVigas();
+        var i = new DadosVigaJanela { Id = "b:1", Origem = "detalhamento V20" };
+        i.Valores["Nome"] = "V20"; i.Valores["L"] = "1500"; i.Valores["ExtE"] = "Reta"; i.Valores["ExtD"] = "Reta";
+        i.Valores["SecaoForma"] = TemplateVigaPreMoldada.SecaoI; i.Valores["SecaoParametros"] = "bw=12;h=150;bs=40;hs=12;ms=8;bi=40;hi=18;mi=8";
+        i.Forma = DadosVigaJanela.FormaDe(i.Valores);
+        var poli = new List<(double X, double Y)> { (-15, 0), (15, 0), (15, 20), (8, 30), (8, 60), (-8, 60), (-8, 30), (-15, 20) };
+        var p = new DadosVigaJanela { Id = "b:2", Origem = "detalhamento VP" };
+        p.Valores["Nome"] = "VP"; p.Valores["L"] = "800"; p.Valores["ExtE"] = "Reta"; p.Valores["ExtD"] = "Reta";
+        p.Valores["SecaoForma"] = TemplateVigaPreMoldada.OpcaoDaForma("P"); p.Valores["SecaoVertices"] = TemplateVigaPreMoldada.GravarVertices(poli);
+        p.Forma = DadosVigaJanela.FormaDe(p.Valores);
+        h.Vigas.Add(i); h.Vigas.Add(p);
+        Assert.Equal("I", i.Forma);
+        Assert.Equal("P", p.Forma);
+        var s = new ServicoJanelaViga(h);
+        Assert.True(Json.Ler(s.Receber("{\"id\":1,\"pedido\":\"inicio\"}"))["ok"].Booleano);
+        var ri = Json.Ler(s.Receber("{\"id\":2,\"pedido\":\"ler\",\"idViga\":\"b:1\"}"));
+        Assert.True(ri["ok"].Booleano, ri["erro"]?.Texto);
+        Assert.Equal(150, ri["viga"]["secao"]["h"]?.Numero ?? 0, 6);
+        var ci = CalculoJanelaViga.Rodar(ContratoJanelaViga.DeJson(ri["viga"]), new ConfiguracaoArmadura());
+        Assert.Equal(150, TemplateVigaPreMoldada.LerParametrosSecao(ci.Dados.Valores["SecaoParametros"])["h"], 6);
+        Assert.Equal("150", ci.Dados.Valores["H"]);
+        // poligonal digitada: os vértices voltam
+        var rp = Json.Ler(s.Receber("{\"id\":3,\"pedido\":\"ler\",\"idViga\":\"b:2\"}"));
+        Assert.True(rp["ok"].Booleano, rp["erro"]?.Texto);
+        Assert.Equal(poli.Count, rp["viga"]["poligono"].Quantidade);
+        var cp = CalculoJanelaViga.Rodar(ContratoJanelaViga.DeJson(rp["viga"]), new ConfiguracaoArmadura());
+        Assert.Equal("60", cp.Dados.Valores["H"]);
+        Assert.Equal(p.Valores["SecaoVertices"], cp.Dados.Valores["SecaoVertices"]);
+    }
+
     [Fact]
     public void TercaComEstriboVariavelNaTransicaoECobrimentoDaPecaDelgada()
     {
