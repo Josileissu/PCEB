@@ -69,6 +69,11 @@ public sealed class EntradaAnaliseViga
     /// null = a do vão em todo o comprimento. Não vai para o JSON: quem prepara o cálculo (<c>DadosVigaJanela.PrepararCalculo</c>) monta.
     /// </summary>
     public Func<double, List<(double Y, double Z)>> ContornoEm { get; set; }
+    /// <summary>
+    /// Onde a seção variável muda de trecho (cm; terça T: fim da ponta cheia e fim da transição, nas duas pontas): viram nós do modelo e
+    /// divisas dos trechos desenhados. Montado junto com <see cref="ContornoEm"/> (não vai para o JSON).
+    /// </summary>
+    public List<double> CortesSecao { get; set; }
 
     // ---- opções da D57 (ligáveis por viga; desligadas = o cálculo de antes)
     /// <summary>Flexão oblíqua (D57): confere o ELU pela integração biaxial do polígono com a linha neutra inclinada (NBR 6118, 17.2).</summary>
@@ -145,6 +150,11 @@ public sealed class ResultadoAnaliseViga
     public Dictionary<CasoViga, double> Linear { get; } = new Dictionary<CasoViga, double>();
     /// <summary>Trechos de seção do modelo: x inicial, x final e a descrição (dente, vão, com aba…).</summary>
     public List<(double X0, double X1, string Secao, double A, double I)> Trechos { get; } = new List<(double, double, string, double, double)>();
+    /// <summary>
+    /// Contorno de cada trecho de <see cref="Trechos"/> (y horizontal, z a partir do fundo): o polígono que a análise usou no meio do
+    /// trecho — o desenho das seções do modelo sai daqui (D57: o que se desenha é o que se calcula).
+    /// </summary>
+    public List<List<(double Y, double Z)>> ContornosTrechos { get; } = new List<List<(double Y, double Z)>>();
     /// <summary>Módulos (kN/cm²): Eci, Ecs; (EI)sec da seção do vão (kN·cm²) e o fator usado.</summary>
     public double Eci { get; set; }
     public double Ecs { get; set; }
@@ -244,16 +254,54 @@ public static class AnaliseViga
         return s.Area > 1e-6 ? s : null;
     }
 
-    /// <summary>Seção em x com a seção do vão digitada (polígono) no lugar da alma + aba; nos dentes, a do template.</summary>
+    /// <summary>
+    /// Seção em x com a seção do vão digitada (polígono) no lugar da alma + aba. No dente: sem polígono, a do template; com polígono, a caixa
+    /// dele (largura total × altura do dente, sem aba) — como a folha e o 3D desenham o dente na seção poligonal (D57).
+    /// </summary>
     public static (double A, double Zg, double I, string Nome) SecaoEm(double x, double b, double h, double L, ExtremidadeViga e, ExtremidadeViga d, AbaViga aba,
         SecaoPoligonal poli)
     {
         bool dente = e.TemDente && x < e.CompDente - 1e-6 || d.TemDente && x > L - d.CompDente + 1e-6;
-        if (poli == null || dente) return Secao(x, b, h, L, e, d, aba);
+        if (poli == null) return Secao(x, b, h, L, e, d, aba);
+        if (dente) return Secao(x, poli.B, poli.H, L, e, d, new AbaViga());
         return (poli.Area, poli.CG.Z, poli.Iy, "poligonal");
     }
 
-    /// <summary>Volume (m³) com a seção do vão poligonal: o polígono entre os dentes e, nos dentes, b × altura do dente.</summary>
+    /// <summary>Contorno que a análise usa em x (o mesmo de <see cref="SecaoEm"/>): o polígono fora dos dentes; no dente e sem polígono, o do template.</summary>
+    public static List<(double Y, double Z)> ContornoEm(double x, double b, double h, double L, ExtremidadeViga e, ExtremidadeViga d, AbaViga aba, SecaoPoligonal poli)
+    {
+        bool dente = e.TemDente && x < e.CompDente - 1e-6 || d.TemDente && x > L - d.CompDente + 1e-6;
+        if (poli == null) return ContornoSecao(x, b, h, L, e, d, aba);
+        if (dente) return ContornoSecao(x, poli.B, poli.H, L, e, d, new AbaViga());
+        return poli.Contorno.ToList();
+    }
+
+    /// <summary>
+    /// Rótulo curto da seção poligonal num trecho (desenho e memória): família pelo gerador do template quando ele é o mesmo polígono
+    /// (terça: ponta cheia, transição ou vão), senão pelo reconhecimento; mais a caixa (largura × altura).
+    /// </summary>
+    public static string RotuloPoligono(SecaoPoligonal p, Secoes.SecaoViga doTemplate)
+    {
+        string caixa = $"{Fmt.Virgula(p.B, "0.#")}×{Fmt.Virgula(p.H, "0.#")}";
+        Secoes.FamiliaSecaoViga fam; double ench = 0;
+        if (doTemplate != null && Math.Abs(doTemplate.Area - p.Area) <= 1e-3 * Math.Max(1, p.Area)) { fam = doTemplate.Familia; ench = doTemplate.Parametro("enchimento"); }
+        else
+        {
+            try { fam = Secoes.SecaoViga.Reconhecer(p).Familia; }
+            catch (ArgumentException) { fam = Secoes.FamiliaSecaoViga.Poligonal; }
+        }
+        switch (fam)
+        {
+            case Secoes.FamiliaSecaoViga.Retangular: return caixa;
+            case Secoes.FamiliaSecaoViga.I: return "I " + caixa;
+            case Secoes.FamiliaSecaoViga.U: return "calha U " + caixa;
+            case Secoes.FamiliaSecaoViga.T: return "T " + caixa;
+            case Secoes.FamiliaSecaoViga.TercaT: return (ench >= 1 - 1e-9 ? "ponta cheia " : ench > 1e-9 ? "transição " : "terça T ") + caixa;
+            default: return "poligonal " + caixa;
+        }
+    }
+
+    /// <summary>Volume (m³) com a seção do vão poligonal: o polígono entre os dentes e, nos dentes, b × altura do dente (b, h = a caixa do polígono).</summary>
     public static double VolumePoligonal(SecaoPoligonal poli, double b, double h, double L, ExtremidadeViga e, ExtremidadeViga d) =>
         (poli.Area * (L - e.CompDente - d.CompDente) + b * e.AlturaPonta(h) * e.CompDente + b * d.AlturaPonta(h) * d.CompDente) / 1e6;
 
@@ -290,17 +338,29 @@ public static class AnaliseViga
         if (ent.ContornoVao == null && TemplateVigaPreMoldada.SecaoPoligonalEm(v) is { } spT)
         {
             ent.ContornoVao = TemplateVigaPreMoldada.ContornoCentrado(spT);
-            if (spT.Familia == Secoes.FamiliaSecaoViga.TercaT) ent.ContornoEm = x => TemplateVigaPreMoldada.ContornoCentrado(TemplateVigaPreMoldada.SecaoPoligonalEm(v, x));
+            if (spT.Familia == Secoes.FamiliaSecaoViga.TercaT)
+            {
+                ent.ContornoEm = x => TemplateVigaPreMoldada.ContornoCentrado(TemplateVigaPreMoldada.SecaoPoligonalEm(v, x));
+                ent.CortesSecao = Secoes.SecaoViga.CortesTercaT(spT.Parametros, L);
+            }
         }
         var poli = PoligonoValido(ent.ContornoVao);
         // seção variável (D57): o contorno em cada x; sem ela, o do vão
         Func<double, SecaoPoligonal> poliEm = ent.ContornoEm != null && poli != null ? (x => PoligonoValido(ent.ContornoEm(x)) ?? poli) : (Func<double, SecaoPoligonal>)(_ => poli);
+        // rótulo de cada trecho (o polígono do template no mesmo x, se for o mesmo, dá a família)
+        string Rotulo(double x, SecaoPoligonal p)
+        {
+            Secoes.SecaoViga sv = null;
+            try { sv = TemplateVigaPreMoldada.SecaoPoligonalEm(v, x); } catch (ArgumentException) { }
+            return RotuloPoligono(p, sv);
+        }
         r.ApoioE = Math.Max(0, ent.ApoioE);
         r.ApoioD = Math.Max(0, ent.ApoioD);
         double xa = r.ApoioE, xb = L - r.ApoioD;
         if (xb - xa < 1) throw new ArgumentException("Vão de cálculo nulo: confira os apoios.");
-        double vol = poli != null && ent.ContornoEm != null ? VolumeVariavel(poliEm, b, h, L, e, d)
-            : poli != null ? VolumePoligonal(poli, b, h, L, e, d)
+        // com o polígono, o dente é a caixa dele (largura total × altura do dente), a mesma da rigidez (SecaoEm) e da folha
+        double vol = poli != null && ent.ContornoEm != null ? VolumeVariavel(poliEm, poli.B, poli.H, L, e, d)
+            : poli != null ? VolumePoligonal(poli, poli.B, poli.H, L, e, d)
             : TemplateVigaPreMoldada.Volume(b, h, L, e, d) + aba.VolumeCm3 / 1e6 + ress.VolumeCm3(L) / 1e6;   // m³
         r.PPViga = vol * gc / (L / 100);
         if (ress.VolumeCm3(L) > 0) r.Avisos.Add("Ressalto: entra no peso próprio, não na rigidez do modelo.");
@@ -317,6 +377,7 @@ public static class AnaliseViga
         if (e.TemDente) xs.Add(e.CompDente);
         if (d.TemDente) xs.Add(L - d.CompDente);
         if (aba.Existe) { xs.Add(aba.Ini); xs.Add(aba.Fim); }
+        if (poli != null && ent.ContornoEm != null && ent.CortesSecao != null) xs.AddRange(ent.CortesSecao);   // seção variável: um nó em cada mudança
         xs.AddRange(pontuais.Select(p => p.X));
         xs = xs.Where(x => x >= -1e-6 && x <= L + 1e-6).Select(x => Math.Round(x, 3)).Distinct().OrderBy(x => x).ToList();
         double passo = L / 40;
@@ -332,10 +393,19 @@ public static class AnaliseViga
         // trechos de seção (para o relatório e o desenho do modelo)
         for (int i = 0; i < xs.Count - 1; i++)
         {
-            var s = SecaoEm((xs[i] + xs[i + 1]) / 2, b, h, L, e, d, aba, poliEm((xs[i] + xs[i + 1]) / 2));
-            if (r.Trechos.Count > 0 && r.Trechos[r.Trechos.Count - 1].Secao == s.Nome)
+            double xm = (xs[i] + xs[i + 1]) / 2;
+            var pm = poliEm(xm);
+            var s = SecaoEm(xm, b, h, L, e, d, aba, pm);
+            string nome = s.Nome == "poligonal" ? Rotulo(xm, pm) : s.Nome;
+            if (r.Trechos.Count > 0 && r.Trechos[r.Trechos.Count - 1].Secao == nome)
             { var t = r.Trechos[r.Trechos.Count - 1]; r.Trechos[r.Trechos.Count - 1] = (t.X0, xs[i + 1], t.Secao, t.A, t.I); }
-            else r.Trechos.Add((xs[i], xs[i + 1], s.Nome, s.A, s.I));
+            else r.Trechos.Add((xs[i], xs[i + 1], nome, s.A, s.I));
+        }
+        // o contorno de cada trecho, no meio dele (o que o desenho das seções do modelo mostra)
+        foreach (var t in r.Trechos)
+        {
+            double xm = (t.X0 + t.X1) / 2;
+            r.ContornosTrechos.Add(ContornoEm(xm, b, h, L, e, d, aba, poliEm(xm)));
         }
         var sVao = SecaoEm((xa + xb) / 2, b, h, L, e, d, aba, poliEm((xa + xb) / 2));
         r.Ic = sVao.I;

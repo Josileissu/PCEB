@@ -189,6 +189,17 @@ public sealed class SecaoViga
         return TercaTMorfo(bf, h, hf, hfp, bt, bb, biP, s);
     }
 
+    /// <summary>
+    /// Onde a seção da terça T muda de trecho numa peça de comprimento L (cm): fim da ponta cheia (cP) e fim da transição (cP + tP), nas
+    /// duas pontas. São os nós da análise e as divisas das seções do modelo.
+    /// </summary>
+    public static List<double> CortesTercaT(IReadOnlyDictionary<string, double> p, double L)
+    {
+        double Get(string k) => p != null && p.TryGetValue(k, out var v) ? v : ParametrosGerador("terca").First(q => q.Nome == k).Padrao;
+        double cP = Get("cP"), tP = Get("tP");
+        return new[] { cP, cP + tP, L - cP - tP, L - cP }.Where(x => x > 1e-6 && x < L - 1e-6).Distinct().OrderBy(x => x).ToList();
+    }
+
     /// <summary>Terça T com o enchimento s (0 = vão, 1 = ponta cheia) pelos parâmetros (os ausentes = padrão).</summary>
     public static SecaoViga TercaTComEnchimento(IReadOnlyDictionary<string, double> p, double s)
     {

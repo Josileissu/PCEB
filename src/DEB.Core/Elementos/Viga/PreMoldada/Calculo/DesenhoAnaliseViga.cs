@@ -112,7 +112,8 @@ public static class DesenhoAnaliseViga
                 Txt($"αR = {N(a * 100, "0.#")} %", x + lado * 8 * k, 20 * k, ht, lado < 0 ? 2 : 0, LSemi);
             }
 
-        // ------------------------------------------------ seções do modelo (as do detalhamento), abaixo do modelo
+        // ------------------------------------------------ seções do modelo, abaixo do modelo: o contorno que a análise usou em cada trecho
+        // (D57: na seção poligonal, o polígono — I, calha, terça com a ponta cheia e a transição; no dente, a caixa do polígono)
         var avisos = new List<string>();
         double b = v.Numero("B"), h = v.Numero("H");
         var e = TemplateVigaPreMoldada.LerExtremidade(v, true, catalogo, avisos);
@@ -120,18 +121,25 @@ public static class DesenhoAnaliseViga
         var aba = TemplateVigaPreMoldada.LerAba(v, h, L, e, d, avisos);
         double yTopoSec = -Folga * k;
         double yFimSec = yTopoSec;
+        var conts = r.Trechos.Select((t, i) => i < r.ContornosTrechos.Count ? r.ContornosTrechos[i] : AnaliseViga.ContornoSecao((t.X0 + t.X1) / 2, b, h, L, e, d, aba)).ToList();
+        var rotulos = r.Trechos.Select(t => t.Secao.Replace("×", " x ")).ToList();
+        // trechos curtos (terça: ponta cheia e transição de 20 cm) teriam as seções umas sobre as outras: afasta só os que se encostam
+        var centros = CentrosSemSobrepor(r.Trechos.Select(t => (t.X0 + t.X1) / 2).ToList(),
+            conts.Select((c, i) => Math.Max(c.Max(p => p.Y) - c.Min(p => p.Y), 0.62 * ht * rotulos[i].Length) + 2 * ht).ToList());
         for (int i = 0; i < r.Trechos.Count; i++)
         {
             var t = r.Trechos[i];
-            double xm = (t.X0 + t.X1) / 2;
-            var c = AnaliseViga.ContornoSecao(xm, b, h, L, e, d, aba);
+            double xm = (t.X0 + t.X1) / 2, xc = centros[i];
+            var c = conts[i];
             double zTop = c.Max(p => p.Z), yMin = c.Min(p => p.Y), yMax = c.Max(p => p.Y);
-            double dx = xm - (yMin + yMax) / 2;
+            double dx = xc - (yMin + yMax) / 2;
             Poli(LSecao, c.Select(p => (dx + p.Y, yTopoSec - (zTop - p.Z))), true);
             string letra = ((char)('A' + i)).ToString();
-            Txt(letra, xm, yTopoSec + 3 * k, hTit, 1);
+            Txt(letra, xc, yTopoSec + 3 * k, hTit, 1);
+            // seção afastada do trecho: uma linha de chamada do trecho (logo abaixo dos apoios) até a letra
+            if (Math.Abs(xc - xm) > 1) Lin(LSecao, (xm, -16 * k), (xc, yTopoSec + 4 * k + hTit));
             yFimSec = Math.Min(yFimSec, yTopoSec - (zTop - c.Min(p => p.Z)));
-            Txt(t.Secao.Replace("×", " x "), xm, yTopoSec - (zTop - c.Min(p => p.Z)) - 1.8 * ht, ht, 1);
+            Txt(rotulos[i], xc, yTopoSec - (zTop - c.Min(p => p.Z)) - 1.8 * ht, ht, 1);
         }
 
         // ------------------------------------------------ diagramas: Vd, Md (envoltória) e δ
@@ -249,5 +257,33 @@ public static class DesenhoAnaliseViga
         o.Tabelas.Add(tm);
         foreach (var a in r.Avisos) o.Avisos.Add(a);
         return o;
+    }
+
+    /// <summary>
+    /// Centros das seções do modelo sem sobreposição: cada uma no meio do seu trecho; as que se encostam (larguras dadas, já com a folga)
+    /// formam um grupo centrado na média dos meios, lado a lado. Sem encosto, nada muda.
+    /// </summary>
+    public static List<double> CentrosSemSobrepor(IReadOnlyList<double> meios, IReadOnlyList<double> larguras)
+    {
+        var grupos = meios.Select((x, i) => new List<int> { i }).ToList();
+        double Largura(List<int> g) => g.Sum(i => larguras[i]);
+        double Esq(List<int> g) => g.Average(i => meios[i]) - Largura(g) / 2;
+        for (bool mudou = true; mudou;)
+        {
+            mudou = false;
+            for (int j = 0; j + 1 < grupos.Count; j++)
+                if (Esq(grupos[j]) + Largura(grupos[j]) > Esq(grupos[j + 1]) + 1e-6)
+                {
+                    grupos[j].AddRange(grupos[j + 1]); grupos.RemoveAt(j + 1); mudou = true; break;
+                }
+        }
+        var c = new double[meios.Count];
+        foreach (var g in grupos)
+        {
+            if (g.Count == 1) { c[g[0]] = meios[g[0]]; continue; }
+            double x = Esq(g);
+            foreach (int i in g) { c[i] = x + larguras[i] / 2; x += larguras[i]; }
+        }
+        return c.ToList();
     }
 }

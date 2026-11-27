@@ -152,8 +152,9 @@ public sealed class DadosVigaJanela
                 double cy = (g.YMin + g.YMax) / 2;
                 return g.Contorno.Contorno.Select(p => (p.Y - cy, p.Z)).ToList();
             };
+            Entrada.CortesSecao = SecaoViga.CortesTercaT(par, L);
         }
-        else Entrada.ContornoEm = null;
+        else { Entrada.ContornoEm = null; Entrada.CortesSecao = null; }
     }
 
     /// <summary>
