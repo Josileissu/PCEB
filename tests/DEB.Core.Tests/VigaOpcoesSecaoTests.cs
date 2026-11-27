@@ -172,6 +172,27 @@ public class VigaOpcoesSecaoTests
     }
 
     [Fact]
+    public void TercaComEstriboVariavelNaTransicaoECobrimentoDaPecaDelgada()
+    {
+        var t = new TemplateVigaPreMoldada();
+        var v = new ValoresTemplate(t.Parametros);
+        v["L"] = "1014"; v["ExtE"] = "Reta"; v["ExtD"] = "Reta"; v["SecaoForma"] = TemplateVigaPreMoldada.SecaoTerca; v["EstBitola"] = "5"; v["EstAco"] = "CA-60";
+        v["SecaoParametros"] = "cP=20;tP=40"; v["EstEspPonta"] = "5";
+        var r = t.Gerar(v, new ConfiguracaoArmadura());
+        var var0 = r.Barras.Single(b => b.Nome == "estribo_transicao");
+        Assert.True(var0.ComprimentosVar.Count >= 4);
+        Assert.Single(var0.SegmentosVar);
+        Assert.True(var0.ComprimentosVar.Max() - var0.ComprimentosVar.Min() > 1);   // varia ao longo da transição
+        Assert.Contains(r.Barras, b => b.Nome == "estribo_estribo_ponta");
+        Assert.Contains(r.Faixas, f => f.Barra == "estribo_transicao");
+        // cobrimento: peça delgada protendida (NBR 9062 9.2.1.1.2) — 35 − 5 − 5 = 25 mm na classe II e 30 − 10 = 20 na I; o piso de 15 mm
+        var d = new DEB.Core.Normas.Verificacao.DadosCobrimento { Elemento = ElementoCobrimento.PecaDelgadaProtendida, Protendido = true, FckMPa = 40, AguaCimentoAte045 = true };
+        Assert.Equal(25, DEB.Core.Normas.Verificacao.RegrasCobrimento.Exigido(d).Mm, 6);
+        d.Classe = ClasseAgressividade.I;
+        Assert.Equal(20, DEB.Core.Normas.Verificacao.RegrasCobrimento.Exigido(d).Mm, 6);
+    }
+
+    [Fact]
     public void TemplateDesenhaASecaoPoligonalComOPadrao()
     {
         var t = new TemplateVigaPreMoldada();
