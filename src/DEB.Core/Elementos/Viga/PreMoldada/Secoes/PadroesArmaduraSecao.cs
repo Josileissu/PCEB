@@ -14,7 +14,7 @@ namespace DEB.Core.Elementos.Viga.PreMoldada.Secoes;
 /// </summary>
 public sealed class PecaSecao
 {
-    /// <summary>Identificador estável no padrão ("estribo_alma", "C", "grampo_mesa_sup"…): peças iguais repetidas têm o mesmo id.</summary>
+    /// <summary>Identificador estável no padrão ("estribo_alma", "estribo_I", "estribo_U"…): peças iguais repetidas têm o mesmo id.</summary>
     public string Id { get; set; } = "";
     /// <summary>Nome para a legenda e a prancha ("ESTRIBO DA ALMA", "PAR DE ESTRIBOS ABERTOS (C)"…).</summary>
     public string Nome { get; set; } = "";
@@ -60,7 +60,6 @@ public sealed class OpcoesPadraoSecao
     public int NPele { get; set; } = -1;
     /// <summary>Longitudinais construtivas das mesas, abas e paredes.</summary>
     public double PhiMesa { get; set; } = 8;
-    public double PhiGrampo { get; set; } = 6.3;
     /// <summary>Cordoalhas a colocar na grade (0 = sem).</summary>
     public int NCordoalhas { get; set; }
     public double PhiCordoalha { get; set; } = 12.7;
@@ -127,8 +126,8 @@ public sealed class ArranjoSecaoViga
 /// <summary>
 /// Padrões de armadura por família de seção (D57, padrão do escritório): cada família gera as peças a partir do contorno deslocado
 /// (cobrimento + estribo). T: estribo na alma e na mesa. T invertido, L e com aba: estribo na alma e na aba (D31). I: par de estribos
-/// abertos em "C" espelhados, cada um seguindo meio contorno, grampos verticais nas mesas, pele na alma, barras das mesas e cordoalhas
-/// na grade do talão. Calha U: barra vertical com gancho em cada parede, barra do fundo com pernas e o estribo em U de contorno inteiro.
+/// abertos espelhados (ramo reto numa face da alma, mesas pela borda oposta), longitudinais das mesas (sem grampos: correção do
+/// engenheiro, 27/11/2026), pele na alma e cordoalhas na grade do talão. Calha U: barra vertical com gancho em cada parede, barra do fundo com pernas e o estribo em U de contorno inteiro.
 /// Terça T: no vão, perna única com ganchos na alma; nas pontas cheias, estribo fechado. Retangular e trapezoidal: estribo fechado pelas
 /// faces. Poligonal sem padrão: retangular equivalente da alma + aviso.
 /// </summary>
@@ -297,10 +296,10 @@ public static class PadroesArmaduraSecao
             }
         }
 
-        // ---------------- I: par de "C" espelhados, grampos nas mesas, pele, barras das mesas, cordoalhas no talão ----------------
+        // ---------------- I: par de "C" espelhados, longitudinais das mesas (sem grampos), pele, cordoalhas no talão ----------------
         void PadraoI()
         {
-            r.Padrao = "I: par de estribos espelhados (ramo reto numa face da alma, mesas até a borda oposta, chanfros nas mísulas), grampos nas mesas, pele na alma";
+            r.Padrao = "I: par de estribos espelhados (ramo reto numa face da alma, mesas até a borda oposta, chanfros nas mísulas), longitudinais nas mesas, pele na alma";
             var e = Eixo(c);
             if (!DeslocamentoPoligono.Valido(c, e)) { SemPadrao("a alma é estreita demais para o par de estribos"); return; }
             var pd = EstriboI(e, yEixo, true);
@@ -329,12 +328,22 @@ public static class PadroesArmaduraSecao
             if (cortFundo.Count >= 2)
                 FilaMin((cortFundo[0], zInf), (cortFundo[cortFundo.Count - 1], zInf), o.NInferior, 4, o.PhiInferior, "Inferior");
             if (cFC.Count >= 2) { r.Barras.Add(new BarraPadrao(cFC[0], Math.Max(zFundoCima, zFundo + 1), o.PhiMesa, "Mesa")); r.Barras.Add(new BarraPadrao(cFC[cFC.Count - 1], Math.Max(zFundoCima, zFundo + 1), o.PhiMesa, "Mesa")); }
-            // grampos verticais nas mesas, nas barras do meio (amarrando as fiadas de cima e de baixo de cada mesa)
-            double tg = o.PhiGrampo / 10;
-            foreach (var b0 in r.Barras.Where(b0 => Math.Abs(b0.Z - zTopo) < 1e-6).OrderBy(b0 => b0.Y).Skip(1).Reverse().Skip(1).ToList())
-                Peca("grampo_mesa_sup", "GRAMPO DA MESA SUPERIOR", new List<(double, double)> { (b0.Y, zTopo + b0.Bitola / 20 + tg / 2), (b0.Y, Math.Min(zTopoBaixo, zTopo - 1) - o.PhiMesa / 20 - tg / 2) }, false, true, o.PhiGrampo, 1);
-            foreach (var b0 in r.Barras.Where(b0 => Math.Abs(b0.Z - zInf) < 1e-6).OrderBy(b0 => b0.Y).Skip(1).Reverse().Skip(1).ToList())
-                Peca("grampo_mesa_inf", "GRAMPO DA MESA INFERIOR", new List<(double, double)> { (b0.Y, zInf - b0.Bitola / 20 - tg / 2), (b0.Y, Math.Max(zFundoCima, zFundo + 1) + o.PhiMesa / 20 + tg / 2) }, false, true, o.PhiGrampo, 1);
+            // sem grampos nas mesas (correção do engenheiro, 27/11/2026: as N4/N5 com setas do desenho são longitudinais das mesas). Cada mesa
+            // tem, além das pontas, uma barra junto a cada face da alma, no canto entre o ramo reto de um estribo e o chanfro do outro (o X)
+            double dB = t / 2 + o.PhiMesa / 20;
+            foreach (var (ramo, outro, sinal) in new[] { (pe, pd, 1.0), (pd, pe, -1.0) })
+            {
+                double y = ramo[3].Y + sinal * dB;   // ramo reto (o 4º vértice) + estribo/2 + φ/2, para dentro da alma
+                (double Z, double Fator) NaReta((double Y, double Z) a, (double Y, double Z) b)
+                {
+                    double m = Math.Abs(b.Y - a.Y) < 1e-9 ? 0 : (b.Z - a.Z) / (b.Y - a.Y);
+                    return (a.Z + m * (y - a.Y), Math.Sqrt(1 + m * m));
+                }
+                var (zs, fs) = NaReta(outro[0], outro[1]);                         // chanfro de cima do outro estribo
+                var (zi, fi) = NaReta(outro[outro.Count - 2], outro[outro.Count - 1]);   // chanfro de baixo
+                r.Barras.Add(new BarraPadrao(y, zs + dB * fs, o.PhiMesa, "Mesa"));
+                r.Barras.Add(new BarraPadrao(y, zi - dB * fi, o.PhiMesa, "Mesa"));
+            }
             // pele na alma, entre as mísulas
             double zA0 = hi + s.Parametro("mi"), zA1 = s.H - hs - s.Parametro("ms");
             var bp = Barras(c, o.PhiPele);

@@ -60,7 +60,7 @@ public class VigaPadroesSecaoTests
     }
 
     [Fact]
-    public void IParDeEstribosEspelhadosGramposEPele()
+    public void IParDeEstribosEspelhadosLongitudinaisDasMesasEPele()
     {
         var s = SecaoViga.I(12, 140, 40, 12, 8, 40, 18, 8);
         var o = new OpcoesPadraoSecao { PhiEstribo = 8, NSuperior = 5, NInferior = 6, PhiInferior = 12.5 };
@@ -83,10 +83,24 @@ public class VigaPadroesSecaoTests
         Perto(ps[0].Comprimento, ps[1].Comprimento, 1e-9);
         // comprimento: a soma dos trechos do eixo + as dobras (da ordem da soma 23 + 26 + 21 + 140 + 21 + 21 + 23 do desenho)
         Assert.InRange(ps[0].Comprimento, DEB.Core.Geometria.Secao.DeslocamentoPoligono.Comprimento(d, false) - 5, DEB.Core.Geometria.Secao.DeslocamentoPoligono.Comprimento(d, false) + 6);
-        // grampos: nas barras do meio das mesas
-        Assert.Equal(3, a.Pecas.Count(p => p.Id == "grampo_mesa_sup"));
-        Assert.Equal(4, a.Pecas.Count(p => p.Id == "grampo_mesa_inf"));
-        Assert.All(a.Pecas.Where(p => p.Id.StartsWith("grampo")), p => Assert.True(p.Ganchos && p.Eixo.Count == 2));
+        // sem grampos (correção do engenheiro, 27/11/2026): as N4/N5 do desenho são longitudinais das mesas. Mesa superior: N6/N7 em cima
+        // e, embaixo, 4 barras (as pontas e uma junto a cada face da alma, no canto entre o ramo reto e o chanfro do outro estribo);
+        // mesa inferior: as mesmas 4 em cima (junto às cordoalhas) e as do fundo
+        Assert.Equal(new[] { "estribo_I" }, a.Pecas.Select(p => p.Id).Distinct().ToArray());
+        var mesa = a.Barras.Where(b => b.Funcao == "Mesa").ToList();
+        var cima = mesa.Where(b => b.Z > 70).ToList(); var baixo = mesa.Where(b => b.Z < 70).ToList();
+        Assert.Equal(4, cima.Count); Assert.Equal(4, baixo.Count);
+        double rb = 0.4 + 0.4;   // estribo/2 + φ/2 da mesa (8 mm)
+        foreach (var grupo in new[] { cima, baixo })
+        {
+            var naAlma = grupo.Where(b => Math.Abs(b.Y - yc) < 6).OrderBy(b => b.Y).ToList();
+            Assert.Equal(2, naAlma.Count);
+            Perto(ps[1].Eixo[3].Y + rb, naAlma[0].Y); Perto(ps[0].Eixo[3].Y - rb, naAlma[1].Y);   // junto aos ramos retos
+            Assert.Equal(2, grupo.Count(b => Math.Abs(b.Y - yc) > 12));                         // as pontas
+        }
+        // as da alma ficam entre o chanfro e a ponta da mesa: acima do X em cima, abaixo do X embaixo
+        Assert.All(cima.Where(b => Math.Abs(b.Y - yc) < 6), b => Assert.InRange(b.Z, 140 - 12 - 8, 140 - 12 + 2));
+        Assert.All(baixo.Where(b => Math.Abs(b.Y - yc) < 6), b => Assert.InRange(b.Z, 18 - 2, 18 + 8));
         // pele na alma (h > 60): espaçamento ≤ 20 cm
         int pele = a.Barras.Count(b => b.Funcao == "Pele");
         Assert.True(pele >= 2 * 4, $"pele = {pele}");

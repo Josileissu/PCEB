@@ -199,10 +199,11 @@ public class VigaOpcoesSecaoTests
         var v = new ValoresTemplate(t.Parametros);
         v["L"] = "1200"; v["ExtE"] = "Reta"; v["ExtD"] = "Reta"; v["SecaoForma"] = TemplateVigaPreMoldada.SecaoI;
         var r = t.Gerar(v, new ConfiguracaoArmadura());
-        // o par de C é o "estribo" das zonas, com 2 repetições; grampos com a quantidade das posições
+        // o par de C é o "estribo" das zonas, com 2 repetições; sem grampos nas mesas (correção do engenheiro, 27/11/2026)
         var est = r.Barras.Single(b => b.Nome == "estribo");
         Assert.Equal(2, est.Repeticoes);
-        Assert.Contains(r.Barras, b => b.Nome == "estribo_grampo_mesa_sup" && b.Quantidade > 10);
+        Assert.DoesNotContain(r.Barras, b => b.Nome.Contains("grampo"));
+        Assert.Contains(r.Barras, b => b.Nome == "longsec");   // as longitudinais das mesas, numa linha própria
         // título e planta pela envoltória (b = 40 do padrão do gerador)
         Assert.Contains(r.Textos, x => x.Texto.Contains("(40 x 140)"));
         Assert.Contains(r.Contornos, c => c.Layer == "ARM-BARRA-DETALHE" && !c.Fechado && c.Vertices.Count > 6);   // os C na seção
