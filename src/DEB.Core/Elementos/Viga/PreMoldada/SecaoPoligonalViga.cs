@@ -136,23 +136,25 @@ public sealed partial class TemplateVigaPreMoldada
     }
 
     /// <summary>SEÇÃO X-X da forma do polígono, com as cotas da caixa (largura e altura) e a capa; devolve o y abaixo dela.</summary>
-    private static double SecaoFormaPoligono(Ctx c, string id, SecaoViga s, double x0, double yTopo, double capa)
+    private static double SecaoFormaPoligono(Ctx c, string id, SecaoViga s, double x0, double yTopo, double capa, double f = 1)
     {
         double hc = c.hC, esc = c.escC, y = yTopo;
         foreach (var t in c.Linhas($"SEÇÃO {id}-{id}", $"SECTION {id}-{id}")) { c.Texto(t, x0, y, 1.2 * hc); y -= 2 * hc; }
         c.Texto($"ESC 1:{esc:0}", x0, y, 0.8 * hc);
-        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc, sy0 = sy1 - s.H;
-        var pts = s.Contorno.Contorno.Select(q => (sx0 + q.Y - s.YMin, sy0 + q.Z)).ToList();
+        // f: ampliação da seção na folha (D57: a seção na escala dos cortes; as cotas levam o valor real)
+        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc, sy0 = sy1 - f * s.H;
+        var pts = s.Contorno.Contorno.Select(q => (sx0 + f * (q.Y - s.YMin), sy0 + f * q.Z)).ToList();
         c.R.Contornos.Add(new ContornoTemplate { Vertices = pts, Fechado = true, Layer = "ARM-PILAR-SECAO" });
-        c.Cota(sx0, sy0, sx0 + s.B, sy0, sx0 + s.B / 2, sy0 - 3 * hc, 0, esc);
-        c.Cota(sx0 + s.B, sy0, sx0 + s.B, sy1, sx0 + s.B + 3 * hc, sy0 + s.H / 2, Math.PI / 2, esc);
+        string Real(double x) => f == 1 ? "" : Num(x, "0.#");
+        c.Cota(sx0, sy0, sx0 + f * s.B, sy0, sx0 + f * s.B / 2, sy0 - 3 * hc, 0, esc, Real(s.B));
+        c.Cota(sx0 + f * s.B, sy0, sx0 + f * s.B, sy1, sx0 + f * s.B + 3 * hc, sy0 + f * s.H / 2, Math.PI / 2, esc, Real(s.H));
         if (capa > 0)
         {
-            var topo = s.Contorno.Contorno.Where(q => Math.Abs(q.Z - s.H) < 1e-6).Select(q => sx0 + q.Y - s.YMin).ToList();
+            var topo = s.Contorno.Contorno.Where(q => Math.Abs(q.Z - s.H) < 1e-6).Select(q => sx0 + f * (q.Y - s.YMin)).ToList();
             if (topo.Count >= 2)
             {
-                c.R.Contornos.Add(new ContornoTemplate { Vertices = { (topo.Min(), sy1), (topo.Min(), sy1 + capa), (topo.Max(), sy1 + capa), (topo.Max(), sy1) }, Layer = "ARM-FURO-OCULTO" });
-                c.Cota(topo.Min(), sy1, topo.Min(), sy1 + capa, topo.Min() - 3 * hc, sy1 + capa / 2, Math.PI / 2, esc);
+                c.R.Contornos.Add(new ContornoTemplate { Vertices = { (topo.Min(), sy1), (topo.Min(), sy1 + f * capa), (topo.Max(), sy1 + f * capa), (topo.Max(), sy1) }, Layer = "ARM-FURO-OCULTO" });
+                c.Cota(topo.Min(), sy1, topo.Min(), sy1 + f * capa, topo.Min() - 3 * hc, sy1 + f * capa / 2, Math.PI / 2, esc, Real(capa));
             }
         }
         return sy0 - 6 * hc;
@@ -172,13 +174,13 @@ public sealed partial class TemplateVigaPreMoldada
     /// ponto com a indicação por grupo e as cordoalhas da tabela (centradas no eixo de simetria).
     /// </summary>
     private static void SecaoArmaduraPoligono(Ctx c, string id, SecaoViga s, ArranjoSecaoViga a, double x0, double yTopo, List<LinhaLongViga> longs,
-        List<GrupoCordoalhas> cords, double xCorte, double L, ExtremidadeViga e, ExtremidadeViga d)
+        List<GrupoCordoalhas> cords, double xCorte, double L, ExtremidadeViga e, ExtremidadeViga d, double f = 1)
     {
         double hc = c.hC, y = yTopo;
         foreach (var t in c.Linhas($"SEÇÃO {id}-{id} - ARMADURA", $"SECTION {id}-{id} - REINFORCEMENT")) { c.Texto(t, x0, y, 1.2 * hc); y -= 2 * hc; }
         c.Texto($"ESC 1:{c.escC:0}", x0, y, 0.8 * hc);
-        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc, sy0 = sy1 - s.H;
-        (double X, double Y) P((double Y, double Z) q) => (sx0 + q.Y - s.YMin, sy0 + q.Z);
+        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc, sy0 = sy1 - f * s.H;
+        (double X, double Y) P((double Y, double Z) q) => (sx0 + f * (q.Y - s.YMin), sy0 + f * q.Z);
         c.R.Contornos.Add(new ContornoTemplate { Vertices = s.Contorno.Contorno.Select(P).ToList(), Fechado = true, Layer = "ARM-FORMA" });
         foreach (var p in a.Pecas)
             c.R.Contornos.Add(new ContornoTemplate { Vertices = p.Eixo.Select(P).ToList(), Fechado = p.Fechada, Layer = "ARM-BARRA-DETALHE" });
@@ -189,18 +191,18 @@ public sealed partial class TemplateVigaPreMoldada
         foreach (var g in a.Barras.GroupBy(b => NomeLongDoPadrao(b, longs)))
         {
             var lista = g.ToList();
-            foreach (var b in lista) { var q = P((b.Y, b.Z)); c.R.Circulos.Add(new CirculoTemplate { X = q.Item1, Y = q.Item2, Raio = b.Bitola / 20, Layer = "ARM-BARRA-SECAO" }); }
+            foreach (var b in lista) { var q = P((b.Y, b.Z)); c.R.Circulos.Add(new CirculoTemplate { X = q.Item1, Y = q.Item2, Raio = f * b.Bitola / 20, Layer = "ARM-BARRA-SECAO" }); }
             bool fila = lista.Max(b => b.Z) - lista.Min(b => b.Z) < 1;
             (double X, double Y) pos;
             List<(double X, double Y)> refs;
-            if (fila && lista[0].Z < s.H / 2) { refs = lista.Select(b => P((b.Y, b.Z))).ToList(); pos = (sx0 + s.B / 2 + 2 * hc * kB, sy0 - (3 + 2 * kB++) * hc); }
-            else if (fila) { refs = lista.Select(b => P((b.Y, b.Z))).ToList(); pos = (sx0 + s.B / 2 + 2 * hc * kC, sy1 + (3 + 2 * kC++) * hc); }
+            if (fila && lista[0].Z < s.H / 2) { refs = lista.Select(b => P((b.Y, b.Z))).ToList(); pos = (sx0 + f * s.B / 2 + 2 * hc * kB, sy0 - (3 + 2 * kB++) * hc); }
+            else if (fila) { refs = lista.Select(b => P((b.Y, b.Z))).ToList(); pos = (sx0 + f * s.B / 2 + 2 * hc * kC, sy1 + (3 + 2 * kC++) * hc); }
             else
             {
                 var dir = lista.Where(b => b.Y > yMeio + 1e-6).ToList();
                 if (dir.Count == 0) dir = lista;
                 refs = dir.Select(b => P((b.Y, b.Z))).ToList();
-                pos = (sx0 + s.B + 4 * hc, sy0 + dir.Average(b => b.Z) - 2 * hc * kD++);
+                pos = (sx0 + f * s.B + 4 * hc, sy0 + f * dir.Average(b => b.Z) - 2 * hc * kD++);
             }
             c.R.Faixas.Add(new FaixaTemplate { Barra = g.Key, Tipo = TipoFaixa.Indicacao, Referencias = refs, Escala = c.escC, Posicao = pos });
         }
@@ -212,7 +214,7 @@ public sealed partial class TemplateVigaPreMoldada
                 bool noDente = e.TemDente && xCorte < e.CompDente || d.TemDente && xCorte > L - d.CompDente;
                 if (noDente) continue;
                 var q = P((yc + cx, cy));
-                c.R.Circulos.Add(new CirculoTemplate { X = q.Item1, Y = q.Item2, Raio = g.Bitola / 20, Layer = "ARM-CORDOALHA" });
+                c.R.Circulos.Add(new CirculoTemplate { X = q.Item1, Y = q.Item2, Raio = f * g.Bitola / 20, Layer = "ARM-CORDOALHA" });
             }
     }
 
@@ -262,21 +264,54 @@ public sealed partial class TemplateVigaPreMoldada
     }
 
     /// <summary>
+    /// Estribo variável (VAR) da transição da terça (D57): a forma é a do estribo no fim da transição (o menor) e a relação do aço leva o
+    /// comprimento de cada um (posição a posição, nas duas pontas), com o lado de baixo marcado como variável.
+    /// </summary>
+    private static BarraTemplate EstriboVarTransicao(ValoresTemplate v, ConfiguracaoArmadura cfg, IEnumerable<double> posicoes, double xFim, double escala)
+    {
+        var lista = posicoes.ToList();
+        if (lista.Count == 0) return null;
+        var o = OpcoesPadraoSecao.DoTemplate(v, false, cfg);
+        PecaSecao PecaEm(double x) => PadroesArmaduraSecao.Montar(SecaoPoligonalEm(v, x), o).Pecas.FirstOrDefault(p => p.Fechada);
+        var base0 = PecaEm(xFim);
+        if (base0 == null) return null;
+        var bt = FormasPecasPoligono(cfg, new ArranjoSecaoViga { Pecas = { base0 } }, lista.Count, escala, principal: "-")[0];
+        bt.Nome = "estribo_transicao";
+        // o lado de baixo (o mais baixo e horizontal) varia
+        for (int i = 0; i + 1 < bt.Vertices.Count; i++)
+        {
+            double zmin = bt.Vertices.Min(q => q.Y);
+            if (Math.Abs(bt.Vertices[i].Y - zmin) < 1e-6 && Math.Abs(bt.Vertices[i + 1].Y - zmin) < 1e-6) { bt.SegmentosVar.Add(i); break; }
+        }
+        foreach (double x in lista)
+        {
+            var p = PecaEm(x);
+            if (p == null) continue;
+            var (geo, _) = DEB.Core.Calculo.ComprimentoPorEixo.Montar(p.Eixo.Select(q => (q.Y, q.Z, 0.0)).ToList(), true, p.Bitola, p.Aco, true, true, cfg);
+            bt.ComprimentosVar.Add(Math.Round(geo.Sum(g => g.Comprimento), 1));
+        }
+        return bt;
+    }
+
+    /// <summary>
     /// Terça T: divide as zonas dos estribos nas divisas da seção cheia (cP + tP/2 de cada ponta). Devolve as zonas novas e os trechos
     /// cheios (onde vai o estribo fechado da ponta; no resto, a perna única).
     /// </summary>
-    private static List<ZonaEstriboViga> DividirZonasTerca(List<ZonaEstriboViga> zonas, double xa, double xb, ConfiguracaoArmadura cfg)
+    private static List<ZonaEstriboViga> DividirZonasTerca(List<ZonaEstriboViga> zonas, double xa, double xb, ConfiguracaoArmadura cfg, double cP = 0)
     {
         var r = new List<ZonaEstriboViga>();
+        double L = xa + xb;   // xb = L − xa
         foreach (var z in zonas)
         {
             var cortes = new List<double> { z.X1 };
-            foreach (var xc in new[] { xa, xb }) if (xc > z.X1 + 1 && xc < z.X2 - 1) cortes.Add(xc);
+            foreach (var xc in new[] { cP, xa, xb, L - cP }) if (xc > z.X1 + 1 && xc < z.X2 - 1) cortes.Add(xc);
             cortes.Add(z.X2);
+            cortes = cortes.Distinct().OrderBy(q => q).ToList();
             for (int i = 0; i + 1 < cortes.Count; i++)
             {
-                double m = (cortes[i] + cortes[i + 1]) / 2;
-                r.Add(new ZonaEstriboViga { Nome = m < xa || m > xb ? "cheia" : z.Nome, X1 = cortes[i], X2 = cortes[i + 1], Esp = z.Esp, Contada = z.Contada });
+                double m = (cortes[i] + cortes[i + 1]) / 2, dx = Math.Min(m, L - m);
+                string nome = dx < cP ? "cheia" : dx < xa ? "transicao" : z.Nome;
+                r.Add(new ZonaEstriboViga { Nome = nome, X1 = cortes[i], X2 = cortes[i + 1], Esp = z.Esp, Contada = z.Contada });
             }
         }
         for (int i = 0; i < r.Count; i++) r[i].Posicionar(i == r.Count - 1, cfg);

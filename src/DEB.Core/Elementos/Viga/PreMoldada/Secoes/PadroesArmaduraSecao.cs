@@ -405,9 +405,10 @@ public static class PadroesArmaduraSecao
             double ench = s.Parametro("enchimento");
             if (ench >= 0.5 - 1e-9)
             {
-                // até o meio da transição: estribo fechado pelas faces da seção do meio da transição (o mesmo em toda a ponta: cabe nela toda)
-                r.Padrao = "terça T, ponta cheia: estribo fechado pelas faces";
-                var env = DeslocamentoPoligono.Envoltoria(SecaoViga.TercaTComEnchimento(s.Parametros, 0.5).Contorno.Contorno);
+                // até o meio da transição: estribo fechado pelas faces da seção NESTE x — constante na ponta cheia e variável (VAR) na
+                // transição (decisão do engenheiro, 27/11/2026)
+                r.Padrao = ench >= 1 - 1e-9 ? "terça T, ponta cheia: estribo fechado pelas faces" : "terça T, transição: estribo fechado pelas faces (variável)";
+                var env = DeslocamentoPoligono.Envoltoria(c);
                 Estribo("estribo_ponta", "ESTRIBO DA PONTA", env);
                 LongsDaRegiao(env);
                 return;

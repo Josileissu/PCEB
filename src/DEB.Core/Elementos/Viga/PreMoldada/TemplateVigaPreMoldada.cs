@@ -279,18 +279,23 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         var fret = Fretagem(cords, h, L, e, d, v.Numero("FcjSaque"), v.SimNao("LiberacaoGradual"));
         var zonas = ZonasComAberturas(v, cfg, ZonasEstribos(v, cfg, L, e, d, fret.E, fret.D), abs);
         // terça T (D57): estribo fechado nas pontas cheias (até o meio da transição), perna única no resto
-        double xCheia = 0;
+        double xCheia = 0, cPTerca = 0;
         if (sp?.Familia == FamiliaSecaoViga.TercaT)
         {
             var pt = LerParametrosSecao(v["SecaoParametros"]);
             double Pt(string k) => pt.TryGetValue(k, out var x0) ? x0 : SecaoViga.ParametrosGerador("terca").First(q => q.Nome == k).Padrao;
             xCheia = Pt("cP") + Pt("tP") / 2;
-            if (xCheia > 0) zonas = DividirZonasTerca(zonas, xCheia, L - xCheia, cfg);
+            cPTerca = Pt("cP");
+            if (xCheia > 0) zonas = DividirZonasTerca(zonas, xCheia, L - xCheia, cfg, cPTerca);
         }
         double yArm = ArmadurasEmElevacao(c, v, cfg, b, h, L, e, d, longs, zonas, cortes, yE - 16 * hv, cords.Where(g => Superior(g, h)).ToList(), aba, ress, abs);
         if (xCheia > 0)
             foreach (var fx in r.Faixas.Where(q => q.Barra == "estribo").ToList())
-                if (zonas.FirstOrDefault(z => Math.Abs(z.X1 - fx.P1.X) < 1e-6)?.Nome == "cheia") fx.Barra = "estribo_estribo_ponta";
+            {
+                string nz = zonas.FirstOrDefault(z => Math.Abs(z.X1 - fx.P1.X) < 1e-6)?.Nome;
+                if (nz == "cheia") fx.Barra = "estribo_estribo_ponta";
+                else if (nz == "transicao") fx.Barra = "estribo_transicao";
+            }
 
         VerificarCordoalhas(cords, b, h, v.Numero("CobLateral"), v.Numero("CobFundo"), v.Numero("CobTopo"), v.Numero("EstBitola"),
             prot ? v.Numero("FcjSaque") : 99, e, d, r.Avisos);
@@ -317,7 +322,9 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
 
         // ---------------- seções de forma e de armadura (coluna à direita das vistas) ----------------
         double wAba = aba.LargE + aba.LargD;
-        double xS = L + 25 * hv, yS = 0, xSA = xS + b + wAba + 25 * hc;
+        // seção poligonal (D57): ampliada na folha para a escala dos cortes (as vistas ficam na das vistas); a retangular não muda
+        double fSec = sp != null ? Math.Max(1, escV / escC) : 1, bSec = fSec * b;
+        double xS = L + 25 * hv, yS = 0, xSA = xS + bSec + wAba + 25 * hc;
         double ySVao = 0;
         foreach (var (id, xc) in cortes)
         {
@@ -331,9 +338,9 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
                 var sx = SecaoPoligonalEm(v, xc);
                 var arr = PadroesArmaduraSecao.Montar(sx, OpcoesPadraoSecao.DoTemplate(v, false, cfg));
                 foreach (var a0 in arr.Avisos) if (!r.Avisos.Contains(a0)) r.Avisos.Add(a0);
-                SecaoArmaduraPoligono(c, id, sx, arr, xSA, yS, longs, cords, xc, L, e, d);
+                SecaoArmaduraPoligono(c, id, sx, arr, xSA, yS, longs, cords, xc, L, e, d, fSec);
                 ySVao = yS;
-                yS = SecaoFormaPoligono(c, id, sx, xS, yS, capa) - 8 * hc;
+                yS = SecaoFormaPoligono(c, id, sx, xS, yS, capa, fSec) - 8 * hc;
                 continue;
             }
             SecaoArmadura(c, v, id, xc, b, h, L, ext, longs, zonas, xSA + aba.LargE, yS, abaSec, ress, abCorte);
@@ -342,7 +349,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
             yS = SecaoForma(c, id, b, h, ext, xS + aba.LargE, yS, abaSec, ress, abCorte, ext?.TemDente == true ? 0 : capa) - 8 * hc;
         }
         // forma do estribo ao lado da seção do vão (descrição embaixo)
-        double xEst = xSA + b + wAba + 22 * hc;
+        double xEst = xSA + bSec + wAba + 22 * hc;
         var est = FormaEstribo(v, cfg, b, h, xEst, ySVao - 7 * hc - (h - v.Numero("CobFundo") - v.Numero("CobTopo")));
         est.Escala = escC;
         var ex = est.Vertices;
@@ -351,10 +358,15 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         {
             // seção poligonal: as peças do padrão no lugar do estribo retangular (a 1ª é o "estribo" das zonas)
             var arrV = PadroesArmaduraSecao.Montar(sp, OpcoesPadraoSecao.DoTemplate(v, false, cfg));
-            var pecas = FormasPecasPoligono(cfg, arrV, zonas.Where(z => z.Nome != "cheia").Sum(z => z.Posicoes.Count), escC);
+            var pecas = FormasPecasPoligono(cfg, arrV, zonas.Where(z => z.Nome != "cheia" && z.Nome != "transicao").Sum(z => z.Posicoes.Count), escC);
             if (xCheia > 0)
+            {
                 pecas.AddRange(FormasPecasPoligono(cfg, PadroesArmaduraSecao.Montar(SecaoPoligonalEm(v, 0), OpcoesPadraoSecao.DoTemplate(v, false, cfg)),
                     zonas.Where(z => z.Nome == "cheia").Sum(z => z.Posicoes.Count), escC, principal: "-"));
+                // transição: estribo fechado variável (VAR), um comprimento por posição
+                var var0 = EstriboVarTransicao(v, cfg, zonas.Where(z => z.Nome == "transicao").SelectMany(z => z.Posicoes), xCheia, escC);
+                if (var0 != null) pecas.Add(var0);
+            }
             double yp = ySVao - 7 * hc;
             foreach (var bt in pecas)
             {
@@ -425,7 +437,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
                          $"L·h/b² = {Num(ind, "0")} (≤ 500) — verificar a carga crítica, travar ou mudar as alças (6.1.4, 6.1.7).");
 
         // ---------------- notas e informações para produção ----------------
-        double xD = xEst + b + wAba + 30 * hc, yD = 0;
+        double xD = xEst + bSec + wAba + 30 * hc, yD = 0;
         yD = Notas(c, v, L, xD, yD, fret.Lbpt, TemCantInf(v, true, e) || TemCantInf(v, false, d));
         double vol = (sp != null ? VolumePoligonal(v, b, h, L, e, d) : Volume(b, h, L, e, d)) + aba.VolumeCm3 / 1e6 + ress.VolumeCm3(L) / 1e6, peso = vol * v.Numero("PesoEspecifico") / 1000;
         r.Tabelas.Add(KitDesenho.TabelaProducao(c.Idioma, v.Numero("FcjSaque"), v.Numero("FcjMontagem"), v.Numero("Fck"),

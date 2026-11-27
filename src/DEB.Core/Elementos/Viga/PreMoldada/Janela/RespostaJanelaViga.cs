@@ -211,8 +211,10 @@ public static class RespostaJanelaViga
         {
             var s = SecoesJanelaViga.SecaoEm(c, x);
             // a terça só muda de peça no meio da transição: uma chave por peça (vão ou ponta)
-            string chave = c.Dados.Forma == "terca" ? (s.Parametro("enchimento") >= 0.5 - 1e-9 ? "ponta" : "vao") : "vao";
-            if (!cache.TryGetValue(chave, out var arr)) cache[chave] = arr = chave == "ponta" ? SecoesJanelaViga.PadraoEm(c, 0, cfg) : vao;
+            // terça: na ponta e na transição o estribo é o da seção em x (variável); no vão, a perna
+            double ench = c.Dados.Forma == "terca" ? s.Parametro("enchimento") : 0;
+            string chave = ench >= 1 - 1e-9 ? "ponta" : ench >= 0.5 - 1e-9 ? "x" + x.ToString(System.Globalization.CultureInfo.InvariantCulture) : "vao";
+            if (!cache.TryGetValue(chave, out var arr)) cache[chave] = arr = chave == "vao" ? vao : SecoesJanelaViga.PadraoEm(c, x, cfg);
             double ycx = (s.YMin + s.YMax) / 2;
             foreach (var p in arr.Pecas) Barra("est", p.Bitola, p.Fechada, p.Eixo.Select(q => (x, q.Y - ycx, q.Z)));
         }
