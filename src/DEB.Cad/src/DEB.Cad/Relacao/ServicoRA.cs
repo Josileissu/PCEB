@@ -299,6 +299,10 @@ internal static class ServicoRA
     public static ResultadoRA ResultadoDoDesenho(Database db, Transaction tr, ConfiguracaoArmadura cfg) =>
         Calcular(Coletar(db, tr, cfg), cfg, cfg.TipoNumeracao != TipoNumeracao.Global, db);
 
+    /// <summary>Relação só das barras dos blocos dados, como a RA parcial deles mostra (numeração do desenho; autoteste).</summary>
+    public static ResultadoRA ResultadoDosBlocos(Database db, Transaction tr, ConfiguracaoArmadura cfg, ICollection<string> blocos) =>
+        Calcular(Coletar(db, tr, cfg).Where(o => o.Cadeia.Overlaps(blocos)).ToList(), cfg, false, db);
+
     /// <summary>Blocos que a tabela lista: os dela (RA parcial) + o bloco em que ela está desenhada.</summary>
     public static HashSet<string> Escopo(Transaction tr, Table t, OpcoesTabelaRA op)
     {

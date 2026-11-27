@@ -16,7 +16,7 @@ namespace DEB.Cad.Janela;
 /// (<see cref="PaginaJanelaViga.Pagina"/>) e o <see cref="ServicoJanelaViga"/> respondendo às mensagens dela. Uma janela por vez.
 /// Dados do WebView2 em %LocalAppData%\PCEB\DEB.Cad\WebView2 (nunca ao lado da DLL). Sem o runtime do WebView2, o comando avisa e
 /// não abre. Testes (autoteste, sem mouse): ARM_JANELA_CAPTURA = pasta das imagens; ARM_JANELA_ACOES = passos separados por ";"
-/// (viga=N, aba=id, 3d, 2d, cap=nome, aplicar, fechar, fim).
+/// (viga=N, aba=id, 3d, 2d, cap=nome, aplicar, fechar, fim, cmd=COMANDO).
 /// </summary>
 internal sealed class JanelaViga : Form
 {
@@ -178,6 +178,13 @@ internal sealed class JanelaViga : Form
                 Log.Info("JanelaViga (teste): aplicado (" + (ComandosJanelaViga.Aplicadas > antes ? "ok" : "sem resposta") + ")");
             }
             else if (p == "fechar") { Close(); return; }
+            else if (p.StartsWith("cmd=", StringComparison.Ordinal))
+            {
+                // fecha e segue o roteiro do teste pelo comando dado
+                Close();
+                CadApp.DocumentManager.MdiActiveDocument?.SendStringToExecute("_" + p.Substring(4) + " ", true, false, true);
+                return;
+            }
             else if (p == "fim")
             {
                 Close();
