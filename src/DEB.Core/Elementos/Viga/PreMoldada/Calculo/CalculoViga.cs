@@ -41,6 +41,8 @@ public sealed class ResultadoCalculoViga
     public double Bw { get; set; }
     /// <summary>Profundidade da linha neutra no ELU do Md máximo (cm, a partir do topo; 0 = não calculada).</summary>
     public double XLn { get; set; }
+    /// <summary>Flexão oblíqua (D57): |Md|/|MRd| na direção do momento; 0 = não verificada.</summary>
+    public double AproveitamentoObliqua { get; set; }
     /// <summary>Peso próprio da peça (kN/m, distribuído no comprimento) e da capa sobre a viga.</summary>
     public double G1 { get; set; }
     public double GCapa { get; set; }
@@ -300,7 +302,11 @@ public static class CalculoViga
         double xa = r.ApoioE, xb = L - r.ApoioD;
         var eg = new EstaticaViga(L, xa, xb, gTot / 100, pg);
         var eq = new EstaticaViga(L, xa, xb, qTot / 100, pq);
-        var eg1 = new EstaticaViga(L, xa, xb, gTot / 100, pg);   // 1º estágio (peça sozinha): todas as permanentes
+        // 1º estágio (peça sozinha): todas as permanentes; com os estágios de construção (D57, NBR 9062 11.3 a), só o que chega antes da
+        // solidarização com a capa: peso próprio, capa fresca e laje (e as concentradas permanentes, a favor da segurança)
+        bool estagios = cargas.Estagios && capa > 0;
+        double g1Est = estagios ? r.G1 + r.GCapa + nAbaLaje(cargas, aba) : gTot;
+        var eg1 = new EstaticaViga(L, xa, xb, g1Est / 100, pg);
         r.RkE_G = eg.Ra; r.RkD_G = eg.Rb; r.RkE_Q = eq.Ra; r.RkD_Q = eq.Rb;
         if (analise != null)
         {
@@ -380,7 +386,11 @@ public static class CalculoViga
         m2.Linhas.Add($"Md,máx = {N(r.MdMax, "0.0")} kN·m em x = {N(r.XMdMax, "0")} cm" +
                       (cargas.Concentradas.Count == 0 && analise == null ? $" (= (γg·g + γq·q)·ℓ²/8 = ({N(k.GamaG * gTot, "0.00")} + {N(k.GamaQ * qTot, "0.00")})·{N(r.Vao / 100, "0.00")}²/8)" : "") + ".");
         m2.Linhas.Add($"Vd junto aos apoios: esquerdo {N(r.VdE, "0.0")} kN; direito {N(r.VdD, "0.0")} kN (no eixo do apoio, sem a redução de 17.4.1.2.1, a favor da segurança).");
-        if (capa > 0) m2.Linhas.Add($"1º estágio (peça sozinha, todas as permanentes): Md,1 = {N(MdG1, "0.0")} kN·m.");
+        if (capa > 0 && !estagios) m2.Linhas.Add($"1º estágio (peça sozinha, todas as permanentes): Md,1 = {N(MdG1, "0.0")} kN·m.");
+        if (estagios)
+            m2.Linhas.Add($"Estágios de construção (D57; NBR 9062, 11.3 a): a peça sozinha, sem solidarização com a capa, recebe g = PP {N(r.G1, "0.00")} + capa {N(r.GCapa, "0.00")} + laje " +
+                          $"{N(g1Est - r.G1 - r.GCapa, "0.00")} = {N(g1Est, "0.00")} kN/m (e as concentradas permanentes) → Md,1 = {N(MdG1, "0.0")} kN·m na seção da peça; o resto (CP e SC) na seção composta.");
+        else if (cargas.Estagios) r.Avisos.Add("Estágios de construção ligados, mas a viga não tem capa de 2º estágio: a seção é a mesma nos dois estágios.");
         r.Memoria.Add(m2);
 
         // ---------------- 3. flexão: armadura inferior ----------------
@@ -480,6 +490,7 @@ public static class CalculoViga
                 asComprMelhor > 0 ? $"Com armadura dupla (As' = {N(asComprMelhor)} cm²); prefira aumentar a altura da viga." : ""));
         }
         r.Memoria.Add(m3);
+        if (cargas.FlexaoObliqua) FlexaoObliquaViga(r, cargas, k, ca, fck, acoL, cobF, cobT, cobL, phiTcm, padrao, protendida);
 
         // ---------------- 4. içamento (alças) e armadura superior ----------------
         var m4 = new PassoMemoria { Titulo = "4. Içamento e armadura superior (NBR 9062, 5.3)" };
@@ -588,6 +599,43 @@ public static class CalculoViga
                 foreach (var p in r.Diagrama) r.DiagramaTorcao.Add((p.X, f(p.X) / 100));
             }
         }
+        // torção da seção (D57): a carga vertical distribuída com a excentricidade digitada, presa nos dois apoios
+        string torcaoSecaoMem = null;
+        if (st == null && cargas.TorcaoSecao && Math.Abs(cargas.ExcTorcao) > 1e-9 && !protendida)
+        {
+            double eT = Math.Abs(cargas.ExcTorcao);
+            double mtdS = (k.GamaG * gTot + k.GamaQ * qTot) * eT / 100;   // kN·cm/cm
+            double phiLs = r.Inferior?.Bitola ?? 12.5, c1s = cobL + phiT0 / 10 + phiLs / 20;
+            double parcela = 1;
+            string secDesc;
+            var stC = ca.Retangular ? null : ca.Torcao(c1s);
+            if (ca.Retangular) { st = TorcaoViga.Secao(b, h, c1s); secDesc = $"retangular {N(b, "0.#")} × {N(h, "0.#")} (17.5.1.4.1)"; }
+            else if (stC != null) { st = stC; secDesc = $"seção poligonal convexa: he = A/u = {N(ca.Ac, "0")}/{N(ca.Secao.Perimetro, "0.0")} = {N(stC.He, "0.0")} cm (17.5.1.4.1)"; }
+            else
+            {
+                var rets = ca.RetangulosTorcao();
+                var alma = rets.FirstOrDefault(q => q.Nome == "alma");
+                if (alma.Nome == null) { alma = ("alma", ca.Secao.LarguraAlma, h, 1.0); r.Avisos.Add("Torção da seção: o polígono não tem decomposição em retângulos — a alma retangular equivalente leva toda a torção; conferir."); }
+                parcela = alma.Parcela;
+                st = TorcaoViga.Secao(alma.B, alma.H, c1s);
+                secDesc = $"seção composta de retângulos (17.5.1.4.2): " + string.Join("; ", rets.Select(q => $"{q.Nome} {N(q.B, "0.#")} × {N(q.H, "0.#")} → {N(q.Parcela * 100, "0")} %")) +
+                          $"; a alma (estribos da viga) leva {N(parcela * 100, "0")} % de Td";
+                foreach (var q in rets.Where(q => q.Nome != "alma" && q.Parcela > 0.05))
+                    r.Verificacoes.Add(K("K40", "Torção", $"Torção na parte \"{q.Nome}\" ({N(q.Parcela * 100, "0")} % de Td, 17.5.1.4.2)", $"Td,i = {N(q.Parcela * mtdS * (xb - xa) / 2 / 100, "0.00")} kN·m",
+                        "verificar o retângulo isolado", true, "NBR 6118, 17.5.1.4.2", SituacaoVerificacao.Conferir, "Confira a armadura de torção dessa parte (estribo da mesa/aba)."));
+            }
+            var fS = TorcaoViga.Diagrama(mtdS * parcela, 0, L, xa, xb, out double taS, out double tbS);
+            tdEm = x => Math.Abs(fS(x));
+            r.TdE = taS / 100; r.TdD = tbS / 100;
+            r.He = st.He; r.Ae = st.Ae; r.Ue = st.Ue;
+            r.TRd2 = TorcaoViga.TRd2(st, fck, fcd) / 100;
+            foreach (var p in r.Diagrama) r.DiagramaTorcao.Add((p.X, fS(p.X) / 100));
+            torcaoSecaoMem = $"Torção da seção (D57): as cargas verticais distribuídas (γg·g + γq·q = {N(k.GamaG * gTot + k.GamaQ * qTot, "0.00")} kN/m) com e = {N(eT, "0.0")} cm do centro de torção " +
+                             $"(digitada) → mt = {N(mtdS, "0.000")} kN·cm/cm; {secDesc}." + (cargas.Concentradas.Count > 0 ? " As cargas concentradas não entram na torção (conferir)." : "");
+        }
+        else if (cargas.TorcaoSecao && st != null) r.Avisos.Add("Torção da seção: a viga já tem a torção da laje na aba — vale a da aba (as duas não se somam aqui; conferir).");
+        else if (cargas.TorcaoSecao && protendida) r.Avisos.Add("Torção da seção: não implementada para a viga protendida (D57) — conferir à parte.");
+
         // estribo de torção por ramo (cm²/cm) na seção x
         double As90Em(double x) => st == null ? 0 : TorcaoViga.As90PorCm(st, tdEm(x), fywd);
 
@@ -1073,6 +1121,22 @@ public static class CalculoViga
             double ie = Math.Min(ic, rel * ic + (1 - rel) * i2);
             double ecKn = ecs / 10;   // kN/cm²
             r.FlechaImediata = qp.FlechaMeio(ecKn * ie);
+            if (estagios)
+            {
+                // estágios (D57): a peça sozinha com as cargas do 1º estágio; o resto (quase permanente) na seção composta com a capa
+                var q1 = new EstaticaViga(L, xa, xb, g1Est / 100, cargas.Concentradas.Select(p => (p.X, p.G)));
+                var q2 = new EstaticaViga(L, xa, xb, (gTot - g1Est + k.Psi2 * qTot) / 100, cargas.Concentradas.Select(p => (p.X, k.Psi2 * p.Q)));
+                double ma1 = q1.Pontos().Max(q1.M);
+                double rel1 = ma1 > 0 ? Math.Min(1, Math.Pow(mr / ma1, 3)) : 1, ie1 = Math.Min(ic, rel1 * ic + (1 - rel1) * i2);
+                var (icC, zgC) = caC.BrutaPerfil();
+                double mrC = (caC.Retangular ? 1.5 : FatorMr(secao)) * fctm * icC / zgC;
+                var (x2C, i2C) = caC.EstadioII(es / ecs, As, dd + capa);
+                double relC = ma > 0 ? Math.Min(1, Math.Pow(mrC / ma, 3)) : 1, ieC = Math.Min(icC, relC * icC + (1 - relC) * i2C);
+                double f1 = q1.FlechaMeio(ecKn * ie1), f2 = q2.FlechaMeio(ecKn * ieC);
+                r.FlechaImediata = f1 + f2;
+                m9.Linhas.Add($"Estágios (D57): 1º, a peça sozinha com g = {N(g1Est, "0.00")} kN/m → Ie = {N(ie1, "0")} cm⁴, f1 = {N(f1, "0.00")} cm; 2º, a composta com a capa " +
+                              $"(Ic = {N(icC, "0")} cm⁴, x,II = {N(x2C, "0.0")} cm, Ie = {N(ieC, "0")} cm⁴) com o resto (CP + ψ2·SC) → f2 = {N(f2, "0.00")} cm; imediata = f1 + f2.");
+            }
             double Xi(double t) => t > 70 ? 2 : 0.68 * Math.Pow(0.996, t) * Math.Pow(t, 0.32);
             double rho2 = (capa > 0 ? 0 : Math.Max(asSupPadrao, r.Superior.N * A(r.Superior.Bitola))) / ((ca.Retangular ? b : ca.Largura(ca.H)) * dd);
             double af = (2 - Xi(k.IdadeCarregamentoMeses)) / (1 + 50 * rho2);
@@ -1120,18 +1184,24 @@ public static class CalculoViga
         // ---------------- 10. torção de equilíbrio (carga na aba) ----------------
         if (st != null)
         {
-            var m10 = new PassoMemoria { Titulo = "10. Torção de equilíbrio — laje apoiada na aba (NBR 6118, 17.5.1, 17.7.2 e 18.3.4)" };
+            var m10 = new PassoMemoria { Titulo = torcaoSecaoMem != null ? "10. Torção da seção — carga excêntrica (NBR 6118, 17.5.1, 17.7.2 e 18.3.4)" : "10. Torção de equilíbrio — laje apoiada na aba (NBR 6118, 17.5.1, 17.7.2 e 18.3.4)" };
             double xCrit = r.TdE >= r.TdD ? xa + 1e-6 : xb - 1e-6, vdCrit = r.TdE >= r.TdD ? r.VdE : r.VdD;
             double tdMax = r.TdMax * 100;   // kN·cm
+            if (torcaoSecaoMem != null) m10.Linhas.Add(torcaoSecaoMem);
+            else
             m10.Linhas.Add($"Excentricidade da carga da aba: e = {N(eAba, "0.0")} cm do eixo da alma" + (cargas.ExcAba > 0 ? " (digitada)" : " (b/2 + meio do balanço da aba)") +
                            (ladosAba == 1 ? $"; peso da aba {N(gAbaPP, "0.00")} kN/m com o CG a {N(ePP, "0.0")} cm." : "."));
+            if (torcaoSecaoMem == null)
             m10.Linhas.Add(ladosAba == 1
                 ? $"Seção L: mt = γg·(g·e + g,aba·e,aba) + γq·q·e = {N(k.GamaG)}·{N(mtG / 100, "0.00")} + {N(k.GamaQ)}·{N(mtQ / 100, "0.00")} = {N((k.GamaG * mtG + k.GamaQ * mtQ) / 100, "0.00")} kN·m/m."
                 : $"T invertido: as abas se equilibram em serviço; vale o pior entre a montagem com laje de um lado só (γg·g·e = {N(k.GamaG * mtG / 100, "0.00")} kN·m/m) " +
                   $"e a sobrecarga de um lado só (γq·q·e = {N(k.GamaQ * mtQ / 100, "0.00")} kN·m/m) → {(torcaoNaMontagem ? "montagem" : "sobrecarga")}.");
             m10.Linhas.Add($"Torção presa nos dois apoios (a ligação resiste a ela): Td = {N(r.TdE, "0.00")} kN·m no apoio esquerdo e {N(r.TdD, "0.00")} kN·m no direito, " +
-                           $"diminuindo até o meio do trecho com aba.");
+                           (torcaoSecaoMem != null ? "diminuindo até o meio do vão." : "diminuindo até o meio do trecho com aba."));
+            if (torcaoSecaoMem != null)
+                m10.Linhas.Add($"Seção vazada equivalente: he = {N(st.He, "0.0")} cm; Ae = {N(st.Ae, "0.0")} cm²; ue = {N(st.Ue, "0.0")} cm (17.5.1.4.1)" + (st.PelosCantos ? "; A/u < 2c1: Ae pelos eixos das barras dos cantos." : "."));
             double au = b * h / (2 * (b + h));
+            if (torcaoSecaoMem == null)
             m10.Linhas.Add($"Seção vazada equivalente da alma (17.5.1.4.1): A/u = {N(b, "0.#")}·{N(h, "0.#")}/(2·({N(b, "0.#")} + {N(h, "0.#")})) = {N(au, "0.0")} cm; 2c1 = {N(2 * st.C1, "0.0")} cm" +
                            (st.PelosCantos ? $" > A/u: he = A/u = {N(st.He, "0.0")} cm e Ae pelos eixos das barras dos cantos" : $": he = A/u = {N(st.He, "0.0")} cm") +
                            $" → Ae = {N(st.LadoB, "0.0")} × {N(st.LadoH, "0.0")} = {N(st.Ae, "0.0")} cm²; ue = {N(st.Ue, "0.0")} cm.");
@@ -1329,6 +1399,53 @@ public static class CalculoViga
                 case "K33": case "K34": x.Solicitacao = vd; break;
             }
         }
+    }
+
+    /// <summary>Peso da laje (kN/m) que chega à viga antes da solidarização (no eixo ou nas abas, todos os lados).</summary>
+    private static double nAbaLaje(CargasViga c, AbaViga aba) => Math.Max(0, c.GLaje);
+
+    /// <summary>
+    /// Flexão oblíqua (D57): ELU da seção poligonal com a armadura proposta pela integração biaxial (linha neutra inclinada, parábola-
+    /// retângulo, NBR 6118 17.2 e 8.2.10.1; <see cref="Pilar.Calculo.FlexoCompressaoObliqua"/>, N = 0): o Md vertical do vão e o Md lateral
+    /// das cargas horizontais (biapoiada no vão de cálculo). Aproveitamento = |Md|/|MRd| na direção do momento atuante (o pior dos dois
+    /// sentidos da carga lateral).
+    /// </summary>
+    private static void FlexaoObliquaViga(ResultadoCalculoViga r, CargasViga cargas, CoeficientesViga k, ConcretoArmadoSecao ca, double fck, string acoL,
+        double cobF, double cobT, double cobL, double phiT, List<LinhaLongViga> padrao, bool protendida)
+    {
+        var m = new PassoMemoria { Titulo = "3b. Flexão oblíqua — linha neutra inclinada (NBR 6118, 17.2; D57)" };
+        if (protendida || r.Inferior == null)
+        {
+            r.Avisos.Add(protendida ? "Flexão oblíqua: não implementada para a viga protendida (D57) — conferir à parte." : "Flexão oblíqua: sem armadura inferior proposta, não verificada.");
+            return;
+        }
+        var s = ca.Secao;
+        var sa = new Pilar.Calculo.SecaoArmada { Concreto = s.Contorno, FckMPa = fck, FykMPa = Normas.Verificacao.TabelasNbr.Fyk(acoL), GamaC = k.GamaC, GamaS = k.GamaS };
+        void Fila(double z, int n, double phi, bool topo)
+        {
+            if (n <= 0) return;
+            var c = s.Contorno.CortesHorizontais(z);
+            if (c.Count < 2) return;
+            double y0 = c[0] + cobL + phiT + phi / 20, y1 = c[c.Count - 1] - cobL - phiT - phi / 20;
+            for (int i = 0; i < n; i++) sa.Barras.Add((n == 1 ? (y0 + y1) / 2 : y0 + (y1 - y0) * i / (n - 1), z, phi));
+        }
+        double pc = r.Inferior.Bitola / 10, z1 = cobF + phiT + pc / 2;
+        Fila(z1, r.Inferior.N1, r.Inferior.Bitola, false);
+        Fila(z1 + pc + Math.Max(2, pc), r.Inferior.N2, r.Inferior.Bitola, false);
+        Fila(s.H - cobT - phiT - r.Superior.Bitola / 20, r.Superior.N, r.Superior.Bitola, true);
+        double vao = r.Vao, mdLat = (k.GamaG * cargas.LateralG + k.GamaQ * cargas.LateralQ) / 100 * vao * vao / 8;   // kN·cm
+        double myd = r.MdMax * 100;
+        var curva = Pilar.Calculo.FlexoCompressaoObliqua.Curva(sa, 0);
+        double ap = Math.Max(Pilar.Calculo.FlexoCompressaoObliqua.Aproveitamento(curva, 0, myd, mdLat), Pilar.Calculo.FlexoCompressaoObliqua.Aproveitamento(curva, 0, myd, -mdLat));
+        double th = 0.5 * Math.Atan2(-2 * s.Iyz, s.Inercia - s.Iz) * 180 / Math.PI;
+        m.Linhas.Add($"Seção {s.Descricao}: Iy = {N(s.Inercia, "0")} cm⁴, Iz = {N(s.Iz, "0")} cm⁴, Iyz = {N(s.Iyz, "0")} cm⁴ → eixos principais a {N(th, "0.0")}° da horizontal" +
+                     (s.Assimetrica ? " (seção assimétrica: a linha neutra inclina mesmo com a carga vertical)." : "."));
+        m.Linhas.Add($"Md vertical = {N(r.MdMax, "0.0")} kN·m; Md lateral = (γg·{N(cargas.LateralG, "0.00")} + γq·{N(cargas.LateralQ, "0.00")}) kN/m · ℓ²/8 = {N(mdLat / 100, "0.0")} kN·m (vão ℓ = {N(vao, "0")} cm).");
+        m.Linhas.Add($"Integração biaxial do polígono com {sa.Barras.Count} barras (parábola-retângulo, 0,85·fcd; aço elastoplástico), girando a linha neutra: |Md|/|MRd| = {N(ap, "0.00")} na direção do momento atuante.");
+        r.Memoria.Add(m);
+        r.AproveitamentoObliqua = ap;
+        r.Verificacoes.Add(K("K36", "Flexão", "Flexão oblíqua no ELU (linha neutra inclinada, integração biaxial do polígono)", $"|Md|/|MRd| = {N(ap, "0.00")}", "≤ 1",
+            ap > 1 + 1e-9, "NBR 6118, 17.2", dica: "Aumente a armadura inferior ou trave a viga lateralmente."));
     }
 
     /// <summary>α do momento de fissuração (NBR 6118, 17.3.1): 1,2 nas seções T ou duplo T, 1,3 nas I ou T invertido, 1,5 nas retangulares.</summary>

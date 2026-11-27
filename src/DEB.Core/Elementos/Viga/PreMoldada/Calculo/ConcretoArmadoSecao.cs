@@ -170,6 +170,13 @@ public sealed class ConcretoArmadoSecao
         return m < double.MaxValue ? m : Secao.LarguraAlma;
     }
 
+    /// <summary>Inércia bruta (cm⁴) e CG (cm do fundo) pelo perfil b(z) — na composta, com a capa.</summary>
+    public (double I, double Zg) BrutaPerfil()
+    {
+        var (_, zg, i) = Protensao.PerfilLarguras.Propriedades(_pts);
+        return (i, zg);
+    }
+
     /// <summary>Inércia bruta (cm⁴) e distância do CG à borda tracionada (fundo no momento positivo).</summary>
     public (double Ic, double Yt) Bruta(bool topoComprimido = true) =>
         Retangular ? (B * Math.Pow(H, 3) / 12, H / 2) : (Secao.Inercia, topoComprimido ? Secao.CG.Z : H - Secao.CG.Z);

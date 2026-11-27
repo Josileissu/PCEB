@@ -42,6 +42,20 @@ public sealed class CargasViga
     /// <summary>fck do concreto da capa (2º estágio, MPa): o fctd da interface é o do concreto mais fraco do contato (NBR 9062 6.3.3).</summary>
     public double FckCapa { get; set; } = 25;
 
+    // ---- opções da D57 (ligáveis por viga; desligadas = o cálculo de antes)
+    /// <summary>Flexão oblíqua: o ELU pela integração biaxial do polígono com a linha neutra inclinada (NBR 6118, 17.2).</summary>
+    public bool FlexaoObliqua { get; set; }
+    /// <summary>Cargas horizontais características no plano da seção (kN/m): permanente e variável.</summary>
+    public double LateralG { get; set; }
+    public double LateralQ { get; set; }
+    /// <summary>Torção da seção: as cargas verticais distribuídas com a excentricidade <see cref="ExcTorcao"/> (cm) do centro de torção.</summary>
+    public bool TorcaoSecao { get; set; }
+    public double ExcTorcao { get; set; }
+    /// <summary>Estágios de construção: a peça sozinha recebe o peso próprio, a capa e <see cref="GLaje"/>; a composta, o resto.</summary>
+    public bool Estagios { get; set; }
+    /// <summary>Peso da laje (kN/m, já incluído em G ou na aba): a carga que chega antes da solidarização com a capa.</summary>
+    public double GLaje { get; set; }
+
     /// <summary>Distância da ponta ao eixo do apoio (cm); 0 = automática (furo do pino, meio do dente ou 10 cm).</summary>
     public double ApoioE { get; set; }
     public double ApoioD { get; set; }

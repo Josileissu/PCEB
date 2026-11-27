@@ -207,7 +207,12 @@ public static class AnaliseViga
         var aba = TemplateVigaPreMoldada.LerAba(v, h, L, TemplateVigaPreMoldada.LerExtremidade(v, true, catalogo, av),
             TemplateVigaPreMoldada.LerExtremidade(v, false, catalogo, av), av);
         double gLaje = ent.LajePP.Linear + ent.LajeCP.Linear, qLaje = ent.LajeSC.Linear;
-        var c = new CargasViga { G = ent.VigaCP, Q = ent.VigaSC, Concentradas = ent.Pontuais.ToList(), Torcao = ent.Torcao, FckCapa = ent.FckCapa };
+        var c = new CargasViga
+        {
+            G = ent.VigaCP, Q = ent.VigaSC, Concentradas = ent.Pontuais.ToList(), Torcao = ent.Torcao, FckCapa = ent.FckCapa,
+            FlexaoObliqua = ent.FlexaoObliqua, LateralG = ent.LateralG, LateralQ = ent.LateralQ, TorcaoSecao = ent.TorcaoSecao, ExcTorcao = ent.ExcTorcao,
+            Estagios = ent.Estagios, GLaje = ent.LajePP.Linear,
+        };
         if (aba.Existe && !aba.Consolo) { c.GAba = gLaje / aba.Lados; c.QAba = qLaje / aba.Lados; }
         else { c.G += gLaje; c.Q += qLaje; }
         return c;
