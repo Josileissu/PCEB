@@ -270,6 +270,7 @@ public sealed class ComandosAnaliseViga
     /// <summary>A viga do objeto selecionado para a paleta: (id da análise ou bloco do detalhamento, valores); null se não é viga.</summary>
     internal static (string Analise, ObjectId Bloco, ValoresTemplate Valores)? VigaDoObjeto(Database db, ObjectId oid)
     {
+        if (!Legivel(db, oid)) return null;
         string id = IdDe(db, oid);
         if (id != null) { var reg = LerRegistro(db, id); return reg == null ? ((string, ObjectId, ValoresTemplate)?)null : (id, ObjectId.Null, reg.Value.Valores); }
         var v = ValoresDoDetalhamento(db, oid, out _);
@@ -330,13 +331,26 @@ public sealed class ComandosAnaliseViga
 
     // ------------------------------------------------------------------ marcação e registro no desenho
 
+    /// <summary>
+    /// O objeto ainda pode ser lido neste desenho? A seleção implícita (paleta "Viga") pode trazer o id de um objeto já apagado (a análise
+    /// redesenhada, um UNDO) ou de outro banco; no GstarCAD o GetObject desse id devolve null em vez de lançar — era o
+    /// NullReferenceException do log (PaletaViga.Recarregar → VigaDoObjeto → IdDe, 27/11/2026).
+    /// </summary>
+    internal static bool Legivel(Database db, ObjectId oid) => !oid.IsNull && oid.IsValid && !oid.IsErased && oid.Database == db;
+
+    /// <summary>Id da análise gravado no XData do objeto; null se o objeto não é de uma análise (sem o XData) ou não pode ser lido.</summary>
     internal static string IdDe(Database db, ObjectId oid)
     {
+        if (!Legivel(db, oid)) return null;
         using var tr = db.TransactionManager.StartTransaction();
-        var o = tr.GetObject(oid, OpenMode.ForRead);
-        using var rb = o.GetXDataForApplication(App);
-        tr.Commit();
-        return rb?.AsArray().Where(tv => tv.TypeCode == (short)DxfCode.ExtendedDataAsciiString).Select(tv => tv.Value as string).FirstOrDefault();
+        try
+        {
+            var o = tr.GetObject(oid, OpenMode.ForRead, false);
+            if (o == null) return null;
+            using var rb = o.GetXDataForApplication(App);
+            return rb?.AsArray().Where(tv => tv.TypeCode == (short)DxfCode.ExtendedDataAsciiString).Select(tv => tv.Value as string).FirstOrDefault();
+        }
+        finally { tr.Commit(); }   // leitura: sempre Commit (armadilha do GstarCAD)
     }
 
     /// <summary>Entidades da análise <paramref name="id"/> no espaço do modelo e nos layouts.</summary>
