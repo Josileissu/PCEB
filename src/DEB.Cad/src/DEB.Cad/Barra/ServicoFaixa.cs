@@ -202,23 +202,21 @@ internal static class ServicoFaixa
         var linhas = new List<(Point2d de, Point2d para, int indice)>();
         if (ent is MText texto2 && !f.OcultarLinhas)
         {
-            var alvoTexto = new Point2d(texto2.Location.X, texto2.Location.Y);
-            // a linha termina um pouco afastada do texto, no lado de onde ela vem (pedido do usuário, 2026-11-03)
-            Point2d Alvo(Point2d de) => PontoNoTexto(texto2, de) ?? alvoTexto;
+            // a ponta junto ao texto: a que o usuário pôs à mão (relativa ao texto) ou a calculada
             if ((f.Tipo == TipoFaixa.Chamada || f.Tipo == TipoFaixa.Indicacao) && f.Patamar && f.Referencias.Count > 0
                 && Patamar(texto2, f.Referencias.Average(rf => rf.X)) is { } pat)
             {
                 // as linhas se encontram no fim do patamar; o patamar liga esse ponto ao texto
-                linhas.AddRange(f.Referencias.Select((rf, i) => (new Point2d(rf.X, rf.Y), pat.fim, i)));
+                linhas.AddRange(f.Referencias.Select((rf, i) => (new Point2d(rf.X, rf.Y), Fim(texto2, f, i, new Point2d(rf.X, rf.Y)), i)));
                 linhas.Add((pat.fim, pat.inicio, IndicePatamar));
             }
             else if (f.Tipo == TipoFaixa.Chamada || f.Tipo == TipoFaixa.Indicacao)
-                linhas.AddRange(f.Referencias.Select((rf, i) => (new Point2d(rf.X, rf.Y), Alvo(new Point2d(rf.X, rf.Y)), i)));
+                linhas.AddRange(f.Referencias.Select((rf, i) => (new Point2d(rf.X, rf.Y), Fim(texto2, f, i, new Point2d(rf.X, rf.Y)), i)));
             else if (centros.Count > 0)
             {
                 var alvo = f.Tipo == TipoFaixa.CorteChamadaArco ? centros[centros.Count / 2]
                     : f.PontoChamada == 0 ? centros[0] : f.PontoChamada == 2 ? centros[centros.Count - 1] : centros[centros.Count / 2];
-                linhas.Add((alvo, Alvo(alvo), 0));
+                linhas.Add((alvo, Fim(texto2, f, 0, alvo), 0));
             }
             linhas.RemoveAll(l => !f.MostraLinha(l.indice));
         }
@@ -272,6 +270,51 @@ internal static class ServicoFaixa
         else f.TemCirculo0 = false;
         XDataCad.GravarSeMudou(ent, f);
         return (true, f.QuantidadeTotal);
+    }
+
+    /// <summary>
+    /// Ponta da linha <paramref name="indice"/> junto ao texto: sem edição à mão, no fim do patamar ou ao lado do texto
+    /// (<see cref="PontoNoTexto"/>; sem extensão, o ponto de inserção).
+    /// </summary>
+    private static Point2d FimCalculado(MText texto, DadosFaixa f, Point2d de)
+    {
+        if ((f.Tipo == TipoFaixa.Chamada || f.Tipo == TipoFaixa.Indicacao) && f.Patamar && f.Referencias.Count > 0
+            && Patamar(texto, f.Referencias.Average(rf => rf.X)) is { } pat)
+            return pat.fim;
+        // a linha termina um pouco afastada do texto, no lado de onde ela vem (pedido do usuário, 2026-11-03)
+        return PontoNoTexto(texto, de) ?? new Point2d(texto.Location.X, texto.Location.Y);
+    }
+
+    /// <summary>Ponta junto ao texto: a posta à mão pelo usuário (relativa ao texto, acompanha o texto) ou a calculada.</summary>
+    private static Point2d Fim(MText texto, DadosFaixa f, int indice, Point2d de) =>
+        f.PontaNoTexto(indice) is { } o ? new Point2d(texto.Location.X + o.Dx, texto.Location.Y + o.Dy) : FimCalculado(texto, f, de);
+
+    /// <summary>
+    /// Linha de chamada modificada pelo usuário (grips, STRETCH, propriedades): guarda na faixa a ponta do lado da barra (vira a
+    /// referência) e a do lado do texto (relativa ao texto), para a atualização seguinte não desfazer a edição (pedido do
+    /// usuário, 27/11/2026). Conjunto movido junto com o texto (MOVE de tudo, EXPLODE, REFEDIT) não é edição da linha: quem
+    /// acompanha é o <see cref="DeslocamentoDoConjunto"/>. Retorna se a faixa mudou.
+    /// </summary>
+    public static bool RegistrarLinhaEditada(Transaction tr, Line ln)
+    {
+        var v = XDataCad.LerVinculo(ln);
+        if (v == null || v.Tipo != TipoParte.Chamada || v.Indice >= IndicePatamar) return false;
+        if (!(FaixaDaParte(tr, ln) is MText mt)) return false;
+        var f = Ler(mt);
+        if (f == null || f.OcultarLinhas) return false;
+        var loc = new Point2d(mt.Location.X, mt.Location.Y);
+        double tol = Math.Max(1e-6, 1e-4 * mt.TextHeight);
+        if (f.TemAncora && loc.GetDistanceTo(new Point2d(f.AncoraX, f.AncoraY)) > tol) return false; // o texto andou junto
+        // onde a ponta junto ao texto estaria sem a edição: calculada com a referência ANTIGA (o lado do texto depende dela)
+        Point2d deAntigo = v.Indice < f.Referencias.Count && (f.Tipo == TipoFaixa.Chamada || f.Tipo == TipoFaixa.Indicacao)
+            ? new Point2d(f.Referencias[v.Indice].X, f.Referencias[v.Indice].Y) : new Point2d(ln.StartPoint.X, ln.StartPoint.Y);
+        var esperado = Fim(mt, f, v.Indice, deAntigo);
+        if (!f.RegistrarLinhaEditada(v.Indice, (ln.StartPoint.X, ln.StartPoint.Y), (ln.EndPoint.X, ln.EndPoint.Y),
+                (esperado.X, esperado.Y), (loc.X, loc.Y), tol))
+            return false;
+        if (!mt.IsWriteEnabled) mt.UpgradeOpen();
+        XDataCad.Gravar(mt, f);
+        return true;
     }
 
     /// <summary>
@@ -333,6 +376,9 @@ internal static class ServicoFaixa
                 // ponta ao lado do texto: o texto e a linha andaram juntos se a ponta continua onde o texto (já movido) a põe
                 if (PontoNoTexto(mt, new Point2d(ln.StartPoint.X, ln.StartPoint.Y)) is Point2d alvo && fim.GetDistanceTo(alvo) <= tol) return d;
                 if (inicioPatamar.HasValue && fim.GetDistanceTo(inicioPatamar.Value) <= tol) return d;
+                // ponta posta à mão: continua no mesmo lugar em relação ao texto já movido
+                if (XDataCad.LerVinculo(ln) is { } vl && f.PontaNoTexto(vl.Indice) is { } o
+                    && fim.GetDistanceTo(new Point2d(loc.X + o.Dx, loc.Y + o.Dy)) <= tol) return d;
             }
             if (f.TemCirculo0)
             {
@@ -434,6 +480,8 @@ internal static class ServicoFaixa
         var p2 = T(f.P2X, f.P2Y); f.P2X = p2.X; f.P2Y = p2.Y;
         if (f.Raio > 0) { var c = T(f.CX, f.CY); f.CX = c.X; f.CY = c.Y; }
         f.Referencias = f.Referencias.Select(r => { var q = T(r.X, r.Y); return (q.X, q.Y); }).ToList();
+        // pontas postas à mão: deslocamentos em relação ao texto (vetores: giram e mudam de escala, não andam)
+        f.PontasNoTexto = f.PontasNoTexto.Select(pf => { var w = new Vector3d(pf.Dx, pf.Dy, 0).TransformBy(m); return (pf.Indice, w.X, w.Y); }).ToList();
         if (f.TemAncora) { var q = T(f.AncoraX, f.AncoraY); f.AncoraX = q.X; f.AncoraY = q.Y; }
         if (f.TemCirculo0) { var q = T(f.Circulo0X, f.Circulo0Y); f.Circulo0X = q.X; f.Circulo0Y = q.Y; }
         XDataCad.Gravar(faixa, f);

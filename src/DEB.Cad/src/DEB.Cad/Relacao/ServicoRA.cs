@@ -40,7 +40,8 @@ internal static class ServicoRA
         return ((BlockTableRecord)tr.GetObject(id, OpenMode.ForRead)).Name;
     }
 
-    private static List<Ocorrencia> Coletar(Database db, Transaction tr, ConfiguracaoArmadura cfg)
+    /// <param name="edicao">bloco em edição (BEDIT/REFEDIT): as cópias em edição entram no lugar do conteúdo da definição</param>
+    private static List<Ocorrencia> Coletar(Database db, Transaction tr, ConfiguracaoArmadura cfg, EdicaoDeBloco edicao = null)
     {
         double cpu = Desenho.CmPorUnidade(db, cfg);
         var porChave = new Dictionary<(ObjectId, string, string), Ocorrencia>();
@@ -53,7 +54,16 @@ internal static class ServicoRA
         {
             if (profundidade > 30) return; // proteção contra referência circular
             var btr = (BlockTableRecord)tr.GetObject(btrId, OpenMode.ForRead);
-            foreach (ObjectId id in btr)
+            IEnumerable<ObjectId> conteudo = btr.Cast<ObjectId>();
+            if (edicao != null && edicao.Conteudo.Count > 0)
+            {
+                if (btrId == edicao.Definicao)
+                    conteudo = (edicao.SubstituiTudo ? Enumerable.Empty<ObjectId>() : conteudo.Where(i => !edicao.Substituidas.Contains(i)))
+                        .Concat(edicao.Conteudo);
+                else if (profundidade == 0)
+                    conteudo = conteudo.Where(i => !edicao.Conteudo.Contains(i)); // as cópias não são barras soltas
+            }
+            foreach (ObjectId id in conteudo)
             {
                 var ent = tr.GetObject(id, OpenMode.ForRead) as Entity;
                 if (ent is Polyline pl)
@@ -103,6 +113,13 @@ internal static class ServicoRA
             var btr = (BlockTableRecord)tr.GetObject(btrId, OpenMode.ForRead);
             if (btr.IsLayout) Visitar(btrId, 1, null, new List<string>(), 0);
         }
+        if (edicao != null)
+        {
+            foreach (var raiz in edicao.RaizesExtras) Visitar(raiz, 1, null, new List<string>(), 0);
+            // bloco sem inserções: as barras dele entram na numeração (sem quantidade na RA)
+            if (edicao.Identificado && !porChave.Values.Any(o => o.Cadeia.Contains(edicao.Bloco)))
+                Visitar(edicao.Definicao, 0, edicao.Bloco, new List<string> { edicao.Bloco }, 1);
+        }
         // repetições digitadas: valem no lugar das inserções (as inserções iguais somaram a mesma multiplicidade cada)
         foreach (var oc in porChave.Values)
             if (repeticoes.TryGetValue(oc.Elemento, out int rep) && insercoes.TryGetValue(oc.Elemento, out int n) && n > 0)
@@ -116,10 +133,17 @@ internal static class ServicoRA
 
     /// <summary>Renumera todas as barras, atualiza descrições e todas as tabelas. Retorna (barras, posições).</summary>
     /// <param name="travarTudo">no momento do bloqueio: todas as barras ficam com o número atual</param>
-    public static (int barras, int posicoes) Atualizar(Database db, Transaction tr, ConfiguracaoArmadura cfg, bool travarTudo = false)
+    /// <param name="edicao">
+    /// bloco em edição (BEDIT/REFEDIT, ver <see cref="EdicaoDeBloco"/>): a numeração é calculada com o desenho inteiro (os
+    /// números do bloco não colidem com os de fora), mas só as barras do bloco são gravadas e só as tabelas que listam o
+    /// bloco (RA parcial dele ou de um bloco que o contém) são preenchidas; a RA do desenho inteiro fica para depois.
+    /// </param>
+    public static (int barras, int posicoes) Atualizar(Database db, Transaction tr, ConfiguracaoArmadura cfg, bool travarTudo = false,
+        EdicaoDeBloco edicao = null)
     {
-        var ocorrencias = Coletar(db, tr, cfg);
+        var ocorrencias = Coletar(db, tr, cfg, edicao);
         var barras = ocorrencias.GroupBy(o => o.Pl.ObjectId).Select(g => g.First()).ToList();
+        bool Grava(Polyline pl) => edicao == null || edicao.Contem(pl);
 
         // bloqueio: desliga sozinho se o tipo de numeração ou o número inicial mudaram (seção 4.3)
         var estado = EstadoRA.Ler(db, tr);
@@ -146,7 +170,7 @@ internal static class ServicoRA
             };
         }).ToList();
         var num = Numerador.Numerar(itens, cfg.TipoNumeracao, cfg.NumeroInicial, estado.Bloqueada, estado.MaiorNumero);
-        NumerarTelas(barras.Select(b => b.Pl).Distinct().ToList(), barras.ToDictionary(b => b.Pl.ObjectId, b => b.Geo));
+        NumerarTelas(barras.Select(b => b.Pl).Distinct().ToList(), barras.ToDictionary(b => b.Pl.ObjectId, b => b.Geo), Grava);
 
         var porBarra = ocorrencias.ToLookup(o => o.Pl.ObjectId); // a mesma barra vista por vários caminhos
         foreach (var b in barras)
@@ -155,7 +179,11 @@ internal static class ServicoRA
             int n = num.Numeros.TryGetValue(id, out var nn) ? nn : 0; // tela: sem número
             bool nova = estado.Bloqueada && (b.Dados.Nova || num.Novas.Contains(id));
             string lck = estado.Bloqueada && hashes.TryGetValue(id, out var hh) ? hh : "";
-            if (b.Dados.Numero != n || b.Dados.Nova != nova || b.Dados.AssinaturaBloqueio != lck)
+            // compara ANTES de passar o número às ocorrências (b.Dados é o mesmo objeto de uma delas)
+            bool mudou = b.Dados.Numero != n || b.Dados.Nova != nova || b.Dados.AssinaturaBloqueio != lck;
+            foreach (var o in porBarra[id]) { o.Dados.Numero = n; o.Dados.Nova = nova; }
+            if (!Grava(b.Pl)) continue; // fora do bloco em edição: só entra na conta
+            if (mudou)
             {
                 var d = XDataCad.LerBarra(b.Pl); // relê: Coletar ajustou segmentos só em memória
                 d.Numero = n;
@@ -164,7 +192,6 @@ internal static class ServicoRA
                 b.Pl.UpgradeOpen();
                 XDataCad.Gravar(b.Pl, d);
             }
-            foreach (var o in porBarra[id]) { o.Dados.Numero = n; o.Dados.Nova = nova; }
             ServicoBarra.Atualizar(tr, b.Pl, cfg);
         }
         if (estado.Bloqueada && num.MaiorNumero > estado.MaiorNumero)
@@ -176,18 +203,34 @@ internal static class ServicoRA
         // tabelas (também as que estão dentro de blocos)
         bool porElemento = cfg.TipoNumeracao != TipoNumeracao.Global;
         int posicoes = 0;
+        // bloco em edição: blocos cujas tabelas mudam = o bloco e os que o contêm (caminhos das barras dele)
+        var blocosEdicao = edicao == null ? null
+            : EscopoEdicaoBloco.Blocos(edicao.Bloco, ocorrencias.Where(o => edicao.Contem(o.Pl)).Select(o => o.Cadeia));
+        int parciais = 0;
         foreach (var tid in Desenho.Entidades<Table>(db, tr, incluirBlocos: true).ToList())
         {
             var t = (Table)tr.GetObject(tid, OpenMode.ForRead);
             var op = Opcoes(t, cfg);
             if (op == null) continue;
             var escopo = Escopo(tr, t, op);
+            if (edicao != null)
+            {
+                if (edicao.Conteudo.Contains(tid)) escopo.Add(edicao.Bloco); // tabela desenhada no bloco (cópia em edição)
+                else if (edicao.RaizesExtras.Contains(t.OwnerId)) escopo.Remove(((BlockTableRecord)tr.GetObject(t.OwnerId, OpenMode.ForRead)).Name);
+                if (!EscopoEdicaoBloco.TabelaAfetada(escopo, blocosEdicao)) continue;
+            }
             var lista = escopo.Count == 0 ? ocorrencias : ocorrencias.Where(o => o.Cadeia.Overlaps(escopo)).ToList();
             // coluna ELEMENTO pela opção da tabela; com ela, as linhas se separam por detalhamento
             bool comElemento = op.ComElemento(cfg.TipoNumeracao);
             var res = Calcular(lista, cfg, porElemento || comElemento, db);
             Preencher(tr, t, res, op, cfg, db, comElemento, escopo);
             if (escopo.Count == 0) posicoes = res.Linhas.Count;
+            else if (edicao != null && parciais++ == 0) posicoes = res.Linhas.Count;
+        }
+        if (edicao != null)
+        {
+            if (parciais == 0) posicoes = Calcular(ocorrencias.Where(o => o.Cadeia.Contains(edicao.Bloco)).ToList(), cfg, porElemento, db).Linhas.Count;
+            return (barras.Count(b => edicao.Contem(b.Pl)), posicoes);
         }
         if (posicoes == 0) posicoes = Calcular(ocorrencias, cfg, porElemento, db).Linhas.Count;
         return (barras.Count, posicoes);
@@ -197,7 +240,7 @@ internal static class ServicoRA
     /// Telas identificadas: T1, T2… na ordem em que foram desenhadas; painéis iguais (modelo, lados e
     /// quantidade) ficam com o mesmo T. Numeração do desenho inteiro.
     /// </summary>
-    private static void NumerarTelas(List<Polyline> barras, Dictionary<ObjectId, List<Core.Modelo.GeoSegmento>> geos)
+    private static void NumerarTelas(List<Polyline> barras, Dictionary<ObjectId, List<Core.Modelo.GeoSegmento>> geos, Func<Polyline, bool> grava)
     {
         var telas = barras.Select(pl => (pl, d: XDataCad.LerBarra(pl)))
             .Where(x => x.d != null && x.d.EhTela && x.d.TelaIdentificada && geos[x.pl.ObjectId].Count >= 2)
@@ -208,7 +251,7 @@ internal static class ServicoRA
             var g = geos[pl.ObjectId];
             string a = Core.Descricao.FormatadorDescricao.AssinaturaTela(d, g[0].Comprimento, g[1].Comprimento);
             if (!porAssinatura.TryGetValue(a, out int t)) porAssinatura[a] = t = porAssinatura.Count + 1;
-            if (d.NumeroTela == t) continue;
+            if (d.NumeroTela == t || !grava(pl)) continue;
             d.NumeroTela = t;
             if (!pl.IsWriteEnabled) pl.UpgradeOpen();
             XDataCad.Gravar(pl, d);

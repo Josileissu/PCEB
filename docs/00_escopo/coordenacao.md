@@ -37,4 +37,11 @@ Situação: a fazer · em andamento · pausado · aguardando usuário · pronto 
 - Consolos digitados nas faces 1/3 em modelos salvos antes da 0.1.37 trocam de lado (a face 1 passou a ser oeste).
 - D51 (25/11/2026): análise e detalhamento da viga no CAD (`ARMVIGAANALISE`) na main, releases v0.1.49 e revit-v0.4.1. Pendências: ressalto com ligação à capa da laje (b e barras da interface), estribos extras do consolo com alojamento a conferir.
 - D51 (25/11/2026): 0.1.50 na main e release v0.1.50 — análise a partir do detalhamento (valores guardados no bloco), paleta Armadura aba "Viga" (ARMVIGAATUALIZAR), memória abaixo da viga armada.
+- 27/11/2026: branch `fix/regen-bloco` (pronta p/ revisão, levada à `feat/viga-secao-poligonal`): REGEN/QSAVE dentro do editor de
+  bloco ou do REFEDIT atualizam só o bloco em edição; linhas de chamada editadas à mão não voltam mais ao lugar calculado.
+  Testado no GstarCAD 2021 (`ARMTESTERB*`). Pendências: não testado no AutoCAD/ZWCAD (no AutoCAD o editor de bloco usa a
+  própria definição como espaço atual — caminho previsto, não conferido); barras NOVAS desenhadas dentro do REFEDIT não são
+  reconhecidas como do bloco até o REFCLOSE (sem GUID da definição); tabela desenhada dentro do bloco, no REFEDIT, não é
+  atualizada na edição; o ARMRAATUALIZAR digitado no editor de bloco continua tratando o desenho inteiro (decidir se segue a
+  mesma regra).
 - D53 (26/11/2026): branch `feat/viga-armaduras-aparencia` (worktree `PCEB_viga-aparencia`), pronta p/ revisão — aparência das armaduras em elevação da viga pré-moldada e solicitações nas verificações; testada no GstarCAD 2021 em cópia (3 vigas). Depois (pedido do usuário): protensão nas vigas e janela de análise de viga, com protótipo em HTML.

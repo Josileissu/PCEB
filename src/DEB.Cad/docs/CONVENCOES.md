@@ -144,6 +144,21 @@ Consulte quando for mexer na funcionalidade. O que vale em toda sessão (compila
   instância nova e leia com ezdxf (`python -E -P`). Prévia rápida do template sem CAD: `tools/previa_template.py`.
 - Linha de chamada (sem patamar) termina ao lado do texto, 0,4 altura afastada, do lado de onde vem (`ServicoFaixa.PontoNoTexto`;
   pedido de 2026-11-03); `DeslocamentoDoConjunto` reconhece essa ponta para o MOVE de tudo.
+- **Linha de chamada editada à mão** (grips, STRETCH; pedido de 2026-11-27, "ficam travadas no texto"): antes a atualização
+  seguinte redesenhava a linha a partir das referências guardadas e desfazia a edição. Agora o Sincronizador, ao ver a linha
+  modificada (`ServicoFaixa.RegistrarLinhaEditada` → `DadosFaixa.RegistrarLinhaEditada`), grava a ponta do lado da barra como a
+  referência dela (chamada/indicação) e a ponta do lado do texto, se saiu do lugar calculado, como deslocamento em relação ao
+  ponto de inserção do texto (`PontasNoTexto`, XData "PFI/PFX/PFY"). Mover só o texto leva essa ponta junto; a seta fica.
+  Texto movido no mesmo comando = MOVE do conjunto (não é edição da linha). Continuam calculados: o patamar (índice 1000) e o
+  lado do círculo no corte+chamada. Autoteste: `ARMTESTERBLINHA` (MoveGripPointsAt pela API, depois REGEN e ARMRAATUALIZAR).
+- **RA com um bloco em edição** (editor de bloco ou REFEDIT; pedido de 2026-11-27): o REGEN/QSAVE/… de `ComandosQueAtualizamRA`
+  trata só o bloco em edição (`Relacao/EdicaoDeBloco`): numeração calculada com o desenho inteiro, mas gravada só nas barras do
+  bloco; só as RAs que listam o bloco (parcial dele, desenhada nele ou de um bloco que o contém — `EscopoEdicaoBloco`) são
+  preenchidas; a RA do desenho inteiro e as barras de fora esperam a próxima atualização fora da edição. Log: "RA atualizada
+  antes de REGEN (editor de bloco X)" / "(REFEDIT X)". Bloco não identificado (editor de bloco sem barras com GUID do bloco) =
+  RA não atualizada (log "RA não atualizada antes de …"), porque o modelo do GstarCAD está trocado nesse modo (ver o AGENTS.md).
+  As cópias que BEDIT/REFEDIT/BCLOSE/REFCLOSE criam mantêm o GUID da barra (antes ganhavam GUID novo a cada edição).
+  O ARMRAATUALIZAR digitado continua tratando o desenho inteiro. Autoteste: `ARMTESTERB*` (`Testes/AutoTesteRegenBloco.cs`).
 - Paleta da faixa: um nome só ("Mostrar quantidade/diâmetro/espaçamento") para todos os tipos — `DadosFaixa.QuantidadeNoTexto`,
   `DiametroNoTexto`, `EspacamentoNoTexto` gravam no "Indicar…" (indicação, padrão desligado) ou no "Mostrar…" (os outros).
 - Indicação com quantidade/diâmetro/espaçamento opcionais (`IndicarQuantidade/Diametro/Espacamento`, XData IQT/IDI/IES; quantidade
