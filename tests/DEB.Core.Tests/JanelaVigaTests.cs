@@ -53,7 +53,7 @@ public class JanelaVigaTests
         Assert.Equal("demonstração", r["hospedeiro"]["nome"].Texto);
         Assert.False(r["hospedeiro"]["podeAplicar"].Booleano);
         Assert.NotEmpty(r["hospedeiro"]["motivoSemAplicar"].Texto);
-        Assert.Equal(4, r["vigas"].Quantidade);
+        Assert.Equal(7, r["vigas"].Quantidade);   // D57: + I, calha U e terça T
         Assert.Contains(r["opcoes"]["formas"].Itens, f => f["id"].Texto == "P");
         // só o automático e a barra funcionam; os outros aparecem desabilitados
         Assert.Equal(new[] { "auto" }, r["opcoes"]["solvers"].Itens.Where(q => q["ativo"].Booleano).Select(q => q["id"].Texto));
@@ -67,7 +67,7 @@ public class JanelaVigaTests
     {
         var (s, _) = Servico();
         var l = Pedir(s, "listar");
-        Assert.Equal(new[] { "V1", "V2", "V3", "V4" }, l["vigas"].Itens.Select(q => q["nome"].Texto));
+        Assert.Equal(new[] { "V1", "V2", "V3", "V4", "V5", "C1", "T1" }, l["vigas"].Itens.Select(q => q["nome"].Texto));
         Assert.Equal("CP", l["vigas"][1]["tipo"].Texto);
         Assert.Equal("poligonal", l["vigas"][3]["secao"].Texto);
         var v2 = Viga(s, "ex2");
@@ -194,7 +194,7 @@ public class JanelaVigaTests
         // o núcleo normaliza b e h pela seção (a alma e a altura) e avisa que o detalhamento usa a alma
         Assert.Equal("16", res["viga"]["valores"]["B"].Texto);
         Assert.Equal("80", res["viga"]["valores"]["H"].Texto);
-        Assert.Contains(res["avisos"].Itens, a => a.Texto.StartsWith("Seção poligonal"));
+        Assert.Contains(res["avisos"].Itens, a => a.Texto.StartsWith("Seção I com mísulas") && a.Texto.Contains("(D57)"));
         Assert.Contains("poligonal", res["resumo"]["titulo"].Texto);
         // a análise usa a área do polígono no peso próprio (25 kN/m³)
         var c = CalculoJanelaViga.Rodar(ContratoJanelaViga.DeJson(v4), new ConfiguracaoArmadura());

@@ -174,6 +174,29 @@ public static class ExemplosJanelaViga
         v4.Valores["Cordoalhas"] = "1|4|12.7|0|0|14;1|2|12.7|150|150|14;2|4|12.7|0|0|14;15|2|9.5|0|0|7";
         v4.Valores["Longitudinais"] = "Superior|2|10|1|0|0||";
         Laje(v4, 280, 150, 300, 4);
-        return new List<DadosVigaJanela> { v1, v2, v3, v4 };
+        // D57: seções pelos geradores — I com mísulas protendida, calha U protendida e terça T protendida (pontas cheias)
+        var v5 = Base("ex5", "V5");
+        v5.Forma = "I";
+        v5.Valores["L"] = "1500"; v5.Valores["Fck"] = "45"; v5.Valores["FcjSaque"] = "30"; v5.Valores["EstBitola"] = "8";
+        v5.Valores["ExtE"] = TemplateVigaPreMoldada.Reta; v5.Valores["ExtD"] = TemplateVigaPreMoldada.Reta;
+        v5.Valores["CobFundo"] = "3"; v5.Valores["CobTopo"] = "3"; v5.Valores["CobLateral"] = "3"; v5.Valores["CobPontas"] = "3";
+        v5.Valores["Protendida"] = "Sim";
+        v5.Valores["Cordoalhas"] = "2|4|12.7|0|0|14;3|4|12.7|200|200|14";
+        v5.Valores["Longitudinais"] = "Superior|5|10|1|0|0||;Pele|5|8|1|0|0||";
+        Laje(v5, 280, 150, 300, 5);
+        var v6 = Base("ex6", "C1");
+        v6.Forma = "U";
+        v6.Valores["L"] = "1197"; v6.Valores["Fck"] = "40"; v6.Valores["FcjSaque"] = "28"; v6.Valores["EstBitola"] = "5"; v6.Valores["EstAco"] = "CA-60";
+        v6.Valores["ExtE"] = TemplateVigaPreMoldada.Reta; v6.Valores["ExtD"] = TemplateVigaPreMoldada.Reta;
+        v6.Valores["CobFundo"] = "1.5"; v6.Valores["CobTopo"] = "1.5"; v6.Valores["CobLateral"] = "1.5"; v6.Valores["CobPontas"] = "1.5";
+        v6.Valores["Protendida"] = "Sim"; v6.Valores["Cordoalhas"] = "1|4|12.7|0|0|14"; v6.Valores["Longitudinais"] = "Superior|2|10|1|0|0||";
+        v6.Entrada.VigaCP = 1.0; v6.Entrada.VigaSC = 1.0;
+        var v7 = Base("ex7", "T1");
+        v7.Forma = "terca";
+        v7.Valores["L"] = "1014"; v7.Valores["Fck"] = "40"; v7.Valores["FcjSaque"] = "35"; v7.Valores["EstBitola"] = "5"; v7.Valores["EstAco"] = "CA-60";
+        v7.Valores["ExtE"] = TemplateVigaPreMoldada.Reta; v7.Valores["ExtD"] = TemplateVigaPreMoldada.Reta;
+        v7.Valores["Protendida"] = "Sim"; v7.Valores["Cordoalhas"] = "1|1|12.7|0|0|14"; v7.Valores["Longitudinais"] = "Superior|2|5|1|0|0||";
+        v7.Entrada.VigaCP = 0.45; v7.Entrada.VigaSC = 0.6;
+        return new List<DadosVigaJanela> { v1, v2, v3, v4, v5, v6, v7 };
     }
 }

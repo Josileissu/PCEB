@@ -6,6 +6,7 @@ using DEB.Core.Configuracao;
 using DEB.Core.Elementos.Pilar.PreMoldado.Modelo3D;
 using DEB.Core.Elementos.Viga.PreMoldada.Calculo;
 using DEB.Core.Elementos.Viga.PreMoldada.Modelo3D;
+using DEB.Core.Elementos.Viga.PreMoldada.Secoes;
 using DEB.Core.Motor;
 using DEB.Core.Persistencia;
 
@@ -49,7 +50,7 @@ public sealed class CalculoJanelaViga
     /// <summary>Barras 3D da proposta (pés, sistema local da viga), as mesmas do Revit (<see cref="VigaRebarLayout"/>).</summary>
     public List<BarDef> Barras3D { get; set; }
     /// <summary>Seção do vão como polígono (D57): a do concreto armado e a do padrão de armadura.</summary>
-    public DEB.Core.Elementos.Viga.PreMoldada.Secoes.SecaoViga Secao { get; set; }
+    public SecaoViga Secao { get; set; }
     public List<string> Avisos { get; } = new List<string>();
     public long Milissegundos { get; set; }
 
@@ -81,9 +82,12 @@ public sealed class CalculoJanelaViga
             c.Barras3D = VigaRebarLayout.Compute(c.Calculo.Proposta, cfg, 0, 0, new List<string>(), c.Catalogo);
         }
         finally { TemplateVigaPreMoldada.CatalogoDentes = antes; }
-        if (d.Poligonal)
-            c.Avisos.Add("Seção poligonal: a análise e a protensão usam o contorno digitado; o concreto armado, o detalhamento (fôrmas e armaduras) " +
-                         "e o 3D usam a alma b × h (o template não tem seção poligonal; o arranjo das barras na seção medida não está decidido, D31).");
+        if (d.Poligonal && c.Secao != null)
+        {
+            var arr = PadroesArmaduraSecao.Montar(c.Secao);
+            c.Avisos.Add($"Seção {c.Secao.Descricao} (D57): análise, protensão e concreto armado pelo polígono; detalhamento pelo padrão \"{arr.Padrao}\"" +
+                         (arr.TemPadrao ? "." : " — sem padrão para a família: retangular equivalente da alma, e a aplicação no desenho fica bloqueada."));
+        }
         t0.Stop();
         c.Milissegundos = t0.ElapsedMilliseconds;
         return c;
@@ -139,7 +143,9 @@ public sealed class ServicoJanelaViga
                 {
                     if (!_h.PodeAplicar) throw new ArgumentException(_h.MotivoSemAplicar);
                     var c = Calcular(m["viga"]);
-                    if (c.Dados.Poligonal) throw new ArgumentException("Seção poligonal: o detalhamento do template não tem seção poligonal (D31) — a aplicação no desenho fica para quando o arranjo for decidido.");
+                    // seção poligonal (D57): vai para o desenho quando a família tem padrão de armadura; sem padrão, fica na janela
+                    if (c.Dados.Poligonal && c.Secao != null && !PadroesArmaduraSecao.Montar(c.Secao).TemPadrao)
+                        throw new ArgumentException($"Seção {c.Secao.Descricao}: sem padrão de armadura para a família (D57) — a aplicação no desenho fica para quando o padrão for definido.");
                     resp.Definir("mensagem", _h.Aplicar(c.Dados, c));
                     break;
                 }
@@ -205,6 +211,15 @@ public sealed class ServicoJanelaViga
         ValorJson Pares(IEnumerable<(string Id, string Rotulo)> l) { var a = ValorJson.NovaLista(); foreach (var (i, r) in l) a.Adicionar(ValorJson.NovoObjeto().Definir("id", i).Definir("rotulo", r)); return a; }
         ValorJson Textos(IEnumerable<string> l) { var a = ValorJson.NovaLista(); foreach (var s in l) a.Adicionar(ValorJson.De(s)); return a; }
         o.Definir("formas", Pares(DadosVigaJanela.FormasSecao));
+        // parâmetros dos geradores de seção (D57): nome, rótulo e padrão (cm)
+        var ps = ValorJson.NovoObjeto();
+        foreach (var g in SecaoViga.Geradores)
+        {
+            var l = ValorJson.NovaLista();
+            foreach (var p in SecaoViga.ParametrosGerador(g)) l.Adicionar(ValorJson.NovoObjeto().Definir("nome", p.Nome).Definir("rotulo", p.Rotulo).Definir("padrao", p.Padrao));
+            ps.Definir(g, l);
+        }
+        o.Definir("parametrosSecao", ps);
         var par = new TemplateVigaPreMoldada().Parametros;
         foreach (var nome in new[] { "ExtE", "Aba", "ClasseAgressividade", "LongAco", "EstAco" })
             o.Definir("op" + nome, Textos(par.First(p => p.Nome == nome).Opcoes.Count > 0 ? par.First(p => p.Nome == nome).Opcoes : new List<string> { "CA-50", "CA-60" }));
@@ -235,7 +250,7 @@ public sealed class ServicoJanelaViga
         foreach (var v in vigas)
         {
             if (string.IsNullOrEmpty(v.Id)) v.Id = "v" + (++k);
-            if (v.Forma == "ret" && v.Poligono.Count == 0) v.Forma = DadosVigaJanela.FormaDe(v.Valores);
+            if (v.Forma == "ret" && v.Poligono.Count == 0) { v.Forma = DadosVigaJanela.FormaDe(v.Valores); v.SincronizarDoTemplate(); }
             _lidas[v.Id] = v;
             l.Adicionar(ResumoLista(v));
         }
@@ -254,7 +269,8 @@ public sealed class ServicoJanelaViga
         var o = ValorJson.NovoObjeto();
         o.Definir("id", v.Id); o.Definir("nome", v.Nome); o.Definir("origem", v.Origem);
         o.Definir("tipo", v.Protendida ? "CP" : "CA");
-        o.Definir("secao", v.Poligonal ? "poligonal" : $"{Fmt.Virgula(v.Valores.Numero("B"), "0.#")}×{Fmt.Virgula(v.Valores.Numero("H"), "0.#")}");
+        o.Definir("secao", v.Forma == "I" ? "I " + Fmt.Virgula(v.Valores.Numero("H"), "0.#") : v.Forma == "U" ? "calha U" : v.Forma == "terca" ? "terça T"
+            : v.Poligonal ? "poligonal" : $"{Fmt.Virgula(v.Valores.Numero("B"), "0.#")}×{Fmt.Virgula(v.Valores.Numero("H"), "0.#")}");
         o.Definir("viga", ContratoJanelaViga.ParaJson(v));
         return o;
     }

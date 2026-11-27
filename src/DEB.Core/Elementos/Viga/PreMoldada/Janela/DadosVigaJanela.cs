@@ -58,6 +58,8 @@ public sealed class DadosVigaJanela
     /// <summary>Forma pelos valores do template (a que a página mostra quando a viga vem do desenho).</summary>
     public static string FormaDe(ValoresTemplate v)
     {
+        string fs = TemplateVigaPreMoldada.FormaDaSecao(v["SecaoForma"]);
+        if (fs != null) return fs;   // seção poligonal guardada no detalhamento (D57)
         string a = v["Aba"];
         if (string.IsNullOrWhiteSpace(a) || a == TemplateVigaPreMoldada.AbaSem) return "ret";
         double h = v.Numero("H"), alt = v.Numero("AbaAltura"), bas = v.Numero("AbaBase");
@@ -76,6 +78,9 @@ public sealed class DadosVigaJanela
     public void AplicarForma(List<string> avisos = null)
     {
         var v = Valores;
+        // a seção vai junto com os valores do template (o detalhamento a desenha e a guarda): D57
+        v["SecaoForma"] = TemplateVigaPreMoldada.OpcaoDaForma(Forma);
+        v["SecaoParametros"] = Gerador ? TemplateVigaPreMoldada.GravarParametrosSecao(SecaoParametros) : "";
         switch (Forma)
         {
             case "ret": v["Aba"] = TemplateVigaPreMoldada.AbaSem; break;
@@ -102,11 +107,25 @@ public sealed class DadosVigaJanela
                 var s = AnaliseViga.PoligonoValido(ContornoVao());
                 if (s == null) { avisos?.Add("Seção poligonal sem um contorno válido (pelo menos 3 vértices com área): vale a seção b × h."); break; }
                 var perfil = PerfilLarguras.DePoligono(s.Contorno);
+                v["SecaoVertices"] = Forma == "P" ? TemplateVigaPreMoldada.GravarVertices(Poligono) : "";
                 v["B"] = Fmt.N(Math.Max(10, perfil.BwMin), "0.#");   // b do template ≥ 10 cm (mínimo do parâmetro): o cálculo usa o polígono
                 v["H"] = Fmt.N(s.H, "0.#");
                 break;
             }
         }
+    }
+
+    /// <summary>
+    /// Forma, parâmetros e vértices pelos valores do template (a viga lida do desenho): a seção poligonal guardada no detalhamento (D57)
+    /// volta para a janela.
+    /// </summary>
+    public void SincronizarDoTemplate()
+    {
+        string fs = TemplateVigaPreMoldada.FormaDaSecao(Valores["SecaoForma"]);
+        if (fs == null) return;
+        Forma = fs;
+        SecaoParametros = TemplateVigaPreMoldada.LerParametrosSecao(Valores["SecaoParametros"]);
+        if (fs == "P") Poligono = TemplateVigaPreMoldada.LerVertices(Valores["SecaoVertices"]);
     }
 
     /// <summary>Contorno do vão para o núcleo (Y, Z), com o fundo em Z = 0; null se a forma não é poligonal.</summary>

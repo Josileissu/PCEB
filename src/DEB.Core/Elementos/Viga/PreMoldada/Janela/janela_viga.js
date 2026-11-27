@@ -103,7 +103,8 @@
       ${T('valores.Nome', 'Nome')}
       ${S('valores.Protendida', 'Tipo', [['Não', 'Armada (CA)'], ['Sim', 'Protendida (pré-tração)']])}
       ${S('forma', 'Seção', (o.formas || []).map(f => [f.id, f.rotulo]), { wide: true })}
-      ${F('valores.B', 'b (alma)', 'cm', { ro: v.forma === 'P', tip: v.forma === 'P' ? 'Pela seção poligonal: a menor largura (alma)' : '' })}${F('valores.H', 'h', 'cm', { ro: v.forma === 'P', tip: v.forma === 'P' ? 'Pela seção poligonal' : '' })}
+      ${F('valores.B', 'b (alma)', 'cm', { ro: poli(v), tip: poli(v) ? 'Pelo polígono: a menor largura (alma)' : '' })}${F('valores.H', 'h', 'cm', { ro: poli(v), tip: poli(v) ? 'Pelo polígono' : '' })}
+      ${parSecaoHTML(v, o)}
       <div class="wide" data-if="forma:P">${vertHTML(v)}</div>
       ${S('valores.Aba', 'Lado da aba', ops((o.opAba || []).filter(a => !/^Sem/.test(a))), { iff: 'forma:L,aba', wide: true })}
       ${F('valores.AbaLargura', 'aba: balanço', 'cm', { iff: 'forma:T,Ti,L,aba' })}${F('valores.AbaAltura', 'aba: altura', 'cm', { iff: 'forma:T,Ti,L,aba' })}
@@ -137,6 +138,11 @@
       ${F('entrada.alfaRE', 'αR esquerdo', '', { iff: 'semi', tip: 'Fator de restrição à rotação (NBR 9062 5.1.2.3); 1 = engaste' })}${F('entrada.alfaRD', 'αR direito', '', { iff: 'semi' })}
       ${F('entrada.rigidezSecante', 'Rigidez secante', '× Eci·Ic', { iff: 'semi', wide: true, tip: 'NBR 6118 15.7.3: 0,4 (As′ ≠ As) ou 0,5 (As′ = As)' })}
       ${C('entrada.torcao', 'Torção (laje na aba)', { wide: true })}
+      ${C('entrada.obliqua', 'Flexão oblíqua (linha neutra inclinada)', { wide: true, tip: 'D57: integração biaxial do polígono (NBR 6118, 17.2); seções assimétricas e cargas laterais' })}
+      ${F('entrada.lateralG', 'Lateral G', '', { u: 'linear', iff: 'obliqua', tip: 'Carga horizontal característica no plano da seção (permanente)' })}${F('entrada.lateralQ', 'Lateral Q', '', { u: 'linear', iff: 'obliqua', tip: 'Carga horizontal característica (variável: vento, telhado)' })}
+      ${C('entrada.torcaoSecao', 'Torção da seção (carga excêntrica)', { wide: true, tip: 'D57: a carga vertical com excentricidade em relação ao centro de torção' })}
+      ${F('entrada.excTorcao', 'Excentricidade', 'cm', { iff: 'torcSec', wide: true, tip: 'Da linha das cargas verticais ao centro de torção da seção' })}
+      ${C('entrada.estagios', 'Estágios de construção (peça sozinha → composta)', { wide: true, tip: 'D57: PP + capa + laje na peça sem solidarização; CP e SC na seção composta' })}
       ${F('coef.gamaG', 'γg', '')}${F('coef.gamaQ', 'γq', '')}
       ${F('coef.psi1', 'ψ1', '')}${F('coef.psi2', 'ψ2', '')}
     </div><p class="nota">O dimensionamento usa a envoltória dos modelos ligados (D51).</p>`;
@@ -165,6 +171,16 @@
     return card('info', 'INFORMAÇÕES DA VIGA', info) + card('cargas', 'CARREGAMENTOS', cargas) + card('param', 'PARÂMETROS DA ANÁLISE', par)
       + card('prot', 'PROTENSÃO', prot, { iff: 'prot' }) + card('det', 'DETALHAMENTO', det) + card('solver', 'ESCOLHA DO SOLVER', solver) + card('tipoA', 'TIPO DE ANÁLISE', tipoA);
   }
+  // seção poligonal (D57): digitada (P) ou pelos geradores I, calha U e terça T com parâmetros
+  const GERADORES = ['I', 'U', 'terca'];
+  const poli = v => v.forma === 'P' || GERADORES.includes(v.forma);
+  function parSecaoHTML(v, o) {
+    const ps = o.parametrosSecao || {};
+    return GERADORES.map(g => (ps[g] || []).map(p => {
+      const val = v.secao && v.secao[p.nome] !== undefined ? vir(v.secao[p.nome]) : '';
+      return `<label class="f" data-if="forma:${g}" title="${esc(p.rotulo)}"><span>${esc(p.rotulo)}</span><div class="iu"><input type="text" inputmode="decimal" data-p="secao.${p.nome}" placeholder="${esc(vir(p.padrao))}" value="${esc(val)}"><i>cm</i></div></label>`;
+    }).join('')).join('') + `<p class="nota wide" data-if="forma:I,U,terca">Gerador de seção (D57): o polígono, as propriedades e o padrão de armadura saem dos parâmetros; vazio = o padrão.</p>`;
+  }
   function vertHTML(v) {
     const vt = v.poligono || [];
     return `<div class="tt">VÉRTICES DA SEÇÃO DO VÃO (cm) — contorno em ordem, sem repetir o 1º</div>
@@ -178,6 +194,8 @@
     if (c === 'prot') return v.valores.Protendida === 'Sim';
     if (c === 'capa') return v.valores.SegEstagio === 'Sim';
     if (c === 'semi') return !!v.entrada.semirrigido;
+    if (c === 'obliqua') return !!v.entrada.obliqua;
+    if (c === 'torcSec') return !!v.entrada.torcaoSecao;
     if (c.startsWith('forma:')) return c.slice(6).split(',').includes(v.forma);
     return true;
   }
@@ -212,11 +230,13 @@
     if (txt !== '' && !isFinite(x)) return false;
     if (path.startsWith('valores.')) { set(v, path, txt === '' ? '0' : String(x)); return true; }
     if (path.startsWith('poligono.')) { const [, k, c] = path.split('.'); v.poligono[+k][+c] = isFinite(x) ? x : 0; return true; }
+    if (path.startsWith('secao.')) { v.secao = v.secao || {}; const k = path.slice(6); if (txt === '') delete v.secao[k]; else v.secao[k] = x; return true; }
     const f = el.dataset.u ? U(el.dataset.u).f : 1;
     set(v, path, isFinite(x) ? x / f : 0);
     return true;
   }
-  function sujar() { const it = item(); if (!it) return; it.sujo = true; it.nome = it.viga.valores.Nome || it.nome; it.tipo = it.viga.valores.Protendida === 'Sim' ? 'CP' : 'CA'; it.secao = it.viga.forma === 'P' ? 'poligonal' : `${vir(it.viga.valores.B)}×${vir(it.viga.valores.H)}`; }
+  function sujar() { const it = item(); if (!it) return; it.sujo = true; it.nome = it.viga.valores.Nome || it.nome; it.tipo = it.viga.valores.Protendida === 'Sim' ? 'CP' : 'CA'; it.secao = rotSecao(it.viga); }
+  const rotSecao = v => v.forma === 'P' ? 'poligonal' : v.forma === 'I' ? `I ${vir(v.valores.H)}` : v.forma === 'U' ? 'calha U' : v.forma === 'terca' ? 'terça T' : `${vir(v.valores.B)}×${vir(v.valores.H)}`;
   $('form').addEventListener('input', e => {
     const el = e.target;
     if (el.dataset.g !== undefined) {
@@ -274,7 +294,7 @@
   $('btDup').onclick = () => { const it = item(); if (!it) return; const v = JSON.parse(JSON.stringify(it.viga)); v.id = 'copia' + Date.now(); v.origem = 'janela'; v.valores.Nome = (v.valores.Nome || 'V') + ' (cópia)'; est.vigas.splice(est.sel + 1, 0, Object.assign(itemDe(v), { sujo: true })); est.sel++; trocouViga(); };
   $('btDel').onclick = () => { if (!item()) return; est.vigas.splice(est.sel, 1); est.sel = Math.min(est.sel, est.vigas.length - 1); trocouViga(); };
   $('btRecarregar').onclick = () => recarregar();
-  function itemDe(v) { return { id: v.id, nome: v.valores.Nome || v.nome || 'VIGA', origem: v.origem || 'janela', tipo: v.valores.Protendida === 'Sim' ? 'CP' : 'CA', secao: v.forma === 'P' ? 'poligonal' : `${vir(v.valores.B)}×${vir(v.valores.H)}`, viga: v, sujo: false, sit: '' }; }
+  function itemDe(v) { return { id: v.id, nome: v.valores.Nome || v.nome || 'VIGA', origem: v.origem || 'janela', tipo: v.valores.Protendida === 'Sim' ? 'CP' : 'CA', secao: rotSecao(v), viga: v, sujo: false, sit: '' }; }
   async function recarregar() {
     try {
       const r = await pedir('listar');

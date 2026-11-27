@@ -279,6 +279,12 @@ public static class AnaliseViga
         var matSec = new MaterialBarra { E = fator * eci, G = fator * eci / 2.4, Peso = matEls.Peso, Descricao = $"(EI)sec = {fator:0.##}·Eci·Ic" };
 
         var r = new ResultadoAnaliseViga { L = L, Eci = eci, Ecs = matEls.E, FatorRigidezSecante = fator };
+        // seção poligonal guardada no detalhamento (D57): a do template, quando a entrada não trouxe o contorno
+        if (ent.ContornoVao == null && TemplateVigaPreMoldada.SecaoPoligonalEm(v) is { } spT)
+        {
+            ent.ContornoVao = TemplateVigaPreMoldada.ContornoCentrado(spT);
+            if (spT.Familia == Secoes.FamiliaSecaoViga.TercaT) ent.ContornoEm = x => TemplateVigaPreMoldada.ContornoCentrado(TemplateVigaPreMoldada.SecaoPoligonalEm(v, x));
+        }
         var poli = PoligonoValido(ent.ContornoVao);
         // seção variável (D57): o contorno em cada x; sem ela, o do vão
         Func<double, SecaoPoligonal> poliEm = ent.ContornoEm != null && poli != null ? (x => PoligonoValido(ent.ContornoEm(x)) ?? poli) : (Func<double, SecaoPoligonal>)(_ => poli);

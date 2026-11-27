@@ -124,7 +124,7 @@ public sealed class ComandosAnaliseViga
         try
         {
             var cat = TemplateVigaPreMoldada.CatalogoDentes;
-            calc = CalculoViga.Calcular(v, AnaliseViga.CargasParaCalculo(ent, v, cat), null, cat, r);
+            calc = CalculoViga.Calcular(v, AnaliseViga.CargasParaCalculo(ent, v, cat), null, cat, r, secao: TemplateVigaPreMoldada.SecaoDaViga(v, cat));   // D57: a seção como polígono
         }
         catch (Exception ex) { Log.Erro("ARMVIGAANALISE cálculo", ex); ed?.WriteMessage("\nDimensionamento: " + ex.Message); }
         var des = DesenhoAnaliseViga.Gerar(r, ent, v, UnidadesAnalise.DoCad(cfg), null, escala, cfg.AlturaTextoMm, calc);

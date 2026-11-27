@@ -149,6 +149,13 @@ public sealed class SecaoViga
         return TercaTMorfo(bf, h, hf, hfp, bt, bb, biP, s);
     }
 
+    /// <summary>Terça T com o enchimento s (0 = vão, 1 = ponta cheia) pelos parâmetros (os ausentes = padrão).</summary>
+    public static SecaoViga TercaTComEnchimento(IReadOnlyDictionary<string, double> p, double s)
+    {
+        double Get(string k) => p != null && p.TryGetValue(k, out var v) ? v : ParametrosGerador("terca").First(q => q.Nome == k).Padrao;
+        return TercaTMorfo(Get("bf"), Get("h"), Get("hf"), Get("hfp"), Get("bwTopo"), Get("bwBase"), Get("biP"), Math.Max(0, Math.Min(1, s)));
+    }
+
     /// <summary>Terça T com o "enchimento" s (0 = seção do vão, 1 = trapézio cheio da ponta): os 8 vértices andam em linha reta.</summary>
     private static SecaoViga TercaTMorfo(double bf, double h, double hf, double hfp, double bwTopo, double bwBase, double biP, double s)
     {

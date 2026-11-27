@@ -119,7 +119,7 @@ public class VigaPadroesSecaoTests
         var est = Assert.Single(ponta.Pecas);
         Assert.Equal("estribo_ponta", est.Id);
         Assert.True(est.Fechada);
-        Assert.Equal(4, est.Eixo.Count);   // trapézio
+        Assert.InRange(est.Eixo.Count, 4, 6);   // trapézio (com as pontas da mesa, se ficarem na envoltória)
     }
 
     [Fact]

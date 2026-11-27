@@ -88,7 +88,7 @@ public sealed class OpcoesPadraoSecao
             else if (f.Equals(TemplateVigaPreMoldada.FSuperior, StringComparison.OrdinalIgnoreCase)) { o.NSuperior = q; o.PhiSuperior = phi; }
             else if (f.Equals(TemplateVigaPreMoldada.FPele, StringComparison.OrdinalIgnoreCase)) { o.NPele = q; o.PhiPele = phi; }
         }
-        if (o.NInferior == 0) o.NInferior = 2;   // sem inferior na lista: 2 de partida
+        // sem inferior na lista (protendida só com cordoalhas): nenhuma inferior; os cantos do estribo ficam com as construtivas do padrão
         if (comCordoalhas && v.SimNao("Protendida"))
         {
             var cs = v.Tabela("Cordoalhas");
@@ -141,9 +141,12 @@ public static class PadroesArmaduraSecao
 
         PecaSecao Peca(string id, string nome, List<(double Y, double Z)> e, bool fechada, bool ganchos, double phi, int ramos)
         {
+            // sem trechos nulos (gancho de comprimento zero numa parede fina, pontos repetidos)
+            e = e.Where((q, i) => i == 0 || Math.Abs(q.Y - e[i - 1].Y) > 0.05 || Math.Abs(q.Z - e[i - 1].Z) > 0.05).ToList();
             var p = new PecaSecao { Id = id, Nome = nome, Eixo = e, Fechada = fechada, Ganchos = ganchos, Bitola = phi, Aco = o.AcoEstribo, Ramos = ramos };
             try { p.Comprimento = ComprimentoPorEixo.Calcular(e.Select(q => (q.Y, q.Z, 0.0)).ToList(), fechada, phi, o.AcoEstribo, true, ganchos, cfg); }
             catch (ArgumentException) { p.Comprimento = DeslocamentoPoligono.Comprimento(e, fechada); }
+            catch (ArithmeticException) { p.Comprimento = DeslocamentoPoligono.Comprimento(e, fechada); }
             r.Pecas.Add(p);
             return p;
         }
@@ -162,6 +165,22 @@ public static class PadroesArmaduraSecao
             if (pontas && n == 1) { r.Barras.Add(new BarraPadrao((ya + yb) / 2, (za + zb) / 2, phi, funcao)); return; }
             int k0 = pontas ? 0 : 1, k1 = pontas ? n - 1 : n, div = pontas ? n - 1 : n + 1;
             for (int k = k0; k <= k1; k++) r.Barras.Add(new BarraPadrao(ya + (yb - ya) * k / div, za + (zb - za) * k / div, phi, funcao));
+        }
+        // fila com n barras da lista e o mínimo do padrão (cantos do estribo, D31): as que passam da lista são construtivas ("Mesa"),
+        // preenchidas de fora para dentro (as da lista nos cantos)
+        void FilaMin((double Y, double Z) a, (double Y, double Z) b, int n, int nMin, double phi, string funcao)
+        {
+            int tot = Math.Max(n, nMin);
+            if (tot <= 0) return;
+            var ordem = new List<int>();
+            for (int i = 0, j = tot - 1; i <= j; i++, j--) { ordem.Add(i); if (j != i) ordem.Add(j); }
+            var lista = new HashSet<int>(ordem.Take(Math.Max(0, n)));
+            for (int k = 0; k < tot; k++)
+            {
+                double s0 = tot == 1 ? 0.5 : (double)k / (tot - 1);
+                bool daLista = lista.Contains(k);
+                r.Barras.Add(new BarraPadrao(a.Y + (b.Y - a.Y) * s0, a.Z + (b.Z - a.Z) * s0, daLista ? phi : o.PhiMesa, daLista ? funcao : "Mesa"));
+            }
         }
         (double Y, double Z) Canto(IReadOnlyList<(double Y, double Z)> pol, bool esquerda, bool cima) =>
             pol.OrderBy(q => (cima ? -q.Z : q.Z) + (esquerda ? q.Y : -q.Y) * 1e-3).First();
@@ -240,7 +259,7 @@ public static class PadroesArmaduraSecao
             if (bInf.Count >= 3)
             {
                 var ie = Canto(bInf, true, false); var id = Canto(bInf, false, false);
-                Fila(new[] { ie }, new[] { id }, Math.Max(2, o.NInferior), o.PhiInferior, "Inferior");
+                FilaMin(ie, id, o.NInferior, 2, o.PhiInferior, "Inferior");
                 if (o.NInferior2 > 0)
                 {
                     double dz = o.PhiInferior / 10 + Math.Max(2, o.PhiInferior / 10);
@@ -248,7 +267,7 @@ public static class PadroesArmaduraSecao
                 }
             }
             if (bSup.Count >= 3)
-                Fila(new[] { Canto(bSup, true, true) }, new[] { Canto(bSup, false, true) }, Math.Max(2, o.NSuperior), o.PhiSuperior, "Superior");
+                FilaMin(Canto(bSup, true, true), Canto(bSup, false, true), o.NSuperior, 2, o.PhiSuperior, "Superior");
             if (pele != null) PeleNaRegiao(Barras(pele, o.PhiPele));
         }
 
@@ -291,20 +310,20 @@ public static class PadroesArmaduraSecao
             var cFC = new SecaoPoligonal { Contorno = bb }.CortesHorizontais(Math.Max(zFundoCima, zFundo + 1));
             if (cortTopo.Count >= 2)
             {
-                int nTopo = Math.Max(4, o.NSuperior);
-                Fila(new[] { (cortTopo[0], zTopo) }, new[] { (cortTopo[cortTopo.Count - 1], zTopo) }, nTopo, o.PhiSuperior, "Superior");
+                // no mínimo 4 no topo pegando os cantos (D31)
+                FilaMin((cortTopo[0], zTopo), (cortTopo[cortTopo.Count - 1], zTopo), o.NSuperior, 4, o.PhiSuperior, "Superior");
             }
             if (cTB.Count >= 2) { r.Barras.Add(new BarraPadrao(cTB[0], Math.Min(zTopoBaixo, zTopo - 1), o.PhiMesa, "Mesa")); r.Barras.Add(new BarraPadrao(cTB[cTB.Count - 1], Math.Min(zTopoBaixo, zTopo - 1), o.PhiMesa, "Mesa")); }
             double zInf = bInf.Min(q => q.Z);
             var cortFundo = new SecaoPoligonal { Contorno = bInf }.CortesHorizontais(zInf + 1e-6);
             if (cortFundo.Count >= 2)
-                Fila(new[] { (cortFundo[0], zInf) }, new[] { (cortFundo[cortFundo.Count - 1], zInf) }, Math.Max(4, o.NInferior), o.PhiInferior, "Inferior");
+                FilaMin((cortFundo[0], zInf), (cortFundo[cortFundo.Count - 1], zInf), o.NInferior, 4, o.PhiInferior, "Inferior");
             if (cFC.Count >= 2) { r.Barras.Add(new BarraPadrao(cFC[0], Math.Max(zFundoCima, zFundo + 1), o.PhiMesa, "Mesa")); r.Barras.Add(new BarraPadrao(cFC[cFC.Count - 1], Math.Max(zFundoCima, zFundo + 1), o.PhiMesa, "Mesa")); }
             // grampos verticais nas mesas, nas barras do meio (amarrando as fiadas de cima e de baixo de cada mesa)
             double tg = o.PhiGrampo / 10;
-            foreach (var b0 in r.Barras.Where(b0 => b0.Funcao == "Superior").OrderBy(b0 => b0.Y).Skip(1).Reverse().Skip(1).ToList())
+            foreach (var b0 in r.Barras.Where(b0 => Math.Abs(b0.Z - zTopo) < 1e-6).OrderBy(b0 => b0.Y).Skip(1).Reverse().Skip(1).ToList())
                 Peca("grampo_mesa_sup", "GRAMPO DA MESA SUPERIOR", new List<(double, double)> { (b0.Y, zTopo + b0.Bitola / 20 + tg / 2), (b0.Y, Math.Min(zTopoBaixo, zTopo - 1) - o.PhiMesa / 20 - tg / 2) }, false, true, o.PhiGrampo, 1);
-            foreach (var b0 in r.Barras.Where(b0 => b0.Funcao == "Inferior").OrderBy(b0 => b0.Y).Skip(1).Reverse().Skip(1).ToList())
+            foreach (var b0 in r.Barras.Where(b0 => Math.Abs(b0.Z - zInf) < 1e-6).OrderBy(b0 => b0.Y).Skip(1).Reverse().Skip(1).ToList())
                 Peca("grampo_mesa_inf", "GRAMPO DA MESA INFERIOR", new List<(double, double)> { (b0.Y, zInf - b0.Bitola / 20 - tg / 2), (b0.Y, Math.Max(zFundoCima, zFundo + 1) + o.PhiMesa / 20 + tg / 2) }, false, true, o.PhiGrampo, 1);
             // pele na alma, entre as mísulas
             double zA0 = hi + s.Parametro("mi"), zA1 = s.H - hs - s.Parametro("ms");
@@ -356,7 +375,7 @@ public static class PadroesArmaduraSecao
             Peca("fundo", "BARRA DO FUNDO", new List<(double Y, double Z)> { (yf0, zf + 5), (yf0, zf), (yf1, zf), (yf1, zf + 5) }, false, false, o.PhiEstribo, 1);
             // inferiores nos cantos de baixo do estribo em U e nos de cima do fundo
             double zi = o.CobFundo + t + o.PhiInferior / 20;
-            Fila(new[] { (x0 + o.CobLateral + t + o.PhiInferior / 20, zi) }, new[] { (x0 + b - o.CobLateral - t - o.PhiInferior / 20, zi) }, Math.Max(2, o.NInferior), o.PhiInferior, "Inferior");
+            FilaMin((x0 + o.CobLateral + t + o.PhiInferior / 20, zi), (x0 + b - o.CobLateral - t - o.PhiInferior / 20, zi), o.NInferior, 2, o.PhiInferior, "Inferior");
             r.Barras.Add(new BarraPadrao(yf0 + o.PhiMesa / 20 + t / 2, zf - t / 2 - o.PhiMesa / 20, o.PhiMesa, "Mesa"));
             r.Barras.Add(new BarraPadrao(yf1 - o.PhiMesa / 20 - t / 2, zf - t / 2 - o.PhiMesa / 20, o.PhiMesa, "Mesa"));
         }
@@ -365,10 +384,11 @@ public static class PadroesArmaduraSecao
         void PadraoTerca()
         {
             double ench = s.Parametro("enchimento");
-            if (ench > 1e-6)
+            if (ench >= 0.5 - 1e-9)
             {
+                // até o meio da transição: estribo fechado pelas faces da seção do meio da transição (o mesmo em toda a ponta: cabe nela toda)
                 r.Padrao = "terça T, ponta cheia: estribo fechado pelas faces";
-                var env = DeslocamentoPoligono.Envoltoria(c);
+                var env = DeslocamentoPoligono.Envoltoria(SecaoViga.TercaTComEnchimento(s.Parametros, 0.5).Contorno.Contorno);
                 Estribo("estribo_ponta", "ESTRIBO DA PONTA", env);
                 LongsDaRegiao(env);
                 return;
@@ -377,7 +397,7 @@ public static class PadroesArmaduraSecao
             double yc = yEixo, zb = o.CobFundo + t / 2, zt = s.H - o.CobTopo - t / 2;
             Peca("perna", "PERNA ÚNICA COM GANCHOS", new List<(double, double)> { (yc, zb), (yc, zt) }, false, true, o.PhiEstribo, 1);
             // cordoalha (ou inferior) no pé da alma e fios na mesa
-            r.Barras.Add(new BarraPadrao(yc, o.CobFundo + t + o.PhiInferior / 20, o.PhiInferior, "Inferior"));
+            if (o.NInferior > 0) r.Barras.Add(new BarraPadrao(yc, o.CobFundo + t + o.PhiInferior / 20, o.PhiInferior, "Inferior"));
             double hfp = s.Parametro("hfp", 3.5), bf = s.Parametro("bf", s.B);
             double zm = s.H - Math.Max(o.CobTopo + o.PhiMesa / 20, hfp / 2);
             r.Barras.Add(new BarraPadrao(s.YMin + bf / 2 - bf / 4, zm, o.PhiMesa, "Mesa"));

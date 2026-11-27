@@ -69,7 +69,7 @@ public static class CalculoProtensao
         if (fckj < 21 - 1e-9) r.Avisos.Add($"fcj na protensão ({N(fckj, "0.#")} MPa) é baixo para protender; confira a resistência mínima do sistema de protensão.");
 
         // ---------------- seção do vão (pré-moldada) ----------------
-        var poli = AnaliseViga.PoligonoValido(ep.ContornoVao);
+        var poli = AnaliseViga.PoligonoValido(ep.ContornoVao ?? (TemplateVigaPreMoldada.SecaoPoligonalEm(v) is { } spT ? TemplateVigaPreMoldada.ContornoCentrado(spT) : null));
         var S = PerfilLarguras.DePoligono(poli != null ? poli.Contorno : AnaliseViga.ContornoSecao(L / 2, b, h, L, e, d, aba));
         r.Secao = S;
         bool comAba = poli != null || aba.Existe && aba.Em(L / 2);

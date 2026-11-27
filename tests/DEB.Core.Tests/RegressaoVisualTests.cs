@@ -40,7 +40,7 @@ public class RegressaoVisualTests
     public static IEnumerable<object[]> Casos() => new[]
     {
         "pilar_padrao", "viga_padrao_dentes", "viga_reta_protendida", "viga_aba_topo_dois_lados", "viga_aba_elevada_um_lado", "viga_L_aba_no_fundo",
-        "viga_consolo_lateral", "viga_aba_e_ressalto", "viga_cantoneira_inferior", "bloco_motor_padrao", "bloco_motor_b28", "base_reservatorio_padrao", "reservatorio_padrao",
+        "viga_consolo_lateral", "viga_aba_e_ressalto", "viga_cantoneira_inferior", "viga_secao_I", "viga_calha_U", "viga_terca_T", "bloco_motor_padrao", "bloco_motor_b28", "base_reservatorio_padrao", "reservatorio_padrao",
     }.Select(c => new object[] { c });
 
     private static ResultadoTemplate Caso(string nome)
@@ -68,6 +68,19 @@ public class RegressaoVisualTests
                     ("AbaAltura", "23.5"), ("AbaBase", "7.5"), ("AbaIni", "142.5"), ("AbaFim", "161.5"));
             case "viga_aba_e_ressalto": { var t = new TemplateVigaPreMoldada(); var v = new ValoresTemplate(t.Parametros); VigaRessaltoTests.V119(v); return t.Gerar(v, new ConfiguracaoArmadura()); }
             case "viga_cantoneira_inferior": return Gerar(viga, ("Nome", "V102"), ("B", "25"), ("H", "60"), ("L", "737"), ("Idioma", "PT"), ("CantInfE", "Sim"), ("CantInfD", "Sim"));
+            // D57: seções poligonais pelo padrão de armadura da família (I com mísulas, calha U, terça T)
+            case "viga_secao_I":
+                return Gerar(viga, ("Nome", "V20"), ("L", "1500"), ("ExtE", TemplateVigaPreMoldada.Reta), ("ExtD", TemplateVigaPreMoldada.Reta), ("SecaoForma", TemplateVigaPreMoldada.SecaoI),
+                    ("SecaoParametros", "bw=12;h=140;bs=40;hs=12;ms=8;bi=40;hi=18;mi=8"), ("EstBitola", "8"), ("Protendida", "Sim"),
+                    ("Longitudinais", "Inferior|4|12.5|1|0|0||;Superior|5|10|1|0|0||;Pele|5|8|1|0|0||"), ("Cordoalhas", "2|4|12.7|0|0|14;3|4|12.7|200|200|14"));
+            case "viga_calha_U":
+                return Gerar(viga, ("Nome", "C1"), ("L", "1197"), ("ExtE", TemplateVigaPreMoldada.Reta), ("ExtD", TemplateVigaPreMoldada.Reta), ("SecaoForma", TemplateVigaPreMoldada.SecaoU),
+                    ("SecaoParametros", "b=40;hE=57;hD=40;hf=10;tTopo=5;tBase=8"), ("CobFundo", "1.5"), ("CobTopo", "1.5"), ("CobLateral", "1.5"), ("CobPontas", "1.5"),
+                    ("EstBitola", "5"), ("EstAco", "CA-60"), ("Protendida", "Sim"), ("Longitudinais", "Inferior|2|10|1|0|0||;Superior|2|10|1|0|0||"), ("Cordoalhas", "1|4|12.7|0|0|14"));
+            case "viga_terca_T":
+                return Gerar(viga, ("Nome", "T1"), ("L", "1014"), ("ExtE", TemplateVigaPreMoldada.Reta), ("ExtD", TemplateVigaPreMoldada.Reta), ("SecaoForma", TemplateVigaPreMoldada.SecaoTerca),
+                    ("SecaoParametros", "bf=21;h=30;hf=6;hfp=3.5;bwTopo=7;bwBase=5;biP=18;cP=20;tP=20"), ("EstBitola", "5"), ("EstAco", "CA-60"), ("Alcas", "Sim"),
+                    ("Protendida", "Sim"), ("Longitudinais", "Superior|2|5|1|0|0||"), ("Cordoalhas", "1|1|12.7|0|0|14"));
             case "bloco_motor_padrao": return Gerar(new TemplateBlocoMotor());
             case "bloco_motor_b28": return new TemplateBlocoMotor().Gerar(ConversorBloco.Valores(ImportadorBlocos.ExemploB28()), new ConfiguracaoArmadura());
             case "base_reservatorio_padrao": return Gerar(new TemplateBaseReservatorio());
@@ -192,6 +205,21 @@ public class RegressaoVisualTests
                 if (ox * oy > 0.25 * menor) res.Add($"«{T(a.t.Texto)}» × «{T(b.t.Texto)}» em {N(Math.Max(a.x0, b.x0))},{N(Math.Max(a.y0, b.y0))}");
             }
         return res;
+    }
+
+    /// <summary>Folhas dos casos em SVG para conferir a olho (só com ARM_REGRESSAO_SVG = pasta).</summary>
+    [Fact]
+    public void FolhasEmSvgParaConferir()
+    {
+        string pasta = Environment.GetEnvironmentVariable("ARM_REGRESSAO_SVG");
+        if (string.IsNullOrEmpty(pasta)) return;
+        Directory.CreateDirectory(pasta);
+        foreach (var caso in new[] { "viga_secao_I", "viga_calha_U", "viga_terca_T" })
+        {
+            var d = Documentacao.DesenhoSvg.De(Caso(caso), new ConfiguracaoArmadura());
+            string svg = Documentacao.DesenhoSvg.Documento(new[] { d });
+            File.WriteAllText(Path.Combine(pasta, caso + ".html"), "<!doctype html><meta charset=utf-8><style>body{background:#fff;margin:0}svg{width:2400px;height:auto}.fx line,.fx polyline,.fx polygon,.fx path,.fx circle{vector-effect:non-scaling-stroke;fill:none;stroke:#222;stroke-width:1}.fx text{fill:#000;font-family:Arial}.fx .ar,.fx .ar2,.fx .ae2,.fx .brr{stroke:#d22}.fx .cd{stroke:#22d}</style>" + svg, new UTF8Encoding(false));
+        }
     }
 
     [Fact]

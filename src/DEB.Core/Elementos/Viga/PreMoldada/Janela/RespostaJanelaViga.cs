@@ -8,6 +8,7 @@ using DEB.Core.Documentacao;
 using DEB.Core.Elementos.Pilar.PreMoldado.Modelo3D;
 using DEB.Core.Elementos.Viga.PreMoldada.Calculo;
 using DEB.Core.Elementos.Viga.PreMoldada.Calculo.Protensao;
+using DEB.Core.Elementos.Viga.PreMoldada.Secoes;
 using DEB.Core.Motor;
 using DEB.Core.Normas.Verificacao;
 using DEB.Core.Persistencia;
@@ -99,7 +100,9 @@ public static class RespostaJanelaViga
         o.Definir("ms", c.Milissegundos);
         o.Definir("modelos", string.Join(" + ", c.Analise.Modelos.Select(m => m.Nome)));
         double capa = TemplateVigaPreMoldada.Capa(v);
-        o.Definir("titulo", c.Dados.Poligonal ? $"{c.Dados.Nome} (poligonal, h = {N(v.Numero("H"), "0.#")})"
+        string forma = DadosVigaJanela.FormasSecao.FirstOrDefault(q => q.Id == c.Dados.Forma).Rotulo ?? "poligonal";
+        if (c.Dados.Forma == "P") forma = "poligonal";
+        o.Definir("titulo", c.Dados.Poligonal ? $"{c.Dados.Nome} ({forma}, h = {N(v.Numero("H"), "0.#")})"
                                               : $"{c.Dados.Nome} ({N(v.Numero("B"), "0.#")} x {N(v.Numero("H"), "0.#")}{(capa > 0 ? "+" + N(capa, "0.#") : "")})");
         o.Definir("subtitulo", $"{(c.Dados.Protendida ? "Viga protendida — pré-tração" : "Viga de concreto armado")} · {string.Join(" + ", c.Analise.Modelos.Select(m => "modelo " + m.Nome.ToLowerInvariant()))} · C{N(v.Numero("Fck"), "0")} · CAA {v["ClasseAgressividade"]}");
         return o;
@@ -176,6 +179,45 @@ public static class RespostaJanelaViga
 
     // ------------------------------------------------------------------ 3D
 
+    /// <summary>
+    /// Barras 3D da seção poligonal (D57), pelo padrão da família: as longitudinais da seção do vão de ponta a ponta (a cobrimento) e as
+    /// peças transversais (estribos, C, U, grampos, perna) nas posições das zonas de estribos do template — na terça, o estribo da ponta cheia
+    /// até o meio da transição. Coordenadas da página: x ao longo, y para cima, z na largura com o eixo de simetria em 0.
+    /// </summary>
+    private static void BarrasDoPadrao3D(CalculoJanelaViga c, ValorJson bars)
+    {
+        var v = c.Calculo.Proposta; var cfg = new ConfiguracaoArmadura();
+        double L = v.Numero("L"), cobP = v.Numero("CobPontas"), h = c.Secao.H;
+        var lixo = new List<string>();
+        var e = TemplateVigaPreMoldada.LerExtremidade(v, true, c.Catalogo, lixo);
+        var d = TemplateVigaPreMoldada.LerExtremidade(v, false, c.Catalogo, lixo);
+        ValorJson Pt(double x, double y, double z) => ValorJson.NovaLista().Adicionar(ValorJson.De(Math.Round(x, 2))).Adicionar(ValorJson.De(Math.Round(z, 2))).Adicionar(ValorJson.De(Math.Round(y, 2)));
+        void Barra(string f, double phi, bool fechada, IEnumerable<(double X, double Y, double Z)> pts)
+        {
+            var l = ValorJson.NovaLista();
+            foreach (var (x, y, z) in pts) l.Adicionar(Pt(x, y, z));
+            bars.Adicionar(ValorJson.NovoObjeto().Definir("f", f).Definir("d", phi / 10).Definir("fechada", fechada).Definir("p", l));
+        }
+        var vao = SecoesJanelaViga.PadraoEm(c, L / 2, cfg);
+        double yc = (c.Secao.YMin + c.Secao.YMax) / 2;
+        foreach (var b in vao.Barras)
+        {
+            string f = b.Funcao == "Inferior" ? "inf" : b.Funcao == "Superior" ? "sup" : b.Funcao == "Pele" ? "pele" : "aba";
+            Barra(f, b.Bitola, false, new[] { (cobP, b.Y - yc, b.Z), (L - cobP, b.Y - yc, b.Z) });
+        }
+        var zonas = TemplateVigaPreMoldada.ZonasEstribos(v, cfg, L, e, d);
+        var cache = new Dictionary<string, ArranjoSecaoViga>();
+        foreach (double x in zonas.SelectMany(z => z.Posicoes))
+        {
+            var s = SecoesJanelaViga.SecaoEm(c, x);
+            // a terça só muda de peça no meio da transição: uma chave por peça (vão ou ponta)
+            string chave = c.Dados.Forma == "terca" ? (s.Parametro("enchimento") >= 0.5 - 1e-9 ? "ponta" : "vao") : "vao";
+            if (!cache.TryGetValue(chave, out var arr)) cache[chave] = arr = chave == "ponta" ? SecoesJanelaViga.PadraoEm(c, 0, cfg) : vao;
+            double ycx = (s.YMin + s.YMax) / 2;
+            foreach (var p in arr.Pecas) Barra("est", p.Bitola, p.Fechada, p.Eixo.Select(q => (x, q.Y - ycx, q.Z)));
+        }
+    }
+
     /// <summary>Função da barra para as cores do 3D (inferior, superior, pele, estribo, dente, aba, alça).</summary>
     private static string Funcao(BarDef b, double h, double cobF, double cobT)
     {
@@ -205,6 +247,8 @@ public static class RespostaJanelaViga
         var o = ValorJson.NovoObjeto();
         o.Definir("L", L); o.Definir("b", b); o.Definir("h", h); o.Definir("capa", TemplateVigaPreMoldada.Capa(v));
         var bars = ValorJson.NovaLista();
+        if (c.Dados.Poligonal && c.Secao != null) BarrasDoPadrao3D(c, bars);
+        else
         foreach (var bd in c.Barras3D)
         {
             string f = Funcao(bd, h, cobF, cobT);
@@ -233,6 +277,13 @@ public static class RespostaJanelaViga
         if (e.TemDente) cortes.Add(e.CompDente);
         if (d.TemDente) cortes.Add(L - d.CompDente);
         if (aba.Existe) { cortes.Add(aba.Ini); cortes.Add(aba.Fim); }
+        if (c.Dados.Forma == "terca")
+        {
+            // terça T: ponta cheia e a transição em 4 trechos, nas duas pontas
+            double Pr(string k) => c.Dados.SecaoParametros.TryGetValue(k, out var q) ? q : Secoes.SecaoViga.ParametrosGerador("terca").First(z => z.Nome == k).Padrao;
+            double cP = Pr("cP"), tP = Pr("tP");
+            for (int k = 0; k <= 4; k++) { double xx = cP + tP * k / 4; cortes.Add(xx); cortes.Add(L - xx); }
+        }
         cortes = cortes.Where(x => x >= 0 && x <= L).Distinct().OrderBy(x => x).ToList();
         var conc = ValorJson.NovaLista();
         for (int i = 0; i + 1 < cortes.Count; i++)
@@ -241,8 +292,9 @@ public static class RespostaJanelaViga
             if (xb - xa < 1e-3) continue;
             double xm = (xa + xb) / 2;
             bool noDente = e.TemDente && xm < e.CompDente || d.TemDente && xm > L - d.CompDente;
-            var cont = c.Dados.Poligonal && !noDente ? SecoesJanelaViga.PoligonoCentrado(c.Dados).Select(p => (p.Y + b / 2, p.Z)).ToList()
-                                                    : AnaliseViga.ContornoSecao(xm, b, h, L, e, d, aba);
+            var cont = c.Dados.Forma == "terca" && !noDente ? TemplateVigaPreMoldada.ContornoCentrado(SecoesJanelaViga.SecaoEm(c, xm)).Select(p => (p.Y + b / 2, p.Z)).ToList()
+                : c.Dados.Poligonal && !noDente ? SecoesJanelaViga.PoligonoCentrado(c.Dados).Select(p => (p.Y + b / 2, p.Z)).ToList()
+                : AnaliseViga.ContornoSecao(xm, b, h, L, e, d, aba);
             var pol = ValorJson.NovaLista();
             foreach (var (y, z) in cont) pol.Adicionar(ValorJson.NovaLista().Adicionar(ValorJson.De(Math.Round(y - b / 2, 2))).Adicionar(ValorJson.De(Math.Round(z, 2))));
             conc.Adicionar(ValorJson.NovoObjeto().Definir("x0", xa).Definir("x1", xb).Definir("pol", pol));

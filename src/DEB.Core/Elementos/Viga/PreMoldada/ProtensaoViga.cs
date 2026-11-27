@@ -251,7 +251,7 @@ public sealed partial class TemplateVigaPreMoldada
     /// NOMENCLATURA E POSICIONAMENTO DAS CORDOALHAS EM SEÇÃO TRANSVERSAL (seção do vão, ampliada para 1:15): números das
     /// cordoalhas (isoladas em vermelho) e a grade cotada; devolve o y abaixo.
     /// </summary>
-    private static double NomenclaturaCordoalhas(Ctx c, List<GrupoCordoalhas> gs, double b, double h, double x0, double yTopo)
+    private static double NomenclaturaCordoalhas(Ctx c, List<GrupoCordoalhas> gs, double b, double h, double x0, double yTopo, Secoes.SecaoViga sec = null)
     {
         if (gs.Count == 0) return yTopo;
         double hc = c.hC, esc = c.escC, y = yTopo, f = esc / EscalaNomenclatura;   // geometria ampliada; textos no tamanho das seções
@@ -259,7 +259,13 @@ public sealed partial class TemplateVigaPreMoldada
         { c.Texto(t, x0, y, 1.2 * hc); y -= 2 * hc; }
         c.Texto($"ESC 1:{EscalaNomenclatura:0}", x0, y, 0.8 * hc);
         double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc, sy0 = sy1 - h * f, xe = sx0 + b * f / 2;
-        c.Retangulo(sx0, sy0, sx0 + b * f, sy1, "ARM-FORMA");
+        if (sec != null)
+        {
+            // seção poligonal (D57): o contorno do polígono, com o eixo de simetria no meio
+            double cy = (sec.YMin + sec.YMax) / 2;
+            c.R.Contornos.Add(new ContornoTemplate { Vertices = sec.Contorno.Contorno.Select(q => (xe + (q.Y - cy) * f, sy0 + q.Z * f)).ToList(), Fechado = true, Layer = "ARM-FORMA" });
+        }
+        else c.Retangulo(sx0, sy0, sx0 + b * f, sy1, "ARM-FORMA");
         foreach (var g in gs)
             foreach (var q in g.Cordoalhas)
             {
