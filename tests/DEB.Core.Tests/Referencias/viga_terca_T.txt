@@ -138,8 +138,8 @@ CIRCULO ARM-CORDOALHA 1301.5,-511.17 r 1.06
 BARRA long1 ø5 CA-50 q2 x1 e0 esc 50 [2.5,-706 1011.5,-706] fmt 0 semcot desc 507,-694 rot 0
 BARRA cord1 ø12.7 CP-190 q1 x1 e0 esc 50 layer ARM-CORDOALHA [0,-1050 1014,-1050] fmt 0 desc 507,-1024 rot 0
 BARRA longsec ø8 CA-50 q2 x1 e0 esc 50 [2.5,-1170 1011.5,-1170] fmt 0 semcot desc 507,-1158 rot 0
-BARRA estribo ø5 CA-60 q1 x1 e0 esc 25 estribo [1545.42,-200.58 1541,-205 1541,-180 1545.42,-184.42] fmt 101 desc 1543.21,-220 rot 0
-BARRA estribo_estribo_ponta ø5 CA-60 q6 x1 e0 esc 25 estribo [1545.53,-254.53 1541.01,-250.23 1541,-250 1556.87,-250 1556.85,-250.75 1552.59,-275 1545.29,-275 1541.02,-250.75 1541,-250 1541.23,-250 1545.64,-254.42] fmt 1000000001 sob 1,8 cot 2,3,4,5,6,7 desc 1548.94,-290 rot 0
+BARRA estribo ø5 CA-60 q1 x1 e0 esc 25 estribo [1545.42,-184.42 1541,-180 1566,-180 1561.58,-184.42] fmt 101 desc 1553.5,-199.42 rot 0
+BARRA estribo_estribo_ponta ø5 CA-60 q6 x1 e0 esc 25 estribo [1545.53,-233.95 1541.01,-229.64 1541,-229.42 1556.87,-229.42 1556.85,-230.17 1552.59,-254.42 1545.29,-254.42 1541.02,-230.17 1541,-229.42 1541.23,-229.42 1545.64,-233.84] fmt 1000000001 sob 1,8 cot 2,3,4,5,6,7 desc 1548.94,-269.42 rot 0
 BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [1272,-384.5 1292,-384.5 1292,-347 1302,-347 1302,-384.5 1322,-384.5] bulges 0 0 -1 0 0 0 fmt 
 FAIXA estribo_estribo_ponta Ortogonal 2.75,-871 30,-871 pos 16.38,-863 e10 esc 50 x1 qbr 2,3 centrado
 FAIXA estribo Ortogonal 30,-871 102.75,-871 pos 66.38,-863 e10 esc 50 x1 qbr 3 centrado

@@ -136,15 +136,7 @@ public static class SecoesJanelaViga
         foreach (var p in a.Pecas)
         {
             Pol(p.Eixo, "ae2", p.Fechada);
-            if (p.Ganchos && !p.Fechada && p.Eixo.Count == 2)
-            {
-                // ganchos de 135° desenhados curtos nas pontas da perna/grampo
-                var (pa, pb) = (p.Eixo[0], p.Eixo[1]);
-                double len = Math.Max(2, 6 * p.Bitola / 10), dy = pb.Y - pa.Y, dz = pb.Z - pa.Z, l = Math.Sqrt(dy * dy + dz * dz);
-                if (l > 1e-9) { dy /= l; dz /= l; double ny = -dz, nz = dy; double k = 0.7071;
-                    Lin(pa.Y, pa.Z, pa.Y + (dy + ny) * k * len, pa.Z + (dz + nz) * k * len, "ae2");
-                    Lin(pb.Y, pb.Z, pb.Y + (-dy + ny) * k * len, pb.Z + (-dz + nz) * k * len, "ae2"); }
-            }
+            // grampos e perna única: a linha entre as barras que amarram (os ganchos de 135° aparecem na forma da relação do aço)
         }
         foreach (var b in a.Barras) Circ(b.Y, b.Z, Math.Max(b.Bitola / 20, 0.45), "arS");
         int nCord = 0, nIso = 0;

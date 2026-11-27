@@ -66,6 +66,16 @@ public sealed class OpcoesPadraoSecao
     public double PhiCordoalha { get; set; } = 12.7;
     /// <summary>Quanto cada perna do par de "C" passa do eixo de simetria (traspasse no meio da mesa).</summary>
     public double TraspasseC { get; set; } = 5;
+    /// <summary>
+    /// Calha U (padrão do escritório, desenho do engenheiro): perna do gancho do U de contorno no topo da parede alta e da baixa (9 e 6 cm),
+    /// perna do gancho das barras das paredes (6), a descida delas dentro do fundo (6) e a dobra para dentro (5), as pernas da barra do fundo (5).
+    /// </summary>
+    public double GanchoUAlta { get; set; } = 9;
+    public double GanchoUBaixa { get; set; } = 6;
+    public double GanchoParede { get; set; } = 6;
+    public double PernaParedeU { get; set; } = 6;
+    public double DobraParedeU { get; set; } = 5;
+    public double PernaFundoU { get; set; } = 5;
     public ConfiguracaoArmadura Cfg { get; set; }
 
     /// <summary>
@@ -290,14 +300,14 @@ public static class PadroesArmaduraSecao
         // ---------------- I: par de "C" espelhados, grampos nas mesas, pele, barras das mesas, cordoalhas no talão ----------------
         void PadraoI()
         {
-            r.Padrao = "I: par de estribos abertos em C espelhados (meio contorno cada), grampos nas mesas, pele na alma";
+            r.Padrao = "I: par de estribos espelhados (ramo reto numa face da alma, mesas até a borda oposta, chanfros nas mísulas), grampos nas mesas, pele na alma";
             var e = Eixo(c);
-            if (!DeslocamentoPoligono.Valido(c, e)) { SemPadrao("a alma é estreita demais para o par de estribos em C"); return; }
-            var cEsq = MeioContorno(e, yEixo, o.TraspasseC);
-            if (cEsq == null) { SemPadrao("o contorno não cruza o eixo de simetria duas vezes"); return; }
-            var cDir = cEsq.Select(q => (2 * yEixo - q.Y, q.Z)).Reverse().ToList();
-            Peca("C", "PAR DE ESTRIBOS ABERTOS (C)", cEsq, false, false, o.PhiEstribo, 1);
-            Peca("C", "PAR DE ESTRIBOS ABERTOS (C)", cDir, false, false, o.PhiEstribo, 1);
+            if (!DeslocamentoPoligono.Valido(c, e)) { SemPadrao("a alma é estreita demais para o par de estribos"); return; }
+            var pd = EstriboI(e, yEixo, true);
+            var pe = pd == null ? null : EstriboI(e, yEixo, false);
+            if (pd == null || pe == null) { SemPadrao("o contorno não tem as mesas e a alma de uma I"); return; }
+            Peca("estribo_I", "PAR DE ESTRIBOS DA I", pd, false, false, o.PhiEstribo, 1);
+            Peca("estribo_I", "PAR DE ESTRIBOS DA I", pe, false, false, o.PhiEstribo, 1);
             var bb = Barras(c, o.PhiMesa);
             var bSup = Barras(c, o.PhiSuperior); var bInf = Barras(c, o.PhiInferior);
             double zTopo = bSup.Max(q => q.Z), zFundo = bb.Min(q => q.Z);
@@ -341,43 +351,52 @@ public static class PadroesArmaduraSecao
         // ---------------- calha U ----------------
         void PadraoU()
         {
-            r.Padrao = "calha U: barra vertical com gancho em cada parede, barra do fundo com pernas e estribo em U de contorno inteiro";
+            r.Padrao = "calha U: U de contorno pelas faces externas (N4), barra com ganchos na face interna de cada parede (N1, N2) e barra do fundo com pernas (N3)";
             double b = s.Parametro("b", s.B), hE = s.Parametro("hE", s.H), hD = s.Parametro("hD", s.H), hf = s.Parametro("hf", 10);
             double tT = s.Parametro("tTopo", 5), tB = s.Parametro("tBase", 8);
             double x0 = s.YMin;
             double cl = o.CobLateral + t / 2, cf = o.CobFundo + t / 2, ct = o.CobTopo + t / 2;
             if (tT < 2 * (o.CobLateral + t)) r.Avisos.Add($"Calha U: parede de {N(tT)} cm no topo — a barra da parede e o estribo em U ficam com menos que o cobrimento de um ao outro; conferir.");
-            double gancho = Math.Max(0, tT - 2 * cl);
-            // estribo em U de contorno inteiro (faces externas): parede esquerda, fundo, parede direita, com o gancho para dentro no topo
+            // gancho do topo: atravessa a parede (entre os cobrimentos) e desce pela outra face
+            double g = Math.Max(0, tT - 2 * cl);
+            bool esqAlta = hE >= hD;
+            double legE = esqAlta ? o.GanchoUAlta : o.GanchoUBaixa, legD = esqAlta ? o.GanchoUBaixa : o.GanchoUAlta;
+            // N4: U de contorno pelas faces externas, com o gancho para dentro no topo de cada parede (horizontal e perna descendo)
             var u = new List<(double Y, double Z)>
             {
-                (x0 + cl + gancho, hE - ct), (x0 + cl, hE - ct), (x0 + cl, cf), (x0 + b - cl, cf), (x0 + b - cl, hD - ct), (x0 + b - cl - gancho, hD - ct),
+                (x0 + cl + g, hE - ct - legE), (x0 + cl + g, hE - ct), (x0 + cl, hE - ct), (x0 + cl, cf), (x0 + b - cl, cf), (x0 + b - cl, hD - ct),
+                (x0 + b - cl - g, hD - ct), (x0 + b - cl - g, hD - ct - legD),
             };
             Peca("estribo_U", "ESTRIBO EM U (CONTORNO)", u, false, false, o.PhiEstribo, 2);
-            // barras das paredes (face interna, inclinada de tTopo a tBase), gancho no topo para fora e perna no fundo
+            // N1/N2: face interna da parede (inclinada de tTopo a tBase); no topo o gancho atravessa a parede para fora e desce; embaixo a barra
+            // desce mais 6 dentro do fundo e dobra 5 para dentro
             double Interna(double z, bool esq)
             {
                 double w = tB + (tT - tB) * (z - hf) / Math.Max(1e-6, (esq ? hE : hD) - hf);
                 return esq ? x0 + w - cl - t : x0 + b - w + cl + t;
             }
+            double zc = hf - (o.CobTopo + t / 2);                  // nível do canto interno do fundo
             foreach (bool esq in new[] { true, false })
             {
                 double hw = esq ? hE : hD, s1 = esq ? 1 : -1;
-                double zt = hw - ct - t, zb = Math.Max(cf + t, hf - (o.CobTopo + t / 2));   // até a face de cima do fundo
-                double yTop = Interna(zt, esq), yBot = Interna(Math.Max(zb, hf), esq);
-                var p = new List<(double Y, double Z)> { (yTop - s1 * gancho, zt), (yTop, zt), (yBot, zb), (yBot + s1 * 5, zb) };
+                double zt = hw - ct - t;
+                double yTop = Interna(zt, esq), yBot = Interna(hf, esq);
+                double zb = Math.Max(cf + t, zc - o.PernaParedeU);
+                var p = new List<(double Y, double Z)>
+                {
+                    (yTop - s1 * g, zt - o.GanchoParede), (yTop - s1 * g, zt), (yTop, zt), (yBot, zc), (yBot, zb), (yBot + s1 * o.DobraParedeU, zb),
+                };
                 Peca(esq ? "parede_esq" : "parede_dir", esq ? "BARRA DA PAREDE ESQUERDA" : "BARRA DA PAREDE DIREITA", p, false, false, o.PhiEstribo, 1);
-                r.Barras.Add(new BarraPadrao((yTop + (yTop - s1 * gancho)) / 2, zt - t / 2 - o.PhiMesa / 20, o.PhiMesa, "Parede"));
+                r.Barras.Add(new BarraPadrao(yTop - s1 * g / 2, zt - t / 2 - o.PhiMesa / 20, o.PhiMesa, "Parede"));
             }
-            // barra do fundo: na face de cima do fundo, com as pernas para cima
-            double zf = hf - (o.CobTopo + t / 2);
-            double yf0 = Interna(hf, true), yf1 = Interna(hf, false);
-            Peca("fundo", "BARRA DO FUNDO", new List<(double Y, double Z)> { (yf0, zf + 5), (yf0, zf), (yf1, zf), (yf1, zf + 5) }, false, false, o.PhiEstribo, 1);
-            // inferiores nos cantos de baixo do estribo em U e nos de cima do fundo
+            // N3: camada de baixo do fundo, por dentro do U, de lado a lado, com pernas subindo nas pontas e a dobra para dentro
+            double z3 = cf + t, y30 = x0 + cl + t, y31 = x0 + b - cl - t, pn = o.PernaFundoU;
+            Peca("fundo", "BARRA DO FUNDO", new List<(double Y, double Z)> { (y30 + pn, z3 + pn), (y30, z3 + pn), (y30, z3), (y31, z3), (y31, z3 + pn), (y31 - pn, z3 + pn) }, false, false, o.PhiEstribo, 1);
+            // longitudinais nos cantos: os de baixo do U (inferiores) e os internos do fundo
             double zi = o.CobFundo + t + o.PhiInferior / 20;
             FilaMin((x0 + o.CobLateral + t + o.PhiInferior / 20, zi), (x0 + b - o.CobLateral - t - o.PhiInferior / 20, zi), o.NInferior, 2, o.PhiInferior, "Inferior");
-            r.Barras.Add(new BarraPadrao(yf0 + o.PhiMesa / 20 + t / 2, zf - t / 2 - o.PhiMesa / 20, o.PhiMesa, "Mesa"));
-            r.Barras.Add(new BarraPadrao(yf1 - o.PhiMesa / 20 - t / 2, zf - t / 2 - o.PhiMesa / 20, o.PhiMesa, "Mesa"));
+            r.Barras.Add(new BarraPadrao(Interna(hf, true) + o.PhiMesa / 20 + t / 2, zc - t / 2 - o.PhiMesa / 20, o.PhiMesa, "Mesa"));
+            r.Barras.Add(new BarraPadrao(Interna(hf, false) - o.PhiMesa / 20 - t / 2, zc - t / 2 - o.PhiMesa / 20, o.PhiMesa, "Mesa"));
         }
 
         // ---------------- terça T ----------------
@@ -424,6 +443,51 @@ public static class PadroesArmaduraSecao
             return ((0, b), (base0, base0 + alt));
         }
         return (null, null);
+    }
+
+    /// <summary>
+    /// Uma das duas peças do estribo da I (D57, desenho do engenheiro): barra aberta com o ramo reto numa face da alma, de cima a baixo
+    /// (atravessando as mesas), e as mesas pela borda OPOSTA. Sequência: começa no ramo reto na altura da mesa superior → chanfro subindo
+    /// para fora (a reta da mísula do contorno deslocado, prolongada até o ramo reto) até a ponta da mesa oposta → lateral da mesa → horizontal
+    /// do topo até o ramo reto → ramo reto descendo → horizontal do fundo até a ponta oposta → lateral da mesa inferior → chanfro voltando
+    /// para dentro até o ramo reto. <paramref name="ramoDireito"/> = ramo reto na face direita (mesas pela esquerda); a outra é o espelho.
+    /// As duas se cruzam em X nas mesas. null se o contorno não tem a forma de uma I.
+    /// </summary>
+    public static List<(double Y, double Z)> EstriboI(IReadOnlyList<(double Y, double Z)> e, double yc, bool ramoDireito)
+    {
+        double zTopo = e.Max(q => q.Z), zFundo = e.Min(q => q.Z), tol = 1e-6;
+        Func<(double Y, double Z), bool> ladoRamo = ramoDireito ? (q => q.Y > yc + tol) : (q => q.Y < yc - tol);
+        Func<(double Y, double Z), bool> ladoMesas = ramoDireito ? (q => q.Y < yc - tol) : (q => q.Y > yc + tol);
+        var r0 = e.Where(ladoRamo).ToList(); var m0 = e.Where(ladoMesas).ToList();
+        if (r0.Count < 3 || m0.Count < 3) return null;
+        // face da alma do lado do ramo: o vértice mais perto do eixo
+        double yRamo = ramoDireito ? r0.Min(q => q.Y) : r0.Max(q => q.Y);
+        // do lado das mesas: ponta da mesa superior (embaixo), mísula de cima na alma, mísula de baixo na alma, ponta da mesa inferior (em cima)
+        var intern = m0.Where(q => q.Z < zTopo - tol && q.Z > zFundo + tol).ToList();
+        if (intern.Count < 2) return null;
+        double yFaceM = ramoDireito ? intern.Max(q => q.Y) : intern.Min(q => q.Y);
+        var naAlma = intern.Where(q => Math.Abs(q.Y - yFaceM) < 1e-6).ToList();
+        var pontas = intern.Where(q => Math.Abs(q.Y - yFaceM) >= 1e-6).ToList();
+        if (naAlma.Count < 1 || pontas.Count < 2) return null;
+        var pS = pontas.OrderByDescending(q => q.Z).First();      // ponta da mesa superior, embaixo
+        var pI = pontas.OrderBy(q => q.Z).First();                // ponta da mesa inferior, em cima
+        var aS = naAlma.OrderByDescending(q => q.Z).First();      // fim da mísula de cima na alma
+        var aI = naAlma.OrderBy(q => q.Z).First();                // fim da mísula de baixo na alma
+        double yPontaS = pS.Y, yPontaI = pI.Y;
+        // a reta da mísula prolongada até o ramo reto
+        (double Y, double Z) Prolonga((double Y, double Z) a, (double Y, double Z) b)
+        {
+            double dy = b.Y - a.Y;
+            if (Math.Abs(dy) < 1e-9) return (yRamo, b.Z);
+            double t = (yRamo - a.Y) / dy;
+            return (yRamo, a.Z + t * (b.Z - a.Z));
+        }
+        var cS = Prolonga(pS, aS); var cI = Prolonga(pI, aI);
+        var l = new List<(double Y, double Z)>
+        {
+            cS, (yPontaS, pS.Z), (yPontaS, zTopo), (yRamo, zTopo), (yRamo, zFundo), (yPontaI, zFundo), (yPontaI, pI.Z), cI,
+        };
+        return l;
     }
 
     /// <summary>

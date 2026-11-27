@@ -60,23 +60,29 @@ public class VigaPadroesSecaoTests
     }
 
     [Fact]
-    public void IParDeCEspelhadosGramposEPele()
+    public void IParDeEstribosEspelhadosGramposEPele()
     {
         var s = SecaoViga.I(12, 140, 40, 12, 8, 40, 18, 8);
-        var o = new OpcoesPadraoSecao { PhiEstribo = 8, NSuperior = 5, NInferior = 6, PhiInferior = 12.5, TraspasseC = 5 };
+        var o = new OpcoesPadraoSecao { PhiEstribo = 8, NSuperior = 5, NInferior = 6, PhiInferior = 12.5 };
         var a = PadroesArmaduraSecao.Montar(s, o);
         Assert.True(a.TemPadrao);
-        var cs = a.Pecas.Where(p => p.Id == "C").ToList();
-        Assert.Equal(2, cs.Count);
-        Assert.All(cs, p => Assert.False(p.Fechada));
-        double yc = 20;
-        // a C da esquerda começa e termina 5 cm além do eixo; a da direita é o espelho
-        Perto(yc + 5, cs[0].Eixo.First().Y); Perto(yc + 5, cs[0].Eixo.Last().Y);
-        Assert.True(cs[0].Eixo.Min(q => q.Y) < yc - 10);
-        Perto(cs[0].Eixo.Min(q => q.Y), 2 * yc - cs[1].Eixo.Max(q => q.Y), 1e-9);
-        Perto(cs[0].Comprimento, cs[1].Comprimento, 1e-9);
-        // meio contorno: passa pelas mísulas (vértices inclinados) e pela alma
-        Assert.Contains(cs[0].Eixo, q => Math.Abs(q.Y - (yc - 6 + 2.5 + 0.4)) < 1e-6);
+        var ps = a.Pecas.Where(p => p.Id == "estribo_I").ToList();
+        Assert.Equal(2, ps.Count);
+        Assert.All(ps, p => Assert.False(p.Fechada));
+        Assert.All(ps, p => Assert.Equal(8, p.Eixo.Count));
+        double yc = 20, cl = 2.5 + 0.4;
+        // 1ª peça: ramo reto na face direita da alma (de cima a baixo), mesas até a borda esquerda
+        var d = ps[0].Eixo;
+        Perto(yc + 6 - cl, d[3].Y); Perto(yc + 6 - cl, d[4].Y);
+        Perto(140 - cl, d[3].Z); Perto(cl, d[4].Z);
+        Perto(cl, d[2].Y); Perto(cl, d[5].Y);                       // horizontais até a ponta oposta das mesas
+        Perto(yc + 6 - cl, d[0].Y); Perto(yc + 6 - cl, d[7].Y);     // os chanfros terminam no ramo reto
+        Assert.True(d[0].Z < d[1].Z && d[7].Z > d[6].Z);            // chanfro sobe para fora em cima e desce para fora embaixo
+        // a outra é o espelho (ramo na face esquerda) e as duas se cruzam nas mesas
+        Perto(2 * yc - d[3].Y, ps[1].Eixo[3].Y);
+        Perto(ps[0].Comprimento, ps[1].Comprimento, 1e-9);
+        // comprimento: a soma dos trechos do eixo + as dobras (da ordem da soma 23 + 26 + 21 + 140 + 21 + 21 + 23 do desenho)
+        Assert.InRange(ps[0].Comprimento, DEB.Core.Geometria.Secao.DeslocamentoPoligono.Comprimento(d, false) - 5, DEB.Core.Geometria.Secao.DeslocamentoPoligono.Comprimento(d, false) + 6);
         // grampos: nas barras do meio das mesas
         Assert.Equal(3, a.Pecas.Count(p => p.Id == "grampo_mesa_sup"));
         Assert.Equal(4, a.Pecas.Count(p => p.Id == "grampo_mesa_inf"));
@@ -94,13 +100,25 @@ public class VigaPadroesSecaoTests
         var s = SecaoViga.U(40, 57, 40, 10, 5, 8);
         var a = PadroesArmaduraSecao.Montar(s, new OpcoesPadraoSecao { CobFundo = 1.5, CobTopo = 1.5, CobLateral = 1.5, PhiEstribo = 5 });
         Assert.Equal(new[] { "estribo_U", "parede_esq", "parede_dir", "fundo" }, a.Pecas.Select(p => p.Id).ToArray());
+        // N4: U pelas faces externas, gancho no topo atravessando a parede e descendo 9 (parede alta) e 6 (baixa)
         var u = a.Pecas[0];
         Assert.False(u.Fechada);
+        Assert.Equal(8, u.Eixo.Count);
         Perto(1.75, u.Eixo.Min(q => q.Y)); Perto(40 - 1.75, u.Eixo.Max(q => q.Y)); Perto(1.75, u.Eixo.Min(q => q.Z));
-        Perto(57 - 1.75, u.Eixo.First().Z); Perto(40 - 1.75, u.Eixo.Last().Z);   // paredes de alturas diferentes
+        Perto(57 - 1.75, u.Eixo[1].Z); Perto(57 - 1.75 - 9, u.Eixo[0].Z);
+        Perto(40 - 1.75, u.Eixo[6].Z); Perto(40 - 1.75 - 6, u.Eixo[7].Z);
+        Perto(5 - 1.75, u.Eixo[0].Y);                                  // a perna do gancho na face interna
+        // N1: face interna da parede alta; gancho do topo para fora e descendo 6; embaixo desce 6 no fundo e dobra 5 para dentro
         var pe = a.Pecas[1];
-        Assert.Equal(4, pe.Eixo.Count);
-        Assert.True(pe.Eixo[0].Y < pe.Eixo[1].Y);   // o gancho do topo vai para fora (esquerda)
+        Assert.Equal(6, pe.Eixo.Count);
+        Assert.True(pe.Eixo[1].Y < pe.Eixo[2].Y);
+        Perto(6, pe.Eixo[1].Z - pe.Eixo[0].Z);
+        Perto(5, pe.Eixo[5].Y - pe.Eixo[4].Y);
+        Assert.True(pe.Eixo[4].Z < pe.Eixo[3].Z);
+        // N3: de lado a lado por dentro do U, pernas de 5 subindo e dobra de 5 para dentro
+        var n3 = a.Pecas[3];
+        Assert.Equal(6, n3.Eixo.Count);
+        Perto(1.75 + 0.5, n3.Eixo[2].Z); Perto(5, n3.Eixo[1].Z - n3.Eixo[2].Z); Perto(5, n3.Eixo[0].Y - n3.Eixo[1].Y);
         Assert.Equal(2, a.Barras.Count(b => b.Funcao == "Parede"));
     }
 
@@ -139,7 +157,8 @@ public class VigaPadroesSecaoTests
         var s = SecaoViga.I(12, 140, 40, 12, 8, 40, 18, 8);
         var o = new OpcoesPadraoSecao { PhiEstribo = 8, NCordoalhas = 14, PhiCordoalha = 12.7 };
         var a = PadroesArmaduraSecao.Montar(s, o);
-        Assert.Equal(14, a.Cordoalhas.Count);
+        Assert.InRange(a.Cordoalhas.Count, 12, 14);   // o par de estribos cruza o talão: o que não couber vira aviso
+        if (a.Cordoalhas.Count < 14) Assert.Contains(a.Avisos, x => x.Contains("não cabem"));
         var dentro = DeslocamentoPoligono.ParaDentro(s.Contorno.Contorno, 2.5 + 0.8 + 0.635);
         Assert.All(a.Cordoalhas, q => Assert.True(DeslocamentoPoligono.Dentro(dentro, q.Y, q.Z), $"({q.Y}; {q.Z})"));
         Assert.All(a.Cordoalhas, q => Assert.True(Math.Abs(q.Z / 5 - Math.Round(q.Z / 5)) < 1e-9));   // fiadas de 5 cm

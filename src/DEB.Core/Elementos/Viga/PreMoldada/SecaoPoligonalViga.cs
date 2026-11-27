@@ -246,8 +246,8 @@ public sealed partial class TemplateVigaPreMoldada
                 double lg = cfg.Dobramento.ComprimentoGancho(FormatoSegmento.Gancho45, p.Bitola, p.Aco, estribo: true), dd = lg * Math.Sqrt(0.5);
                 var (q0, q1) = (p.Eixo[0], p.Eixo[1]);
                 double comp = Math.Sqrt((q1.Y - q0.Y) * (q1.Y - q0.Y) + (q1.Z - q0.Z) * (q1.Z - q0.Z)) + p.Bitola / 10;
-                // desenhado na vertical, com os ganchos para o mesmo lado
-                bt.Vertices.AddRange(new[] { (q0.Y + dd, q0.Z + dd), (q0.Y, q0.Z), (q0.Y, q0.Z + comp), (q0.Y + dd, q0.Z + comp - dd) });
+                // na horizontal, com os ganchos de 135° para dentro (a forma do grampo do pilar)
+                bt.Vertices.AddRange(new[] { (q0.Y + dd, q0.Z - dd), (q0.Y, q0.Z), (q0.Y + comp, q0.Z), (q0.Y + comp - dd, q0.Z - dd) });
                 bt.Formatos.AddRange(new[] { FormatoSegmento.Gancho45, FormatoSegmento.Linha, FormatoSegmento.Gancho45 });
             }
             else
