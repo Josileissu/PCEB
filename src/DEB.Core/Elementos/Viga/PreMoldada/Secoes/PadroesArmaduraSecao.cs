@@ -80,6 +80,11 @@ public sealed class OpcoesPadraoSecao
     public double PernaParedeU { get; set; } = 6;
     public double DobraParedeU { get; set; } = 5;
     public double PernaFundoU { get; set; } = 5;
+    /// <summary>
+    /// Cordoalhas já posicionadas pelo template (grade de 5 cm da tabela "Cordoalhas"): Y = distância ao eixo vertical da seção, Z = altura
+    /// do centro, φ (mm). O padrão I põe as barras do fundo do talão entre as da 1ª fiada (desenho do engenheiro, 27/11/2026).
+    /// </summary>
+    public List<(double Y, double Z, double Phi)> CordoalhasDadas { get; set; } = new List<(double, double, double)>();
     public ConfiguracaoArmadura Cfg { get; set; }
 
     /// <summary>
@@ -102,6 +107,10 @@ public sealed class OpcoesPadraoSecao
             else if (f.Equals(TemplateVigaPreMoldada.FSuperior, StringComparison.OrdinalIgnoreCase)) { o.NSuperior = q; o.PhiSuperior = phi; }
             else if (f.Equals(TemplateVigaPreMoldada.FPele, StringComparison.OrdinalIgnoreCase)) { o.NPele = q; o.PhiPele = phi; }
         }
+        // as cordoalhas da tabela, na grade do template (X = distância ao eixo, Y = altura): referência das barras do fundo da I
+        if (!comCordoalhas && v.SimNao("Protendida"))
+            foreach (var g in TemplateVigaPreMoldada.LerCordoalhas(v, new List<string>()))
+                foreach (var q in g.Cordoalhas) o.CordoalhasDadas.Add((q.X, q.Y, g.Bitola));
         // sem inferior na lista (protendida só com cordoalhas): nenhuma inferior; os cantos do estribo ficam com as construtivas do padrão
         if (comCordoalhas && v.SimNao("Protendida"))
         {
@@ -331,7 +340,9 @@ public static class PadroesArmaduraSecao
             if (cTB.Count >= 2) { r.Barras.Add(new BarraPadrao(cTB[0], Math.Min(zTopoBaixo, zTopo - 1), o.PhiMesa, "Mesa")); r.Barras.Add(new BarraPadrao(cTB[cTB.Count - 1], Math.Min(zTopoBaixo, zTopo - 1), o.PhiMesa, "Mesa")); }
             double zInf = bInf.Min(q => q.Z);
             var cortFundo = new SecaoPoligonal { Contorno = bInf }.CortesHorizontais(zInf + 1e-6);
-            if (cortFundo.Count >= 2)
+            // fundo do talão: com as cordoalhas do template, a camada inteira entre as da 1ª fiada (desenho do engenheiro, 27/11/2026); sem
+            // elas, o mínimo de 4 pegando os cantos (D31)
+            if (cortFundo.Count >= 2 && !FundoEntreCordoalhas())
                 FilaMin((cortFundo[0], zInf), (cortFundo[cortFundo.Count - 1], zInf), o.NInferior, 4, o.PhiInferior, "Inferior");
             if (cFC.Count >= 2) { r.Barras.Add(new BarraPadrao(cFC[0], Math.Max(zFundoCima, zFundo + 1), o.PhiMesa, "Mesa")); r.Barras.Add(new BarraPadrao(cFC[cFC.Count - 1], Math.Max(zFundoCima, zFundo + 1), o.PhiMesa, "Mesa")); }
             // sem grampos nas mesas (correção do engenheiro, 27/11/2026: as N4/N5 com setas do desenho são longitudinais das mesas). Cada mesa
@@ -361,6 +372,49 @@ public static class PadroesArmaduraSecao
                 if (cs.Count < 2) continue;
                 r.Barras.Add(new BarraPadrao(cs[0], z, o.PhiPele, "Pele")); r.Barras.Add(new BarraPadrao(cs[cs.Count - 1], z, o.PhiPele, "Pele"));
             }
+        }
+
+        // Barras do fundo do talão da I entre as cordoalhas da 1ª fiada (a mais baixa) do template, no passo da grade (5 cm): nos meios dos nós
+        // dela, de face a face do talão (a quantidade sai da largura), cada uma com o espaço livre até as cordoalhas (2 cm e φ, NBR 9062 9.2.1).
+        // As da lista ("Inferior") vão de fora para dentro; as outras são construtivas ("Mesa"). false = sem cordoalhas do template.
+        bool FundoEntreCordoalhas()
+        {
+            if (o.CordoalhasDadas.Count == 0) return false;
+            double passo = TemplateVigaPreMoldada.PassoGrade, z1 = o.CordoalhasDadas.Min(q => q.Z);
+            double y1 = o.CordoalhasDadas.Where(q => Math.Abs(q.Z - z1) < 1e-6).Min(q => q.Y);
+            double phiMax = Math.Max(o.PhiInferior, o.PhiMesa);
+            var bm = Barras(c, phiMax);
+            double zb = bm.Min(q => q.Z);
+            var corte = new SecaoPoligonal { Contorno = bm }.CortesHorizontais(zb + 1e-6);
+            if (corte.Count < 2) return false;
+            double off = y1 + passo / 2, yLo = corte[0] - yEixo, yHi = corte[corte.Count - 1] - yEixo;
+            double ZBarra(double phi) => s.Contorno.Contorno.Min(q => q.Z) + o.CobFundo + t + phi / 20;
+            bool Livre(double y, double phi) => o.CordoalhasDadas.All(q =>
+                Math.Sqrt((q.Y - y) * (q.Y - y) + (q.Z - ZBarra(phi)) * (q.Z - ZBarra(phi))) - q.Phi / 20 - phi / 20 >= Math.Max(2, Math.Max(q.Phi, phi) / 10) - 1e-9);
+            var pos = new List<double>();
+            for (double k = Math.Ceiling((yLo - off) / passo - 1e-9); off + k * passo <= yHi + 1e-9; k++)
+            {
+                double y = off + k * passo;
+                if (Livre(y, phiMax)) pos.Add(y);
+            }
+            if (pos.Count == 0)
+            {
+                r.Avisos.Add($"Seção I: a 1ª fiada de cordoalhas (a {N(z1)} cm do fundo) não deixa o espaço livre para as barras do fundo do talão entre elas — o fundo fica com o mínimo de 4 barras; conferir.");
+                return false;
+            }
+            // as da lista de fora para dentro (como a FilaMin)
+            var ordem = new List<int>();
+            for (int i = 0, j = pos.Count - 1; i <= j; i++, j--) { ordem.Add(i); if (j != i) ordem.Add(j); }
+            var daLista = new HashSet<int>(ordem.Take(Math.Max(0, o.NInferior)));
+            if (o.NInferior > pos.Count)
+                r.Avisos.Add($"Seção I: {o.NInferior} barras inferiores na lista, mas o fundo do talão comporta {pos.Count} no passo de {N(passo)} cm entre as cordoalhas; conferir.");
+            for (int k = 0; k < pos.Count; k++)
+            {
+                bool l = daLista.Contains(k);
+                double phi = l ? o.PhiInferior : o.PhiMesa;
+                r.Barras.Add(new BarraPadrao(yEixo + pos[k], ZBarra(phi), phi, l ? "Inferior" : "Mesa"));
+            }
+            return true;
         }
 
         // ---------------- calha U ----------------
