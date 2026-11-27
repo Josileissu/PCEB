@@ -76,9 +76,11 @@ public sealed class EntradaAnaliseViga
     /// <summary>Cargas laterais características (kN/m; horizontais, no plano da seção: vento, componente do telhado), para a oblíqua.</summary>
     public double LateralG { get; set; }
     public double LateralQ { get; set; }
-    /// <summary>Torção da seção (D57): a carga vertical com a excentricidade <see cref="ExcTorcao"/> em relação ao centro de torção (cm).</summary>
+    /// <summary>
+    /// Torção da seção (D57): as cargas verticais pelo CG com a excentricidade até o centro de torção, calculado pelo polígono
+    /// (<see cref="Secoes.SecaoViga.CentroTorcao"/>; decisão do engenheiro, 27/11/2026: não é mais digitada).
+    /// </summary>
     public bool TorcaoSecao { get; set; }
-    public double ExcTorcao { get; set; }
     /// <summary>
     /// Estágios de construção no concreto armado (D57): a peça sozinha (sem solidarização com a capa) recebe o peso próprio, a capa e o
     /// peso da laje; a seção composta recebe o resto (CP e SC).
@@ -210,7 +212,7 @@ public static class AnaliseViga
         var c = new CargasViga
         {
             G = ent.VigaCP, Q = ent.VigaSC, Concentradas = ent.Pontuais.ToList(), Torcao = ent.Torcao, FckCapa = ent.FckCapa,
-            FlexaoObliqua = ent.FlexaoObliqua, LateralG = ent.LateralG, LateralQ = ent.LateralQ, TorcaoSecao = ent.TorcaoSecao, ExcTorcao = ent.ExcTorcao,
+            FlexaoObliqua = ent.FlexaoObliqua, LateralG = ent.LateralG, LateralQ = ent.LateralQ, TorcaoSecao = ent.TorcaoSecao,
             Estagios = ent.Estagios, GLaje = ent.LajePP.Linear,
         };
         if (aba.Existe && !aba.Consolo) { c.GAba = gLaje / aba.Lados; c.QAba = qLaje / aba.Lados; }

@@ -41,6 +41,8 @@ public sealed class ResultadoCalculoViga
     public double Bw { get; set; }
     /// <summary>Profundidade da linha neutra no ELU do Md máximo (cm, a partir do topo; 0 = não calculada).</summary>
     public double XLn { get; set; }
+    /// <summary>Flecha imediata da peça isolada na montagem, só com o peso próprio (cm; estágios de construção, NBR 9062 Tabela 9).</summary>
+    public double FlechaMontagem { get; set; }
     /// <summary>Flexão oblíqua (D57): |Md|/|MRd| na direção do momento; 0 = não verificada.</summary>
     public double AproveitamentoObliqua { get; set; }
     /// <summary>Peso próprio da peça (kN/m, distribuído no comprimento) e da capa sobre a viga.</summary>
@@ -303,10 +305,11 @@ public static class CalculoViga
         var eg = new EstaticaViga(L, xa, xb, gTot / 100, pg);
         var eq = new EstaticaViga(L, xa, xb, qTot / 100, pq);
         // 1º estágio (peça sozinha): todas as permanentes; com os estágios de construção (D57, NBR 9062 11.3 a), só o que chega antes da
-        // solidarização com a capa: peso próprio, capa fresca e laje (e as concentradas permanentes, a favor da segurança)
+        // solidarização com a capa: peso próprio, capa fresca e laje. As concentradas permanentes entram DEPOIS, na seção composta
+        // (decisão do engenheiro, 27/11/2026)
         bool estagios = cargas.Estagios && capa > 0;
         double g1Est = estagios ? r.G1 + r.GCapa + nAbaLaje(cargas, aba) : gTot;
-        var eg1 = new EstaticaViga(L, xa, xb, g1Est / 100, pg);
+        var eg1 = estagios ? new EstaticaViga(L, xa, xb, g1Est / 100) : new EstaticaViga(L, xa, xb, g1Est / 100, pg);
         r.RkE_G = eg.Ra; r.RkD_G = eg.Rb; r.RkE_Q = eq.Ra; r.RkD_Q = eq.Rb;
         if (analise != null)
         {
@@ -389,7 +392,7 @@ public static class CalculoViga
         if (capa > 0 && !estagios) m2.Linhas.Add($"1º estágio (peça sozinha, todas as permanentes): Md,1 = {N(MdG1, "0.0")} kN·m.");
         if (estagios)
             m2.Linhas.Add($"Estágios de construção (D57; NBR 9062, 11.3 a): a peça sozinha, sem solidarização com a capa, recebe g = PP {N(r.G1, "0.00")} + capa {N(r.GCapa, "0.00")} + laje " +
-                          $"{N(g1Est - r.G1 - r.GCapa, "0.00")} = {N(g1Est, "0.00")} kN/m (e as concentradas permanentes) → Md,1 = {N(MdG1, "0.0")} kN·m na seção da peça; o resto (CP e SC) na seção composta.");
+                          $"{N(g1Est - r.G1 - r.GCapa, "0.00")} = {N(g1Est, "0.00")} kN/m → Md,1 = {N(MdG1, "0.0")} kN·m na seção da peça; o resto (CP, SC e as concentradas) na seção composta.");
         else if (cargas.Estagios) r.Avisos.Add("Estágios de construção ligados, mas a viga não tem capa de 2º estágio: a seção é a mesma nos dois estágios.");
         r.Memoria.Add(m2);
 
@@ -601,9 +604,12 @@ public static class CalculoViga
         }
         // torção da seção (D57): a carga vertical distribuída com a excentricidade digitada, presa nos dois apoios
         string torcaoSecaoMem = null;
-        if (st == null && cargas.TorcaoSecao && Math.Abs(cargas.ExcTorcao) > 1e-9 && !protendida)
+        var ctor = cargas.TorcaoSecao ? ca.Secao.CentroTorcao : null;
+        double eT = ctor.HasValue ? Math.Abs(ca.Secao.CG.Y - ctor.Value.Y) : 0;
+        if (cargas.TorcaoSecao && !ctor.HasValue) r.Avisos.Add($"Torção da seção: a seção {ca.Secao.Descricao} não tem centro de torção definido (sem família) — não calculada; conferir.");
+        else if (cargas.TorcaoSecao && eT < 0.05 && st == null) r.Avisos.Add("Torção da seção: o CG fica no centro de torção (seção simétrica): sem torção pelas cargas verticais.");
+        if (st == null && cargas.TorcaoSecao && eT >= 0.05 && !protendida)
         {
-            double eT = Math.Abs(cargas.ExcTorcao);
             double mtdS = (k.GamaG * gTot + k.GamaQ * qTot) * eT / 100;   // kN·cm/cm
             double phiLs = r.Inferior?.Bitola ?? 12.5, c1s = cobL + phiT0 / 10 + phiLs / 20;
             double parcela = 1;
@@ -630,8 +636,9 @@ public static class CalculoViga
             r.He = st.He; r.Ae = st.Ae; r.Ue = st.Ue;
             r.TRd2 = TorcaoViga.TRd2(st, fck, fcd) / 100;
             foreach (var p in r.Diagrama) r.DiagramaTorcao.Add((p.X, fS(p.X) / 100));
-            torcaoSecaoMem = $"Torção da seção (D57): as cargas verticais distribuídas (γg·g + γq·q = {N(k.GamaG * gTot + k.GamaQ * qTot, "0.00")} kN/m) com e = {N(eT, "0.0")} cm do centro de torção " +
-                             $"(digitada) → mt = {N(mtdS, "0.000")} kN·cm/cm; {secDesc}." + (cargas.Concentradas.Count > 0 ? " As cargas concentradas não entram na torção (conferir)." : "");
+            torcaoSecaoMem = $"Torção da seção (D57): as cargas verticais distribuídas pelo CG (γg·g + γq·q = {N(k.GamaG * gTot + k.GamaQ * qTot, "0.00")} kN/m) com e = {N(eT, "0.0")} cm " +
+                             $"do CG (y = {N(ca.Secao.CG.Y, "0.0")}) ao centro de torção do polígono (y = {N(ctor.Value.Y, "0.0")}; paredes delgadas pelas partes da seção) → mt = {N(mtdS, "0.000")} kN·cm/cm; {secDesc}." +
+                             (cargas.Concentradas.Count > 0 ? " As cargas concentradas não entram na torção (conferir)." : "");
         }
         else if (cargas.TorcaoSecao && st != null) r.Avisos.Add("Torção da seção: a viga já tem a torção da laje na aba — vale a da aba (as duas não se somam aqui; conferir).");
         else if (cargas.TorcaoSecao && protendida) r.Avisos.Add("Torção da seção: não implementada para a viga protendida (D57) — conferir à parte.");
@@ -1124,8 +1131,8 @@ public static class CalculoViga
             if (estagios)
             {
                 // estágios (D57): a peça sozinha com as cargas do 1º estágio; o resto (quase permanente) na seção composta com a capa
-                var q1 = new EstaticaViga(L, xa, xb, g1Est / 100, cargas.Concentradas.Select(p => (p.X, p.G)));
-                var q2 = new EstaticaViga(L, xa, xb, (gTot - g1Est + k.Psi2 * qTot) / 100, cargas.Concentradas.Select(p => (p.X, k.Psi2 * p.Q)));
+                var q1 = new EstaticaViga(L, xa, xb, g1Est / 100);
+                var q2 = new EstaticaViga(L, xa, xb, (gTot - g1Est + k.Psi2 * qTot) / 100, cargas.Concentradas.Select(p => (p.X, p.G + k.Psi2 * p.Q)));
                 double ma1 = q1.Pontos().Max(q1.M);
                 double rel1 = ma1 > 0 ? Math.Min(1, Math.Pow(mr / ma1, 3)) : 1, ie1 = Math.Min(ic, rel1 * ic + (1 - rel1) * i2);
                 var (icC, zgC) = caC.BrutaPerfil();
@@ -1135,7 +1142,15 @@ public static class CalculoViga
                 double f1 = q1.FlechaMeio(ecKn * ie1), f2 = q2.FlechaMeio(ecKn * ieC);
                 r.FlechaImediata = f1 + f2;
                 m9.Linhas.Add($"Estágios (D57): 1º, a peça sozinha com g = {N(g1Est, "0.00")} kN/m → Ie = {N(ie1, "0")} cm⁴, f1 = {N(f1, "0.00")} cm; 2º, a composta com a capa " +
-                              $"(Ic = {N(icC, "0")} cm⁴, x,II = {N(x2C, "0.0")} cm, Ie = {N(ieC, "0")} cm⁴) com o resto (CP + ψ2·SC) → f2 = {N(f2, "0.00")} cm; imediata = f1 + f2.");
+                              $"(Ic = {N(icC, "0")} cm⁴, x,II = {N(x2C, "0.0")} cm, Ie = {N(ieC, "0")} cm⁴) com o resto (CP + concentradas + ψ2·SC) → f2 = {N(f2, "0.00")} cm; imediata = f1 + f2.");
+                // peça isolada logo depois da montagem, só com o peso próprio (sem solidarização): NBR 9062:2017, Tabela 9 — ℓ/500
+                var qPP = new EstaticaViga(L, xa, xb, r.G1 / 100);
+                double mPP = qPP.Pontos().Max(qPP.M), relPP = mPP > 0 ? Math.Min(1, Math.Pow(mr / mPP, 3)) : 1, iePP = Math.Min(ic, relPP * ic + (1 - relPP) * i2);
+                double fPP = qPP.FlechaMeio(ecKn * iePP), limPP = r.Vao / 500;
+                r.FlechaMontagem = fPP;
+                m9.Linhas.Add($"Montagem (peça individual sob o peso próprio, sem solidarização): f = {N(fPP, "0.00")} cm ≤ ℓ/500 = {N(limPP, "0.00")} cm (NBR 9062, Tabela 9).");
+                r.Verificacoes.Add(K("K41", "Serviço", "Flecha da peça isolada na montagem (peso próprio, sem solidarização)", $"{N(fPP, "0.00")} cm", $"≤ ℓ/500 = {N(limPP, "0.00")} cm",
+                    fPP > limPP + 1e-9, "NBR 9062, Tabela 9", dica: "Aumente a altura da peça ou preveja contraflecha de fabricação (≤ ℓ/300, Tabela 9)."));
             }
             double Xi(double t) => t > 70 ? 2 : 0.68 * Math.Pow(0.996, t) * Math.Pow(t, 0.32);
             double rho2 = (capa > 0 ? 0 : Math.Max(asSupPadrao, r.Superior.N * A(r.Superior.Bitola))) / ((ca.Retangular ? b : ca.Largura(ca.H)) * dd);

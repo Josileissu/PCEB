@@ -48,9 +48,8 @@ public sealed class CargasViga
     /// <summary>Cargas horizontais características no plano da seção (kN/m): permanente e variável.</summary>
     public double LateralG { get; set; }
     public double LateralQ { get; set; }
-    /// <summary>Torção da seção: as cargas verticais distribuídas com a excentricidade <see cref="ExcTorcao"/> (cm) do centro de torção.</summary>
+    /// <summary>Torção da seção: as cargas verticais distribuídas pelo CG, com a excentricidade até o centro de torção do polígono.</summary>
     public bool TorcaoSecao { get; set; }
-    public double ExcTorcao { get; set; }
     /// <summary>Estágios de construção: a peça sozinha recebe o peso próprio, a capa e <see cref="GLaje"/>; a composta, o resto.</summary>
     public bool Estagios { get; set; }
     /// <summary>Peso da laje (kN/m, já incluído em G ou na aba): a carga que chega antes da solidarização com a capa.</summary>

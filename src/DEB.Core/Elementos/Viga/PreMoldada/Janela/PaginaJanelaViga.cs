@@ -196,6 +196,7 @@ public static class ExemplosJanelaViga
         v7.Valores["L"] = "1014"; v7.Valores["Fck"] = "40"; v7.Valores["FcjSaque"] = "35"; v7.Valores["EstBitola"] = "5"; v7.Valores["EstAco"] = "CA-60";
         v7.Valores["ExtE"] = TemplateVigaPreMoldada.Reta; v7.Valores["ExtD"] = TemplateVigaPreMoldada.Reta;
         v7.Valores["Protendida"] = "Sim"; v7.Valores["Cordoalhas"] = "1|1|12.7|0|0|14"; v7.Valores["Longitudinais"] = "Superior|2|5|1|0|0||";
+        v7.Valores["AguaCimento045"] = "Sim";   // pré-fabricada com fck ≥ 40 e a/c ≤ 0,45: a 2ª redução de cobrimento da NBR 9062 (9.2.1.1.2)
         v7.Entrada.VigaCP = 0.45; v7.Entrada.VigaSC = 0.6;
         return new List<DadosVigaJanela> { v1, v2, v3, v4, v5, v6, v7 };
     }

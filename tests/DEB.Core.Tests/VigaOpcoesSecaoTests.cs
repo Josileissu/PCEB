@@ -57,24 +57,33 @@ public class VigaOpcoesSecaoTests
     }
 
     [Fact]
-    public void TorcaoDaSecaoRetangularEComposta()
+    public void TorcaoDaSecaoPeloCentroDeTorcaoDoPoligono()
     {
-        // retangular: mt = (γg·g + γq·q)·e no comprimento todo (os balanços vão para o apoio mais perto), presa nos apoios: Td = mt·L/2
-        var c = new CargasViga { G = 15, Q = 8, ApoioE = 15, ApoioD = 15, TorcaoSecao = true, ExcTorcao = 5 };
+        // retangular: o CG está no centro de torção — sem torção pelas cargas verticais
+        var c = new CargasViga { G = 15, Q = 8, ApoioE = 15, ApoioD = 15, TorcaoSecao = true };
         var r = CalculoViga.Calcular(Viga(), c, secao: SecaoViga.Retangulo(25, 60));
-        double gTot = r.G1 + 15, qTot = 8, mt = (1.4 * gTot + 1.4 * qTot) * 5 / 100;   // kN·cm/cm
-        Assert.Equal(mt * 600 / 2 / 100, r.TdE, 3);
-        Assert.Contains(r.Verificacoes, x => x.Codigo == "K14");
-        Assert.Contains(r.Memoria, m => m.Titulo.StartsWith("10. Torção da seção"));
-        // I: seção composta de retângulos (17.5.1.4.2) — a alma leva só a parcela dela; as mesas aparecem para conferir
-        var i = SecaoViga.I(15, 80, 50, 12, 5, 40, 15, 8);
-        var ri = CalculoViga.Calcular(Viga(v => { v["H"] = "80"; v["B"] = "15"; }), new CargasViga { G = 15, Q = 8, ApoioE = 15, ApoioD = 15, TorcaoSecao = true, ExcTorcao = 5 }, secao: i);
-        Assert.Contains(ri.Verificacoes, x => x.Codigo == "K40");
-        var ret = new ConcretoArmadoSecao(i).RetangulosTorcao();
-        double pAlma = ret.Single(q => q.Nome == "alma").Parcela;
-        Assert.InRange(pAlma, 0.01, 0.99);
-        double mtI = (1.4 * (ri.G1 + 15) + 1.4 * 8) * 5 / 100;
-        Assert.Equal(mtI * pAlma * 600 / 2 / 100, ri.TdE, 3);
+        Assert.Equal(0, r.TdE, 9);
+        Assert.Contains(r.Avisos, a => a.Contains("simétrica"));
+        // L: o centro de torção fica no cruzamento das linhas médias da alma e da aba (y = 12,5; z = 7,5); e = yCG − 12,5
+        var l = SecaoViga.Digitada(SecaoTransversal.L(25, 60, 15, 20).Contorno().Contorno);
+        var ct = l.CentroTorcao.Value;
+        Assert.Equal(12.5, ct.Y, 9); Assert.Equal(7.5, ct.Z, 9);
+        double e = l.CG.Y - 12.5;
+        Assert.True(e > 1);
+        var rl = CalculoViga.Calcular(Viga(), c, secao: l);
+        Assert.Contains(rl.Memoria, m => m.Titulo.StartsWith("10. Torção da seção"));
+        Assert.Contains(rl.Verificacoes, x => x.Codigo == "K14");
+        // seção composta de retângulos (17.5.1.4.2): a alma leva a parcela dela; a aba aparece para conferir
+        double pAlma = new ConcretoArmadoSecao(l).RetangulosTorcao().Single(q => q.Nome == "alma").Parcela;
+        Assert.InRange(pAlma, 0.01, 0.999);
+        double mt = (1.4 * (rl.G1 + 15) + 1.4 * 8) * e / 100;   // kN·cm/cm, no comprimento todo (os balanços vão para o apoio)
+        Assert.Equal(mt * pAlma * 600 / 2 / 100, rl.TdE, 3);
+        Assert.Contains(rl.Verificacoes, x => x.Codigo == "K40");
+        // calha U de paredes desiguais: o centro de torção puxa para a parede mais alta (mais rígida)
+        var u = SecaoViga.U(40, 57, 40, 10, 5, 8);
+        Assert.True(u.CentroTorcao.Value.Y < 20);
+        // I simétrica: sem excentricidade
+        Assert.Equal(20, SecaoViga.I(12, 140, 40, 12, 8, 40, 18, 8).CentroTorcao.Value.Y, 9);
     }
 
     [Fact]
@@ -90,6 +99,10 @@ public class VigaOpcoesSecaoTests
         Assert.Contains(on.Memoria.SelectMany(m => m.Linhas), s => s.Contains("Estágios de construção"));
         Assert.Contains(on.Memoria.SelectMany(m => m.Linhas), s => s.StartsWith("Estágios (D57)"));
         Assert.NotEqual(off.FlechaImediata, on.FlechaImediata);
+        // peça isolada na montagem, só com o peso próprio: ℓ/500 (NBR 9062, Tabela 9)
+        var k41 = on.Verificacoes.Single(x => x.Codigo == "K41");
+        Assert.Contains("500", k41.Limite);
+        Assert.True(on.FlechaMontagem > 0);
         // sem capa: aviso, nada muda
         var semCapa = CalculoViga.Calcular(Viga(), onC, secao: SecaoViga.Retangulo(25, 60));
         Assert.Contains(semCapa.Avisos, a => a.Contains("não tem capa"));

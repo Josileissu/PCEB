@@ -72,6 +72,46 @@ public sealed class SecaoViga
     public bool Retangular => Contorno.Contorno.Count == 4 && Contorno.Faixas()?.Count == 1;
     /// <summary>Eixos principais inclinados (produto de inércia não nulo): seção assimétrica (L, aba de um lado).</summary>
     public bool Assimetrica => Math.Abs(Iyz) > 1e-6 * Math.Max(1, Math.Sqrt(Math.Abs(Inercia * Iz)));
+    /// <summary>
+    /// Centro de torção (cisalhamento) pelo polígono (D57, decisão do engenheiro de 27/11/2026), pela teoria das barras de paredes delgadas
+    /// aplicada às partes da família: seções simétricas em relação ao eixo vertical (retangular, trapezoidal, T, T invertido, I, terça) —
+    /// no eixo de simetria; L e com aba — no cruzamento das linhas médias da alma e da aba; calha U — na média das paredes ponderada pela
+    /// rigidez à flexão delas (t·h³). null na poligonal sem família (sem centro definido).
+    /// </summary>
+    public (double Y, double Z)? CentroTorcao
+    {
+        get
+        {
+            double yc = (YMin + YMax) / 2;
+            switch (Familia)
+            {
+                case FamiliaSecaoViga.Retangular: case FamiliaSecaoViga.Trapezoidal: case FamiliaSecaoViga.TercaT:
+                    return (yc, CG.Z);
+                case FamiliaSecaoViga.I:
+                {
+                    // mesas: as inércias laterais (t·b³) puxam o centro para a mais rígida
+                    double bs = Parametro("bs"), hs = Parametro("hs") + Parametro("ms") / 2, bi = Parametro("bi"), hi = Parametro("hi") + Parametro("mi") / 2;
+                    double i1 = hs * bs * bs * bs, i2 = hi * bi * bi * bi, z1 = H - hs / 2, z2 = hi / 2;
+                    return (yc, i1 + i2 > 0 ? (i1 * z1 + i2 * z2) / (i1 + i2) : CG.Z);
+                }
+                case FamiliaSecaoViga.T: case FamiliaSecaoViga.TInvertido: case FamiliaSecaoViga.L: case FamiliaSecaoViga.ComAba:
+                {
+                    var (alma, aba) = PadroesArmaduraSecao.PartesComAba(this);
+                    if (alma == null) return null;
+                    return ((alma.Value.Y0 + alma.Value.Y1) / 2, (aba.Value.Z0 + aba.Value.Z1) / 2);
+                }
+                case FamiliaSecaoViga.U:
+                {
+                    double b = Parametro("b", B), hf = Parametro("hf"), t = (Parametro("tTopo") + Parametro("tBase")) / 2;
+                    double hE = Parametro("hE", H) - hf, hD = Parametro("hD", H) - hf;
+                    double iE = t * hE * hE * hE, iD = t * hD * hD * hD, yE = YMin + t / 2, yD = YMin + b - t / 2;
+                    return ((iE * yE + iD * yD) / (iE + iD), hf / 2);
+                }
+                default: return null;
+            }
+        }
+    }
+
     /// <summary>Largura na altura z (soma dos trechos cheios).</summary>
     public double Largura(double z) => Perfil.Largura(z);
 

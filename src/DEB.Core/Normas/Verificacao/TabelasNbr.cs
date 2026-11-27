@@ -6,7 +6,7 @@ namespace DEB.Core.Normas.Verificacao;
 public enum ClasseAgressividade { I = 1, II = 2, III = 3, IV = 4 }
 
 /// <summary>Elemento para a escolha do cobrimento (NBR 6118, Tabela 7.2).</summary>
-public enum ElementoCobrimento { Laje, VigaPilar, ContatoSolo }
+public enum ElementoCobrimento { Laje, VigaPilar, ContatoSolo, PecaDelgadaProtendida }
 
 /// <summary>Tabelas da NBR 6118:2023 usadas pelas verificações (valores conferidos no PDF da norma em 18/11/2026).</summary>
 public static class TabelasNbr
@@ -37,7 +37,7 @@ public static class TabelasNbr
         switch (elemento)
         {
             case ElementoCobrimento.Laje: return new[] { 20, 25, 35, 45 }[k];
-            case ElementoCobrimento.VigaPilar: return new[] { 25, 30, 40, 50 }[k];
+            case ElementoCobrimento.VigaPilar: case ElementoCobrimento.PecaDelgadaProtendida: return new[] { 25, 30, 40, 50 }[k];
             // contato com o solo: a tabela começa na classe II (30/40/50); na classe I vale o da II
             default: return new[] { 30, 30, 40, 50 }[k];
         }

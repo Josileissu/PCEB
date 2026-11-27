@@ -140,8 +140,7 @@
       ${C('entrada.torcao', 'Torção (laje na aba)', { wide: true })}
       ${C('entrada.obliqua', 'Flexão oblíqua (linha neutra inclinada)', { wide: true, tip: 'D57: integração biaxial do polígono (NBR 6118, 17.2); seções assimétricas e cargas laterais' })}
       ${F('entrada.lateralG', 'Lateral G', '', { u: 'linear', iff: 'obliqua', tip: 'Carga horizontal característica no plano da seção (permanente)' })}${F('entrada.lateralQ', 'Lateral Q', '', { u: 'linear', iff: 'obliqua', tip: 'Carga horizontal característica (variável: vento, telhado)' })}
-      ${C('entrada.torcaoSecao', 'Torção da seção (carga excêntrica)', { wide: true, tip: 'D57: a carga vertical com excentricidade em relação ao centro de torção' })}
-      ${F('entrada.excTorcao', 'Excentricidade', 'cm', { iff: 'torcSec', wide: true, tip: 'Da linha das cargas verticais ao centro de torção da seção' })}
+      ${C('entrada.torcaoSecao', 'Torção da seção (CG fora do centro de torção)', { wide: true, tip: 'D57: as cargas verticais pelo CG; o centro de torção sai do polígono' })}
       ${C('entrada.estagios', 'Estágios de construção (peça sozinha → composta)', { wide: true, tip: 'D57: PP + capa + laje na peça sem solidarização; CP e SC na seção composta' })}
       ${F('coef.gamaG', 'γg', '')}${F('coef.gamaQ', 'γq', '')}
       ${F('coef.psi1', 'ψ1', '')}${F('coef.psi2', 'ψ2', '')}
@@ -195,7 +194,6 @@
     if (c === 'capa') return v.valores.SegEstagio === 'Sim';
     if (c === 'semi') return !!v.entrada.semirrigido;
     if (c === 'obliqua') return !!v.entrada.obliqua;
-    if (c === 'torcSec') return !!v.entrada.torcaoSecao;
     if (c.startsWith('forma:')) return c.slice(6).split(',').includes(v.forma);
     return true;
   }

@@ -243,10 +243,13 @@ public sealed class ConcretoArmadoSecao
         switch (s.Familia)
         {
             case FamiliaSecaoViga.T:
-                r.Add(("alma", P("bw"), P("h") - P("hf"))); r.Add(("mesa", P("bf"), P("hf"))); break;
+                // gerador (bf) ou reconhecida pela D28 (ae e ad)
+                r.Add(("alma", P("bw"), P("h") - P("hf"))); r.Add(("mesa", P("bf") > 0 ? P("bf") : P("bw") + P("ae") + P("ad"), P("hf"))); break;
             case FamiliaSecaoViga.TInvertido: case FamiliaSecaoViga.L: case FamiliaSecaoViga.ComAba:
                 r.Add(("alma", P("bw"), P("h")));
                 if (P("aba") > 0) for (int i = 0; i < Math.Max(1, (int)P("abaLados")); i++) r.Add(("aba", P("aba"), P("abaAltura")));
+                else if (P("ba") > 0) r.Add(("aba", P("ba"), P("hf")));                                         // L da D28
+                else { if (P("ae") > 0) r.Add(("aba", P("ae"), P("hf"))); if (P("ad") > 0) r.Add(("aba", P("ad"), P("hf"))); }   // T invertido da D28
                 break;
             case FamiliaSecaoViga.I:
                 r.Add(("alma", P("bw"), P("h") - P("hs") - P("hi"))); r.Add(("mesa superior", P("bs"), P("hs") + P("ms"))); r.Add(("mesa inferior", P("bi"), P("hi") + P("mi"))); break;

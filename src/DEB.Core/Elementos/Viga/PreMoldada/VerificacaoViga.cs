@@ -68,7 +68,10 @@ public sealed partial class TemplateVigaPreMoldada
         // cobrimento das faces (fundo, topo, laterais) com as reduções do pré-moldado aplicadas e avisadas (igual ao pilar)
         var dc = new DadosCobrimento
         {
-            Classe = TabelasNbr.Classe(v["ClasseAgressividade"]), Elemento = ElementoCobrimento.VigaPilar, PreMoldado = true,
+            // terça protendida (D57): peça delgada protendida da NBR 9062 9.2.1.1.2 (mínimo de 15 mm, só nas classes I e II, 9.2.1.1.3)
+            Classe = TabelasNbr.Classe(v["ClasseAgressividade"]), PreMoldado = true,
+            Elemento = dv.Protendida && v["SecaoForma"] == SecaoTerca && TabelasNbr.Classe(v["ClasseAgressividade"]) <= ClasseAgressividade.II
+                ? ElementoCobrimento.PecaDelgadaProtendida : ElementoCobrimento.VigaPilar,
             Protendido = dv.Protendida, FckMPa = fck, AguaCimentoAte045 = v.SimNao("AguaCimento045"),
             CobrimentoMm = new[] { v.Numero("CobFundo"), v.Numero("CobTopo"), cobL }.Min() * 10, MaiorBitolaMm = phiT, AgregadoMm = dv.AgregadoMm,
         };

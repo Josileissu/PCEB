@@ -428,7 +428,7 @@ public static class PadroesArmaduraSecao
     }
 
     /// <summary>Alma (faixa vertical) e mesa/aba (faixa horizontal) de T, T invertido, L e com aba: pelas faixas ou pelos parâmetros da aba.</summary>
-    private static ((double Y0, double Y1)? Alma, (double Z0, double Z1)? Aba) PartesComAba(SecaoViga s)
+    internal static ((double Y0, double Y1)? Alma, (double Z0, double Z1)? Aba) PartesComAba(SecaoViga s)
     {
         var f = s.Contorno.Faixas();
         if (f != null && f.Count == 2)

@@ -243,7 +243,7 @@ public static class ContratoJanelaViga
         en.Definir("alfaRE", e.AlfaRE); en.Definir("alfaRD", e.AlfaRD); en.Definir("rigidezSecante", e.FatorRigidezSecante);
         en.Definir("torcao", e.Torcao); en.Definir("fckCapa", e.FckCapa);
         en.Definir("obliqua", e.FlexaoObliqua); en.Definir("lateralG", e.LateralG); en.Definir("lateralQ", e.LateralQ);
-        en.Definir("torcaoSecao", e.TorcaoSecao); en.Definir("excTorcao", e.ExcTorcao); en.Definir("estagios", e.Estagios);
+        en.Definir("torcaoSecao", e.TorcaoSecao); en.Definir("estagios", e.Estagios);
         o.Definir("entrada", en);
         var k = d.Coef;
         o.Definir("coef", ValorJson.NovoObjeto().Definir("gamaG", k.GamaG).Definir("gamaQ", k.GamaQ).Definir("psi1", k.Psi1).Definir("psi2", k.Psi2));
@@ -317,7 +317,7 @@ public static class ContratoJanelaViga
             e.FatorRigidezSecante = LeitorJson.Num(en, "rigidezSecante", 0.4, c);
             e.Torcao = LeitorJson.Bool(en, "torcao", true, c); e.FckCapa = LeitorJson.Num(en, "fckCapa", 25, c);
             e.FlexaoObliqua = LeitorJson.Bool(en, "obliqua", false, c); e.LateralG = LeitorJson.Num(en, "lateralG", 0, c); e.LateralQ = LeitorJson.Num(en, "lateralQ", 0, c);
-            e.TorcaoSecao = LeitorJson.Bool(en, "torcaoSecao", false, c); e.ExcTorcao = LeitorJson.Num(en, "excTorcao", 0, c);
+            e.TorcaoSecao = LeitorJson.Bool(en, "torcaoSecao", false, c);
             e.Estagios = LeitorJson.Bool(en, "estagios", false, c);
         }
         if (LeitorJson.Presente(o, "coef"))

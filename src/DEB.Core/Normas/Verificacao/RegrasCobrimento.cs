@@ -32,8 +32,12 @@ public static class RegrasCobrimento
     /// <summary>Número com vírgula decimal (os textos vão para o relatório e os avisos em português).</summary>
     private static string N(double x, string f = "0.#") => Fmt.Virgula(x, f);
 
-    /// <summary>Mínimos absolutos da NBR 9062, 9.2.1.1.2 (mm): concreto armado 15 (laje) ou 20; protendido 25.</summary>
-    private static double MinimoAbsoluto(ElementoCobrimento e, bool protendido) => protendido ? 25 : e == ElementoCobrimento.Laje ? 15 : 20;
+    /// <summary>
+    /// Mínimos absolutos da NBR 9062, 9.2.1.1.2 (mm): concreto armado 15 (laje) ou 20; protendido 25; peças delgadas protendidas (telhas,
+    /// nervuras, terças) 15 — estas só nas classes I e II sem ensaio nem revestimento (9.2.1.1.3).
+    /// </summary>
+    private static double MinimoAbsoluto(ElementoCobrimento e, bool protendido) =>
+        protendido ? (e == ElementoCobrimento.PecaDelgadaProtendida ? 15 : 25) : e == ElementoCobrimento.Laje ? 15 : 20;
 
     /// <summary>
     /// Cobrimento nominal exigido (mm) e as reduções aplicadas, em texto: Tab. 7.2 (Δc = 10 mm); pré-moldado −5 mm (Δc = 5 mm,

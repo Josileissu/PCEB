@@ -196,7 +196,7 @@ public class VigaSecaoPoligonalTests
     {
         var d = new DadosVigaJanela { Forma = "I" };
         d.SecaoParametros["bw"] = 14; d.SecaoParametros["h"] = 100;
-        d.Entrada.FlexaoObliqua = true; d.Entrada.LateralQ = 1.5; d.Entrada.TorcaoSecao = true; d.Entrada.ExcTorcao = 4; d.Entrada.Estagios = true;
+        d.Entrada.FlexaoObliqua = true; d.Entrada.LateralQ = 1.5; d.Entrada.TorcaoSecao = true; d.Entrada.Estagios = true;
         d.AplicarForma();
         Assert.True(d.Poligonal && d.Gerador);
         Assert.Equal(12, d.Poligono.Count);
@@ -206,7 +206,7 @@ public class VigaSecaoPoligonalTests
         Assert.Equal("I", j.Forma);
         Perto(14, j.SecaoParametros["bw"]);
         Assert.True(j.Entrada.FlexaoObliqua && j.Entrada.TorcaoSecao && j.Entrada.Estagios);
-        Perto(1.5, j.Entrada.LateralQ); Perto(4, j.Entrada.ExcTorcao);
+        Perto(1.5, j.Entrada.LateralQ);
         Assert.Equal(FamiliaSecaoViga.I, j.SecaoVao().Familia);
         // parâmetro que não forma a seção: erro de entrada
         var ruim = new DadosVigaJanela { Forma = "U" };
