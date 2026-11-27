@@ -28,6 +28,17 @@ internal sealed class Sincronizador
     private readonly List<Matrix3d> _explodidos = new List<Matrix3d>();
     private string _comando = "";
     private static readonly HashSet<string> ComandosDeExplodir = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "EXPLODE", "XPLODE", "BURST" };
+    /// <summary>
+    /// Comandos que levam o conteúdo de um bloco para edição e de volta (BEDIT/REFEDIT e os de fechar/salvar). As cópias que
+    /// eles criam são a MESMA barra, não uma cópia do usuário: mantêm o GUID (é por ele que o bloco em edição é reconhecido,
+    /// ver <see cref="Relacao.EdicaoDeBloco"/>; antes, cada BEDIT/REFEDIT trocava o GUID das barras do bloco).
+    /// </summary>
+    private static readonly HashSet<string> ComandosDeEdicaoDeBloco = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "BEDIT", "-BEDIT", "BCLOSE", "-BCLOSE", "BSAVE", "BSAVEAS", "REFEDIT", "-REFEDIT", "REFCLOSE", "-REFCLOSE", "REFSET", "-REFSET",
+    };
+    /// <summary>Objetos anexados por <see cref="ComandosDeEdicaoDeBloco"/> (não ganham GUID novo).</summary>
+    private readonly HashSet<ObjectId> _anexadosEdicaoBloco = new HashSet<ObjectId>();
     private int _suspenso;
 
     // JOIN / PEDIT→Juntar (nome GLOBAL: cobre o "Juntar"/"JUNTAR" das versões traduzidas; pedido de 2026-11-12): o CAD cria
@@ -150,7 +161,11 @@ internal sealed class Sincronizador
         try
         {
             if (ComandosDeJuntar.Contains(_comando) && e.DBObject is Polyline) _juntarNovas.Add(e.DBObject.ObjectId);
-            if (Interessa(e.DBObject)) _anexados.Add(e.DBObject.ObjectId);
+            if (Interessa(e.DBObject))
+            {
+                _anexados.Add(e.DBObject.ObjectId);
+                if (ComandosDeEdicaoDeBloco.Contains(_comando)) _anexadosEdicaoBloco.Add(e.DBObject.ObjectId);
+            }
         }
         catch (Exception ex) { Log.Erro("AoAnexar", ex); }
     }
@@ -325,11 +340,12 @@ internal sealed class Sincronizador
                 using (_doc.LockDocument())
                 using (var tr = _doc.Database.TransactionManager.StartTransaction())
                 {
-                    if (Relacao.ServicoRA.TemBarras(_doc.Database, tr))
+                    // a transação termina SEMPRE com Commit (armadilha do GstarCAD: abortar aqui desliga os eventos do comando seguinte)
+                    try { AtualizarRA(tr, nome, cfg); }
+                    catch (Exception ex)
                     {
-                        var relogio = System.Diagnostics.Stopwatch.StartNew();
-                        var (barras, posicoes) = Relacao.ServicoRA.Atualizar(_doc.Database, tr, cfg);
-                        Log.Info($"RA atualizada antes de {nome}: {barras} barra(s), {posicoes} posição(ões) em {relogio.ElapsedMilliseconds} ms.");
+                        Log.Erro("Atualizar RA antes de " + nome, ex);
+                        try { _doc.Editor.WriteMessage("\nArmadura: não foi possível atualizar a relação do aço (veja o log)."); } catch { }
                     }
                     tr.Commit();
                 }
@@ -343,6 +359,27 @@ internal sealed class Sincronizador
         }
     }
 
+    /// <summary>
+    /// RA antes do comando: o desenho inteiro ou, com um bloco em edição (editor de bloco ou REFEDIT), só esse bloco
+    /// (pedido do usuário, 27/11/2026: o REGEN dentro do bloco tratava o desenho inteiro).
+    /// </summary>
+    private void AtualizarRA(Transaction tr, string nome, Core.Configuracao.ConfiguracaoArmadura cfg)
+    {
+        var db = _doc.Database;
+        if (!Relacao.ServicoRA.TemBarras(db, tr)) return;
+        var edicao = Relacao.EdicaoDeBloco.Detectar(_doc, tr);
+        if (edicao != null && !edicao.Identificado)
+        {
+            // atualizar o desenho inteiro aqui misturaria as cópias em edição com as barras soltas: melhor não mexer
+            Log.Info($"RA não atualizada antes de {nome} ({edicao.Descricao}).");
+            return;
+        }
+        var relogio = System.Diagnostics.Stopwatch.StartNew();
+        var (barras, posicoes) = Relacao.ServicoRA.Atualizar(db, tr, cfg, edicao: edicao);
+        string modo = edicao == null ? "" : $" ({edicao.Descricao})";
+        Log.Info($"RA atualizada antes de {nome}{modo}: {barras} barra(s), {posicoes} posição(ões) em {relogio.ElapsedMilliseconds} ms.");
+    }
+
     private void Limpar()
     {
         _modificados.Clear();
@@ -351,6 +388,7 @@ internal sealed class Sincronizador
         _explodidos.Clear();
         _juntarApagadas.Clear();
         _juntarNovas.Clear();
+        _anexadosEdicaoBloco.Clear();
     }
 
     // ---------- processamento ----------
@@ -364,6 +402,7 @@ internal sealed class Sincronizador
         var explodidos = _explodidos.ToList();
         var juntarApagadas = _juntarApagadas.ToList();
         var juntarNovas = _juntarNovas.ToList();
+        var anexadosEdicaoBloco = new HashSet<ObjectId>(_anexadosEdicaoBloco);
         var matchOrigem = _matchOrigemPendente;
         var matchDestinos = _matchDestinosPendentes.Concat(modificados).ToList();
         _matchOrigemPendente = ObjectId.Null;
@@ -404,7 +443,7 @@ internal sealed class Sincronizador
                             case TipoParte.Barra when ent is Polyline pl:
                             {
                                 var d = XDataCad.LerBarra(pl);
-                                bool copia = porGuid.TryGetValue(d.Id, out var mesmos)
+                                bool copia = !anexadosEdicaoBloco.Contains(id) && porGuid.TryGetValue(d.Id, out var mesmos)
                                              && mesmos.Any(o => o != id && (!novos.Contains(o) || o.Handle.Value < id.Handle.Value));
                                 if (copia)
                                 {
@@ -582,6 +621,8 @@ internal sealed class Sincronizador
                     // cota movida pelo usuário: o deslocamento fica guardado e acompanha a barra
                     if (ent is DBText cotaMovida && XDataCad.Tipo(ent) == TipoParte.Cota)
                         ServicoBarra.RegistrarMovimentoCota(tr, cotaMovida, cfg);
+                    // linha de chamada editada à mão: as pontas ficam onde o usuário pôs (antes voltavam ao lugar calculado)
+                    if (ent is Line lnc && XDataCad.Tipo(ent) == TipoParte.Chamada) ServicoFaixa.RegistrarLinhaEditada(tr, lnc);
                     // qualquer parte (descrição movida, faixa esticada, chamada movida…) atualiza a barra dona
                     var dona = ServicoBarra.BarraDe(tr, ent);
                     if (dona != null) barras.Add(dona.ObjectId);

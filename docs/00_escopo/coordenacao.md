@@ -43,3 +43,10 @@ Situação: a fazer · em andamento · pausado · aguardando usuário · pronto 
 - D54 (26/11/2026): branch `feat/viga-protensao-janela` (worktree `PCEB_viga-janela`), em andamento — protótipo em HTML da janela de análise de viga e protensão no cálculo das vigas; a D19 caiu.
 - D55 (26/11/2026): protensão por pré-tração no núcleo, por grupo de cordoalhas (`Calculo/Protensao/`, verificações KP), ligada ao `CalculoViga` quando "Protendida" = Sim — branch `feat/viga-protensao-janela`, aguardando a conferência do usuário.
 - D56 (26/11/2026): janela de análise de viga comum (ver a linha D56 do quadro). Pendências para o engenheiro na D56 (coeficientes e parâmetros da protensão no desenho, cargas de detalhamento sem análise, aplicação no Revit, arranjo na seção poligonal).
+- 27/11/2026: branch `fix/regen-bloco` (pronta p/ revisão, levada à `feat/viga-secao-poligonal`): REGEN/QSAVE dentro do editor de
+  bloco ou do REFEDIT atualizam só o bloco em edição; linhas de chamada editadas à mão não voltam mais ao lugar calculado.
+  Testado no GstarCAD 2021 (`ARMTESTERB*`). Pendências: não testado no AutoCAD/ZWCAD (no AutoCAD o editor de bloco usa a
+  própria definição como espaço atual — caminho previsto, não conferido); barras NOVAS desenhadas dentro do REFEDIT não são
+  reconhecidas como do bloco até o REFCLOSE (sem GUID da definição); tabela desenhada dentro do bloco, no REFEDIT, não é
+  atualizada na edição; o ARMRAATUALIZAR digitado no editor de bloco continua tratando o desenho inteiro (decidir se segue a
+  mesma regra).

@@ -259,6 +259,7 @@ public static class CodecDados
         if (f.IndicarEspacamento) I("IES", 1);
         foreach (var i in f.LinhasApagadas) I("LAP", i);
         foreach (var q in f.Quebras) I("QBR", q);
+        foreach (var (i, dx, dy) in f.PontasNoTexto) { I("PFI", i); R("PFX", dx); R("PFY", dy); }
         if (f.Repeticoes > 1) I("REP", f.Repeticoes);
         if (f.TemAncora) { R("ANX", f.AncoraX); R("ANY", f.AncoraY); }
         if (f.TemCirculo0) { R("C0X", f.Circulo0X); R("C0Y", f.Circulo0Y); }
@@ -278,6 +279,8 @@ public static class CodecDados
         if (LerTipo(campos) != TipoParte.Faixa) return null;
         var f = new DadosFaixa();
         double? rx = null;
+        int? pfi = null;
+        double pfx = 0;
         foreach (var (k, v) in Pares(campos))
         {
             switch (k)
@@ -311,6 +314,9 @@ public static class CodecDados
                 case "IES": f.IndicarEspacamento = Int(v) != 0; break;
                 case "QBR": if (!f.Quebras.Contains(Int(v))) f.Quebras.Add(Int(v)); break;
                 case "LAP": if (!f.LinhasApagadas.Contains(Int(v))) f.LinhasApagadas.Add(Int(v)); break;
+                case "PFI": pfi = Int(v); break;
+                case "PFX": pfx = Real(v); break;
+                case "PFY": if (pfi.HasValue) { f.PontasNoTexto.Add((pfi.Value, pfx, Real(v))); pfi = null; } break;
                 case "REP": f.Repeticoes = Math.Max(1, Int(v)); break;
                 case "ANX": f.TemAncora = true; f.AncoraX = Real(v); break;
                 case "ANY": f.AncoraY = Real(v); break;

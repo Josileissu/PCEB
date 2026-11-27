@@ -32,6 +32,9 @@ XData `ARMADURA_BR`), e não entidade C++ (GRX). O DWG tem de abrir legível sem
      `ARM_AUTOTESTE_SAIDA=<scratchpad>\autoteste.dwg` e `ARM_LOG_DETALHADO=1`, e
      `gcad.exe /nologo /b "<scr>"` numa instância NOVA (a do usuário nunca é tocada).
   Relatório em `%AppData%\PCEB\DEB.Cad\logs\autoteste.txt` (2026-10-27: 174 ok); PNG ao lado do DWG de saída.
+  **Cuidado** (2026-11-27): o carregador da instância de teste apaga as outras pastas de `run\`; a do GstarCAD aberto do usuário
+  não sai (DLLs presas), mas os arquivos soltos dela (ex.: `Microsoft.Web.WebView2.Wpf.dll`) são apagados. Antes do teste guarde
+  a lista da pasta `run\<data>` em uso e reponha o que faltar depois (copiando da pasta instalada).
   Depois confira o `FILEDIA` em `HKCU\SOFTWARE\Gstarsoft\GstarCAD\R21\en-WW\Profiles\<<Unnamed Profile>>\Config`
   (valor ausente = padrão 1; o GstarCAD só grava o que difere do padrão).
 - Antes de encerrar um gcad, confira de onde veio (`Win32_Process` → pai `explorer.exe` = o USUÁRIO abriu).
@@ -67,6 +70,13 @@ XData `ARMADURA_BR`), e não entidade C++ (GRX). O DWG tem de abrir legível sem
 - Overrule (`DesenhoArmadura.WorldDraw`): NÃO use `Geometry.WorldLine` — no GstarCAD ela não aparece nas viewports do
   layout (só os arcos apareciam; relato do usuário, 2026-10-30). Use `Geometry.Polyline(Point3dCollection, normal, IntPtr.Zero)`.
   O autoteste cria uma viewport no Layout1 (ARMTESTELAYOUT) e gera `autoteste_layout_viewport.png`.
+- **Editor de bloco e REFEDIT no GstarCAD 2021** (sondado em 2026-11-27): no BEDIT, BLOCKEDITOR = 1 mas o espaço atual continua
+  sendo o `*Model_Space`, que passa a conter CÓPIAS do conteúdo do bloco; o modelo de verdade vai para um bloco anônimo `*U`
+  sem inserções até o BCLOSE (REFEDITNAME fica vazio). No REFEDIT, REFEDITNAME = nome do bloco e o conjunto de trabalho vira
+  cópias no espaço atual (as originais ficam na definição até o REFCLOSE). `LongTransaction` e o iterador do conjunto de trabalho
+  são INTERNOS na API .NET 2021 (não compilam): as cópias são reconhecidas pelo GUID da barra. Qualquer rotina que percorra o
+  desenho inteiro nesses modos mistura as cópias com as barras soltas — use `Relacao.EdicaoDeBloco`. Por roteiro: `_-BEDIT` +
+  nome; `_-REFEDIT` + entidade + `_O` + `_All` + `_N`; fechar com `_BSAVE` + `_BCLOSE` ou `_REFCLOSE` + `_S`.
 - `GraphicsInterface.Polyline` colide com `DatabaseServices.Polyline` e `Runtime.Exception` com `System.Exception`:
   use os apelidos `Gi.` e `Rt.`.
 - Plotagem (ARMPDFLOTE, 2026-11-17): `PlotType` existe em DatabaseServices e em PlottingServices → PlottingServices entra pelo

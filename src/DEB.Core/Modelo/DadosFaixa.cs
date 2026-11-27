@@ -98,6 +98,46 @@ public sealed class DadosFaixa
     public List<int> Quebras { get; set; } = new List<int>();
 
     /// <summary>
+    /// Pontas junto ao texto que o usuário pôs à mão (índice da linha; deslocamento em relação ao ponto de inserção do texto,
+    /// XData "PFI/PFX/PFY"). Sem registro, a ponta fica ao lado do texto, calculada. Pedido do usuário (27/11/2026): as linhas de
+    /// chamada ficavam travadas no texto — a ponta e a seta voltavam ao lugar calculado a cada atualização.
+    /// </summary>
+    public List<(int Indice, double Dx, double Dy)> PontasNoTexto { get; set; } = new List<(int, double, double)>();
+
+    /// <summary>Ponta junto ao texto posta à mão para a linha <paramref name="indice"/> (deslocamento a partir do texto), ou null.</summary>
+    public (double Dx, double Dy)? PontaNoTexto(int indice)
+    {
+        foreach (var p in PontasNoTexto) if (p.Indice == indice) return (p.Dx, p.Dy);
+        return null;
+    }
+
+    /// <summary>
+    /// Linha de chamada editada à mão (grips, STRETCH…): a ponta do lado da barra passa a ser a referência dela (chamada e
+    /// indicação) e a ponta do lado do texto, se saiu do lugar esperado, fica guardada em relação ao texto. Pontos em
+    /// coordenadas do desenho; <paramref name="fimEsperado"/> = onde o plugin desenharia a ponta junto ao texto.
+    /// Retorna se algo mudou. Linhas de patamar (índice ≥ 1000) e o lado do corte (círculo) continuam calculados.
+    /// </summary>
+    public bool RegistrarLinhaEditada(int indice, (double X, double Y) inicio, (double X, double Y) fim,
+        (double X, double Y) fimEsperado, (double X, double Y) texto, double tolerancia = 1e-6)
+    {
+        if (indice < 0 || indice >= 1000) return false;
+        bool Longe((double X, double Y) a, (double X, double Y) b) => Math.Abs(a.X - b.X) > tolerancia || Math.Abs(a.Y - b.Y) > tolerancia;
+        bool mudou = false;
+        if ((Tipo == TipoFaixa.Chamada || Tipo == TipoFaixa.Indicacao) && indice < Referencias.Count && Longe(inicio, Referencias[indice]))
+        {
+            Referencias[indice] = inicio;
+            mudou = true;
+        }
+        if (Longe(fim, fimEsperado))
+        {
+            PontasNoTexto.RemoveAll(p => p.Indice == indice);
+            PontasNoTexto.Add((indice, fim.X - texto.X, fim.Y - texto.Y));
+            mudou = true;
+        }
+        return mudou;
+    }
+
+    /// <summary>
     /// Repetições da faixa (ex.: a mesma distribuição em 2 camadas): a quantidade que ela soma na barra é
     /// multiplicada, e o texto vira "2x11 N1 …" como a descrição da barra (pedido do usuário, 2026-10-27).
     /// </summary>
