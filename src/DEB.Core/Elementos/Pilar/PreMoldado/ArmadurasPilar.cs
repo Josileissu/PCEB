@@ -422,10 +422,11 @@ public sealed partial class TemplatePilarPreMoldado
             forma.Vertices.AddRange(new[] { (sx0 + ch, sy0), (sx0 + b - ch, sy0), (sx0 + b, sy0 + ch), (sx0 + b, sy0 + h - ch), (sx0 + b - ch, sy0 + h), (sx0 + ch, sy0 + h), (sx0, sy0 + h - ch), (sx0, sy0 + ch) });
         else forma.Vertices.AddRange(new[] { (sx0, sy0), (sx0 + b, sy0), (sx0 + b, sy0 + h), (sx0, sy0 + h) });
         r.Contornos.Add(forma);
-        // estribo (linha de centro)
+        // estribo pela face, a cobrimento do concreto (como na viga; pedido do engenheiro, 27/11/2026 — antes pela linha de centro);
+        // os grampos continuam entre os eixos do estribo
         double t = phiT / 20;
         double ex0 = sx0 + cob[2] + t, ex1 = sx0 + b - cob[0] - t, ey0 = sy0 + cob[1] + t, ey1 = sy0 + h - cob[3] - t;
-        r.Contornos.Add(new ContornoTemplate { Vertices = { (ex0, ey0), (ex1, ey0), (ex1, ey1), (ex0, ey1) }, Fechado = true, Layer = "ARM-ESTRIBO-SECAO" });
+        r.Contornos.Add(new ContornoTemplate { Vertices = { (ex0 - t, ey0 - t), (ex1 + t, ey0 - t), (ex1 + t, ey1 + t), (ex0 - t, ey1 + t) }, Fechado = true, Layer = "ARM-ESTRIBO-SECAO" });
         if (comGrampos)
         {
             c.Linha(ex0, sy0 + h / 2, ex1, sy0 + h / 2, "ARM-ESTRIBO-SECAO");
