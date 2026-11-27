@@ -57,7 +57,8 @@ public static class RespostaJanelaViga
         // cargas lineares (kN/m) para as colunas do formulário: laje (valor × vão de influência), peso próprio da viga e da capa
         var ent = c.Dados.Entrada;
         o.Definir("cargas", ValorJson.NovoObjeto().Definir("lajePP", ent.LajePP.Linear).Definir("lajeCP", ent.LajeCP.Linear).Definir("lajeSC", ent.LajeSC.Linear)
-            .Definir("ppViga", r.PPViga).Definir("ppCapa", calc.GCapa));
+            .Definir("ppViga", r.PPViga).Definir("ppCapa", calc.GCapa).Definir("ppPorTrecho", r.PPPorTrecho)
+            .Definir("ppTrechos", r.PPPorTrecho ? "Peso próprio por trecho de seção: " + string.Join("; ", r.Trechos.Select((t, i) => $"{(char)('A' + i)} {t.Secao} = {u.Texto("kN/m", r.PPTrechos[i])}")) : ""));
         if (rp != null && rp.Grupos.Count > 0)
         {
             int nT = rp.Grupos.Sum(g => g.Quantidade);

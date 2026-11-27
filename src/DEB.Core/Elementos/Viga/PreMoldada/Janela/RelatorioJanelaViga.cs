@@ -223,11 +223,15 @@ public static class RelatorioJanelaViga
         var e = c.Dados.Entrada; var u = x.U;
         var cg = new List<string[]>
         {
-            new[] { "PP,viga (calculado)", u.Texto("kN/m", r.PPViga) },
+            new[] { r.PPPorTrecho ? "PP,viga (calculado, média dos trechos)" : "PP,viga (calculado)", u.Texto("kN/m", r.PPViga) },
             new[] { "Laje PP / CP / SC", $"{u.Texto("kN/m", e.LajePP.Linear)} / {u.Texto("kN/m", e.LajeCP.Linear)} / {u.Texto("kN/m", e.LajeSC.Linear)}" },
             new[] { "CP,viga / SC,viga", $"{u.Texto("kN/m", e.VigaCP)} / {u.Texto("kN/m", e.VigaSC)}" },
             new[] { "Totais PP / CP / SC", $"{u.Texto("kN/m", r.Linear[CasoViga.PP])} / {u.Texto("kN/m", r.Linear[CasoViga.CP])} / {u.Texto("kN/m", r.Linear[CasoViga.SC])}" },
         };
+        // D59: peso próprio aplicado por trecho de seção (as letras das seções do modelo)
+        if (r.PPPorTrecho)
+            for (int i = 0; i < r.Trechos.Count && i < r.PPTrechos.Count; i++)
+                cg.Insert(1 + i, new[] { $"PP,viga trecho {(char)('A' + i)} ({x.T(r.Trechos[i].Secao)}, x = {N(r.Trechos[i].X0, "0.#")} a {N(r.Trechos[i].X1, "0.#")} cm)", u.Texto("kN/m", r.PPTrechos[i]) });
         foreach (var p in e.Pontuais) cg.Add(new[] { $"Pontual em x = {N(p.X, "0")} cm", $"G {x.F(p.G)} · Q {x.F(p.Q)}" });
         sb.Append(Tabela(new[] { "Carga", "Valor" }, cg, numericas: new[] { false, true }));
         sb.Append("<h4>Armadura proposta</h4>").Append(Lista(calc.ResumoProposta().Select(x.T)));
