@@ -8,6 +8,7 @@ using DEB.Core.Documentacao;
 using DEB.Core.Elementos.Pilar.PreMoldado.Modelo3D;
 using DEB.Core.Elementos.Viga.PreMoldada.Calculo;
 using DEB.Core.Elementos.Viga.PreMoldada.Calculo.Protensao;
+using DEB.Core.Elementos.Viga.PreMoldada.Secoes;
 using DEB.Core.Motor;
 using DEB.Core.Persistencia;
 
@@ -87,9 +88,128 @@ public static class SecoesJanelaViga
 
     private static bool Plano(List<(double X, double Y, double Z)> p) => p.Count >= 3 && p.Max(q => q.X) - p.Min(q => q.X) < 1.0;
 
+    /// <summary>A seção do polígono em x (terça T: a das pontas cheias e da transição; as outras: a do vão).</summary>
+    public static SecaoViga SecaoEm(CalculoJanelaViga c, double x) =>
+        c.Dados.Forma == "terca" ? SecaoViga.DoGerador("terca", c.Dados.SecaoParametros, x, c.Dados.Valores.Numero("L")) : c.Secao;
+
+    /// <summary>O padrão de armadura da seção em x com a armadura da proposta (D57).</summary>
+    public static ArranjoSecaoViga PadraoEm(CalculoJanelaViga c, double x, Configuracao.ConfiguracaoArmadura cfg = null) =>
+        PadroesArmaduraSecao.Montar(SecaoEm(c, x), OpcoesPadraoSecao.DoTemplate(c.Calculo.Proposta, false, cfg));
+
+    /// <summary>
+    /// Desenho da seção do polígono com o padrão de armadura (D57): contorno, peças (estribos, C, U, grampos, perna), barras, cordoalhas
+    /// (as do cálculo, com o eixo de simetria em y = 0; isolada vazada com X) e as cotas da caixa. Coordenadas: as da seção, centradas no
+    /// eixo de simetria.
+    /// </summary>
+    public static (string Svg, List<string> Legenda) SvgPadrao(SecaoViga s, ArranjoSecaoViga a, double capa = 0,
+        IEnumerable<(double Y, double Z, double Raio, bool Isolada, int Numero)> cordoalhas = null)
+    {
+        var sb = new StringBuilder();
+        double yc = (s.YMin + s.YMax) / 2, topo = s.H + capa;
+        double x0 = double.PositiveInfinity, y0 = double.PositiveInfinity, x1 = double.NegativeInfinity, y1 = double.NegativeInfinity;
+        double SX(double y) => y - yc;
+        double SY(double z) => topo - z;
+        void Ext(double p, double q) { x0 = Math.Min(x0, p); x1 = Math.Max(x1, p); y0 = Math.Min(y0, q); y1 = Math.Max(y1, q); }
+        void Pol(IEnumerable<(double Y, double Z)> pts, string cls, bool fechado)
+        {
+            var l = pts.ToList(); if (l.Count < 2) return;
+            sb.Append(fechado ? "<polygon" : "<polyline").Append(" class=\"").Append(cls).Append("\" points=\"")
+              .Append(string.Join(" ", l.Select(p => F(SX(p.Y)) + "," + F(SY(p.Z))))).Append("\"/>");
+            foreach (var p in l) Ext(SX(p.Y), SY(p.Z));
+        }
+        void Circ(double y, double z, double r, string cls) { sb.Append($"<circle class=\"{cls}\" cx=\"{F(SX(y))}\" cy=\"{F(SY(z))}\" r=\"{F(r)}\"/>"); Ext(SX(y) - r, SY(z) - r); Ext(SX(y) + r, SY(z) + r); }
+        void Lin(double ya, double za, double yb, double zb, string cls) { sb.Append($"<line class=\"{cls}\" x1=\"{F(SX(ya))}\" y1=\"{F(SY(za))}\" x2=\"{F(SX(yb))}\" y2=\"{F(SY(zb))}\"/>"); Ext(SX(ya), SY(za)); Ext(SX(yb), SY(zb)); }
+        void Txt(double y, double z, string t, double hh, string cls = "", int al = 0)
+        {
+            string anc = al == 1 ? "middle" : al == 2 ? "end" : "start";
+            sb.Append($"<text class=\"{cls}\" x=\"{F(SX(y))}\" y=\"{F(SY(z))}\" font-size=\"{F(hh * 1.3)}\" text-anchor=\"{anc}\">{DesenhoSvg.Esc(t)}</text>");
+            double w = 0.6 * hh * t.Length, xa = al == 1 ? SX(y) - w / 2 : al == 2 ? SX(y) - w : SX(y);
+            Ext(xa, SY(z) - hh); Ext(xa + w, SY(z) + 0.3 * hh);
+        }
+        var cont = s.Contorno.Contorno;
+        Pol(cont, "cc", true);
+        if (capa > 0)
+        {
+            var topoPts = cont.Where(p => Math.Abs(p.Z - s.H) < 1e-6).Select(p => p.Y).ToList();
+            if (topoPts.Count >= 2) Pol(new[] { (topoPts.Min(), s.H), (topoPts.Min(), s.H + capa), (topoPts.Max(), s.H + capa), (topoPts.Max(), s.H) }, "oc", false);
+        }
+        foreach (var p in a.Pecas)
+        {
+            Pol(p.Eixo, "ae2", p.Fechada);
+            if (p.Ganchos && !p.Fechada && p.Eixo.Count == 2)
+            {
+                // ganchos de 135° desenhados curtos nas pontas da perna/grampo
+                var (pa, pb) = (p.Eixo[0], p.Eixo[1]);
+                double len = Math.Max(2, 6 * p.Bitola / 10), dy = pb.Y - pa.Y, dz = pb.Z - pa.Z, l = Math.Sqrt(dy * dy + dz * dz);
+                if (l > 1e-9) { dy /= l; dz /= l; double ny = -dz, nz = dy; double k = 0.7071;
+                    Lin(pa.Y, pa.Z, pa.Y + (dy + ny) * k * len, pa.Z + (dz + nz) * k * len, "ae2");
+                    Lin(pb.Y, pb.Z, pb.Y + (-dy + ny) * k * len, pb.Z + (-dz + nz) * k * len, "ae2"); }
+            }
+        }
+        foreach (var b in a.Barras) Circ(b.Y, b.Z, Math.Max(b.Bitola / 20, 0.45), "arS");
+        int nCord = 0, nIso = 0;
+        foreach (var (cy, cz, rr, iso, num) in cordoalhas ?? Enumerable.Empty<(double, double, double, bool, int)>())
+        {
+            nCord++;
+            if (iso) { nIso++; Circ(cy, cz, rr * 1.6, "cdM"); Circ(cy, cz, rr, "cdI"); Lin(cy - rr * 0.7, cz - rr * 0.7, cy + rr * 0.7, cz + rr * 0.7, "cdIx"); Lin(cy - rr * 0.7, cz + rr * 0.7, cy + rr * 0.7, cz - rr * 0.7, "cdIx"); }
+            else Circ(cy, cz, rr, "cdS");
+            if (num > 0) Txt(cy + rr * 0.5, cz + rr + 0.35, num.ToString(CultureInfo.InvariantCulture), 0.8, "tnum", 1);
+        }
+        foreach (var (cy, cz) in a.Cordoalhas) { nCord++; Circ(cy, cz, 0.635, "cdS"); }
+        // cotas da caixa: largura embaixo, altura à esquerda
+        double bot = 0, yL = s.YMin, yR = s.YMax;
+        Lin(yL, bot - 4, yR, bot - 4, "ct"); foreach (var yy in new[] { yL, yR }) Lin(yy - 0.6, bot - 4.6, yy + 0.6, bot - 3.4, "ct");
+        Txt((yL + yR) / 2, bot - 3.3, N(yR - yL), 2.0, "tc", 1);
+        double xv = yL - 4.5;
+        Lin(xv, 0, xv, s.H, "ct"); foreach (var zz in new[] { 0.0, s.H }) Lin(xv - 0.6, zz - 0.6, xv + 0.6, zz + 0.6, "ct");
+        double cxx = SX(xv) - 0.9, cyy = SY(s.H / 2);
+        sb.Append($"<text class=\"tc\" x=\"{F(cxx)}\" y=\"{F(cyy)}\" font-size=\"{F(2.6)}\" text-anchor=\"middle\" transform=\"rotate(-90 {F(cxx)} {F(cyy)})\">{DesenhoSvg.Esc(N(s.H))}</text>");
+        Ext(cxx - 2.6, cyy - 4); Ext(cxx + 0.5, cyy + 4);
+        // legenda
+        var leg = new List<string> { $"Seção: {s.Descricao}", $"Padrão: {a.Padrao}" };
+        foreach (var g in a.Pecas.GroupBy(p => p.Id))
+        {
+            var p0 = g.First();
+            leg.Add($"{Primeira(p0.Nome)}: {(g.Count() > 1 ? g.Count() + " × " : "")}ø{Fmt.N(p0.Bitola, "0.0")}, C = {N(p0.Comprimento)} cm");
+        }
+        foreach (var g in a.Barras.GroupBy(b => b.Funcao))
+            leg.Add($"{g.Key}: " + string.Join(" + ", g.GroupBy(b => b.Bitola).OrderByDescending(q => q.Key).Select(q => $"{q.Count()} ø{Fmt.N(q.Key, "0.0")}")));
+        if (nCord > 0) leg.Add($"Cordoalhas: {nCord}" + (nIso > 0 ? $" ({nIso} isoladas nesta seção)" : ""));
+        leg.AddRange(a.Avisos);
+        double pad = 3;
+        string svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"svgsec fx\" viewBox=\"{F(x0 - pad)} {F(y0 - pad)} {F(x1 - x0 + 2 * pad)} {F(y1 - y0 + 2 * pad)}\" preserveAspectRatio=\"xMidYMin meet\">{sb}</svg>";
+        return (svg, leg);
+    }
+
+    private static string Primeira(string s) => string.IsNullOrEmpty(s) ? s : s.Substring(0, 1) + s.Substring(1).ToLowerInvariant();
+
     /// <summary>Uma seção em x: contorno, estribo mais próximo, barras que passam, cordoalhas (aderente cheia; isolada vazada com X).</summary>
     public static (string Svg, List<string> Legenda) Secao(CalculoJanelaViga c, double x)
     {
+        {
+            var v0 = c.Calculo.Proposta; double L0 = v0.Numero("L");
+            var lx = new List<string>();
+            var e0 = TemplateVigaPreMoldada.LerExtremidade(v0, true, c.Catalogo, lx);
+            var d0 = TemplateVigaPreMoldada.LerExtremidade(v0, false, c.Catalogo, lx);
+            bool noDente0 = e0.TemDente && x < e0.CompDente || d0.TemDente && x > L0 - d0.CompDente;
+            if (c.Dados.Poligonal && c.Secao != null && !noDente0)
+            {
+                // seção do polígono (D57): o padrão de armadura da família, as cordoalhas do cálculo
+                var sx = SecaoEm(c, x);
+                var arr = PadraoEm(c, x);
+                double yc = (sx.YMin + sx.YMax) / 2;
+                var cds = new List<(double, double, double, bool, int)>();
+                var rp0 = c.Calculo.Protensao;
+                if (rp0 != null)
+                    foreach (var g in rp0.Grupos)
+                    {
+                        if (x < g.Ini - 1e-6 || x > g.Fim + 1e-6) continue;
+                        bool iso = x < g.Ini + g.IsolE - 1e-6 || x > g.Fim - g.IsolD + 1e-6;
+                        for (int i = 0; i < g.PosicoesX.Count; i++) cds.Add((yc + g.PosicoesX[i], g.Y, g.Bitola / 20, iso, i < g.Numeros.Count ? g.Numeros[i] : 0));
+                    }
+                return SvgPadrao(sx, arr, TemplateVigaPreMoldada.Capa(v0), cds);
+            }
+        }
         var v = c.Calculo.Proposta; var rp = c.Calculo.Protensao;
         double b = v.Numero("B"), h = v.Numero("H"), L = v.Numero("L"), cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo");
         double capa = TemplateVigaPreMoldada.Capa(v);

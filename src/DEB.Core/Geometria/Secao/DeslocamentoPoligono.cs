@@ -107,6 +107,49 @@ public static class DeslocamentoPoligono
         return true;
     }
 
+    /// <summary>
+    /// Parte do polígono numa faixa: <paramref name="horizontal"/> = entre z = lo e z = hi; senão entre y = lo e y = hi (recorte de
+    /// Sutherland–Hodgman pelos dois semiplanos; se a faixa corta o polígono em mais de um pedaço, eles saem ligados por lados de
+    /// área nula — use só onde a faixa pega um pedaço).
+    /// </summary>
+    public static List<(double Y, double Z)> RecortarFaixa(IReadOnlyList<(double Y, double Z)> p, bool horizontal, double lo, double hi)
+    {
+        double C((double Y, double Z) q) => horizontal ? q.Z : q.Y;
+        List<(double Y, double Z)> Corta(List<(double Y, double Z)> entrada, double lim, bool manterAcima)
+        {
+            var r = new List<(double Y, double Z)>();
+            for (int i = 0; i < entrada.Count; i++)
+            {
+                var a = entrada[i]; var b = entrada[(i + 1) % entrada.Count];
+                bool ia = manterAcima ? C(a) >= lim - 1e-9 : C(a) <= lim + 1e-9, ib = manterAcima ? C(b) >= lim - 1e-9 : C(b) <= lim + 1e-9;
+                if (ia) r.Add(a);
+                if (ia != ib)
+                {
+                    double t = (lim - C(a)) / (C(b) - C(a));
+                    r.Add((a.Y + t * (b.Y - a.Y), a.Z + t * (b.Z - a.Z)));
+                }
+            }
+            return r;
+        }
+        var s = Corta(p.ToList(), lo, true);
+        if (s.Count >= 3) s = Corta(s, hi, false);
+        return s.Count >= 3 ? Limpar(s) : new List<(double, double)>();
+    }
+
+    /// <summary>Envoltória convexa (cadeia monótona), no sentido anti-horário.</summary>
+    public static List<(double Y, double Z)> Envoltoria(IEnumerable<(double Y, double Z)> pts)
+    {
+        var p = pts.Distinct().OrderBy(q => q.Y).ThenBy(q => q.Z).ToList();
+        if (p.Count < 3) return p;
+        double Cr((double Y, double Z) o, (double Y, double Z) a, (double Y, double Z) b) => (a.Y - o.Y) * (b.Z - o.Z) - (a.Z - o.Z) * (b.Y - o.Y);
+        var h = new List<(double Y, double Z)>();
+        foreach (var q in p) { while (h.Count >= 2 && Cr(h[h.Count - 2], h[h.Count - 1], q) <= 1e-12) h.RemoveAt(h.Count - 1); h.Add(q); }
+        int t = h.Count + 1;
+        for (int i = p.Count - 2; i >= 0; i--) { var q = p[i]; while (h.Count >= t && Cr(h[h.Count - 2], h[h.Count - 1], q) <= 1e-12) h.RemoveAt(h.Count - 1); h.Add(q); }
+        h.RemoveAt(h.Count - 1);
+        return h;
+    }
+
     /// <summary>Comprimento de uma linha poligonal aberta (ou fechada, somando o lado de volta).</summary>
     public static double Comprimento(IReadOnlyList<(double Y, double Z)> p, bool fechada)
     {

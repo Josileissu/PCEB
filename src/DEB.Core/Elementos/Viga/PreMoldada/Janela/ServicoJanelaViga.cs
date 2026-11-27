@@ -49,7 +49,7 @@ public sealed class CalculoJanelaViga
     /// <summary>Barras 3D da proposta (pés, sistema local da viga), as mesmas do Revit (<see cref="VigaRebarLayout"/>).</summary>
     public List<BarDef> Barras3D { get; set; }
     /// <summary>Seção do vão como polígono (D57): a do concreto armado e a do padrão de armadura.</summary>
-    public Secoes.SecaoViga Secao { get; set; }
+    public DEB.Core.Elementos.Viga.PreMoldada.Secoes.SecaoViga Secao { get; set; }
     public List<string> Avisos { get; } = new List<string>();
     public long Milissegundos { get; set; }
 
