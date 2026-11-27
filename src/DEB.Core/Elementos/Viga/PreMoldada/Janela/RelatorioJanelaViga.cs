@@ -72,7 +72,7 @@ public static class RelatorioJanelaViga
             sb.Append($"<tr class=\"s-{s}\" data-sit=\"{s}\"><td class=\"mono\">{H(v.Codigo)}</td><td>{H(x.T(v.Descricao))}<div class=\"sub\">{H(v.Grupo)}</div>")
               .Append(string.IsNullOrWhiteSpace(v.Dica) || v.Situacao == SituacaoVerificacao.Ok ? "" : $"<div class=\"sub dica\">{H(x.T(v.Dica))}</div>")
               .Append($"</td><td>{H(string.IsNullOrWhiteSpace(v.Solicitacao) ? "—" : x.T(v.Solicitacao))}</td><td class=\"n\">{H(x.T(v.Valor))}</td><td class=\"n\">{H(x.T(v.Limite))}</td>")
-              .Append($"<td><span class=\"sit\">{RespostaJanelaViga.Situacao(v.Situacao)}</span></td><td class=\"nrm\">{H(v.Referencia)}</td></tr>");
+              .Append($"<td><span class=\"sit\">{H(v.Selo)}</span></td><td class=\"nrm\">{H(v.Referencia)}</td></tr>");
         }
         return sb.Append("</tbody></table>").ToString();
     }

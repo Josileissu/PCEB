@@ -244,7 +244,7 @@ footer { margin-top: 28px; color: var(--suave); font-size: 12px; border-top: 1px
             foreach (var r in pendentes.OrderByDescending(r => r.Situacao))
                 sb.Append($"<tr class=\"{Classe(r.Situacao)}\"><td class=\"cod\">{H(r.Codigo)}</td><td>{H(r.Descricao)}" +
                           (r.Dica.Length > 0 ? $"<div class=\"dica\">{H(r.Dica)}</div>" : "") +
-                          $"</td><td class=\"sit {Classe(r.Situacao)}\">{Selo(r.Situacao)}</td><td>{H(r.Referencia)}</td></tr>\n");
+                          $"</td><td class=\"sit {Classe(r.Situacao)}\">{H(r.Selo)}</td><td>{H(r.Referencia)}</td></tr>\n");
             sb.Append("</tbody></table></div>\n");
         }
 
@@ -262,7 +262,7 @@ footer { margin-top: 28px; color: var(--suave); font-size: 12px; border-top: 1px
                     sb.Append($"<div class=\"aceite\">Aceito por {H(ac.Engenheiro)} em {H(ac.Data)}" +
                               (string.IsNullOrWhiteSpace(ac.Comentario) ? "" : $": {H(ac.Comentario)}") + "</div>");
                 sb.Append($"</td><td>{H(r.Solicitacao)}</td><td>{H(r.Valor)}</td><td>{H(r.Limite)}</td>");
-                sb.Append($"<td class=\"sit {Classe(sit)}\">{(ac != null ? "ACEITO" : Selo(r.Situacao))}</td><td>{H(r.Referencia)}</td></tr>\n");
+                sb.Append($"<td class=\"sit {Classe(sit)}\">{(ac != null ? "ACEITO" : H(r.Selo))}</td><td>{H(r.Referencia)}</td></tr>\n");
             }
             sb.Append("</tbody></table></div>\n");
         }

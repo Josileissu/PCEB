@@ -39,13 +39,24 @@ public sealed class ResultadoVerificacao
     public string Referencia { get; set; } = "";
     /// <summary>Como resolver (opcional).</summary>
     public string Dica { get; set; } = "";
+    /// <summary>
+    /// Qualificação da situação, mostrada ao lado do selo ("CONFERIR (alternativa projetual)"); vazio = só a situação. Ex.: cobrimento abaixo
+    /// do mínimo normativo adotado pelo engenheiro como alternativa projetual (D59).
+    /// </summary>
+    public string Ressalva { get; set; } = "";
+
+    /// <summary>Selo da situação para tabelas e relatórios: "OK", "CONFERIR", "NÃO ATENDE", com a <see cref="Ressalva"/> entre parênteses.</summary>
+    public string Selo =>
+        (Situacao == SituacaoVerificacao.NaoAtende ? "NÃO ATENDE" : Situacao == SituacaoVerificacao.Conferir ? "CONFERIR" : "OK") +
+        (string.IsNullOrWhiteSpace(Ressalva) ? "" : $" ({Ressalva})");
 
     /// <summary>Texto de uma linha para a lista de avisos: "Não atende (P3): … (NBR 6118, 18.4.2.1)."</summary>
     public string Mensagem
     {
         get
         {
-            string sit = Situacao == SituacaoVerificacao.NaoAtende ? "Não atende" : Situacao == SituacaoVerificacao.Conferir ? "Conferir" : "OK";
+            string sit = (Situacao == SituacaoVerificacao.NaoAtende ? "Não atende" : Situacao == SituacaoVerificacao.Conferir ? "Conferir" : "OK") +
+                         (string.IsNullOrWhiteSpace(Ressalva) ? "" : $" — {Ressalva}");
             string vl = Valor.Length > 0 && Limite.Length > 0 ? $": {Valor} (limite {Limite})" : Valor.Length > 0 ? $": {Valor}" : "";
             string dica = Dica.Length > 0 ? " " + Dica : "";
             return $"{sit} ({Codigo}): {Descricao}{vl} ({Referencia}).{dica}";

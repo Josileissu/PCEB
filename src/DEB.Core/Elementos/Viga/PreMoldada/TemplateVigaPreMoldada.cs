@@ -100,6 +100,10 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
                 P(G4, "CobLateral", "Laterais", "2.5", "cm", min: 1, max: 15),
                 P(G4, "CobPontas", "Pontas", "2.5", "cm", min: 1, max: 15),
                 P(G4, "ClasseAgressividade", "Classe de agressividade (NBR 6118)", "II", tipo: TipoParametro.Opcao, opcoes: new[] { "I", "II", "III", "IV" }),
+                P(G4, "CobAlternativa", "Cobrimento como alternativa projetual", "Não", tipo: TipoParametro.SimNao,
+                  descricao: "D59: cobrimento adotado pelo engenheiro abaixo do mínimo normativo (NBR 6118 Tab. 7.2 com as reduções da NBR 9062 9.2.1.1), " +
+                             "sob responsabilidade dele. Sim = a verificação sai CONFERIR (alternativa projetual), com o mínimo da norma e o valor adotado; " +
+                             "Não = NÃO ATENDE."),
 
                 P(G5, "Alcas", "Alças de içamento", "Sim", tipo: TipoParametro.SimNao),
                 P(G5, "AlcaPct", "Distância às pontas", "20", "% do comprimento", min: 5, max: 45,

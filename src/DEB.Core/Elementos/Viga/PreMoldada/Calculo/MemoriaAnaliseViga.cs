@@ -96,7 +96,7 @@ public static class MemoriaAnaliseViga
             o.Add(("Verificações", true));
             foreach (var x in calc.Verificacoes)
             {
-                string sit = x.Situacao == SituacaoVerificacao.Ok ? "OK" : x.Situacao == SituacaoVerificacao.Conferir ? "CONFERIR" : "NÃO ATENDE";
+                string sit = x.Selo;
                 foreach (var pedaco in Quebrar(u.ConverterTexto($"{x.Codigo} [{sit}] {x.Descricao}: {x.Valor} {x.Limite} ({x.Referencia})" +
                                                                 (string.IsNullOrWhiteSpace(x.Solicitacao) ? "" : " — solicitação: " + x.Solicitacao) +
                                                                 (string.IsNullOrWhiteSpace(x.Dica) || x.Situacao == SituacaoVerificacao.Ok ? "" : " — " + x.Dica)), largura))

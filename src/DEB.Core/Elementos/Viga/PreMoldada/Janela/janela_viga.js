@@ -151,6 +151,7 @@
       ${F('valores.Fck', 'fck', 'MPa')}${F('valores.FcjSaque', 'fcj (saque/liberação)', 'MPa', { tip: 'Resistência na liberação da protensão e no saque' })}
       ${F('valores.CobFundo', 'cobr. fundo', 'cm')}${F('valores.CobTopo', 'cobr. topo', 'cm')}
       ${F('valores.CobLateral', 'cobr. laterais', 'cm')}${F('valores.CobPontas', 'cobr. pontas', 'cm')}
+      ${C('valores.CobAlternativa', 'Cobrimento como alternativa projetual', { wide: true, simnao: true, tip: 'D59: cobrimento abaixo do mínimo normativo (NBR 6118 Tab. 7.2 com as reduções da NBR 9062) adotado pelo engenheiro, sob responsabilidade dele: a verificação sai CONFERIR (alternativa projetual), não NÃO ATENDE' })}
       ${S('valores.ExtE', 'Ponta esquerda', ops(o.opExtE))}${S('valores.ExtD', 'Ponta direita', ops(o.opExtE))}
       ${C('valores.SegEstagio', 'Capa de 2º estágio', { wide: true, simnao: true })}
       ${F('valores.SegEstagioCapa', 'espessura da capa', 'cm', { iff: 'capa' })}${F('entrada.fckCapa', 'fck da capa', 'MPa', { iff: 'capa' })}

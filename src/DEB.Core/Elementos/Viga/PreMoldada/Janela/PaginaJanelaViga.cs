@@ -197,6 +197,10 @@ public static class ExemplosJanelaViga
         v7.Valores["ExtE"] = TemplateVigaPreMoldada.Reta; v7.Valores["ExtD"] = TemplateVigaPreMoldada.Reta;
         v7.Valores["Protendida"] = "Sim"; v7.Valores["Cordoalhas"] = "1|1|12.7|0|0|14"; v7.Valores["Longitudinais"] = "Superior|2|5|1|0|0||";
         v7.Valores["AguaCimento045"] = "Sim";   // pré-fabricada com fck ≥ 40 e a/c ≤ 0,45: a 2ª redução de cobrimento da NBR 9062 (9.2.1.1.2)
+        // D59: 1,5 cm é alternativa projetual do engenheiro (abaixo do mínimo normativo de 2,5 cm): verificação CONFERIR, não NÃO ATENDE
+        v7.Valores["CobFundo"] = "1.5"; v7.Valores["CobTopo"] = "1.5"; v7.Valores["CobLateral"] = "1.5"; v7.Valores["CobPontas"] = "1.5";
+        v7.Valores["CobAlternativa"] = "Sim";
+        v7.Valores["DiamAgregado"] = "9.5";   // brita 0: com 15 mm de cobrimento, dmáx ≤ 1,2 × 15 = 18 mm (NBR 6118, 7.4.7.6)
         v7.Entrada.VigaCP = 0.45; v7.Entrada.VigaSC = 0.6;
         return new List<DadosVigaJanela> { v1, v2, v3, v4, v5, v6, v7 };
     }
