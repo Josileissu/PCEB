@@ -254,18 +254,20 @@ public sealed partial class TemplateVigaPreMoldada
         double tg = t.EstGerberBitola / 10;
         if (t.EstGerberQtd > 0)
         {
-            c.Retangulo(sx0 + cobL + tg / 2, sy0 + cobF + tg / 2, sx0 + b - cobL - tg / 2, sy1 - cobT - tg / 2, "ARM-BARRA-DETALHE");
-            c.R.Faixas.Add(new FaixaTemplate { Barra = "gerber" + suf, Tipo = TipoFaixa.Indicacao, Referencias = { (sx0 + cobL + tg / 2, sy0 + (sy1 - sy0) / 2) },
+            // pela face (a cobrimento do concreto), não pelo eixo (pedido do engenheiro, 27/11/2026)
+            c.Retangulo(sx0 + cobL, sy0 + cobF, sx0 + b - cobL, sy1 - cobT, "ARM-BARRA-DETALHE");
+            c.R.Faixas.Add(new FaixaTemplate { Barra = "gerber" + suf, Tipo = TipoFaixa.Indicacao, Referencias = { (sx0 + cobL, sy0 + (sy1 - sy0) / 2) },
                 Posicao = (sx0 - 5 * hc, sy0 + (sy1 - sy0) / 2), Escala = c.escC });
         }
         double xl = sx0 + cobL + tg, xr = sx0 + b - cobL - tg;
         var pts = new List<(double X, double Y)>();
-        void Pontos(string nome, double phi, IEnumerable<(double X, double Y)> ps, (double X, double Y) pos)
+        // refs: os pontos que a indicação aponta (null = todos)
+        void Pontos(string nome, double phi, IEnumerable<(double X, double Y)> ps, (double X, double Y) pos, Func<(double X, double Y), bool> refs = null)
         {
             var l = ps.ToList();
             if (l.Count == 0 || phi <= 0) return;
             foreach (var (px, py) in l) c.R.Circulos.Add(new CirculoTemplate { X = px, Y = py, Raio = phi / 20, Layer = "ARM-BARRA-SECAO" });
-            c.R.Faixas.Add(new FaixaTemplate { Barra = nome + suf, Tipo = TipoFaixa.Indicacao, Referencias = l, Posicao = pos, Escala = c.escC });
+            c.R.Faixas.Add(new FaixaTemplate { Barra = nome + suf, Tipo = TipoFaixa.Indicacao, Referencias = refs == null ? l : l.Where(refs).ToList(), Posicao = pos, Escala = c.escC });
         }
         // tirante: uma camada junto da face de baixo do dente (sobre o apoio), dentro do estribo Gerber
         double yTir = sy0 + AlturaTirante(t, cobF);
@@ -281,8 +283,10 @@ public sealed partial class TemplateVigaPreMoldada
                 return new[] { (xl + phi / 20, yy), (xr - phi / 20, yy) };
             });
         var niv = NiveisCostura(t, cobT, cobF);
-        Pontos("costura", t.CosturaBitola, niv.SelectMany(yc => new[] { (xl + t.CosturaBitola / 20, sy0 + yc), (xr - t.CosturaBitola / 20, sy0 + yc) })
-            .Where(p => p.Item1 > sx0 + b / 2), (sx0 + b + 5 * hc, sy0 + (niv.Count > 0 ? niv.Average() : (sy1 - sy0) / 2)));
+        // as duas pernas de cada U em ponto (pedido do engenheiro, 27/11/2026: antes só a da direita); a indicação aponta as da direita,
+        // como a pele
+        Pontos("costura", t.CosturaBitola, niv.SelectMany(yc => new[] { (xl + t.CosturaBitola / 20, sy0 + yc), (xr - t.CosturaBitola / 20, sy0 + yc) }),
+            (sx0 + b + 5 * hc, sy0 + (niv.Count > 0 ? niv.Average() : (sy1 - sy0) / 2)), p => p.X > sx0 + b / 2);
     }
 
     /// <summary>Formas dos estribos do dente (Gerber e suspensão) para a coluna das formas, com a descrição embaixo.</summary>

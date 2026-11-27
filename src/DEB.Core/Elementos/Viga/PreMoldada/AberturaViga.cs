@@ -354,10 +354,11 @@ public sealed partial class TemplateVigaPreMoldada
         {
             if (!(EstriboCurto(v, a, h, acima) is { } ec)) continue;
             double y0 = sy0 + ec.Y0 + t, y1 = sy0 + ec.Y1 - t, x0 = sx0 + cobL + t, x1 = sx0 + b - cobL - t;
-            c.Retangulo(x0, y0, x1, y1, "ARM-BARRA-DETALHE");
+            // (x0, y0)–(x1, y1) é o eixo: a linha vai pela face, a cobrimento do concreto (pedido do engenheiro, 27/11/2026)
+            c.Retangulo(x0 - t, y0 - t, x1 + t, y1 + t, "ARM-BARRA-DETALHE");
             string nome = curtos.Count == 1 && curtos[0].Rep == 2 ? curtos[0].Nome : NomeCurto(a, acima);
             if (k++ == 0 || nome != curtos[0].Nome)
-                c.R.Faixas.Add(new FaixaTemplate { Barra = nome, Tipo = TipoFaixa.Indicacao, Referencias = { (x1, (y0 + y1) / 2) },
+                c.R.Faixas.Add(new FaixaTemplate { Barra = nome, Tipo = TipoFaixa.Indicacao, Referencias = { (x1 + t, (y0 + y1) / 2) },
                     Posicao = (sx0 + b + 4 * hc, (y0 + y1) / 2), Escala = c.escC });
             // barras horizontais junto da abertura, por dentro do estribo curto
             double yb = acima ? y0 + t + rH : y1 - t - rH;

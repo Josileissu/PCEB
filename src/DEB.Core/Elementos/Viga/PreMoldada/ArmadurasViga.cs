@@ -8,6 +8,7 @@ using DEB.Core.Modelo;
 using DEB.Core.Elementos.Pilar.PreMoldado;
 using DEB.Core.Motor;
 using DEB.Core.Documentacao;
+using DEB.Core.Geometria.Secao;
 
 namespace DEB.Core.Elementos.Viga.PreMoldada;
 
@@ -498,7 +499,9 @@ public sealed partial class TemplateVigaPreMoldada
         if (comEstribo)
         {
             double t = phiT / 20;
-            c.Retangulo(sx0 + cobL + t, sy0 + cobF + t, sx0 + b - cobL - t, sy1 + capa - cobT - t, "ARM-BARRA-DETALHE");
+            // a linha do estribo pela face (a cobrimento do concreto), não pelo eixo (pedido do engenheiro, 27/11/2026); a forma da
+            // relação (FormaEstribo) já tem essas medidas externas
+            c.Retangulo(sx0 + cobL, sy0 + cobF, sx0 + b - cobL, sy1 + capa - cobT, "ARM-BARRA-DETALHE");
             int nPorta = capa > 0 ? Math.Max(0, v.Inteiro("PortaEstriboQtd")) : 0;
             if (nPorta > 0)
             {
@@ -510,7 +513,7 @@ public sealed partial class TemplateVigaPreMoldada
             }
         }
         if (ext?.TemDente == true) DenteNaSecao(c, v, ext.Dente, xCorte < L / 2, b, sx0, sy0, sy1);
-        if (aba != null) AbaNaSecaoArmadura(c, v, aba, b, sx0, sy0);
+        if (aba != null) AbaNaSecaoArmadura(c, v, aba, b, hSec, sx0, sy0, comRess ? ress : null);
         if (comRess) RessaltoNaSecaoArmadura(c, v, ress, b, hSec, sx0, sy0);
         // barras em ponto e uma indicação por linha (inferiores embaixo, superiores em cima, pele à direita)
         int kBaixo = 0, kCima = 0, kDir = 0;
@@ -530,6 +533,15 @@ public sealed partial class TemplateVigaPreMoldada
             });
         }
     }
+
+    /// <summary>
+    /// Linha de uma barra dobrada na SEÇÃO - ARMADURA pela face do lado do concreto (a cobrimento da face; pedido do engenheiro,
+    /// 27/11/2026), a partir do eixo que o 3D usa (<see cref="DeslocamentoPoligono.FaceDaBarra"/>). <paramref name="concreto"/> = contorno da seção.
+    /// </summary>
+    private static List<(double X, double Y)> FaceNaSecao(ValoresTemplate v, IReadOnlyList<(double X, double Y)> eixo, bool fechada, double phi,
+        IReadOnlyList<(double X, double Y)> concreto) =>
+        DeslocamentoPoligono.FaceDaBarra(eixo.Select(q => (q.X, q.Y)).ToList(), fechada, phi / 20, concreto.Select(q => (q.X, q.Y)).ToList(),
+            Math.Max(v.Numero("CobFundo"), Math.Max(v.Numero("CobTopo"), v.Numero("CobLateral"))));
 
     /// <summary>Forma do estribo (fechado com ganchos, ou U aberto com a saliência) para a relação e a descrição.</summary>
     private static BarraTemplate FormaEstribo(ValoresTemplate v, ConfiguracaoArmadura cfg, double b, double h, double x, double y)

@@ -188,8 +188,10 @@ public sealed partial class TemplateVigaPreMoldada
         double yr = sy0 + h + rs.Altura / 2;             // meia altura do ressalto
         if (x2 - x1 > 2 && y2 - y1 > 2)
         {
-            c.Retangulo(x1, y1, x2, y2, "ARM-BARRA-DETALHE");
-            c.R.Faixas.Add(new FaixaTemplate { Barra = "ressestribo", Tipo = TipoFaixa.Indicacao, Referencias = { (rs.Esquerda ? x1 : x2, yr) },
+            // a caixa é o eixo (o 3D usa): a linha vai pela face, a cobrimento do concreto (pedido do engenheiro, 27/11/2026)
+            double tR = v.Numero("RessEstBitola") / 20;
+            c.Retangulo(x1 - tR, y1 - tR, x2 + tR, y2 + tR, "ARM-BARRA-DETALHE");
+            c.R.Faixas.Add(new FaixaTemplate { Barra = "ressestribo", Tipo = TipoFaixa.Indicacao, Referencias = { (rs.Esquerda ? x1 - tR : x2 + tR, yr) },
                 Posicao = (xt, yr + 1.2 * hc), Escala = c.escC });
             double rr = v.Numero("RessLongBitola") / 20;
             var pts = PontosLongRessalto(v, rs, b, h, sx0, sy0);
@@ -200,10 +202,11 @@ public sealed partial class TemplateVigaPreMoldada
             }
         }
         var l = PoligonoLigacaoCapa(v, rs, b, h, sx0, sy0);
-        c.R.Contornos.Add(new ContornoTemplate { Vertices = l, Layer = "ARM-BARRA-DETALHE" });
+        var lf = FaceNaSecao(v, l, false, v.Numero("LigCapaBitola"), ContornoSecao(b, h, null, rs, sx0, sy0));   // pela face, não pelo eixo
+        c.R.Contornos.Add(new ContornoTemplate { Vertices = lf, Layer = "ARM-BARRA-DETALHE" });
         // indicação na perna que sai, um pouco além da face do ressalto
         double xr = fi + (l[2].X - fi) * 0.35;
-        c.R.Faixas.Add(new FaixaTemplate { Barra = "ligcapa", Tipo = TipoFaixa.Indicacao, Referencias = { (xr, l[2].Y) }, Posicao = (xr, l[2].Y + 4 * hc), Escala = c.escC });
+        c.R.Faixas.Add(new FaixaTemplate { Barra = "ligcapa", Tipo = TipoFaixa.Indicacao, Referencias = { (xr, lf[lf.Count - 1].Y) }, Posicao = (xr, l[2].Y + 4 * hc), Escala = c.escC });
         // rótulo na ponta da perna que sai (longe da linha da indicação)
         c.Texto(string.Join(" / ", c.Linhas("CAPA DA LAJE", "SLAB TOPPING")), l[2].X, l[2].Y + 1.2 * hc, 0.8 * hc, l[2].X < fi ? 0 : 2);
     }
