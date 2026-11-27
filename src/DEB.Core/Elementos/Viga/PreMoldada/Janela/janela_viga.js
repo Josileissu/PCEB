@@ -151,6 +151,7 @@
       ${F('valores.Fck', 'fck', 'MPa')}${F('valores.FcjSaque', 'fcj (saque/liberação)', 'MPa', { tip: 'Resistência na liberação da protensão e no saque' })}
       ${F('valores.CobFundo', 'cobr. fundo', 'cm')}${F('valores.CobTopo', 'cobr. topo', 'cm')}
       ${F('valores.CobLateral', 'cobr. laterais', 'cm')}${F('valores.CobPontas', 'cobr. pontas', 'cm')}
+      ${C('valores.CobAlternativa', 'Cobrimento como alternativa projetual', { wide: true, simnao: true, tip: 'D59: cobrimento abaixo do mínimo normativo (NBR 6118 Tab. 7.2 com as reduções da NBR 9062) adotado pelo engenheiro, sob responsabilidade dele: a verificação sai CONFERIR (alternativa projetual), não NÃO ATENDE' })}
       ${S('valores.ExtE', 'Ponta esquerda', ops(o.opExtE))}${S('valores.ExtD', 'Ponta direita', ops(o.opExtE))}
       ${C('valores.SegEstagio', 'Capa de 2º estágio', { wide: true, simnao: true })}
       ${F('valores.SegEstagioCapa', 'espessura da capa', 'cm', { iff: 'capa' })}${F('entrada.fckCapa', 'fck da capa', 'MPa', { iff: 'capa' })}
@@ -163,7 +164,7 @@
       ${tabela('laje', ['TIPO', 'VALOR', 'UN.', 'VÃO INF.', 'UN.', `LINEAR (${U('linear').s})`], lj('lajePP', 'PP,laje') + lj('lajeCP', 'CP,laje') + lj('lajeSC', 'SC,laje'))}
       <div class="tt">CARGA DA VIGA</div>
       ${tabela('viga', ['TIPO', 'VALOR', 'UN.'], `
-        <tr><td>PP,viga</td><td class="n calc" data-out="ppv"></td><td>${U('linear').s}</td></tr>
+        <tr><td data-out="ppvrot">PP,viga</td><td class="n calc" data-out="ppv"></td><td>${U('linear').s}</td></tr>
         <tr data-if="capa"><td>PP,capa</td><td class="n calc" data-out="ppc"></td><td>${U('linear').s}</td></tr>
         ${vg('vigaCP', 'CP,viga')}${vg('vigaSC', 'SC,viga')}`)}
       <div class="tt">CARGAS PONTUAIS</div>
@@ -243,6 +244,8 @@
     const r = est.res[item().id], cg = r && r.cargas || {}, L = U('linear');
     const put = (k, x) => { const el = document.querySelector(`[data-out="${k}"]`); if (el) el.textContent = x === undefined ? '—' : fmt(x * L.f, est.un === 'kN' ? 2 : 0); };
     put('lin-lajePP', cg.lajePP); put('lin-lajeCP', cg.lajeCP); put('lin-lajeSC', cg.lajeSC); put('ppv', cg.ppViga); put('ppc', cg.ppCapa);
+    // D59: peso próprio por trecho de seção — a linha mostra a média e o rótulo diz que é por trecho (os valores no título)
+    const ppr = document.querySelector('[data-out="ppvrot"]'); if (ppr) { ppr.textContent = cg.ppPorTrecho ? 'PP,viga (média; por trecho)' : 'PP,viga'; ppr.title = cg.ppTrechos || ''; }
     const pi = document.querySelector('[data-out="protinfo"]'); if (pi) pi.textContent = r && r.protInfo ? r.protInfo : '';
     const ps = document.querySelector('[data-out="polysvg"]'), pr = document.querySelector('[data-out="polyprop"]');
     if (ps && v.forma === 'P') {

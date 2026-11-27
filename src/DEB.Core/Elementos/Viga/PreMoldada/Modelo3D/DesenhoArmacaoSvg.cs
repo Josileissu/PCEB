@@ -118,10 +118,14 @@ public static class DesenhoArmacaoSvg
                 var chave = (bd.Role, Math.Sign(Math.Round(inst.Average(p => Cm(p.B)) - (y0 + b / 2))));
                 if (dd < 30 && (!perto.TryGetValue(chave, out var o) || dd < o.Dist)) perto[chave] = (dd, bd, inst);
             }
+        // pela face do lado do concreto (a cobrimento da face), não pelo eixo do 3D: o contorno nas coordenadas das barras
+        var cont3d = cont.Select(q => (y0 + b - q.X, zb + q.Y)).ToList();
+        double cobMax = Math.Max(v.Numero("CobFundo"), Math.Max(v.Numero("CobTopo"), v.Numero("CobLateral")));
         foreach (var (_, bd, inst) in perto.Values)
         {
-            var lin = string.Join(" ", inst.Select(p => $"{X(Cm(p.B))},{Y(Cm(p.C))}"));
-            if (bd.Closed) lin += $" {X(Cm(inst[0].B))},{Y(Cm(inst[0].C))}";
+            var face = Geometria.Secao.DeslocamentoPoligono.FaceDaBarra(inst.Select(p => (Cm(p.B), Cm(p.C))).ToList(), bd.Closed, bd.DiameterMm / 20, cont3d, cobMax);
+            var lin = string.Join(" ", face.Select(p => $"{X(p.Y)},{Y(p.Z)}"));
+            if (bd.Closed && face.Count > 0) lin += $" {X(face[0].Y)},{Y(face[0].Z)}";
             sb.Append($"<polyline fill=\"none\" stroke=\"{Cor(bd.Role)}\" stroke-width=\"1.6\" points=\"{lin}\"/>");
         }
         // barras cortadas pelo plano x

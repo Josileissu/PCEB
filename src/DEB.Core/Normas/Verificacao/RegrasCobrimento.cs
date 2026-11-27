@@ -21,6 +21,11 @@ public sealed class DadosCobrimento
     public double MaiorBitolaMm { get; set; }
     /// <summary>Dimensão máxima característica do agregado graúdo, mm (0 = não informado).</summary>
     public double AgregadoMm { get; set; }
+    /// <summary>
+    /// Cobrimento adotado como alternativa projetual do engenheiro (D59, 27/11/2026): abaixo do mínimo normativo a verificação sai CONFERIR
+    /// (alternativa projetual), com o mínimo da norma e o valor adotado, em vez de NÃO ATENDE. A responsabilidade e a justificativa são do engenheiro.
+    /// </summary>
+    public bool AlternativaProjetual { get; set; }
 }
 
 /// <summary>
@@ -65,16 +70,24 @@ public static class RegrasCobrimento
         string classe = TabelasNbr.Romano(d.Classe);
         double tab = TabelasNbr.CobrimentoNominalMm(d.Classe, d.Elemento, d.Protendido);
         bool reduzido = exig < tab - 1e-9;
-        // G1/G2: abaixo do exigido = não atende; atende só graças às reduções = conferir (avisa a redução aplicada)
+        bool abaixo = d.CobrimentoMm < exig - 1e-6, alternativa = abaixo && d.AlternativaProjetual;
+        string normas = reduzido ? $"Tabela 7.2: {N(tab)} mm; reduções aplicadas: {red}." : "";
+        // G1/G2: abaixo do exigido = não atende (ou conferir, com a marca de alternativa projetual do engenheiro, D59); atende só graças às
+        // reduções = conferir (avisa a redução aplicada)
         yield return new ResultadoVerificacao
         {
             Codigo = reduzido ? "G2" : "G1", Grupo = "Cobrimento",
             Descricao = $"Cobrimento nominal, classe de agressividade {classe}{(d.Protendido ? ", concreto protendido" : "")}",
-            Valor = $"{N(d.CobrimentoMm)} mm", Limite = $"≥ {N(exig)} mm",
-            Situacao = d.CobrimentoMm < exig - 1e-6 ? SituacaoVerificacao.NaoAtende
+            Valor = alternativa ? $"{N(d.CobrimentoMm)} mm (adotado)" : $"{N(d.CobrimentoMm)} mm",
+            Limite = alternativa ? $"≥ {N(exig)} mm (mínimo normativo)" : $"≥ {N(exig)} mm",
+            Situacao = abaixo ? (alternativa ? SituacaoVerificacao.Conferir : SituacaoVerificacao.NaoAtende)
                      : reduzido && d.CobrimentoMm < tab - 1e-6 ? SituacaoVerificacao.Conferir : SituacaoVerificacao.Ok,
+            Ressalva = alternativa ? "alternativa projetual" : "",
             Referencia = reduzido ? "NBR 6118, Tab. 7.2; NBR 9062, 9.2.1.1" : "NBR 6118, 7.4.7.2, Tab. 7.2",
-            Dica = reduzido ? $"Tabela 7.2: {N(tab)} mm; reduções aplicadas: {red}." : "",
+            Dica = alternativa
+                ? $"Mínimo da norma: {N(exig)} mm; adotado: {N(d.CobrimentoMm)} mm. Cobrimento adotado abaixo do mínimo normativo: alternativa projetual do " +
+                  "engenheiro — justificar (controle de qualidade, durabilidade, ensaio)." + (normas.Length > 0 ? " " + normas : "")
+                : normas,
         };
         if (d.MaiorBitolaMm > 0)
             yield return new ResultadoVerificacao

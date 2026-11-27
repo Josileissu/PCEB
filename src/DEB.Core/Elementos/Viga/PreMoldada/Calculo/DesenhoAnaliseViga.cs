@@ -71,7 +71,14 @@ public static class DesenhoAnaliseViga
             Lin(LCargas, (0, y), (L, y));
             for (int j = 0; j <= 10; j++) { double x = L * j / 10; Lin(LCargas, (x, y), (x, y - 6 * k)); Lin(LCargas, (x - 1.5 * k, y - 3.5 * k), (x, y - 6 * k), (x + 1.5 * k, y - 3.5 * k)); }
             var q = T("kN/m", r.Linear[casos[i].Item1]);
-            Txt($"{casos[i].Item2} = {N(q.V)} {q.S}", L / 2, y + 2 * k, ht, 1);
+            if (casos[i].Item1 == CasoViga.PP && r.PPPorTrecho)
+            {
+                // D59: peso próprio por trecho de seção — divisas marcadas na linha e o valor de cada trecho na tabela CARGA DA VIGA
+                foreach (var t in r.Trechos.Skip(1)) Lin(LCargas, (t.X0, y), (t.X0, y + 6 * k));
+                var q0 = T("kN/m", r.PPTrechos.Min() + ent.LajePP.Linear); var q1 = T("kN/m", r.PPTrechos.Max() + ent.LajePP.Linear);
+                Txt($"PP,viga por trecho (A a {(char)('A' + r.Trechos.Count - 1)}, tabela {TabelasAnaliseViga.TViga}) + PP,laje = {N(q0.V)} a {N(q1.V)} {q.S}", L / 2, y + 2 * k, ht, 1);
+            }
+            else Txt($"{casos[i].Item2} = {N(q.V)} {q.S}", L / 2, y + 2 * k, ht, 1);
         }
         // pontuais: seta acima da linha de PP, com G e Q
         foreach (var p in ent.Pontuais.Where(p => p.X >= 0 && p.X <= L))
@@ -262,7 +269,10 @@ public static class DesenhoAnaliseViga
         tv.Linhas.Add(new[] { "PP,laje", N(T("kN/m", ent.LajePP.Linear).V), Un("kN/m") });
         tv.Linhas.Add(new[] { "CP,laje", N(T("kN/m", ent.LajeCP.Linear).V), Un("kN/m") });
         tv.Linhas.Add(new[] { "SC,laje", N(T("kN/m", ent.LajeSC.Linear).V), Un("kN/m") });
-        tv.Linhas.Add(new[] { "PP,viga", N(T("kN/m", r.PPViga).V), Un("kN/m") });
+        if (r.PPPorTrecho)   // D59: uma linha por trecho de seção (as letras das seções do modelo)
+            for (int i = 0; i < r.Trechos.Count && i < r.PPTrechos.Count; i++)
+                tv.Linhas.Add(new[] { $"PP,viga {(char)('A' + i)}", N(T("kN/m", r.PPTrechos[i]).V), Un("kN/m") });
+        else tv.Linhas.Add(new[] { "PP,viga", N(T("kN/m", r.PPViga).V), Un("kN/m") });
         tv.Linhas.Add(new[] { "CP,viga", N(T("kN/m", ent.VigaCP).V), Un("kN/m") });
         tv.Linhas.Add(new[] { "SC,viga", N(T("kN/m", ent.VigaSC).V), Un("kN/m") });
         o.Tabelas.Add(tv);

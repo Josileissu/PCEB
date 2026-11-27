@@ -144,8 +144,19 @@ public sealed class ResultadoAnaliseViga
     public double ApoioE { get; set; }
     public double ApoioD { get; set; }
     public double Vao => L - ApoioE - ApoioD;
-    /// <summary>Peso próprio médio da peça (kN/m), calculado.</summary>
+    /// <summary>
+    /// Peso próprio médio da peça (kN/m), calculado: a média do que o modelo aplica por trecho (<see cref="PPTrechos"/>), igual a
+    /// volume × peso específico / L. Na viga prismática é a própria carga uniforme.
+    /// </summary>
     public double PPViga { get; set; }
+    /// <summary>
+    /// Peso próprio da viga aplicado por trecho de seção (kN/m; D59, 27/11/2026): área do trecho × peso específico (+ ressalto, uniforme),
+    /// um valor por trecho de <see cref="Trechos"/> (dente, aba, ponta cheia, transição e vão da terça…). Na transição da terça, a média
+    /// do trecho (a área varia ao longo dele).
+    /// </summary>
+    public List<double> PPTrechos { get; } = new List<double>();
+    /// <summary>O peso próprio varia entre os trechos (a folha e a memória mostram por trecho).</summary>
+    public bool PPPorTrecho => PPTrechos.Count > 1 && PPTrechos.Max() - PPTrechos.Min() > 1e-6;
     /// <summary>Carga linear total por caso (kN/m): viga + laje.</summary>
     public Dictionary<CasoViga, double> Linear { get; } = new Dictionary<CasoViga, double>();
     /// <summary>Trechos de seção do modelo: x inicial, x final e a descrição (dente, vão, com aba…).</summary>
@@ -358,13 +369,7 @@ public static class AnaliseViga
         r.ApoioD = Math.Max(0, ent.ApoioD);
         double xa = r.ApoioE, xb = L - r.ApoioD;
         if (xb - xa < 1) throw new ArgumentException("Vão de cálculo nulo: confira os apoios.");
-        // com o polígono, o dente é a caixa dele (largura total × altura do dente), a mesma da rigidez (SecaoEm) e da folha
-        double vol = poli != null && ent.ContornoEm != null ? VolumeVariavel(poliEm, poli.B, poli.H, L, e, d)
-            : poli != null ? VolumePoligonal(poli, poli.B, poli.H, L, e, d)
-            : TemplateVigaPreMoldada.Volume(b, h, L, e, d) + aba.VolumeCm3 / 1e6 + ress.VolumeCm3(L) / 1e6;   // m³
-        r.PPViga = vol * gc / (L / 100);
         if (ress.VolumeCm3(L) > 0) r.Avisos.Add("Ressalto: entra no peso próprio, não na rigidez do modelo.");
-        r.Linear[CasoViga.PP] = r.PPViga + ent.LajePP.Linear;
         r.Linear[CasoViga.CP] = ent.VigaCP + ent.LajeCP.Linear;
         r.Linear[CasoViga.SC] = ent.VigaSC + ent.LajeSC.Linear;
         r.VaoInfluencia = Math.Max(Math.Max(ent.LajePP.VaoInfluencia, ent.LajeCP.VaoInfluencia), ent.LajeSC.VaoInfluencia) * 100;
@@ -407,6 +412,23 @@ public static class AnaliseViga
             double xm = (t.X0 + t.X1) / 2;
             r.ContornosTrechos.Add(ContornoEm(xm, b, h, L, e, d, aba, poliEm(xm)));
         }
+        // ---- peso próprio por trecho (D59, 27/11/2026): em cada barra, a área da seção dela × peso específico (com o polígono, o dente é a
+        // caixa dele, como na rigidez e na folha); a área média da barra por Simpson (exata na transição da terça, onde varia em parábola).
+        // O ressalto entra uniforme (não está na seção do modelo). Viga prismática: a mesma carga uniforme de antes (volume × γ / L).
+        double ppRess = ress.VolumeCm3(L) / 1e6 * gc / (L / 100);   // kN/m
+        double AreaEm(double x) => SecaoEm(x, b, h, L, e, d, aba, poliEm(x)).A;
+        double PPEm(double x0, double x1)
+        {
+            double eps = Math.Min(1e-3, (x1 - x0) / 4), a0 = AreaEm(x0 + eps), am = AreaEm((x0 + x1) / 2), a1 = AreaEm(x1 - eps);
+            double a = Math.Abs(a0 - am) < 1e-9 && Math.Abs(a1 - am) < 1e-9 ? am : (a0 + 4 * am + a1) / 6;   // cm²
+            return a / 1e4 * gc + ppRess;
+        }
+        var ppBarras = new List<double>();
+        for (int i = 0; i < est.Count - 1; i++) ppBarras.Add(PPEm(est[i], est[i + 1]));
+        r.PPViga = ppBarras.Max() - ppBarras.Min() < 1e-12 ? ppBarras[0] : ppBarras.Select((q, i) => q * (est[i + 1] - est[i])).Sum() / L;
+        foreach (var t in r.Trechos) r.PPTrechos.Add(PPEm(t.X0, t.X1));
+        r.Linear[CasoViga.PP] = r.PPViga + ent.LajePP.Linear;
+
         var sVao = SecaoEm((xa + xb) / 2, b, h, L, e, d, aba, poliEm((xa + xb) / 2));
         r.Ic = sVao.I;
         r.EIsec = matSec.E * sVao.I;
@@ -441,8 +463,8 @@ public static class AnaliseViga
             mod.RsecE = kE / 100; mod.RsecD = kD / 100;   // kN·cm/rad → kN·m/rad
             // esforços com a rigidez secante (a do αR); flecha com Ecs·Ic e a MESMA rigidez das ligações
             Func<double, (double A, double Zg, double I, string Nome)> sec = x => SecaoEm(x, b, h, L, e, d, aba, poliEm(x));
-            var esf = Resolver(mod, est, xa, xb, kE, kD, matSec, r, pontuais, sec);
-            var fl = Resolver(null, est, xa, xb, kE, kD, matEls, r, pontuais, sec);
+            var esf = Resolver(mod, est, xa, xb, kE, kD, matSec, r, pontuais, sec, ppBarras, ent.LajePP.Linear);
+            var fl = Resolver(null, est, xa, xb, kE, kD, matEls, r, pontuais, sec, ppBarras, ent.LajePP.Linear);
             foreach (var c in esf.Keys)
                 mod.Casos[c] = esf[c].Select((p, i) => new PontoDiagrama(p.X, p.M, p.V, fl[c][i].Flecha)).ToList();
             for (int i = 0; i < mod.Casos[CasoViga.PP].Count; i++)
@@ -476,9 +498,10 @@ public static class AnaliseViga
     }
 
     // Uma barra por intervalo de estações, ao longo de X (Z para cima); apoio esquerdo fixo, direito móvel; mola de rotação (Ry) nos
-    // apoios; os graus fora do plano travados nos apoios. Cargas pontuais nos nós (as estações incluem as posições delas).
+    // apoios; os graus fora do plano travados nos apoios. Cargas pontuais nos nós (as estações incluem as posições delas); o peso próprio
+// da viga por barra (D59: a área da seção de cada trecho).
     private static Dictionary<CasoViga, List<PontoDiagrama>> Resolver(ModeloAnaliseViga mod, List<double> est, double xa, double xb, double kE, double kD, MaterialBarra mat,
-        ResultadoAnaliseViga r, List<CargaConcentrada> pontuais, Func<double, (double A, double Zg, double I, string Nome)> secao)
+        ResultadoAnaliseViga r, List<CargaConcentrada> pontuais, Func<double, (double A, double Zg, double I, string Nome)> secao, List<double> ppBarras, double ppLaje)
     {
         var m = new ModeloBarras();
         foreach (double x in est) m.NovoNo(x, 0, 0);
@@ -499,9 +522,12 @@ public static class AnaliseViga
         foreach (CasoViga c in Enum.GetValues(typeof(CasoViga)))
         {
             var caso = new CasoCarga { Nome = c.ToString(), Natureza = c == CasoViga.SC ? NaturezaCaso.Variavel : NaturezaCaso.Permanente };
-            double w = r.Linear[c] / 100;   // kN/m → kN/cm
-            if (Math.Abs(w) > 0)
-                for (int i = 0; i < m.Barras.Count; i++) caso.Distribuidas.Add(new CargaDistribuida { Barra = i, Q = new Vetor3(0, 0, -w) });
+            // PP: o da viga por barra (a área da seção de cada trecho) + o da laje; CP e SC uniformes (kN/m → kN/cm)
+            for (int i = 0; i < m.Barras.Count; i++)
+            {
+                double w = (c == CasoViga.PP ? ppBarras[i] + ppLaje : r.Linear[c]) / 100;
+                if (Math.Abs(w) > 0) caso.Distribuidas.Add(new CargaDistribuida { Barra = i, Q = new Vetor3(0, 0, -w) });
+            }
             foreach (var p in pontuais)
             {
                 double f = c == CasoViga.CP ? p.G : c == CasoViga.SC ? p.Q : 0;

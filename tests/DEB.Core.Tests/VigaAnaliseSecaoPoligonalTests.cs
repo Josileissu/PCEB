@@ -68,10 +68,11 @@ public class VigaAnaliseSecaoPoligonalTests
             Assert.Equal(esperado.Area, t.A, 6);
         }
         Assert.True(r.Trechos[0].A > 2 * r.Trechos[2].A);   // a ponta cheia pesa mais que o dobro do vão
-        // peso próprio = volume integrado (pontas cheias, transições e vão), o mesmo do template
+        // peso próprio = volume integrado (pontas cheias, transições e vão), o mesmo do template; a análise integra por trecho (D59, exata) e o
+        // template por Simpson em 200 passos sobre a peça toda: diferem menos de 1e-4
         double gc = 25, vol = TemplateVigaPreMoldada.VolumePoligonal(c.Dados.Valores, 21, 30, L, TemplateVigaPreMoldada.LerExtremidade(c.Dados.Valores, true, c.Catalogo, new List<string>()),
             TemplateVigaPreMoldada.LerExtremidade(c.Dados.Valores, false, c.Catalogo, new List<string>()));
-        Assert.Equal(vol * gc / (L / 100), r.PPViga, 6);
+        Assert.Equal(vol * gc / (L / 100), r.PPViga, 1e-4 * r.PPViga);
 
         // desenho: cinco seções sem sobreposição (os trechos curtos das pontas são afastados, com linha de chamada)
         var des = Desenho(c);

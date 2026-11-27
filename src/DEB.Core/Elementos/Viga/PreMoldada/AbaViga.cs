@@ -340,13 +340,15 @@ public sealed partial class TemplateVigaPreMoldada
     }
 
     /// <summary>Armadura da aba na SEÇÃO - ARMADURA: o estribo da aba e as longitudinais na ponta, com uma indicação de cada.</summary>
-    private static void AbaNaSecaoArmadura(Ctx c, ValoresTemplate v, AbaViga a, double b, double sx0, double sy0)
+    private static void AbaNaSecaoArmadura(Ctx c, ValoresTemplate v, AbaViga a, double b, double h, double sx0, double sy0, RessaltoViga rs = null)
     {
         double hc = c.hC;
-        if (GrampoNaAba(v, a)) { GramposNaSecaoArmadura(c, v, a, b, sx0, sy0); return; }
+        if (GrampoNaAba(v, a)) { GramposNaSecaoArmadura(c, v, a, b, h, sx0, sy0, rs); return; }
         var pol = PoligonoEstriboAba(v, a, b, sx0, sy0);
         if (pol == null) return;
-        c.R.Contornos.Add(new ContornoTemplate { Vertices = pol, Fechado = true, Layer = "ARM-BARRA-DETALHE" });
+        // a linha pela face (a cobrimento do concreto), não pelo eixo (pedido do engenheiro, 27/11/2026)
+        double tA = v.Numero("AbaEstBitola") / 20;
+        c.R.Contornos.Add(new ContornoTemplate { Vertices = FaceNaSecao(v, pol, true, v.Numero("AbaEstBitola"), ContornoSecao(b, h, a, rs, sx0, sy0)), Fechado = true, Layer = "ARM-BARRA-DETALHE" });
         double x1 = pol.Min(q => q.X), x2 = pol.Max(q => q.X), y2 = pol.Max(q => q.Y);
         // as indicações saem para o lado da aba (para a esquerda se houver aba lá)
         bool esq = a.Esquerda;
@@ -354,7 +356,7 @@ public sealed partial class TemplateVigaPreMoldada
         double xt = esq ? sx0 - a.Largura - 4 * hc : sx0 + b + a.Largura + 4 * hc, ym = (yp + y2) / 2;
         c.R.Faixas.Add(new FaixaTemplate
         {
-            Barra = "abaestribo", Tipo = TipoFaixa.Indicacao, Referencias = { (xp, ym) }, Posicao = (xt, ym - 1.2 * hc), Escala = c.escC,
+            Barra = "abaestribo", Tipo = TipoFaixa.Indicacao, Referencias = { (xp + (esq ? -tA : tA), ym) }, Posicao = (xt, ym - 1.2 * hc), Escala = c.escC,
         });
         var pts = PontosLongAba(v, a, b, sx0, sy0);
         if (pts.Count == 0) return;
@@ -368,8 +370,9 @@ public sealed partial class TemplateVigaPreMoldada
     }
 
     /// <summary>Os grampos da(s) aba(s) na SEÇÃO - ARMADURA, as longitudinais na ponta (dentro da dobra) e uma indicação de cada.</summary>
-    private static void GramposNaSecaoArmadura(Ctx c, ValoresTemplate v, AbaViga a, double b, double sx0, double sy0)
+    private static void GramposNaSecaoArmadura(Ctx c, ValoresTemplate v, AbaViga a, double b, double h, double sx0, double sy0, RessaltoViga rs)
     {
+        var concreto = ContornoSecao(b, h, a, rs, sx0, sy0);
         double hc = c.hC, rr = v.Numero("AbaLongBitola") / 20;
         var pts = PontosLongAba(v, a, b, sx0, sy0);
         bool indicou = false;
@@ -378,8 +381,11 @@ public sealed partial class TemplateVigaPreMoldada
             if (dir ? !a.Direita : !a.Esquerda) continue;
             var g = PoligonoGrampoAba(v, a, b, sx0, sy0, dir);
             if (g == null) continue;
-            c.R.Contornos.Add(new ContornoTemplate { Vertices = g, Fechado = EstriboNaAba(v, a), Layer = "ARM-BARRA-DETALHE" });
-            double xp = g[1].X, ya = g[2].Y, yb = g[1].Y, ym = (ya + yb) / 2, xt = dir ? sx0 + b + a.Largura + 4 * hc : sx0 - a.Largura - 4 * hc;
+            // a linha pela face (a cobrimento do concreto), não pelo eixo (pedido do engenheiro, 27/11/2026)
+            var gf = FaceNaSecao(v, g, EstriboNaAba(v, a), v.Numero("AbaEstBitola"), concreto);
+            c.R.Contornos.Add(new ContornoTemplate { Vertices = gf, Fechado = EstriboNaAba(v, a), Layer = "ARM-BARRA-DETALHE" });
+            double tA = v.Numero("AbaEstBitola") / 20;
+            double xp = g[1].X + (dir ? tA : -tA), ya = g[2].Y, yb = g[1].Y, ym = (ya + yb) / 2, xt = dir ? sx0 + b + a.Largura + 4 * hc : sx0 - a.Largura - 4 * hc;
             if (!indicou)
             {
                 c.R.Faixas.Add(new FaixaTemplate { Barra = "abaestribo", Tipo = TipoFaixa.Indicacao, Referencias = { (xp, ym) }, Posicao = (xt, ym - 1.2 * hc), Escala = c.escC });
@@ -438,8 +444,10 @@ public sealed partial class TemplateVigaPreMoldada
     {
         if (EstriboNaAba(v, a))
         {
-            var pe = PoligonoEstriboProprioAba(v, a, b, 0, 0, true);
-            if (pe == null) return null;
+            // os polígonos da aba são o eixo: a forma leva as medidas externas (correção aprovada pelo engenheiro, 27/11/2026)
+            var pe0 = PoligonoEstriboProprioAba(v, a, b, 0, 0, true);
+            if (pe0 == null) return null;
+            var pe = Geometria.Secao.DeslocamentoPoligono.ParaDentro(pe0.Select(q => (q.X, q.Y)).ToList(), -v.Numero("AbaEstBitola") / 20).Select(q => (X: q.Y, Y: q.Z)).ToList();
             double ex = pe.Min(q => q.X), ey = pe.Min(q => q.Y), phiE = v.Numero("AbaEstBitola");
             var fe = GeradorEstribo.FechadoPadrao(pe.Select(q => (q.X - ex + x, q.Y - ey + y)).ToList(), phiE, v["EstAco"], cfg.Dobramento);
             var be = new BarraTemplate { Nome = "abaestribo", Bitola = phiE, Aco = v["EstAco"], Estribo = true, Escala = 0, Quantidade = 1 };
@@ -452,16 +460,18 @@ public sealed partial class TemplateVigaPreMoldada
         if (GrampoNaAba(v, a))
         {
             // o grampo como na prancha: aberto à esquerda, ponta à direita (a forma não depende do lado)
-            var g = PoligonoGrampoAba(v, a, b, 0, 0, true);
-            if (g == null) return null;
+            var g0 = PoligonoGrampoAba(v, a, b, 0, 0, true);
+            if (g0 == null) return null;
+            var g = Geometria.Secao.DeslocamentoPoligono.MedidaExterna(g0.Select(q => (q.X, q.Y)).ToList(), false, v.Numero("AbaEstBitola") / 20).Select(q => (X: q.Y, Y: q.Z)).ToList();
             double gx = g.Min(q => q.X), gy = g.Min(q => q.Y);
             var bg = new BarraTemplate { Nome = "abaestribo", Bitola = v.Numero("AbaEstBitola"), Aco = v["EstAco"], Escala = 0, Quantidade = 1,
                 Formatos = { FormatoSegmento.Linha, FormatoSegmento.Linha, FormatoSegmento.Linha } };
             bg.Vertices.AddRange(g.Select(q => (q.X - gx + x, q.Y - gy + y)));
             return bg;
         }
-        var pol = PoligonoEstriboAba(v, a, b, 0, 0);
-        if (pol == null) return null;
+        var pol0 = PoligonoEstriboAba(v, a, b, 0, 0);
+        if (pol0 == null) return null;
+        var pol = Geometria.Secao.DeslocamentoPoligono.ParaDentro(pol0.Select(q => (q.X, q.Y)).ToList(), -v.Numero("AbaEstBitola") / 20).Select(q => (X: q.Y, Y: q.Z)).ToList();
         double mx = pol.Min(q => q.X), my = pol.Min(q => q.Y), phi = v.Numero("AbaEstBitola");
         var f = GeradorEstribo.FechadoPadrao(pol.Select(q => (q.X - mx + x, q.Y - my + y)).ToList(), phi, v["EstAco"], cfg.Dobramento);
         var bt = new BarraTemplate { Nome = "abaestribo", Bitola = phi, Aco = v["EstAco"], Estribo = true, Escala = 0, Quantidade = 1 };

@@ -32,8 +32,15 @@ public static class MemoriaAnaliseViga
         var a2 = new PassoMemoria { Titulo = "A2. Cargas (valores característicos)" };
         foreach (var (nome, c) in new[] { ("PP,laje", e.LajePP), ("CP,laje", e.LajeCP), ("SC,laje", e.LajeSC) })
             if (Math.Abs(c.Valor) > 0) a2.Linhas.Add($"{nome} = {N(c.Valor)} kN/m² × vão de influência {N(c.VaoInfluencia)} m = {N(c.Linear)} kN/m.");
-        a2.Linhas.Add($"PP,viga = volume × peso específico / L = {N(r.PPViga)} kN/m (calculado); CP,viga = {N(e.VigaCP)} kN/m; SC,viga = {N(e.VigaSC)} kN/m (digitadas).");
-        a2.Linhas.Add($"Totais por caso: PP = {N(r.Linear[CasoViga.PP])} kN/m; CP = {N(r.Linear[CasoViga.CP])} kN/m; SC = {N(r.Linear[CasoViga.SC])} kN/m.");
+        if (r.PPPorTrecho)
+        {
+            char lt = 'A';
+            a2.Linhas.Add("PP,viga por trecho de seção = área do trecho × peso específico: " +
+                          string.Join("; ", r.PPTrechos.Select(q => $"{lt++} = {N(q)}")) + $" kN/m (média {N(r.PPViga)} kN/m = volume × peso específico / L); " +
+                          $"CP,viga = {N(e.VigaCP)} kN/m; SC,viga = {N(e.VigaSC)} kN/m (digitadas).");
+        }
+        else a2.Linhas.Add($"PP,viga = volume × peso específico / L = {N(r.PPViga)} kN/m (calculado); CP,viga = {N(e.VigaCP)} kN/m; SC,viga = {N(e.VigaSC)} kN/m (digitadas).");
+        a2.Linhas.Add($"Totais por caso: PP = {N(r.Linear[CasoViga.PP])} kN/m{(r.PPPorTrecho ? " (média)" : "")}; CP = {N(r.Linear[CasoViga.CP])} kN/m; SC = {N(r.Linear[CasoViga.SC])} kN/m.");
         foreach (var p in e.Pontuais) a2.Linhas.Add($"Carga pontual em x = {N(p.X, "0.#")} cm: G = {N(p.G)} kN (caso CP), Q = {N(p.Q)} kN (caso SC).");
         l.Add(a2);
 
@@ -96,7 +103,7 @@ public static class MemoriaAnaliseViga
             o.Add(("Verificações", true));
             foreach (var x in calc.Verificacoes)
             {
-                string sit = x.Situacao == SituacaoVerificacao.Ok ? "OK" : x.Situacao == SituacaoVerificacao.Conferir ? "CONFERIR" : "NÃO ATENDE";
+                string sit = x.Selo;
                 foreach (var pedaco in Quebrar(u.ConverterTexto($"{x.Codigo} [{sit}] {x.Descricao}: {x.Valor} {x.Limite} ({x.Referencia})" +
                                                                 (string.IsNullOrWhiteSpace(x.Solicitacao) ? "" : " — solicitação: " + x.Solicitacao) +
                                                                 (string.IsNullOrWhiteSpace(x.Dica) || x.Situacao == SituacaoVerificacao.Ok ? "" : " — " + x.Dica)), largura))

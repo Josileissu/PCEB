@@ -109,6 +109,49 @@ public class VigaPadroesSecaoTests
     }
 
     [Fact]
+    public void IFundoDoTalaoComAsBarrasEntreAsCordoalhasDaPrimeiraFiada()
+    {
+        // desenho do engenheiro (27/11/2026): a camada do fundo do talão é preenchida com barras entre as cordoalhas da 1ª fiada, no passo da
+        // grade (5 cm); a quantidade sai da largura do talão
+        var s = SecaoViga.I(12, 140, 40, 12, 8, 40, 18, 8);
+        double yc = 20;
+        var o = new OpcoesPadraoSecao { PhiEstribo = 8, NInferior = 4, PhiInferior = 12.5 };
+        // 1ª fiada a 10 cm com 4 cordoalhas (nós ±2,5 e ±7,5): barras nos meios — 0, ±5, ±10, ±15 (o talão de 40 com cobrimento 2,5 e
+        // estribo 8 deixa os centros das barras até 20 − 2,5 − 0,8 − 0,625 = 16,075 do eixo) = 7 barras
+        foreach (double y in new[] { -7.5, -2.5, 2.5, 7.5 }) o.CordoalhasDadas.Add((y, 10, 12.7));
+        foreach (double y in new[] { -7.5, -2.5, 2.5, 7.5 }) o.CordoalhasDadas.Add((y, 15, 12.7));
+        var a = PadroesArmaduraSecao.Montar(s, o);
+        var fundo = a.Barras.Where(b => b.Z < 6).OrderBy(b => b.Y).ToList();
+        Assert.Equal(new[] { -15.0, -10, -5, 0, 5, 10, 15 }, fundo.Select(b => Math.Round(b.Y - yc, 6)).ToArray());
+        // as da lista (4) de fora para dentro; as outras são construtivas das mesas
+        Assert.Equal(new[] { "Inferior", "Inferior", "Mesa", "Mesa", "Mesa", "Inferior", "Inferior" }, fundo.Select(b => b.Funcao).ToArray());
+        Perto(2.5 + 0.8 + 0.625, fundo[0].Z); Perto(2.5 + 0.8 + 0.4, fundo[3].Z);
+        // espaço livre até as cordoalhas ≥ 2 cm (NBR 9062 9.2.1)
+        foreach (var b in fundo)
+            foreach (var q in o.CordoalhasDadas)
+                Assert.True(Math.Sqrt(Math.Pow(b.Y - yc - q.Y, 2) + Math.Pow(b.Z - q.Z, 2)) - b.Bitola / 20 - q.Phi / 20 >= 2 - 1e-9);
+
+        // 7 cordoalhas na 1ª fiada (nós 0, ±5, ±10, ±15) num talão de 50: 8 barras nos meios (±2,5 … ±17,5), como no desenho
+        var s50 = SecaoViga.I(12, 140, 50, 12, 8, 50, 18, 8);
+        var o50 = new OpcoesPadraoSecao { PhiEstribo = 8, NInferior = 0, PhiInferior = 10, PhiMesa = 10 };
+        for (int i = -3; i <= 3; i++) o50.CordoalhasDadas.Add((5 * i, 10, 12.7));
+        var f50 = PadroesArmaduraSecao.Montar(s50, o50).Barras.Where(b => b.Z < 6).OrderBy(b => b.Y).ToList();
+        Assert.Equal(8, f50.Count);
+        Assert.Equal(new[] { -17.5, -12.5, -7.5, -2.5, 2.5, 7.5, 12.5, 17.5 }, f50.Select(b => Math.Round(b.Y - 25, 6)).ToArray());
+
+        // 1ª fiada a 5 cm: só ficam os meios com o espaço livre até as cordoalhas (com 2 cordoalhas em ±2,5: ±10 e ±15)
+        var o5 = new OpcoesPadraoSecao { PhiEstribo = 8, NInferior = 4, PhiInferior = 12.5 };
+        foreach (double y in new[] { -2.5, 2.5 }) o5.CordoalhasDadas.Add((y, 5, 12.7));
+        Assert.Equal(new[] { -15.0, -10, 10, 15 }, PadroesArmaduraSecao.Montar(s, o5).Barras.Where(b => b.Z < 6).OrderBy(b => b.Y).Select(b => Math.Round(b.Y - yc, 6)).ToArray());
+        // 7 cordoalhas a 5 cm no talão de 40: nenhum meio tem o espaço livre — fica o mínimo de 4 pegando os cantos, com aviso
+        var o7 = new OpcoesPadraoSecao { PhiEstribo = 8, NInferior = 4, PhiInferior = 12.5 };
+        for (int i = -3; i <= 3; i++) o7.CordoalhasDadas.Add((5 * i, 5, 12.7));
+        var a7 = PadroesArmaduraSecao.Montar(s, o7);
+        Assert.Equal(4, a7.Barras.Count(b => b.Z < 6));
+        Assert.Contains(a7.Avisos, x => x.Contains("não deixa o espaço livre"));
+    }
+
+    [Fact]
     public void CalhaUParedesFundoEEstriboDeContorno()
     {
         var s = SecaoViga.U(40, 57, 40, 10, 5, 8);

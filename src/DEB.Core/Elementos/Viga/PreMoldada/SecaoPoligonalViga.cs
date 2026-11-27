@@ -182,8 +182,9 @@ public sealed partial class TemplateVigaPreMoldada
         double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc, sy0 = sy1 - f * s.H;
         (double X, double Y) P((double Y, double Z) q) => (sx0 + f * (q.Y - s.YMin), sy0 + f * q.Z);
         c.R.Contornos.Add(new ContornoTemplate { Vertices = s.Contorno.Contorno.Select(P).ToList(), Fechado = true, Layer = "ARM-FORMA" });
+        // as peças pela face do lado do concreto (a cobrimento da face), não pelo eixo
         foreach (var p in a.Pecas)
-            c.R.Contornos.Add(new ContornoTemplate { Vertices = p.Eixo.Select(P).ToList(), Fechado = p.Fechada, Layer = "ARM-BARRA-DETALHE" });
+            c.R.Contornos.Add(new ContornoTemplate { Vertices = (p.Face.Count >= 2 ? p.Face : p.Eixo).Select(P).ToList(), Fechado = p.Fechada, Layer = "ARM-BARRA-DETALHE" });
         // indicações: a fila de baixo (inferior) embaixo e a de cima em cima, como no retângulo; os grupos espalhados (pele, mesas, paredes)
         // à direita, só com as barras da metade direita (o desenho fica limpo, como a pele do template)
         int kB = 0, kC = 0, kD = 0;
@@ -254,8 +255,11 @@ public sealed partial class TemplateVigaPreMoldada
             }
             else
             {
-                bt.Vertices.AddRange(p.Eixo.Select(q => (q.Y, q.Z)));
-                for (int i = 0; i + 1 < p.Eixo.Count; i++) bt.Formatos.Add(FormatoSegmento.Linha);
+                // medidas externas (o CAD lê os vértices da forma assim): o comprimento da relação é o da peça (antes ia o eixo e a relação
+                // saía menor; correção aprovada pelo engenheiro, 27/11/2026)
+                var me = DeslocamentoPoligono.MedidaExterna(p.Eixo, p.Fechada, p.Bitola / 20);
+                bt.Vertices.AddRange(me.Select(q => (q.Y, q.Z)));
+                for (int i = 0; i + 1 < me.Count; i++) bt.Formatos.Add(FormatoSegmento.Linha);
                 if (p.Fechada) { bt.Fechada = true; bt.Formatos.Add(FormatoSegmento.Linha); }
             }
             r.Add(bt);

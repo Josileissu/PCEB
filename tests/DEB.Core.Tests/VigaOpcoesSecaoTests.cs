@@ -193,6 +193,36 @@ public class VigaOpcoesSecaoTests
     }
 
     [Fact]
+    public void CobrimentoAbaixoDoMinimoComoAlternativaProjetual()
+    {
+        // D59: o 1,5 cm da terça é alternativa projetual do engenheiro (não sai da Tabela 7.2): sem a marca, NÃO ATENDE; com ela, CONFERIR
+        var d = new DEB.Core.Normas.Verificacao.DadosCobrimento { Elemento = ElementoCobrimento.PecaDelgadaProtendida, Protendido = true, FckMPa = 40, AguaCimentoAte045 = true, CobrimentoMm = 15 };
+        var sem = DEB.Core.Normas.Verificacao.RegrasCobrimento.Verificar(d).First();
+        Assert.Equal(DEB.Core.Normas.Verificacao.SituacaoVerificacao.NaoAtende, sem.Situacao);
+        Assert.Equal("NÃO ATENDE", sem.Selo);
+        d.AlternativaProjetual = true;
+        var com = DEB.Core.Normas.Verificacao.RegrasCobrimento.Verificar(d).First();
+        Assert.Equal(DEB.Core.Normas.Verificacao.SituacaoVerificacao.Conferir, com.Situacao);
+        Assert.Equal("CONFERIR (alternativa projetual)", com.Selo);
+        Assert.Equal("15 mm (adotado)", com.Valor);
+        Assert.Equal("≥ 25 mm (mínimo normativo)", com.Limite);
+        Assert.Contains("Mínimo da norma: 25 mm; adotado: 15 mm", com.Dica);
+        Assert.Contains("alternativa projetual do engenheiro — justificar (controle de qualidade, durabilidade, ensaio)", com.Dica);
+        // a marca não muda nada quando o cobrimento atende
+        d.CobrimentoMm = 35;   // a Tabela 7.2 inteira (protendido, classe II): OK
+        Assert.Equal(DEB.Core.Normas.Verificacao.SituacaoVerificacao.Ok, DEB.Core.Normas.Verificacao.RegrasCobrimento.Verificar(d).First().Situacao);
+
+        // a terça do exemplo da janela (T1) voltou a 1,5 cm com a marca: verificação CONFERIR, e a barra do pé da alma de 5 cm cabe
+        var c = CalculoJanelaViga.Rodar(ExemplosJanelaViga.Vigas().First(v => v.Valores["Nome"] == "T1"), new ConfiguracaoArmadura());
+        Assert.Equal("1.5", c.Dados.Valores["CobFundo"]);
+        Assert.True(c.Dados.Valores.SimNao("CobAlternativa"));
+        var g = c.Folha.Verificacoes.Single(x => x.Grupo == "Cobrimento" && (x.Codigo == "G1" || x.Codigo == "G2"));
+        Assert.Equal("CONFERIR (alternativa projetual)", g.Selo);
+        Assert.DoesNotContain(c.Folha.Verificacoes, x => x.Grupo == "Cobrimento" && x.Situacao == DEB.Core.Normas.Verificacao.SituacaoVerificacao.NaoAtende);
+        Assert.DoesNotContain(RespostaJanelaViga.Avisos(c), a => a.StartsWith("Terça T: alma"));
+    }
+
+    [Fact]
     public void TemplateDesenhaASecaoPoligonalComOPadrao()
     {
         var t = new TemplateVigaPreMoldada();

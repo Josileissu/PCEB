@@ -74,6 +74,7 @@ public sealed partial class TemplateVigaPreMoldada
                 ? ElementoCobrimento.PecaDelgadaProtendida : ElementoCobrimento.VigaPilar,
             Protendido = dv.Protendida, FckMPa = fck, AguaCimentoAte045 = v.SimNao("AguaCimento045"),
             CobrimentoMm = new[] { v.Numero("CobFundo"), v.Numero("CobTopo"), cobL }.Min() * 10, MaiorBitolaMm = phiT, AgregadoMm = dv.AgregadoMm,
+            AlternativaProjetual = v.SimNao("CobAlternativa"),   // D59: abaixo do mínimo normativo por decisão do engenheiro = conferir
         };
         foreach (var x in RegrasCobrimento.Verificar(dc)) lista.Add(x, false);
 
@@ -122,6 +123,6 @@ public sealed partial class TemplateVigaPreMoldada
         D("Agregado graúdo", $"dmáx = {N("DiamAgregado")} mm");
         D("Classe de agressividade", string.IsNullOrWhiteSpace(v["ClasseAgressividade"]) ? "II" : v["ClasseAgressividade"]);
         D("Relação a/c ≤ 0,45", v.SimNao("AguaCimento045") ? "sim (declarada)" : "não declarada");
-        D("Cobrimentos (fundo; topo; laterais; pontas)", $"{N("CobFundo")}; {N("CobTopo")}; {N("CobLateral")}; {N("CobPontas")} cm");
+        D("Cobrimentos (fundo; topo; laterais; pontas)", $"{N("CobFundo")}; {N("CobTopo")}; {N("CobLateral")}; {N("CobPontas")} cm" + (v.SimNao("CobAlternativa") ? " (alternativa projetual do engenheiro)" : ""));
     }
 }

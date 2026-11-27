@@ -74,6 +74,7 @@ public static class RelatoriosObra
             x.Definir("situacao", r.Situacao.ToString());
             x.Definir("referencia", r.Referencia);
             x.Definir("dica", r.Dica);
+            if (!string.IsNullOrEmpty(r.Ressalva)) x.Definir("ressalva", r.Ressalva);
         }
         return o;
     }
@@ -90,7 +91,7 @@ public static class RelatoriosObra
             {
                 Codigo = T(x, "codigo"), Grupo = T(x, "grupo"), Descricao = T(x, "descricao"), Valor = T(x, "valor"), Limite = T(x, "limite"), Solicitacao = T(x, "solicitacao"),
                 Situacao = Enum.TryParse(T(x, "situacao"), out SituacaoVerificacao s) ? s : SituacaoVerificacao.Conferir,
-                Referencia = T(x, "referencia"), Dica = T(x, "dica"),
+                Referencia = T(x, "referencia"), Dica = T(x, "dica"), Ressalva = T(x, "ressalva"),
             });
         return g;
     }
@@ -246,7 +247,7 @@ public static class RelatoriosObra
             foreach (var (marca, r) in abertas)
                 sb.Append($"<tr class=\"{RelatorioHtml.Classe(r.Situacao)}\"><td class=\"cod\">{H(marca)}</td><td class=\"cod\">{H(r.Codigo)}</td><td>{H(r.Descricao)}" +
                           (r.Dica.Length > 0 ? $"<div class=\"dica\">{H(r.Dica)}</div>" : "") +
-                          $"</td><td>{H(r.Valor)}</td><td>{H(r.Limite)}</td><td class=\"sit {RelatorioHtml.Classe(r.Situacao)}\">{RelatorioHtml.Selo(r.Situacao)}</td><td>{H(r.Referencia)}</td></tr>\n");
+                          $"</td><td>{H(r.Valor)}</td><td>{H(r.Limite)}</td><td class=\"sit {RelatorioHtml.Classe(r.Situacao)}\">{H(r.Selo)}</td><td>{H(r.Referencia)}</td></tr>\n");
             sb.Append("</tbody></table></div>\n");
         }
 
@@ -287,7 +288,7 @@ public static class RelatoriosObra
         {
             var ac = r.Situacao == SituacaoVerificacao.Conferir ? aceites.Encontrar(g.Marca, r) : null;
             t.Linhas.Add(new[] { r.Codigo, Quebrar(r.Descricao + " (" + r.Referencia + ")", 52), Quebrar(r.Valor, 16), Quebrar(r.Limite, 21),
-                                 ac != null ? "ACEITO" + Motor.TabelaTemplate.Quebra + ac.Engenheiro : RelatorioHtml.Selo(r.Situacao) });
+                                 ac != null ? "ACEITO" + Motor.TabelaTemplate.Quebra + ac.Engenheiro : r.Selo });
         }
         t.Linhas.Add(new[] { "", (pend.Count == 0 ? $"As {ok} verificações atendem. " : $"Demais {ok} verificações: OK. ") + "Relatório: " + RelatorioHtml.NomeArquivo(g.Marca), "", "", "" });
         return t;

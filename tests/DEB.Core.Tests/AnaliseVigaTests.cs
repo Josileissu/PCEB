@@ -108,7 +108,11 @@ public class AnaliseVigaTests
     public void V101ConferidaComPyNite()
     {
         // caso do arquivo de estudo (V101, 19 × 150, L = 602, dentes 75 × 25, aba de laje): mesmo modelo montado à parte no
-        // PyNite 3.2.1 (25/11/2026) — Md,máx = 524,74 kN·m (rotulado), Md,mín = −49,85 kN·m (semirrígido, αR = 0,10), |Vd| = 363,65 kN
+        // PyNite 3.2.1 (25/11/2026), com o peso próprio médio uniforme — Md,máx = 524,74 kN·m (rotulado), Md,mín = −49,85 kN·m (semirrígido,
+        // αR = 0,10), |Vd| = 363,65 kN. Com o peso próprio por trecho (D59, 27/11/2026): dentes 19 × 75 + aba = 1810 cm² (4,525 kN/m) e vão
+        // 19 × 150 + aba = 3235 cm² (8,0875 kN/m) no lugar da média 7,79 kN/m — o peso sai das pontas e vai para o vão: Md,máx = 526,44
+        // (estática do biapoiado à mão: 526,47 no x exato do máximo; 524,76 com a média, contra 524,74 do PyNite), Md,mín = −49,98 e
+        // |Vd| = 364,17 kN (rotulado à mão: 364,00; o semirrígido soma o momento da ligação).
         var v = new ValoresTemplate(new TemplateVigaPreMoldada().Parametros);
         v["B"] = "19"; v["H"] = "150"; v["L"] = "602"; v["Fck"] = "30"; v["ExtE"] = "DG 75x25"; v["ExtD"] = "DG 75x25";
         v["Aba"] = TemplateVigaPreMoldada.AbaEsq; v["AbaLargura"] = "20"; v["AbaAltura"] = "23.5"; v["AbaAlturaPonta"] = "15"; v["AbaBase"] = "106.5";
@@ -120,9 +124,11 @@ public class AnaliseVigaTests
             Pontuais = { new CargaConcentrada { X = 200, G = 20, Q = 10 } },
         };
         var r = AnaliseViga.Rodar(v, ent, null, cat);
-        Assert.InRange(r.MdMax, 524.74 - 0.05, 524.74 + 0.05);
-        Assert.InRange(r.MdMin, -49.85 - 0.05, -49.85 + 0.05);
-        Assert.InRange(r.VdMax, 363.65 - 0.05, 363.65 + 0.05);
+        Assert.InRange(r.MdMax, 526.44 - 0.05, 526.44 + 0.05);
+        Assert.InRange(r.MdMin, -49.98 - 0.05, -49.98 + 0.05);
+        Assert.InRange(r.VdMax, 364.17 - 0.05, 364.17 + 0.05);
+        Assert.Equal(new[] { 1810.0, 3235, 1810 }, r.Trechos.Select(t => Math.Round(t.A, 6)).ToArray());
+        Assert.Equal(new[] { 4.525, 8.0875, 4.525 }, r.PPTrechos.Select(q => Math.Round(q, 9)).ToArray());
         Assert.Equal(73.469, r.Modelos[1].Reacoes[CasoViga.CP].E, 2);
     }
     [Fact]

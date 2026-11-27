@@ -135,7 +135,7 @@ public static class SecoesJanelaViga
         }
         foreach (var p in a.Pecas)
         {
-            Pol(p.Eixo, "ae2", p.Fechada);
+            Pol(p.Face.Count >= 2 ? p.Face : p.Eixo, "ae2", p.Fechada);   // pela face do lado do concreto, não pelo eixo
             // grampos e perna única: a linha entre as barras que amarram (os ganchos de 135° aparecem na forma da relação do aço)
         }
         foreach (var b in a.Barras) Circ(b.Y, b.Z, Math.Max(b.Bitola / 20, 0.45), "arS");
@@ -259,22 +259,30 @@ public static class SecoesJanelaViga
                 if (dist <= lim && (!planos.TryGetValue(bar.Role, out var atual) || dist < atual.Dist)) planos[bar.Role] = (dist, pts, bar);
                 continue;
             }
+            // todos os pontos em que a barra corta o plano: o U horizontal (grampo, costura) aparece com as duas pernas (pedido do
+            // engenheiro, 27/11/2026: antes só a 1ª perna); o vértice comum a dois trechos conta uma vez
+            var cortes = new List<(double Y, double Z)>();
             for (int i = 0; i + 1 < pts.Count; i++)
             {
                 var p = pts[i]; var q = pts[i + 1];
                 double lo = Math.Min(p.X, q.X), hi = Math.Max(p.X, q.X);
                 if (hi - lo < 1e-6 || x < lo - 1e-6 || x > hi + 1e-6) continue;
                 double t = (x - p.X) / (q.X - p.X);
-                double yy = p.Y + t * (q.Y - p.Y), zz = p.Z + t * (q.Z - p.Z);
+                // a seção olha a viga como a do CAD (lado esquerdo = y maior do 3D à esquerda): y da seção = b − y do 3D
+                double yy = b - (p.Y + t * (q.Y - p.Y)), zz = p.Z + t * (q.Z - p.Z);
+                if (cortes.Any(k => Math.Abs(k.Y - yy) < 0.05 && Math.Abs(k.Z - zz) < 0.05)) continue;
+                cortes.Add((yy, zz));
                 Circ(yy, zz, Math.Max(bar.DiameterMm / 20, 0.45), "arS");
                 Conta(Tipo(bar, h, cobF, cobT), bar.DiameterMm);
-                break;
             }
         }
         foreach (var kv in planos)
         {
             var pts = kv.Value.Pts;
-            Pol(pts.Select(p => (p.Y, p.Z)), "ae2", kv.Value.Bar.Closed);
+            // pela face do lado do concreto (a cobrimento da face), não pelo eixo do 3D
+            double cobMax = Math.Max(cobF, Math.Max(cobT, v.Numero("CobLateral")));
+            Pol(Geometria.Secao.DeslocamentoPoligono.FaceDaBarra(pts.Select(p => (b - p.Y, p.Z)).ToList(), kv.Value.Bar.Closed, kv.Value.Bar.DiameterMm / 20, cont, cobMax),
+                "ae2", kv.Value.Bar.Closed);
         }
         var est = planos.TryGetValue(BarRole.Stirrup, out var pe) ? pe.Bar : null;
 
