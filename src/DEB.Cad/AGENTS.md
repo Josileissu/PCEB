@@ -35,6 +35,12 @@ XData `ARMADURA_BR`), e não entidade C++ (GRX). O DWG tem de abrir legível sem
   **Cuidado** (2026-11-27): o carregador da instância de teste apaga as outras pastas de `run\`; a do GstarCAD aberto do usuário
   não sai (DLLs presas), mas os arquivos soltos dela (ex.: `Microsoft.Web.WebView2.Wpf.dll`) são apagados. Antes do teste guarde
   a lista da pasta `run\<data>` em uso e reponha o que faltar depois (copiando da pasta instalada).
+  **Sem copiar para a pasta instalada** (mesmo dia): a pasta de `run\` tem o nome da data da DLL instalada; sem trocar a instalada, a
+  instância de teste usa a MESMA pasta do usuário e não apaga nada dela. Roteiro: `NETLOAD` da DLL do bin e, logo em seguida,
+  `ARMTESTESEMCARREGADOR` (desliga, só naquele processo, o NETLOAD que o carregador faria no 1º ocioso — sem ele o plugin instalado
+  carregaria junto e os comandos dele rodariam também); enquanto a instância abre, segure os arquivos de `run\` abertos para leitura
+  sem permitir apagar (`[IO.File]::Open(f, 'Open', 'Read', 'Read')`) e confira depois o hash do `config.json`, da pasta instalada e do
+  `alias.pgc`. O `ARMTESTERBCONF` confere que só uma cópia do plugin foi carregada.
   Depois confira o `FILEDIA` em `HKCU\SOFTWARE\Gstarsoft\GstarCAD\R21\en-WW\Profiles\<<Unnamed Profile>>\Config`
   (valor ausente = padrão 1; o GstarCAD só grava o que difere do padrão).
 - Antes de encerrar um gcad, confira de onde veio (`Win32_Process` → pai `explorer.exe` = o USUÁRIO abriu).
@@ -75,7 +81,9 @@ XData `ARMADURA_BR`), e não entidade C++ (GRX). O DWG tem de abrir legível sem
   sem inserções até o BCLOSE (REFEDITNAME fica vazio). No REFEDIT, REFEDITNAME = nome do bloco e o conjunto de trabalho vira
   cópias no espaço atual (as originais ficam na definição até o REFCLOSE). `LongTransaction` e o iterador do conjunto de trabalho
   são INTERNOS na API .NET 2021 (não compilam): as cópias são reconhecidas pelo GUID da barra. Qualquer rotina que percorra o
-  desenho inteiro nesses modos mistura as cópias com as barras soltas — use `Relacao.EdicaoDeBloco`. Por roteiro: `_-BEDIT` +
+  desenho inteiro nesses modos mistura as cópias com as barras soltas — use `Relacao.EdicaoDeBloco`. Atualização da RA por comando
+  ou paleta: chame `ServicoRA.AtualizarNoEscopo` (a regra e o log do REGEN: com um bloco em edição, só ele; bloco não identificado,
+  não atualiza), não `ServicoRA.Atualizar` direto; o `ARMRABLOQUEAR` recusa com um bloco em edição. Por roteiro: `_-BEDIT` +
   nome; `_-REFEDIT` + entidade + `_O` + `_All` + `_N`; fechar com `_BSAVE` + `_BCLOSE` ou `_REFCLOSE` + `_S`.
 - `GraphicsInterface.Polyline` colide com `DatabaseServices.Polyline` e `Runtime.Exception` com `System.Exception`:
   use os apelidos `Gi.` e `Rt.`.
