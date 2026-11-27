@@ -107,7 +107,7 @@ public sealed partial class TemplateVigaPreMoldada
     public const string CantInfPerfilPadrao = "L 2 1/2 x 1/4";
 
     /// <summary>Perfil escolhido (null = fora do catálogo) com a aba, a espessura e o raio interno em cm.</summary>
-    private static (PerfilCantoneira Perfil, double Aba, double Esp, double Raio) PerfilCantInf(ValoresTemplate v)
+    internal static (PerfilCantoneira Perfil, double Aba, double Esp, double Raio) PerfilCantInf(ValoresTemplate v)
     {
         var p = CatalogoCantoneiras.Procurar(v["CantInfPerfil"]);
         return p == null ? (null, 0, 0, 0) : (p, p.Aba / 10, p.Espessura / 10, p.RaioInterno / 10);
@@ -116,9 +116,9 @@ public sealed partial class TemplateVigaPreMoldada
     private static bool TemCantInf(ValoresTemplate v, bool esquerda) => v.SimNao(esquerda ? "CantInfE" : "CantInfD") && PerfilCantInf(v).Perfil != null;
 
     /// <summary>Cantoneira inferior pedida e possível: só existe em ponta com dente Gerber.</summary>
-    private static bool TemCantInf(ValoresTemplate v, bool esquerda, ExtremidadeViga x) => x.TemDente && TemCantInf(v, esquerda);
+    internal static bool TemCantInf(ValoresTemplate v, bool esquerda, ExtremidadeViga x) => x.TemDente && TemCantInf(v, esquerda);
 
-    private static bool TemGrampoCantInf(ValoresTemplate v) =>
+    internal static bool TemGrampoCantInf(ValoresTemplate v) =>
         v.Inteiro("CantInfGrampoQtd") > 0 && v.Numero("CantInfGrampoBitola") > 0 && v.Numero("CantInfGrampoPerna") > 0;
 
     /// <summary>Pontos do grampo na elevação, em coordenadas locais (x a partir da face do recorte para dentro da viga, y acima do

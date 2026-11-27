@@ -112,72 +112,19 @@ public static class VigaRebarLayout
             });
         }
 
+        // consolo lateral para outra viga: estribos de suspensão EXTRAS da alma no trecho do consolo (os mesmos da elevação do CAD)
+        var abaC = TemplateVigaPreMoldada.LerAba(v, h, L, e, d, null);
+        int nExtra = abaC.Existe && abaC.Consolo ? Math.Max(0, v.Inteiro("ConsoloSuspQtd")) : 0;
+        double x0c = abaC.Ini + cobP, x1c = abaC.Fim - cobP;
+        if (nExtra > 0 && x1c > x0c)
+            AdicionarConjuntos(bars, nExtra == 1 ? new List<double> { (x0c + x1c) / 2 } : Enumerable.Range(0, nExtra).Select(i => x0c + i * (x1c - x0c) / (nExtra - 1)).ToList(),
+                x => new BarDef { Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x), Closed = !aberto, Hooks135 = !aberto, Normal = Loc.UnitA });
+
         // ---------------- aba e ressalto (as mesmas funções da seção do CAD) ----------------
         AbaERessalto(bars, v, cfg, b, h, L, y0, z0, e, d, avisos);
 
-        // ---------------- dentes Gerber (catálogo) ----------------
-        foreach (var (x, esq) in new[] { (e, true), (d, false) })
-        {
-            if (!x.TemDente) continue;
-            var dt = x.Dente;
-            double zDente = z0 + h - dt.Altura;   // fundo do dente
-            double sg = esq ? 1 : -1, xb = esq ? cobP : L - cobP;
-            if (dt.EstGerberQtd > 0 && dt.EstGerberBitola > 0)
-            {
-                double tg = dt.EstGerberBitola / 10;
-                AdicionarConjuntos(bars, TemplateVigaPreMoldada.PosicoesGerber(dt, cobP, esq, L), xx => new BarDef
-                {
-                    Role = BarRole.BeamGerber, DiameterMm = dt.EstGerberBitola, Steel = acoT, Closed = true, Hooks135 = true, Normal = Loc.UnitA,
-                    Points = { P(xx, y0 + cobL + tg / 2, zDente + cobF + tg / 2), P(xx, y0 + b - cobL - tg / 2, zDente + cobF + tg / 2),
-                               P(xx, y0 + b - cobL - tg / 2, z0 + h - cobT - tg / 2), P(xx, y0 + cobL + tg / 2, z0 + h - cobT - tg / 2) },
-                });
-            }
-            if (dt.SuspQtd > 0 && dt.SuspBitola > 0)
-            {
-                double ts = dt.SuspBitola / 10;
-                AdicionarConjuntos(bars, TemplateVigaPreMoldada.PosicoesSuspensao(dt, cobP, esq, L, x.TrechoSuspensao), xx => new BarDef
-                {
-                    Role = BarRole.BeamHanger, DiameterMm = dt.SuspBitola, Steel = acoT, Closed = true, Hooks135 = true, Normal = Loc.UnitA,
-                    Points = { P(xx, y0 + cobL + ts / 2, z0 + cobF + ts / 2), P(xx, y0 + b - cobL - ts / 2, z0 + cobF + ts / 2),
-                               P(xx, y0 + b - cobL - ts / 2, z0 + h - cobT - ts / 2), P(xx, y0 + cobL + ts / 2, z0 + h - cobT - ts / 2) },
-                });
-            }
-            // tirante: uma camada no topo do dente, dentro do estribo do dente, de cobrimento a cobrimento + TiranteComp
-            double tgc = dt.EstGerberQtd > 0 ? dt.EstGerberBitola / 10 : 0;
-            double yl = y0 + cobL + tgc, yr = y0 + b - cobL - tgc;
-            if (dt.TiranteQtd > 0 && dt.TiranteBitola > 0)
-            {
-                double rt = dt.TiranteBitola / 20, zt = z0 + h - cobT - tgc - rt;
-                int nt = dt.TiranteQtd;
-                for (int i = 0; i < nt; i++)
-                {
-                    double y = nt == 1 ? (yl + yr) / 2 : yl + rt + i * (yr - yl - 2 * rt) / (nt - 1);
-                    bars.Add(new BarDef { Role = BarRole.BeamTie, DiameterMm = dt.TiranteBitola, Steel = acoL, Normal = Loc.UnitB,
-                                          Points = { P(xb, y, zt), P(xb + sg * dt.TiranteComp, y, zt) } });
-                }
-                // barra transversal soldada na ponta do tirante (mesmo φ)
-                bars.Add(new BarDef { Role = BarRole.BeamWelded, DiameterMm = dt.TiranteBitola, Steel = acoL, Normal = Loc.UnitA,
-                                      Points = { P(xb + sg * rt, yl, zt - 2 * rt), P(xb + sg * rt, yr, zt - 2 * rt) } });
-            }
-            // grampo (metade de cima) e costura (metade de baixo): U horizontais, fechados na ponta, pernas entrando na viga
-            double zTir = z0 + h - cobT - tgc - dt.TiranteBitola / 10 - 1.5, zMeio = zDente + dt.Altura / 2, zBase = zDente + cobF + tgc;
-            void Us(BarRole role, double phi, int q, double perna, double za, double zb)
-            {
-                if (q <= 0 || phi <= 0) return;
-                for (int i = 0; i < q; i++)
-                {
-                    double z = q == 1 ? (za + zb) / 2 : za + i * (zb - za) / (q - 1);
-                    double r = phi / 20;
-                    bars.Add(new BarDef
-                    {
-                        Role = role, DiameterMm = phi, Steel = acoL, Normal = Loc.UnitC,
-                        Points = { P(xb + sg * perna, yl + r, z), P(xb, yl + r, z), P(xb, yr - r, z), P(xb + sg * perna, yr - r, z) },
-                    });
-                }
-            }
-            Us(BarRole.BeamHairpin, dt.GrampoBitola, dt.GrampoQtd, dt.GrampoPerna, zMeio, zTir);
-            Us(BarRole.BeamStitch, dt.CosturaBitola, dt.CosturaQtd, dt.CosturaPerna, zBase, zMeio - 1.5);
-        }
+        // ---------------- dentes Gerber (catálogo) e grampos da cantoneira inferior ----------------
+        bars.AddRange(BarrasDosDentes(v, catalogo, y0, z0));
 
         // ---------------- alças de cordoalha (CP-190) ----------------
         if (v.SimNao("Alcas"))
@@ -204,6 +151,109 @@ public static class VigaRebarLayout
         }
         return bars;
     }
+
+    /// <summary>
+    /// Armadura dos dentes Gerber (catálogo) nas MESMAS posições da folha do CAD (<see cref="TemplateVigaPreMoldada"/>, DenteViga.cs):
+    /// estribos do dente e suspensão; tirante junto da face de baixo do dente, sobre o apoio (<see cref="TemplateVigaPreMoldada.AlturaTirante"/>,
+    /// NBR 9062 Fig. 23), com a barra transversal soldada na ponta; costura em U horizontal nos níveis de
+    /// <see cref="TemplateVigaPreMoldada.NiveisCostura"/> (2/3·d acima do tirante), fechada na ponta; grampo em U no fundo da viga, do canto do
+    /// recorte para dentro (traspassa a inferior; D51); e os grampos da cantoneira inferior (inserto do canto do recorte). Separado para a
+    /// seção poligonal (D57), que tem outro arranjo no vão mas o mesmo dente (largura total da seção, como a folha).
+    /// </summary>
+    public static List<BarDef> BarrasDosDentes(ValoresTemplate v, IReadOnlyList<TipoDente> catalogo = null, double y0 = 0, double z0 = 0)
+    {
+        catalogo ??= TemplateVigaPreMoldada.CatalogoDentes;
+        var bars = new List<BarDef>();
+        double b = v.Numero("B"), h = v.Numero("H"), L = v.Numero("L");
+        double cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo"), cobL = v.Numero("CobLateral"), cobP = v.Numero("CobPontas");
+        double t = v.Numero("EstBitola") / 10;
+        string acoL = v["LongAco"], acoT = v["EstAco"];
+        var lixo = new List<string>();
+        var e = TemplateVigaPreMoldada.LerExtremidade(v, true, catalogo, lixo);
+        var d = TemplateVigaPreMoldada.LerExtremidade(v, false, catalogo, lixo);
+        foreach (var (x, esq) in new[] { (e, true), (d, false) })
+        {
+            if (!x.TemDente) continue;
+            var dt = x.Dente;
+            double zDente = z0 + h - dt.Altura;   // fundo do dente
+            double sg = esq ? 1 : -1, xb = esq ? cobP : L - cobP;
+            if (dt.EstGerberQtd > 0 && dt.EstGerberBitola > 0)
+            {
+                double tg = dt.EstGerberBitola / 10;
+                AdicionarConjuntos(bars, TemplateVigaPreMoldada.PosicoesGerber(dt, cobP, esq, L), xx => new BarDef
+                {
+                    Role = BarRole.BeamGerber, DiameterMm = dt.EstGerberBitola, Steel = acoT, Closed = true, Hooks135 = true, Normal = Loc.UnitA,
+                    Points = { P(xx, y0 + cobL + tg / 2, zDente + cobF + tg / 2), P(xx, y0 + b - cobL - tg / 2, zDente + cobF + tg / 2),
+                               P(xx, y0 + b - cobL - tg / 2, z0 + h - cobT - tg / 2), P(xx, y0 + cobL + tg / 2, z0 + h - cobT - tg / 2) },
+                });
+            }
+            if (dt.SuspQtd > 0 && dt.SuspBitola > 0)
+            {
+                double ts = dt.SuspBitola / 10;
+                AdicionarConjuntos(bars, TemplateVigaPreMoldada.PosicoesSuspensao(dt, cobP, esq, L, x.TrechoSuspensao), xx => new BarDef
+                {
+                    Role = BarRole.BeamHanger, DiameterMm = dt.SuspBitola, Steel = acoT, Closed = true, Hooks135 = true, Normal = Loc.UnitA,
+                    Points = { P(xx, y0 + cobL + ts / 2, z0 + cobF + ts / 2), P(xx, y0 + b - cobL - ts / 2, z0 + cobF + ts / 2),
+                               P(xx, y0 + b - cobL - ts / 2, z0 + h - cobT - ts / 2), P(xx, y0 + cobL + ts / 2, z0 + h - cobT - ts / 2) },
+                });
+            }
+            // tirante: uma camada junto da face de baixo do dente (sobre o apoio), dentro do estribo do dente, da ponta (a cobrimento) até
+            // TiranteComp — a altura e as posições na largura da SEÇÃO X-X do CAD (DenteNaSecao)
+            double tgc = dt.EstGerberQtd > 0 ? dt.EstGerberBitola / 10 : 0;
+            double yl = y0 + cobL + tgc, yr = y0 + b - cobL - tgc;
+            if (dt.TiranteQtd > 0 && dt.TiranteBitola > 0)
+            {
+                double rt = dt.TiranteBitola / 20, zt = zDente + TemplateVigaPreMoldada.AlturaTirante(dt, cobF);
+                int nt = dt.TiranteQtd;
+                for (int i = 0; i < nt; i++)
+                {
+                    double y = nt == 1 ? (yl + yr) / 2 : yl + rt + i * (yr - yl - 2 * rt) / (nt - 1);
+                    bars.Add(new BarDef { Role = BarRole.BeamTie, DiameterMm = dt.TiranteBitola, Steel = acoL, Normal = Loc.UnitB,
+                                          Points = { P(xb, y, zt), P(xb + sg * dt.TiranteComp, y, zt) } });
+                }
+                // barra transversal soldada na ponta do tirante (mesmo φ), por cima dele (embaixo fica o cobrimento)
+                bars.Add(new BarDef { Role = BarRole.BeamWelded, DiameterMm = dt.TiranteBitola, Steel = acoL, Normal = Loc.UnitA,
+                                      Points = { P(xb + sg * rt, yl, zt + 2 * rt), P(xb + sg * rt, yr, zt + 2 * rt) } });
+            }
+            // costura: U horizontais fechados na ponta, pernas entrando na viga, um por nível (2/3·d acima do tirante)
+            if (dt.CosturaQtd > 0 && dt.CosturaBitola > 0)
+            {
+                double r = dt.CosturaBitola / 20;
+                foreach (double hc in TemplateVigaPreMoldada.NiveisCostura(dt, cobT, cobF))
+                    bars.Add(U(BarRole.BeamStitch, dt.CosturaBitola, acoL, xb, sg, dt.CosturaPerna, yl + r, yr - r, zDente + hc));
+            }
+            // grampo: U no fundo da viga, fechado no canto do recorte (a cobrimento da face) e as pernas entrando na viga, por dentro do
+            // estribo da alma; o 1º na altura da elevação do CAD e os outros empilhados acima dele (até 4 U junto do fundo, CalculoViga)
+            if (dt.GrampoQtd > 0 && dt.GrampoBitola > 0)
+            {
+                double r = dt.GrampoBitola / 20, xg = esq ? x.CompDente + cobP : L - x.CompDente - cobP;
+                double zg = z0 + cobF + t + r, passo = 2 * r + 2;
+                for (int i = 0; i < dt.GrampoQtd; i++)
+                    bars.Add(U(BarRole.BeamHairpin, dt.GrampoBitola, acoL, xg, sg, dt.GrampoPerna, y0 + cobL + t + r, y0 + b - cobL - t - r, zg + i * passo));
+            }
+            // grampos da cantoneira inferior (inserto no canto do recorte): em leque, no plano da elevação, distribuídos na cantoneira
+            if (TemplateVigaPreMoldada.TemCantInf(v, esq, x) && TemplateVigaPreMoldada.TemGrampoCantInf(v))
+            {
+                var g = TemplateVigaPreMoldada.GrampoCantInf(TemplateVigaPreMoldada.PerfilCantInf(v).Esp, v.Numero("CantInfGrampoBitola"), v.Numero("CantInfGrampoPerna"));
+                double comp = Math.Min(v.Numero("CantInfComp"), b), xc = esq ? x.CompDente : L - x.CompDente;
+                foreach (double yg in TemplateVigaPreMoldada.PosicoesGramposCantInf(comp, v.Inteiro("CantInfGrampoQtd")))
+                {
+                    double y = y0 + (b - comp) / 2 + yg;
+                    var bd = new BarDef { Role = BarRole.BeamHairpin, DiameterMm = v.Numero("CantInfGrampoBitola"), Steel = acoL, Normal = Loc.UnitB };
+                    foreach (var (gx, gz) in g) bd.Points.Add(P(xc + sg * gx, y, z0 + gz));
+                    bars.Add(bd);
+                }
+            }
+        }
+        return bars;
+    }
+
+    /// <summary>U horizontal (grampo, costura): fechado em <paramref name="xb"/>, pernas de comprimento <paramref name="perna"/> no sentido <paramref name="sg"/>.</summary>
+    private static BarDef U(BarRole role, double phi, string aco, double xb, double sg, double perna, double ya, double yb, double z) => new BarDef
+    {
+        Role = role, DiameterMm = phi, Steel = aco, Normal = Loc.UnitC,
+        Points = { P(xb + sg * perna, ya, z), P(xb, ya, z), P(xb, yb, z), P(xb + sg * perna, yb, z) },
+    };
 
     /// <summary>
     /// Armadura da aba (grampo ou estribo fechado da aba e as longitudinais da ponta) e do ressalto (estribo até o fundo, construtivas
