@@ -163,7 +163,8 @@ public sealed class AutoTesteVigaPoligonal
         {
             var o = tr.GetObject(id, OpenMode.ForRead);
             if (o is Polyline pl) Mais(XDataCad.LerBarra(pl) != null ? "barra" : "polilinha");
-            else if (o is DBText dt) Mais(dt.GetXDataForApplication("ARMADURA_BR") == null ? "texto" : "texto do plugin");
+            // texto com só o grupo do template (notas, produção: o CAD as empilha abaixo da RA) continua sendo texto da forma
+            else if (o is DBText dt) Mais(dt.GetXDataForApplication("ARMADURA_BR") == null || XDataCad.GrupoTemplate(dt) != "" ? "texto" : "texto do plugin");
             else if (o is MText) Mais("mtexto");
             else if (o is Circle) Mais("círculo");
             else if (o is Hatch) Mais("hachura");
