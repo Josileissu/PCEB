@@ -796,6 +796,16 @@ public static class CalculoViga
                     r.Verificacoes.Add(K("K22", "Negativa", $"Armadura negativa da ponta {lado}", $"Md− = {N(mdPico, "0.0")} kN·m", "numa camada", true, "NBR 6118, 17.2.2"));
                     continue;
                 }
+                // ---------------- regra do usuário: se a superior já existente supre arr.Nec, não adiciona negativa nova ----------------
+                // asSupPadrao = área da superior/construtiva já no template (decisão do usuário: "não soma com a superior").
+                // Se ela resiste ao negativo, só registra K22 OK + memória; nenhuma barra extra (nem ancoragem adicional).
+                bool topSuficiente = asSupPadrao >= arr.Nec - 1e-9;
+                if (topSuficiente)
+                {
+                    m5b.Linhas.Add($"Ponta {lado}: Md− = {N(mdPico, "0.0")} kN·m em x = {N(xPico, "0")} cm (envoltória: {r.ModelosAnalise}); As,nec = {N(arr.Nec)} cm² ≤ superior existente {N(asSupPadrao)} cm² → sem negativa adicional (a superior resiste; só ancoragem, se precisar).");
+                    r.Verificacoes.Add(K("K22", "Negativa", $"Armadura negativa da ponta {lado}", $"{N(asSupPadrao)} cm² (superior existente)", $"≥ {N(arr.Nec)} cm²", false, "NBR 6118, 17.2.2"));
+                    continue;
+                }
                 // comprimento: da ponta (a cobrimento) até onde o negativo acaba, mais a decalagem aℓ e o comprimento de ancoragem lb,nec
                 double xZero = lado == "esquerda" ? pts.Max(p => p.X) : pts.Min(p => p.X);
                 double lb = regra.Lb(arr.Phi, acoL), lbNec = Math.Max(lb * arr.Nec / (arr.N * A(arr.Phi)), Math.Max(0.3 * lb, Math.Max(10 * arr.Phi / 10, 10)));

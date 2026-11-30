@@ -508,7 +508,7 @@ public sealed class AutoTesteVigaPoligonal
         // ARMVIGAANALISE de novo (lê as tabelas e redesenha no lugar): mesma entrada, mesmas entidades
         int n0 = ComandosAnaliseViga.Entidades(db, id).Count;
         var erros = new List<string>();
-        var lida = ComandosAnaliseViga.EntradaDaAnalise(db, id, erros);
+        var lida = ComandosAnaliseViga.EntradaDaAnalise(db, cfg, id, erros);
         Checar(erros.Count == 0 && Math.Abs(lida.VigaCP - ent.VigaCP) < 1e-3 && Math.Abs(lida.LajeSC.Linear - ent.LajeSC.Linear) < 1e-2,
             $"{rot}: tabelas relidas sem erro (CP viga {lida.VigaCP:0.###} × {ent.VigaCP:0.###}; SC laje {lida.LajeSC.Linear:0.###} × {ent.LajeSC.Linear:0.###})" +
             (erros.Count > 0 ? " — " + string.Join("; ", erros) : ""));

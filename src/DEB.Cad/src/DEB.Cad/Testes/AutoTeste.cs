@@ -2482,8 +2482,11 @@ public sealed class AutoTeste
         {
             var r = t.Gerar(v, cfg);
             // a viga com aba sempre avisa da suspensão (e do içamento, com aba de um lado só): esses não contam
-            var avisos = r.Avisos.Where(a => !a.StartsWith("Aba") && !a.StartsWith("Ressalto e ligação")).ToList();
-            Checar(avisos.Count == 0, $"{nome}: sem avisos ({string.Join(" | ", avisos)})");
+            // as verificações normativas ("Não atende (V3): …", "Conferir (G2): …") também saem como avisos e são esperadas
+            // nestes casos de desenho; o teste confere só os avisos de leitura e de desenho do template
+            var avisos = r.Avisos.Where(a => !a.StartsWith("Aba") && !a.StartsWith("Ressalto e ligação") &&
+                                             !a.StartsWith("Não atende (") && !a.StartsWith("Conferir (")).ToList();
+            Checar(avisos.Count == 0, $"{nome}: sem avisos de leitura ou desenho ({string.Join(" | ", avisos)})");
             if (v["Aba"] != Core.Elementos.Viga.PreMoldada.TemplateVigaPreMoldada.AbaSem)
             {
                 Checar(r.Barras.Any(bb => bb.Nome == "abaestribo") && r.Barras.Any(bb => bb.Nome == "abalong"), $"{nome}: estribo e longitudinais da aba");
@@ -2594,6 +2597,122 @@ public sealed class AutoTeste
                 return n;
             }
             Checar(BlocosV101() == 1, "viga armada desenhada como detalhamento \"V101\"");
+            // ---- relação do aço da viga: exatamente uma, associada só a V101, no alto da coluna à direita dos cortes
+            int Relacoes(string nome)
+            {
+                using var tr = db.TransactionManager.StartTransaction();
+                int n = 0;
+                foreach (var oid in Desenho.Entidades<Table>(db, tr))
+                {
+                    var tab = (Table)tr.GetObject(oid, OpenMode.ForRead);
+                    if (ServicoRA.Opcoes(tab, cfg) is { } op && op.Blocos.Any(b => string.Equals(b, nome, StringComparison.OrdinalIgnoreCase))) n++;
+                }
+                tr.Commit();
+                return n;
+            }
+            (ObjectId Id, Point3d Pos, double Fundo, double Direita, int PrimeiroN) Relacao(string nome)
+            {
+                using var tr = db.TransactionManager.StartTransaction();
+                foreach (var oid in Desenho.Entidades<Table>(db, tr))
+                {
+                    var tab = (Table)tr.GetObject(oid, OpenMode.ForRead);
+                    if (ServicoRA.Opcoes(tab, cfg) is not { } op || !op.Blocos.Any(b => string.Equals(b, nome, StringComparison.OrdinalIgnoreCase))) continue;
+                    int.TryParse(tab.Rows.Count > 2 ? tab.Cells[2, 1].TextString : "", out int n);
+                    double fundo = tab.Position.Y, direita = tab.Position.X;
+                    try { var ext = tab.GeometricExtents; fundo = ext.MinPoint.Y; direita = ext.MaxPoint.X; } catch (Exception) { }
+                    return (oid, tab.Position, fundo, direita, n);
+                }
+                tr.Commit();
+                return (ObjectId.Null, Point3d.Origin, 0, 0, 0);
+            }
+            // Grupos lógicos marcados pelo núcleo no XData (D26): todas as linhas de nota, inclusive recuadas e "NOTES:".
+            (double topo, double fundo, int n, double x, double direita)? Grupo(string nome)
+            {
+                using var tr = db.TransactionManager.StartTransaction();
+                var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                if (!bt.Has("V101")) return null;
+                var def = (BlockTableRecord)tr.GetObject(bt["V101"], OpenMode.ForRead);
+                var brId = def.GetBlockReferenceIds(true, false).Cast<ObjectId>().FirstOrDefault(i => !i.IsErased);
+                if (brId.IsNull) return null;
+                var br = (BlockReference)tr.GetObject(brId, OpenMode.ForRead);
+                double topo = double.MinValue, fundo = double.MaxValue, x = double.MaxValue, direita = double.MinValue;
+                int n = 0;
+                foreach (ObjectId oid in def)
+                {
+                    var e = tr.GetObject(oid, OpenMode.ForRead) as Entity;
+                    if (e == null || XDataCad.GrupoTemplate(e) != nome) continue;
+                    var ext = e.GeometricExtents;
+                    topo = Math.Max(topo, br.Position.Y + ext.MaxPoint.Y);
+                    fundo = Math.Min(fundo, br.Position.Y + ext.MinPoint.Y);
+                    x = Math.Min(x, br.Position.X + ext.MinPoint.X);
+                    // tabela dentro da definição do bloco: a extensão não é confiável, a largura das colunas é
+                    direita = Math.Max(direita, br.Position.X + (e is Table tg ? tg.Position.X + tg.Width : ext.MaxPoint.X));
+                    n++;
+                }
+                tr.Commit();
+                return n > 0 ? (topo, fundo, n, x, direita) : null;
+            }
+            double XMaxCortes()
+            {
+                using var tr = db.TransactionManager.StartTransaction();
+                var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                if (!bt.Has("V101")) return double.MinValue;
+                var def = (BlockTableRecord)tr.GetObject(bt["V101"], OpenMode.ForRead);
+                var brId = def.GetBlockReferenceIds(true, false).Cast<ObjectId>().FirstOrDefault(i => !i.IsErased);
+                if (brId.IsNull) return double.MinValue;
+                double x = double.MinValue;
+                foreach (ObjectId oid in def)
+                {
+                    var e = (Entity)tr.GetObject(oid, OpenMode.ForRead);
+                    if (e.Layer != "ARM-CORTE") continue;
+                    try { x = Math.Max(x, ((BlockReference)tr.GetObject(brId, OpenMode.ForRead)).Position.X + e.GeometricExtents.MaxPoint.X); } catch (Exception) { }
+                }
+                tr.Commit();
+                return x;
+            }
+            double XMinDetalhes()
+            {
+                using var tr = db.TransactionManager.StartTransaction();
+                var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                if (!bt.Has("V101")) return double.MaxValue;
+                var def = (BlockTableRecord)tr.GetObject(bt["V101"], OpenMode.ForRead);
+                var br = def.GetBlockReferenceIds(true, false).Cast<ObjectId>().Select(i => tr.GetObject(i, OpenMode.ForRead) as BlockReference)
+                    .FirstOrDefault(b => b != null && !b.IsErased);
+                double x = double.MaxValue;
+                if (br != null)
+                    foreach (ObjectId oid in def)
+                    {
+                        var e = tr.GetObject(oid, OpenMode.ForRead) as Entity;
+                        if (e == null || e.Layer != "ARM-DETALHE-TIPICO") continue;
+                        try { x = Math.Min(x, br.Position.X + e.GeometricExtents.MinPoint.X); } catch (Exception) { }
+                    }
+                tr.Commit();
+                return x;
+            }
+            double hAlvo = cfg.AlturaTexto(Desenho.CmPorUnidade(db, cfg), 50);
+            var ra1 = Relacao("V101");
+            var prod1 = Grupo(Core.Motor.ResultadoTemplate.GrupoProducao);
+            var not1 = Grupo(Core.Motor.ResultadoTemplate.GrupoNotas);
+            double xDet1 = XMinDetalhes();
+            Checar(Relacoes("V101") == 1, "exatamente uma relação do aço associada ao detalhamento \"V101\"");
+            Checar(ra1.Id != ObjectId.Null && ra1.Pos.X > XMaxCortes(), $"relação à direita dos cortes (x {ra1.Pos.X:0} > {XMaxCortes():0})");
+            Checar(ra1.Id != ObjectId.Null && xDet1 < double.MaxValue && ra1.Pos.X < xDet1,
+                $"relação à esquerda dos detalhes típicos (x {ra1.Pos.X:0} < {xDet1:0})");
+            double borda1 = Math.Max(ra1.Direita, Math.Max(prod1.HasValue ? prod1.Value.direita : double.MinValue,
+                not1.HasValue ? not1.Value.direita : double.MinValue));
+            Checar(xDet1 < double.MaxValue && xDet1 >= borda1 + 4 * hAlvo,
+                $"detalhes típicos à direita da relação/produção/notas (x {xDet1:0} ≥ borda {borda1:0} + 4h)");
+            Checar(prod1.HasValue && prod1.Value.n > 0 && not1.HasValue && not1.Value.n >= 6,
+                $"grupos do template marcados no desenho: produção ({prod1?.n}) e todas as notas ({not1?.n})");
+            Checar(prod1.HasValue && ra1.Fundo > prod1.Value.topo &&
+                Math.Abs((ra1.Fundo - prod1.Value.topo) - 2 * hAlvo) < hAlvo,
+                $"resumo → produção com ~2 alturas de texto (fundo da relação {ra1.Fundo:0}, topo da produção {prod1?.topo:0}, h {hAlvo:0.##})");
+            Checar(prod1.HasValue && not1.HasValue && prod1.Value.fundo > not1.Value.topo &&
+                Math.Abs((prod1.Value.fundo - not1.Value.topo) - 2 * hAlvo) < hAlvo,
+                $"produção → todas as notas com ~2 alturas de texto (fundo {prod1?.fundo:0}, topo {not1?.topo:0})");
+            Checar(prod1.HasValue && not1.HasValue && prod1.Value.x > XMaxCortes() && not1.Value.x > XMaxCortes(),
+                "coluna da produção e das notas à direita dos cortes");
+            Checar(ra1.PrimeiroN > 0, $"relação numerada junto com as barras (primeiro N = {ra1.PrimeiroN})");
             // memória de cálculo abaixo da viga armada (pedido do usuário, 25/11/2026)
             double topoMem = double.MinValue, fundoViga = double.MaxValue;
             using (var trm = db.TransactionManager.StartTransaction())
@@ -2658,6 +2777,23 @@ public sealed class AutoTeste
                 tr.Commit();
             }
             Checar(cpLido == "1500", $"CP,viga lido da tabela e reescrito: {cpLido}");
+            var ra2 = Relacao("V101");
+            var prod2 = Grupo(Core.Motor.ResultadoTemplate.GrupoProducao);
+            var not2 = Grupo(Core.Motor.ResultadoTemplate.GrupoNotas);
+            double xDet2 = XMinDetalhes();
+            Checar(Relacoes("V101") == 1, "depois do recálculo continua exatamente uma relação do aço associada a \"V101\"");
+            Checar(ra2.Id != ObjectId.Null && ra2.Id != ra1.Id, "relação antiga apagada e refeita no recálculo");
+            Checar(ra2.Id != ObjectId.Null && ra2.Pos.X > XMaxCortes() && xDet2 < double.MaxValue && ra2.Pos.X < xDet2,
+                $"relação refeita entre os cortes e os detalhes típicos (x {ra2.Pos.X:0})");
+            double borda2 = Math.Max(ra2.Direita, Math.Max(prod2.HasValue ? prod2.Value.direita : double.MinValue,
+                not2.HasValue ? not2.Value.direita : double.MinValue));
+            Checar(xDet2 < double.MaxValue && xDet2 >= borda2 + 4 * hAlvo,
+                $"detalhes típicos refeitos à direita da relação/produção/notas (x {xDet2:0} ≥ borda {borda2:0} + 4h)");
+            Checar(prod2.HasValue && not2.HasValue && ra2.Fundo > prod2.Value.topo && prod2.Value.fundo > not2.Value.topo,
+                $"resumo → produção → todas as notas refeitos nessa ordem ({ra2.Fundo:0} > {prod2?.topo:0} > {not2?.topo:0})");
+            Checar(not2.HasValue && not1.HasValue && not2.Value.n == not1.Value.n,
+                $"todas as notas refeitas no grupo (inclusive recuadas e \"NOTES:\"): {not2?.n} texto(s)");
+            Checar(ra2.PrimeiroN > 0, $"numeração da relação recalculada com as barras (primeiro N = {ra2.PrimeiroN})");
             Checar(alfaLido == "0,2", $"αR esquerdo digitado em % (20) virou 0,2: {alfaLido}");
             Checar(!string.IsNullOrEmpty(rsec), $"tabela dos modelos refeita (Rsec do semirrígido = {rsec})");
             var reg2 = ComandosAnaliseViga.LerRegistro(db, id);
@@ -2670,6 +2806,15 @@ public sealed class AutoTeste
             ComandosAnaliseViga.AtualizarViga(ed, db, cfg, id, ObjectId.Null, vEd);
             Checar(ComandosAnaliseViga.LerRegistro(db, id)?.Valores["H"] == "160", "paleta Viga: H = 160 gravado na análise");
             Checar(BlocosV101() == 1, "paleta Viga: viga armada refeita no lugar, sem bloco duplicado");
+            Checar(Relacoes("V101") == 1, "paleta Viga: uma única relação do aço associada a \"V101\" após o recálculo");
+            var ra3 = Relacao("V101");
+            var prod3 = Grupo(Core.Motor.ResultadoTemplate.GrupoProducao);
+            var not3 = Grupo(Core.Motor.ResultadoTemplate.GrupoNotas);
+            double xDet3 = XMinDetalhes();
+            double borda3 = Math.Max(ra3.Direita, Math.Max(prod3.HasValue ? prod3.Value.direita : double.MinValue,
+                not3.HasValue ? not3.Value.direita : double.MinValue));
+            Checar(xDet3 < double.MaxValue && xDet3 >= borda3 + 4 * hAlvo,
+                $"paleta Viga: detalhes típicos à direita da relação/produção/notas (x {xDet3:0} ≥ borda {borda3:0} + 4h)");
 
             // ---- detalhamento desenhado como pelo ARMTEMPLATE (valores guardados no bloco) → análise a partir dele
             var vT = new Core.Motor.ValoresTemplate(t.Parametros);
@@ -2714,7 +2859,6 @@ public sealed class AutoTeste
                         "análise a partir do detalhamento: o bloco sai, a análise e a viga armada entram com os valores dele");
                 }
             }
-            string N(double x) => x.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
             // sem extensão válida (nada desenhado) o ZOOM _W ficaria esperando: vai para a extensão do desenho
             doc.SendStringToExecute("_.ZOOM _E\n", true, false, true);
         }

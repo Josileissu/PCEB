@@ -7,6 +7,10 @@ using DEB.Cad.Infra;
 using DEB.Cad.Relacao;
 using DEB.Core.Calculo;
 using DEB.Core.Configuracao;
+using DEB.Core.Documentacao;
+using DEB.Core.Elementos.Metalica;
+using DEB.Core.Elementos.Metalica.Ligacoes;
+using DEB.Core.Normas.Verificacao;
 using DEB.Core.Descricao;
 using DEB.Core.Modelo;
 using DEB.Core.Persistencia;
@@ -950,4 +954,108 @@ public sealed class Comandos
         FormatoSegmento.Curva => "curva",
         _ => "linha",
     };
+
+    // ================= PERFIL I e CHAPA DE ALMA (prévia no núcleo, D26) =================
+
+    /// <summary>Situação de uma verificação em texto curto para a linha de comando.</summary>
+    private static string Situacao(DEB.Core.Normas.Verificacao.SituacaoVerificacao s) =>
+        s == DEB.Core.Normas.Verificacao.SituacaoVerificacao.Ok ? "OK"
+        : s == DEB.Core.Normas.Verificacao.SituacaoVerificacao.Conferir ? "Conferir" : "NÃO ATENDE";
+
+    /// <summary>Perfil I do catálogo (ou soldado "CVS d x bf x tf x tw") pelo nome digitado; null = cancelado ou não reconhecido.</summary>
+    private static PerfilI PedirPerfil(Editor ed, string mensagem, string padrao)
+    {
+        var r = ed.GetString(new PromptStringOptions($"\n{mensagem} (ex.: W310X38.7, HP250X62, CVS 400x200x9.5x6.3) <{padrao}>") { AllowSpaces = true });
+        if (r.Status != PromptStatus.OK) return null;
+        string nome = string.IsNullOrWhiteSpace(r.StringResult) ? padrao : r.StringResult;
+        var p = PerfilI.Buscar(nome);
+        if (p == null) ed.WriteMessage($"\nPerfil \"{nome}\" não reconhecido.");
+        return p;
+    }
+
+    /// <summary>Aço estrutural pelo nome (lista do núcleo); null = cancelado ou não encontrado.</summary>
+    private static AcoEstrutural PedirAcoEstrutural(Editor ed, string mensagem, string padrao)
+    {
+        ed.WriteMessage($"\nAços: {string.Join(", ", AcoEstrutural.Lista.Select(a => a.Nome))}");
+        var r = ed.GetString(new PromptStringOptions($"\n{mensagem} <{padrao}>") { AllowSpaces = true });
+        if (r.Status != PromptStatus.OK) return null;
+        string nome = string.IsNullOrWhiteSpace(r.StringResult) ? padrao : r.StringResult;
+        var a = AcoEstrutural.Buscar(nome);
+        if (a == null) ed.WriteMessage($"\nAço \"{nome}\" não encontrado.");
+        return a;
+    }
+
+    [Rt.CommandMethod("ARMPERFILI")]
+    public void ArmPerfilI() => Executar("ARMPERFILI", (doc, ed, db, cfg) =>
+    {
+        var perfil = PedirPerfil(ed, "Perfil I", "W310X38.7");
+        if (perfil == null) return;
+        var aco = PedirAcoEstrutural(ed, "Aço do perfil", "A572");
+        if (aco == null) return;
+        // comprimentos de flambagem e da flambagem lateral (cm); números lidos pelo CAD (vírgula ou ponto, sem depender do Windows)
+        double? lx = PedirReal(ed, "Comprimento de flambagem Lx (cm)", 600, 1); if (lx == null) return;
+        double? ly = PedirReal(ed, "Comprimento de flambagem Ly (cm)", lx.Value, 1); if (ly == null) return;
+        double? lb = PedirReal(ed, "Comprimento destravado Lb (cm)", ly.Value, 1); if (lb == null) return;
+        double? cb = PedirReal(ed, "Cb", 1.0, 1); if (cb == null) return;
+        var comprimentos = new ComprimentosBarra { Lx = lx.Value, Ly = ly.Value, Lz = ly.Value, Lb = lb.Value, Cb = cb.Value };
+
+        var previa = new PreviaPerfilI(PerfilIModelo.De(perfil, aco, comprimentos));
+        foreach (var a in previa.Validar()) ed.WriteMessage($"\nAviso: {a}");
+        ed.WriteMessage("\n--- Prévia do perfil I ---");
+        ed.WriteMessage($"\nPerfil: {perfil.Nome}   Aço: {aco.Nome}");
+        ed.WriteMessage($"\nMassa: {previa.Modelo.Massa():0.0} kg   Volume: {previa.Modelo.Volume():0.000} m³");
+        if (previa.Resultado == null) { ed.WriteMessage("\nSem verificações (modelo incompleto para o cálculo)."); return; }
+        ed.WriteMessage($"\nVerificações: {previa.Resultado.Verificacoes.Count} — situação geral: {Situacao(previa.Resultado.Situacao)}");
+        foreach (var v in previa.Resultado.Verificacoes)
+            ed.WriteMessage($"\n  {v.Codigo}: {v.Descricao} = {v.Valor} ({Situacao(v.Situacao)})");
+    });
+
+    [Rt.CommandMethod("ARMCHAPAALMA")]
+    public void ArmChapaAlma() => Executar("ARMCHAPAALMA", (doc, ed, db, cfg) =>
+    {
+        var viga = PedirPerfil(ed, "Perfil da viga", "W310X38.7");
+        if (viga == null) return;
+        var acoViga = PedirAcoEstrutural(ed, "Aço da viga", "A572");
+        if (acoViga == null) return;
+        var acoChapa = PedirAcoEstrutural(ed, "Aço da chapa", "A36");
+        if (acoChapa == null) return;
+        ed.WriteMessage($"\nParafusos: {string.Join(", ", TipoParafuso.Lista.Select(p => p.Nome))}");
+        var rp = ed.GetString(new PromptStringOptions("\nTipo de parafuso <A325>") { AllowSpaces = true });
+        if (rp.Status != PromptStatus.OK) return;
+        var parafuso = TipoParafuso.Buscar(string.IsNullOrWhiteSpace(rp.StringResult) ? "A325" : rp.StringResult);
+
+        // valores padrão do núcleo (DadosChapaAlma); números lidos pelo CAD: "9.5" e "9,5" valem 9,5 em qualquer Windows
+        var d0 = new DadosChapaAlma();
+        double? db_ = PedirReal(ed, "Diâmetro do parafuso db (mm)", d0.Db, 6); if (db_ == null) return;
+        int? n = PedirInteiro(ed, "Número de parafusos na fila N", 3, 2); if (n == null) return;
+        double? s = PedirReal(ed, "Passo vertical s (mm)", d0.S, 1); if (s == null) return;
+        double? tp = PedirReal(ed, "Espessura da chapa tp (mm)", d0.Tp, 1); if (tp == null) return;
+        double? ev = PedirReal(ed, "Distância vertical de borda ev (mm)", d0.Ev, 1); if (ev == null) return;
+        double? ehc = PedirReal(ed, "Distância horizontal de borda na chapa (mm)", d0.EhChapa, 1); if (ehc == null) return;
+        double? ehv = PedirReal(ed, "Distância horizontal de borda na viga (mm)", d0.EhViga, 1); if (ehv == null) return;
+        double? a = PedirReal(ed, "Excentricidade a, da solda à fila (mm)", d0.A, 1); if (a == null) return;
+        double? perna = PedirReal(ed, "Perna do filete (mm)", d0.Perna, 1); if (perna == null) return;
+        double? fw = PedirReal(ed, "Resistência do eletrodo fw (MPa)", d0.Fw, 1); if (fw == null) return;
+
+        var dados = new DadosChapaAlma
+        {
+            Viga = viga, AcoViga = acoViga, AcoChapa = acoChapa, Parafuso = parafuso,
+            Db = db_.Value, N = n.Value, S = s.Value, Tp = tp.Value, Ev = ev.Value, EhChapa = ehc.Value, EhViga = ehv.Value,
+            A = a.Value, Perna = perna.Value, Fw = fw.Value,
+        };
+        // esforços de cálculo da ligação (sem eles as verificações não têm o que conferir)
+        double? vd = PedirReal(ed, "Força cortante de cálculo Vd (kN)", 100, 0); if (vd == null) return;
+        double? nd = PedirReal(ed, "Força normal de cálculo Nd, em módulo (kN)", 0, 0); if (nd == null) return;
+        var previa = new PreviaChapaAlma(ChapaAlmaModelo.De(dados, new[] { ("ELU", vd.Value, nd.Value) }));
+        foreach (var x in previa.Validar()) ed.WriteMessage($"\nAviso: {x}");
+        ed.WriteMessage("\n--- Prévia da ligação por chapa de alma ---");
+        foreach (var linha in previa.Resumo()) ed.WriteMessage("\n" + linha);
+        if (previa.Resultado == null || previa.Resultado.Verificacoes.Count == 0)
+        {
+            ed.WriteMessage("\nSem verificações (modelo incompleto ou sem casos de esforço).");
+            return;
+        }
+        foreach (var v in previa.Resultado.Verificacoes)
+            ed.WriteMessage($"\n  {v.Codigo}: {v.Descricao} = {v.Valor} ({Situacao(v.Situacao)})");
+    });
 }

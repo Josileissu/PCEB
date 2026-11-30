@@ -294,7 +294,7 @@ public sealed partial class TemplateVigaPreMoldada
         // cordoalhas superiores (VP-3) acima das passivas
         if (cordSup.Count > 0) y = CordoalhasEmElevacao(c, cordSup, h, L, e, d, yTopo - 6 * hv, superiores: true) + 1 * hv;
         double capa = Capa(v);
-        foreach (var l in cima) { BarraLongitudinal(c, l, aco, y, esc); y -= passo; }
+        foreach (var l in cima) { BarraLongitudinal(c, l, aco, y, esc, L); y -= passo; }
         // 2º estágio: o porta-estribo (só segura os estribos que sobem na capa) numa linha própria
         int nPorta = capa > 0 ? Math.Max(0, v.Inteiro("PortaEstriboQtd")) : 0;
         if (nPorta > 0)
@@ -378,7 +378,7 @@ public sealed partial class TemplateVigaPreMoldada
         y = yLinha - folga - (soldada ? 3.2 : 1.5) * hv;
         foreach (var l in baixo)
         {
-            BarraLongitudinal(c, l, aco, y, esc);
+            BarraLongitudinal(c, l, aco, y, esc, L);
             if (soldada && l.Camada == 1)
             {
                 double w = b - 2 * v.Numero("CobLateral");
@@ -411,7 +411,7 @@ public sealed partial class TemplateVigaPreMoldada
     /// (padrão de 26/11/2026): sem a cota do comprimento (já está no "C=" da descrição), descrição e função junto da linha, e a
     /// pele só com "(PELE)" na ponta direita, acima da linha.
     /// </summary>
-    private static void BarraLongitudinal(Ctx c, LinhaLongViga l, string aco, double y, double esc)
+    private static void BarraLongitudinal(Ctx c, LinhaLongViga l, string aco, double y, double esc, double L)
     {
         double hv = c.hV, s = l.Inferior ? 1 : -1;
         bool reta = l.DobraE <= 0 && l.DobraD <= 0;
@@ -427,8 +427,16 @@ public sealed partial class TemplateVigaPreMoldada
         if (l.DobraD > 0) bt.Vertices.Add((l.Fim, y + s * l.DobraD));
         for (int i = 0; i + 1 < bt.Vertices.Count; i++) bt.Formatos.Add(FormatoSegmento.Linha);
         c.R.Barras.Add(bt);
-        if (reta && l.Pele) c.Texto(RotuloFuncao(c, l), l.Fim, y + 0.4 * hv, 0.6 * hv, 2);
-        else c.Texto(RotuloFuncao(c, l), (l.Ini + l.Fim) / 2, y - (reta ? FuncReta : 3.4) * hv, 0.75 * hv, 1);   // com dobra: abaixo das cotas
+        string funcao = RotuloFuncao(c, l);
+        if (reta && l.Pele) c.Texto(funcao, l.Fim, y + 0.4 * hv, 0.6 * hv, 2);
+        else
+        {
+            // centrada na barra mas sem sair do comprimento da viga (a barra curta da ponta com o rótulo longo
+            // "ARMADURA NEGATIVA - 2ª CAMADA / ..." saía para fora da vista); com dobra: abaixo das cotas
+            double hf = 0.75 * hv, meia = KitDesenho.LarguraTexto(funcao, hf) / 2, xf = (l.Ini + l.Fim) / 2;
+            if (2 * meia < L) xf = Math.Min(Math.Max(xf, meia), L - meia);
+            c.Texto(funcao, xf, y - (reta ? FuncReta : 3.4) * hv, hf, 1);
+        }
     }
 
     /// <summary>Barras da linha na seção (centros, coordenadas da seção com a origem no canto inferior esquerdo).</summary>
@@ -523,6 +531,17 @@ public sealed partial class TemplateVigaPreMoldada
                 .Where(p => ab == null || p.Item2 < sy0 + ab.Z - 1e-6 || p.Item2 > sy0 + ab.Z1 + 1e-6).ToList();   // a pele para na abertura
             if (pts.Count == 0) continue;
             foreach (var (px, py) in pts) c.R.Circulos.Add(new CirculoTemplate { X = px, Y = py, Raio = l.Bitola / 20, Layer = "ARM-BARRA-SECAO" });
+            if (l.Pele)
+            {
+                // pele: um rótulo por barra, na coluna à direita da seção e na altura dela (chamadas horizontais, sem cruzar);
+                // todas as barras de pele para um rótulo só formavam um leque ilegível nas vigas altas
+                foreach (var p in pts.Where(p => p.Item1 > sx0 + b / 2))
+                    c.R.Faixas.Add(new FaixaTemplate
+                    {
+                        Barra = l.Nome, Tipo = TipoFaixa.Indicacao, Referencias = { p }, Posicao = (sx0 + b + 4 * hc, p.Item2), Escala = c.escC,
+                    });
+                continue;
+            }
             (double X, double Y) pos = l.Pele ? (sx0 + b + 4 * hc, sy0 + hSec / 2 - 2 * hc * kDir++)
                 : l.Inferior ? (sx0 + b / 2 + 2 * hc * kBaixo, sy0 - (3 + 2 * kBaixo++) * hc)
                 : (sx0 + b / 2 + 2 * hc * kCima, sy1 + (3 + 2 * kCima++) * hc);

@@ -200,6 +200,8 @@ public sealed class TextoTemplate
     /// <summary>0 esquerda, 1 centro, 2 direita (ancorado na base).</summary>
     public int Alinhamento { get; set; }
     public string Layer { get; set; } = "ARM-TEXTO-FORMA";
+    /// <summary>Grupo lógico do texto (ex.: <see cref="ResultadoTemplate.GrupoNotas"/>); vazio = texto comum.</summary>
+    public string Grupo { get; set; } = "";
 }
 
 public sealed class CirculoTemplate
@@ -237,6 +239,9 @@ public sealed class TabelaTemplate
     /// <summary>Quebra de linha dentro da célula (o desenho troca por \P). Use em textos "PT" + Quebra + "(EN)".</summary>
     public const string Quebra = "\n";
 
+    /// <summary>Grupo lógico da tabela (ex.: <see cref="ResultadoTemplate.GrupoProducao"/>); vazio = tabela comum.</summary>
+    public string Grupo { get; set; } = "";
+
     /// <summary>Altura da tabela em alturas de texto (para posicionar o que vem embaixo).</summary>
     public double AlturaEmTextos() =>
         new[] { new[] { Titulo } }.Concat(Linhas).Sum(l => AlturaLinha(l.Max(c => (c ?? "").Split('\n').Length)));
@@ -257,6 +262,11 @@ public sealed class HachuraTemplate
 
 public sealed class ResultadoTemplate
 {
+    /// <summary>Grupo das notas da prancha (o CAD move todas juntas quando a relação do aço cresce).</summary>
+    public const string GrupoNotas = "NOTAS";
+    /// <summary>Grupo do quadro "Informações para produção" (empilhado abaixo da relação/resumo).</summary>
+    public const string GrupoProducao = "PRODUCAO";
+
     public List<HachuraTemplate> Hachuras { get; } = new List<HachuraTemplate>();
     public List<BarraTemplate> Barras { get; } = new List<BarraTemplate>();
     public List<ContornoTemplate> Contornos { get; } = new List<ContornoTemplate>();

@@ -1,4 +1,4 @@
-DETALHAMENTO V119 escala 50 RA 1977,0 detalhes [raio_curvatura_emendas_comprimento; solda_tirante] coluna 3077,25
+DETALHAMENTO V119 escala 50 RA 1227,0 detalhes [raio_curvatura_emendas_comprimento; solda_tirante] coluna 2027,25
 AVISO Conferir (D6): suspensão da ponta esquerda: 5 estribos ø10 no trecho de 14 cm (cobrimento + dvig/4) ficam a 2,2 cm, com 1,2 cm livres (mínimo 2,0 cm, NBR 6118 18.3.2.2); use menos estribos de bitola maior ou ramos duplos.
 AVISO Conferir (D6): suspensão da ponta direita: 5 estribos ø10 no trecho de 14 cm (cobrimento + dvig/4) ficam a 2,2 cm, com 1,2 cm livres (mínimo 2,0 cm, NBR 6118 18.3.2.2); use menos estribos de bitola maior ou ramos duplos.
 AVISO Aba de um lado só: o CG fica fora do eixo da alma — conferir o içamento (giro da peça) e a torção.
@@ -389,7 +389,8 @@ FAIXA ressestribo Indicacao 0,0 0,0 pos 972,-67.75 e15 esc 25 x1 refs [939.5,-73
 FAIXA resslong Indicacao 0,0 0,0 pos 972,-79.75 e15 esc 25 x1 refs [932.53,-63.53 938.47,-63.53 932.53,-86.78 938.47,-86.78]
 FAIXA ligcapa Indicacao 0,0 0,0 pos 904.5,-43.53 e15 esc 25 x1 refs [904.5,-63.13]
 FAIXA long2 Indicacao 0,0 0,0 pos 927,-72.5 e15 esc 25 x1 refs [915,-90.5 939,-90.5]
-FAIXA long3 Indicacao 0,0 0,0 pos 962,-110 e15 esc 25 x1 refs [939,-105.38 939,-119.62]
+FAIXA long3 Indicacao 0,0 0,0 pos 962,-105.38 e15 esc 25 x1 refs [939,-105.38]
+FAIXA long3 Indicacao 0,0 0,0 pos 962,-119.62 e15 esc 25 x1 refs [939,-119.62]
 FAIXA abaestribo Indicacao 0,0 0,0 pos 877,-307.32 e15 esc 25 x1 refs [899.5,-301.32]
 FAIXA abalong Indicacao 0,0 0,0 pos 877,-295.32 e15 esc 25 x1 refs [900.8,-303.2 900.8,-299.43]
 FAIXA ressestribo Indicacao 0,0 0,0 pos 972,-275.25 e15 esc 25 x1 refs [939.5,-281.25]
@@ -397,7 +398,8 @@ FAIXA resslong Indicacao 0,0 0,0 pos 972,-287.25 e15 esc 25 x1 refs [932.53,-271
 FAIXA ligcapa Indicacao 0,0 0,0 pos 904.5,-251.03 e15 esc 25 x1 refs [904.5,-270.63]
 FAIXA long1 Indicacao 0,0 0,0 pos 927,-360 e15 esc 25 x1 refs [915.93,-341.07 927,-341.07 938.07,-341.07]
 FAIXA long2 Indicacao 0,0 0,0 pos 927,-280 e15 esc 25 x1 refs [915.63,-298.63 938.37,-298.63]
-FAIXA long3 Indicacao 0,0 0,0 pos 962,-320 e15 esc 25 x1 refs [938.37,-312.88 938.37,-327.12]
+FAIXA long3 Indicacao 0,0 0,0 pos 962,-312.88 e15 esc 25 x1 refs [938.37,-312.88]
+FAIXA long3 Indicacao 0,0 0,0 pos 962,-327.12 e15 esc 25 x1 refs [938.37,-327.12]
 FAIXA gerber_D Indicacao 0,0 0,0 pos 887,-525 e15 esc 25 x1 refs [914.5,-525]
 FAIXA tirante_D Indicacao 0,0 0,0 pos 927,-562.5 e15 esc 25 x1 refs [916.1,-543.4 927,-543.4 937.9,-543.4]
 FAIXA costura_D Indicacao 0,0 0,0 pos 967,-525.22 e15 esc 25 x1 refs [938.2,-534.31 938.2,-525.22 938.2,-516.13]
@@ -407,7 +409,8 @@ FAIXA ressestribo Indicacao 0,0 0,0 pos 972,-482.75 e15 esc 25 x1 refs [939.5,-4
 FAIXA resslong Indicacao 0,0 0,0 pos 972,-494.75 e15 esc 25 x1 refs [932.53,-478.53 938.47,-478.53 932.53,-501.78 938.47,-501.78]
 FAIXA ligcapa Indicacao 0,0 0,0 pos 904.5,-458.53 e15 esc 25 x1 refs [904.5,-478.13]
 FAIXA long2 Indicacao 0,0 0,0 pos 927,-487.5 e15 esc 25 x1 refs [915,-505.5 939,-505.5]
-FAIXA long3 Indicacao 0,0 0,0 pos 962,-525 e15 esc 25 x1 refs [939,-520.38 939,-534.62]
+FAIXA long3 Indicacao 0,0 0,0 pos 962,-520.38 e15 esc 25 x1 refs [939,-520.38]
+FAIXA long3 Indicacao 0,0 0,0 pos 962,-534.62 e15 esc 25 x1 refs [939,-534.62]
 TEXTO ARM-TEXTO-FORMA 0,0 h 25 ang 0 al 0 «V119 (30 x 50)»
 TEXTO ARM-TEXTO-FORMA 0,-15 h 7 ang 0 al 0 «ESC 1:50»
 TEXTO ARM-TEXTO-FORMA 0,-70 h 15 ang 0 al 0 «FÔRMAS EM PLANTA»
@@ -489,20 +492,20 @@ TEXTO ARM-TEXTO-FORMA 707,-642.5 h 4.8 ang 0 al 0 «ALÇA DE IÇAMENTO»
 TEXTO ARM-TEXTO-FORMA 707,-650.5 h 4.8 ang 0 al 0 «(LIFTING HANDLE)»
 TEXTO ARM-TEXTO-FORMA 707,-658.5 h 3.2 ang 0 al 0 «ESC. 1:20»
 TEXTO ARM-TEXTO-FORMA 740,-761 h 3.2 ang 0 al 1 «(cordoalha CP-190)»
-TEXTO ARM-TEXTO-FORMA 1227,0 h 9 ang 0 al 0 «NOTAS:»
-TEXTO ARM-TEXTO-FORMA 1227,-14.4 h 9 ang 0 al 0 «1) DIMENSÕES EM cm;»
-TEXTO ARM-TEXTO-FORMA 1227,-28.8 h 9 ang 0 al 0 «2) COBRIMENTOS: FUNDO = 2,5; TOPO = 2,5; LATERAIS = 2,5; PONTAS = 2,5 cm;»
-TEXTO ARM-TEXTO-FORMA 1227,-43.2 h 9 ang 0 al 0 «3) TOLERÂNCIAS DE FABRICAÇÃO (NBR 9062, TAB. 2): COMPRIMENTO ±10 mm; SEÇÃO -5/+10 mm;»
-TEXTO ARM-TEXTO-FORMA 1227,-57.6 h 9 ang 0 al 0 «    DISTORÇÃO ±5 mm; LINEARIDADE ±L/1000; POSIÇÃO DOS INSERTOS ±15 mm;»
-TEXTO ARM-TEXTO-FORMA 1227,-72 h 9 ang 0 al 0 «4) UTILIZAR NEOPRENE 15 mm;»
-TEXTO ARM-TEXTO-FORMA 1227,-86.4 h 9 ang 0 al 0 «5) ESTOCAGEM E TRANSPORTE: APOIAR NA POSIÇÃO DAS ALÇAS;»
-TEXTO ARM-TEXTO-FORMA 1227,-109.8 h 9 ang 0 al 0 «NOTES:»
-TEXTO ARM-TEXTO-FORMA 1227,-124.2 h 9 ang 0 al 0 «1) DIMENSIONS IN cm;»
-TEXTO ARM-TEXTO-FORMA 1227,-138.6 h 9 ang 0 al 0 «2) CONCRETE COVER: BOTTOM = 2.5; TOP = 2.5; SIDES = 2.5; ENDS = 2.5 cm;»
-TEXTO ARM-TEXTO-FORMA 1227,-153 h 9 ang 0 al 0 «3) MANUFACTURING TOLERANCES (NBR 9062, TABLE 2): LENGTH ±10 mm; SECTION -5/+10 mm;»
-TEXTO ARM-TEXTO-FORMA 1227,-167.4 h 9 ang 0 al 0 «    DISTORTION ±5 mm; STRAIGHTNESS ±L/1000; POSITION OF INSERTS ±15 mm;»
-TEXTO ARM-TEXTO-FORMA 1227,-181.8 h 9 ang 0 al 0 «4) USE 15 mm NEOPRENE;»
-TEXTO ARM-TEXTO-FORMA 1227,-196.2 h 9 ang 0 al 0 «5) STORAGE AND TRANSPORT: SUPPORT AT THE LIFTING HANDLES;»
+TEXTO ARM-TEXTO-FORMA 1227,0 h 9 ang 0 al 0 grupo NOTAS «NOTAS:»
+TEXTO ARM-TEXTO-FORMA 1227,-14.4 h 9 ang 0 al 0 grupo NOTAS «1) DIMENSÕES EM cm;»
+TEXTO ARM-TEXTO-FORMA 1227,-28.8 h 9 ang 0 al 0 grupo NOTAS «2) COBRIMENTOS: FUNDO = 2,5; TOPO = 2,5; LATERAIS = 2,5; PONTAS = 2,5 cm;»
+TEXTO ARM-TEXTO-FORMA 1227,-43.2 h 9 ang 0 al 0 grupo NOTAS «3) TOLERÂNCIAS DE FABRICAÇÃO (NBR 9062, TAB. 2): COMPRIMENTO ±10 mm; SEÇÃO -5/+10 mm;»
+TEXTO ARM-TEXTO-FORMA 1227,-57.6 h 9 ang 0 al 0 grupo NOTAS «    DISTORÇÃO ±5 mm; LINEARIDADE ±L/1000; POSIÇÃO DOS INSERTOS ±15 mm;»
+TEXTO ARM-TEXTO-FORMA 1227,-72 h 9 ang 0 al 0 grupo NOTAS «4) UTILIZAR NEOPRENE 15 mm;»
+TEXTO ARM-TEXTO-FORMA 1227,-86.4 h 9 ang 0 al 0 grupo NOTAS «5) ESTOCAGEM E TRANSPORTE: APOIAR NA POSIÇÃO DAS ALÇAS;»
+TEXTO ARM-TEXTO-FORMA 1227,-109.8 h 9 ang 0 al 0 grupo NOTAS «NOTES:»
+TEXTO ARM-TEXTO-FORMA 1227,-124.2 h 9 ang 0 al 0 grupo NOTAS «1) DIMENSIONS IN cm;»
+TEXTO ARM-TEXTO-FORMA 1227,-138.6 h 9 ang 0 al 0 grupo NOTAS «2) CONCRETE COVER: BOTTOM = 2.5; TOP = 2.5; SIDES = 2.5; ENDS = 2.5 cm;»
+TEXTO ARM-TEXTO-FORMA 1227,-153 h 9 ang 0 al 0 grupo NOTAS «3) MANUFACTURING TOLERANCES (NBR 9062, TABLE 2): LENGTH ±10 mm; SECTION -5/+10 mm;»
+TEXTO ARM-TEXTO-FORMA 1227,-167.4 h 9 ang 0 al 0 grupo NOTAS «    DISTORTION ±5 mm; STRAIGHTNESS ±L/1000; POSITION OF INSERTS ±15 mm;»
+TEXTO ARM-TEXTO-FORMA 1227,-181.8 h 9 ang 0 al 0 grupo NOTAS «4) USE 15 mm NEOPRENE;»
+TEXTO ARM-TEXTO-FORMA 1227,-196.2 h 9 ang 0 al 0 grupo NOTAS «5) STORAGE AND TRANSPORT: SUPPORT AT THE LIFTING HANDLES;»
 COTA 457,-185 457,-170 pos 482,-177.5 ang 1.57 esc 50
 COTA 0,-215 0,-205 pos -25,-210 ang 1.57 esc 50
 COTA 0,-205 0,-195 pos -47,-200 ang 1.57 esc 50
@@ -560,7 +563,7 @@ COTA 759,-475 772,-475 pos 765.5,-460 ang 0 esc 25
 COTA 772,-502.5 772,-475 pos 787,-488.75 ang 1.57 esc 25
 COTA 769,-737 769,-689.5 pos 775,-713.25 ang 1.57 esc 20
 COTA 769,-689.5 769,-674.5 pos 775,-682 ang 1.57 esc 20
-TABELA 1227,-219.6 esc 50 «INFORMAÇÕES PARA PRODUÇÃO⏎(MANUFACTURING INFORMATION)» larguras 24 11 alinh 02
+TABELA 1227,-219.6 esc 50 grupo PRODUCAO «INFORMAÇÕES PARA PRODUÇÃO⏎(MANUFACTURING INFORMATION)» larguras 24 11 alinh 02
   | RESISTÊNCIA AO SAQUE:⏎(STRENGTH DEMOLDING) | fcj = 30 MPa
   | RESISTÊNCIA NA MONTAGEM:⏎(STRENGTH ERECTION) | fcj = 35 MPa
   | RESISTÊNCIA 28 DIAS:⏎(STRENGTH AT 28 DAYS) | fck = 40 MPa

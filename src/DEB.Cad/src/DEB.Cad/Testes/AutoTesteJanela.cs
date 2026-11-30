@@ -97,7 +97,7 @@ public sealed class AutoTesteJanela
             dA.Entrada.VigaCP = 7;
             var cA = CalculoJanelaViga.Rodar(dA, cfg);
             string msg = ComandosJanelaViga.AplicarNoDesenho(ed, db, cfg, cA.Dados, cA);
-            var lido = ComandosAnaliseViga.EntradaDaAnalise(db, idA, new List<string>());
+            var lido = ComandosAnaliseViga.EntradaDaAnalise(db, cfg, idA, new List<string>());
             Checar(Math.Abs(lido.VigaCP - 7) < 1e-3, $"aplicar na análise: tabela com a CP nova (lida {lido.VigaCP}) — {msg}");
             Checar(ComandosAnaliseViga.Entidades(db, idA).Count > 10, "aplicar na análise: análise, viga armada e memória redesenhadas");
         }

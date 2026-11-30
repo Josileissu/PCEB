@@ -132,8 +132,9 @@ public sealed partial class TemplatePilarPreMoldado
         if (linhas.Count == 0) { r.Avisos.Add("Sem armadura longitudinal: inclua as barras na lista \"Armadura por linha (longitudinais)\"."); return x0; }
         var zonas = LerZonas(v, yIni, yFim, L, r.Avisos);
         double phiT = zonas.Max(z => z.Bitola);
-        var posicoes = PosicoesLinhas(b, h, cob, phiT, linhas, sCanto);
-        VerificarSuporteConsolos(r, v, b, h, L, cob, linhas, posicoes);
+        var modeloArmadura = PilarPreMoldadoModelo.De(b, h, L, ch, cob, zonas, linhas, new List<ConsoloPilar>());
+        var posicoes = modeloArmadura.PosicoesLongitudinais(sCanto, phiT).PorLinha;
+        modeloArmadura.VerificarSuporteConsolos(r, v, posicoes);
         var grupos = linhas.Select(l => new Grupo { Chave = l.Chave, Bitola = l.Bitola, Linha = l, Barras = posicoes[l.Linha] }).ToList();
         bool emL = linhas.Any(l => l.Arranjo == ArrAoLado);
         double phiCanto = linhas.Where(l => l.Arranjo == ArrCantos).Select(l => l.Bitola).DefaultIfEmpty(10).Max();
@@ -284,7 +285,11 @@ public sealed partial class TemplatePilarPreMoldado
 
         // ---------------- seções: uma por composição diferente (linhas ativas, estribo, grampos, U), de cima para baixo ----------------
         var cortes = Cortes(linhas, zonas, us, yIni, yFim);
-        VerificarArmadura(r, v, b, h, cob, linhas, zonas);
+        var modelo = new PilarPreMoldadoModelo
+        {
+            B = b, H = h, L = L, Chanfro = ch, Cobrimentos = cob, Zonas = zonas, Linhas = linhas,
+        };
+        modelo.VerificarArmadura(r, v);
 
         double yS = L + 10 * hv;
         foreach (var corte in cortes)
@@ -499,45 +504,6 @@ public sealed partial class TemplatePilarPreMoldado
     }
 
     /// <summary>
-    /// Verificações que valem para o pilar todo, pelas regras únicas do núcleo (<see cref="VP"/>, <see cref="RegrasCobrimento"/>;
-    /// docs/04_arquitetura/verificacoes_normativas.md). Avisos, não bloqueiam.
-    /// </summary>
-    private static void VerificarArmadura(ResultadoTemplate r, ValoresTemplate v, double b, double h, double[] cob,
-                                          List<LinhaLongitudinal> linhas, List<ZonaEstribo> zonas)
-    {
-        var lista = new ListaVerificacoes();
-        double bMm = b * 10, hMm = h * 10, menor = Math.Min(bMm, hMm);
-        string aco = v["LongAco"], acoEst = v["EstAco"];
-        double fck = v.Numero("Fck");
-        lista.Add(VP.DimensaoMinima(bMm, hMm), false);
-        lista.Add(VP.PilarParede(bMm, hMm), false);
-        foreach (var phi in linhas.Select(x => x.Bitola).Distinct())
-            lista.Add(VP.BitolaLongitudinal(phi, menor), false);
-        double phiEqMax = linhas.Max(x => x.Bitola * Math.Sqrt(Math.Max(1, x.Feixe))), phiMin = linhas.Min(x => x.Bitola);
-        foreach (var z in zonas.GroupBy(z => (z.Bitola, z.Esp)).Select(g => g.First()))
-        {
-            lista.Add(VP.BitolaEstribo(z.Bitola, phiEqMax, z.Esp * 10, TabelasNbr.Fyk(acoEst)), false);
-            lista.Add(VP.EspacamentoEstribos(z.Esp * 10, menor, phiMin, aco), false);
-        }
-        lista.Add(VP.ConcretoAltaResistencia(fck), false);
-        // pelo menos uma barra em cada vértice, no pilar todo
-        double yIni = zonas.Min(z => z.Y1), yFim = zonas.Max(z => z.Y2), y = yIni;
-        foreach (var l in linhas.Where(l => l.Arranjo == ArrCantos).OrderBy(l => l.Ini))
-            if (l.Ini <= y + 1e-6) y = Math.Max(y, l.Fim);
-        lista.Add(VP.Vertices(y, yFim), false);
-        // cobrimento das faces (cob: faces 3, 2, 1, 4, topo, base) com as reduções do pré-moldado aplicadas e avisadas
-        var dc = new DadosCobrimento
-        {
-            Classe = TabelasNbr.Classe(v["ClasseAgressividade"]), Elemento = ElementoCobrimento.VigaPilar, PreMoldado = true,
-            FckMPa = fck, AguaCimentoAte045 = v.SimNao("AguaCimento045"),
-            CobrimentoMm = cob.Take(4).Min() * 10, MaiorBitolaMm = zonas.Max(z => z.Bitola), AgregadoMm = v.Numero("DiamAgregado"),
-        };
-        foreach (var x in RegrasCobrimento.Verificar(dc)) lista.Add(x, false);
-        foreach (var a in lista.Avisos()) Aviso(r, a);
-        r.Verificacoes.Juntar(lista);
-    }
-
-    /// <summary>
     /// Consolos (NBR 9062, 7.3; Etapa 2 das verificações): uma vez por tipo usado no pilar, pelas regras únicas do núcleo
     /// (<see cref="VerificacoesConsolo"/>). Cobrimento do consolo = o menor das faces do pilar.
     /// </summary>
@@ -558,51 +524,6 @@ public sealed partial class TemplatePilarPreMoldado
         r.Verificacoes.Juntar(lista);
     }
 
-    /// <summary>
-    /// C16 e C17 (o pilar como elemento-suporte do consolo): barras da face do consolo em toda a altura dele com As ≥ As,tir
-    /// (NBR 9062, 7.3.3.14) e a ancoragem do tirante no pilar (7.3.5.5): o trecho reto até a face oposta, como o detalhe do consolo
-    /// desenha (<see cref="BarrasConsolo.FimNoPilar"/>); par em nível (duplo) = tirante passante. Uma vez por tipo e face.
-    /// </summary>
-    private static void VerificarSuporteConsolos(ResultadoTemplate r, ValoresTemplate v, double b, double h, double L, double[] cob,
-                                                 List<LinhaLongitudinal> linhas, Dictionary<int, List<BarraNaSecao>> posicoes)
-    {
-        var consolos = LerConsolos(v, Catalogo, L, new List<string>());   // os avisos da leitura já saíram no desenho dos consolos
-        if (consolos.Count == 0) return;
-        var lista = new ListaVerificacoes();
-        double phiEst = BitolaMaxEstribo(v), phiLong = BitolaMaxLongitudinal(v);
-        string aco = v["LongAco"];
-        // distância do centro da barra à face interna f (1 = +x, 2 = −y, 3 = −x, 4 = +y)
-        double Dist(BarraNaSecao x, int f) => f == 1 ? b - x.X : f == 2 ? x.Y : f == 3 ? x.X : h - x.Y;
-        var vistos = new HashSet<string>();
-        foreach (var co in consolos)
-            foreach (int f in co.Faces)
-            {
-                bool passante = co.Pares.Any(p => p.F1 == f || p.F2 == f);
-                if (!vistos.Add($"{co.Tipo}|{f}|{passante}")) continue;
-                var dados = new DadosConsolo
-                {
-                    Nome = co.Tipo, B = co.B, A = co.A, H = co.H, H1 = co.H1, Cob = cob.Take(4).Min(), TirN = co.TirN, TirPhi = co.TirPhi,
-                    TirAlca = co.Laco, FckMPa = v.Numero("Fck"), FykMPa = TabelasNbr.Fyk(aco),
-                };
-                // C16: barras que passam por toda a altura do consolo, na fileira junto à face dele
-                var barras = linhas.Where(l => l.Ini <= co.ZTopo - co.H + 1e-6 && l.Fim >= co.ZTopo - 1e-6)
-                                   .SelectMany(l => posicoes.TryGetValue(l.Linha, out var p) ? p : new List<BarraNaSecao>()).ToList();
-                double asFace = 0;
-                if (barras.Count > 0)
-                {
-                    double dMin = barras.Min(x => Dist(x, f));
-                    asFace = barras.Where(x => Dist(x, f) <= dMin + 1).Sum(x => x.Feixe * Math.PI * x.Bitola * x.Bitola / 400);
-                }
-                lista.Add(VerificacoesConsolo.ArmaduraNaFaceDoSuporte(dados, FaceExibida(f).ToString(), asFace));
-                // C17: trecho reto do tirante no pilar até a face oposta (com perna ou gancho no fim; o laço fecha dentro do pilar)
-                double prof = f == 1 || f == 3 ? b : h;
-                int oposta = (f + 1) % 4 + 1;
-                double disp = BarrasConsolo.FimNoPilar(prof, cob[oposta - 1], phiEst, phiLong);
-                lista.Add(VerificacoesConsolo.AncoragemNoSuporte(dados, passante, disp, true, aco));
-            }
-        foreach (var a in lista.Avisos()) Aviso(r, a);
-        r.Verificacoes.Juntar(lista);
-    }
 
     /// <summary>
     /// Verificações de cada seção (cada composição diferente, inclusive os trechos de emenda): espaçamentos, taxa geométrica e

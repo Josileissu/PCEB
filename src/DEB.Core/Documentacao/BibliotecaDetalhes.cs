@@ -67,6 +67,6 @@ public static class BibliotecaDetalhes
     {
         if (r.DetalhesBiblioteca.Count == 0) return;
         var lim = DEB.Core.Motor.Prancha.Geo.Limites(r, alturaTexto);
-        r.ColunaDetalhes = lim.Vazio ? (0, 0) : (lim.X1 + 12 * alturaTexto, lim.Y1);
+        r.ColunaDetalhes = lim.Vazio ? (0, 0) : (lim.X1 + 5 * alturaTexto, lim.Y1);
     }
 }

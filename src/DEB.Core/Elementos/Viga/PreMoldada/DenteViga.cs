@@ -276,12 +276,6 @@ public sealed partial class TemplateVigaPreMoldada
             (sx0 + b / 2, sy0 - 3 * hc));
         // grampos na metade de cima, costuras na de baixo (as duas pernas de cada U)
         double ya = sy0 + cobF + tg, ym = sy0 + (sy1 - sy0) / 2, yb = yTir - t.TiranteBitola / 20 - 1.5;
-        IEnumerable<(double, double)> Pernas(int q, double phi, double y0, double y1) =>
-            Enumerable.Range(0, Math.Max(0, q)).SelectMany(i =>
-            {
-                double yy = q == 1 ? (y0 + y1) / 2 : y0 + i * (y1 - y0) / (q - 1);
-                return new[] { (xl + phi / 20, yy), (xr - phi / 20, yy) };
-            });
         var niv = NiveisCostura(t, cobT, cobF);
         // as duas pernas de cada U em ponto (pedido do engenheiro, 27/11/2026: antes só a da direita); a indicação aponta as da direita,
         // como a pele

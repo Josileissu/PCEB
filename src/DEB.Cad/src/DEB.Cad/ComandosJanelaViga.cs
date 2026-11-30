@@ -190,7 +190,7 @@ internal sealed class HospedeiroCad : IHospedeiroJanelaViga
                 var reg = ComandosAnaliseViga.LerRegistro(db, id);
                 if (reg == null) continue;
                 var erros = new List<string>();
-                var ent = ComandosAnaliseViga.EntradaDaAnalise(db, id, erros);
+                var ent = ComandosAnaliseViga.EntradaDaAnalise(db, Configuracao, id, erros);
                 foreach (var e in erros) avisos.Add($"Análise {reg.Value.Valores["Nome"]}: {e}");
                 var d = new DadosVigaJanela { Id = "a:" + id, Origem = "análise no desenho", Valores = reg.Value.Valores, Entrada = ent };
                 d.Forma = DadosVigaJanela.FormaDe(d.Valores);

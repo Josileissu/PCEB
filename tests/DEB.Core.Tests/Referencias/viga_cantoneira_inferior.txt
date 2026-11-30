@@ -1,4 +1,4 @@
-DETALHAMENTO V102 escala 50 RA 2197,0 detalhes [raio_curvatura_emendas_comprimento; solda_tirante] coluna 3297,25
+DETALHAMENTO V102 escala 50 RA 1447,0 detalhes [raio_curvatura_emendas_comprimento; solda_tirante] coluna 2836.2,25
 AVISO Conferir (D6): suspensão da ponta esquerda: 5 estribos ø10 no trecho de 16 cm (cobrimento + dvig/4) ficam a 2,6 cm, com 1,6 cm livres (mínimo 2,0 cm, NBR 6118 18.3.2.2); use menos estribos de bitola maior ou ramos duplos.
 AVISO Conferir (D6): suspensão da ponta direita: 5 estribos ø10 no trecho de 16 cm (cobrimento + dvig/4) ficam a 2,6 cm, com 1,6 cm livres (mínimo 2,0 cm, NBR 6118 18.3.2.2); use menos estribos de bitola maior ou ramos duplos.
 CONTORNO ARM-FORMA fechado 0,-195 737,-195 737,-170 0,-170
@@ -289,15 +289,18 @@ FAIXA gerber_E Indicacao 0,0 0,0 pos 1132,-57.5 e15 esc 25 x1 refs [1159.5,-57.5
 FAIXA tirante_E Indicacao 0,0 0,0 pos 1169.5,-95 e15 esc 25 x1 refs [1161.1,-75.9 1169.5,-75.9 1177.9,-75.9]
 FAIXA costura_E Indicacao 0,0 0,0 pos 1207,-57.72 e15 esc 25 x1 refs [1178.2,-66.81 1178.2,-57.72 1178.2,-48.63]
 FAIXA long2 Indicacao 0,0 0,0 pos 1169.5,-20 e15 esc 25 x1 refs [1160,-38 1179,-38]
-FAIXA long3 Indicacao 0,0 0,0 pos 1202,-57.5 e15 esc 25 x1 refs [1179,-56.21 1179,-73.79]
+FAIXA long3 Indicacao 0,0 0,0 pos 1202,-56.21 e15 esc 25 x1 refs [1179,-56.21]
+FAIXA long3 Indicacao 0,0 0,0 pos 1202,-73.79 e15 esc 25 x1 refs [1179,-73.79]
 FAIXA long1 Indicacao 0,0 0,0 pos 1169.5,-275 e15 esc 25 x1 refs [1160.93,-256.07 1169.5,-256.07 1178.07,-256.07]
 FAIXA long2 Indicacao 0,0 0,0 pos 1169.5,-185 e15 esc 25 x1 refs [1160.63,-203.63 1178.37,-203.63]
-FAIXA long3 Indicacao 0,0 0,0 pos 1202,-230 e15 esc 25 x1 refs [1178.37,-221.21 1178.37,-238.79]
+FAIXA long3 Indicacao 0,0 0,0 pos 1202,-221.21 e15 esc 25 x1 refs [1178.37,-221.21]
+FAIXA long3 Indicacao 0,0 0,0 pos 1202,-238.79 e15 esc 25 x1 refs [1178.37,-238.79]
 FAIXA gerber_D Indicacao 0,0 0,0 pos 1132,-387.5 e15 esc 25 x1 refs [1159.5,-387.5]
 FAIXA tirante_D Indicacao 0,0 0,0 pos 1169.5,-425 e15 esc 25 x1 refs [1161.1,-405.9 1169.5,-405.9 1177.9,-405.9]
 FAIXA costura_D Indicacao 0,0 0,0 pos 1207,-387.72 e15 esc 25 x1 refs [1178.2,-396.81 1178.2,-387.72 1178.2,-378.63]
 FAIXA long2 Indicacao 0,0 0,0 pos 1169.5,-350 e15 esc 25 x1 refs [1160,-368 1179,-368]
-FAIXA long3 Indicacao 0,0 0,0 pos 1202,-387.5 e15 esc 25 x1 refs [1179,-386.21 1179,-403.79]
+FAIXA long3 Indicacao 0,0 0,0 pos 1202,-386.21 e15 esc 25 x1 refs [1179,-386.21]
+FAIXA long3 Indicacao 0,0 0,0 pos 1202,-403.79 e15 esc 25 x1 refs [1179,-403.79]
 TEXTO ARM-TEXTO-FORMA 0,0 h 25 ang 0 al 0 «V102 (25 x 60)»
 TEXTO ARM-TEXTO-FORMA 0,-15 h 7 ang 0 al 0 «ESC 1:50»
 TEXTO ARM-TEXTO-FORMA 0,-70 h 15 ang 0 al 0 «FÔRMAS EM PLANTA»
@@ -359,14 +362,14 @@ TEXTO ARM-TEXTO-FORMA 987,-340 h 4 ang 0 al 0 «ESC 1:25»
 TEXTO ARM-TEXTO-FORMA 987,-515 h 4.8 ang 0 al 0 «ALÇA DE IÇAMENTO»
 TEXTO ARM-TEXTO-FORMA 987,-523 h 3.2 ang 0 al 0 «ESC. 1:20»
 TEXTO ARM-TEXTO-FORMA 1020,-635.5 h 3.2 ang 0 al 1 «(cordoalha CP-190)»
-TEXTO ARM-TEXTO-FORMA 1447,0 h 9 ang 0 al 0 «NOTAS:»
-TEXTO ARM-TEXTO-FORMA 1447,-14.4 h 9 ang 0 al 0 «1) DIMENSÕES EM cm;»
-TEXTO ARM-TEXTO-FORMA 1447,-28.8 h 9 ang 0 al 0 «2) COBRIMENTOS: FUNDO = 2,5; TOPO = 2,5; LATERAIS = 2,5; PONTAS = 2,5 cm;»
-TEXTO ARM-TEXTO-FORMA 1447,-43.2 h 9 ang 0 al 0 «3) TOLERÂNCIAS DE FABRICAÇÃO (NBR 9062, TAB. 2): COMPRIMENTO ±15 mm; SEÇÃO -5/+10 mm;»
-TEXTO ARM-TEXTO-FORMA 1447,-57.6 h 9 ang 0 al 0 «    DISTORÇÃO ±5 mm; LINEARIDADE ±L/1000; POSIÇÃO DOS INSERTOS ±15 mm;»
-TEXTO ARM-TEXTO-FORMA 1447,-72 h 9 ang 0 al 0 «4) UTILIZAR NEOPRENE 15 mm;»
-TEXTO ARM-TEXTO-FORMA 1447,-86.4 h 9 ang 0 al 0 «5) ESTOCAGEM E TRANSPORTE: APOIAR NA POSIÇÃO DAS ALÇAS;»
-TEXTO ARM-TEXTO-FORMA 1447,-100.8 h 9 ang 0 al 0 «6) CANT-1: CANTONEIRA L 2 1/2" x 1/4" (ASTM A572 Gr50), C = 14 cm, COM 2 GRAMPOS ø12,5 (CA-50 SOLDÁVEL) DE 2 PERNAS DE 45 cm (VER RELAÇÃO DO AÇO); SOLDAR EM OBRA À CANTONEIRA DO CONSOLO;»
+TEXTO ARM-TEXTO-FORMA 1447,0 h 9 ang 0 al 0 grupo NOTAS «NOTAS:»
+TEXTO ARM-TEXTO-FORMA 1447,-14.4 h 9 ang 0 al 0 grupo NOTAS «1) DIMENSÕES EM cm;»
+TEXTO ARM-TEXTO-FORMA 1447,-28.8 h 9 ang 0 al 0 grupo NOTAS «2) COBRIMENTOS: FUNDO = 2,5; TOPO = 2,5; LATERAIS = 2,5; PONTAS = 2,5 cm;»
+TEXTO ARM-TEXTO-FORMA 1447,-43.2 h 9 ang 0 al 0 grupo NOTAS «3) TOLERÂNCIAS DE FABRICAÇÃO (NBR 9062, TAB. 2): COMPRIMENTO ±15 mm; SEÇÃO -5/+10 mm;»
+TEXTO ARM-TEXTO-FORMA 1447,-57.6 h 9 ang 0 al 0 grupo NOTAS «    DISTORÇÃO ±5 mm; LINEARIDADE ±L/1000; POSIÇÃO DOS INSERTOS ±15 mm;»
+TEXTO ARM-TEXTO-FORMA 1447,-72 h 9 ang 0 al 0 grupo NOTAS «4) UTILIZAR NEOPRENE 15 mm;»
+TEXTO ARM-TEXTO-FORMA 1447,-86.4 h 9 ang 0 al 0 grupo NOTAS «5) ESTOCAGEM E TRANSPORTE: APOIAR NA POSIÇÃO DAS ALÇAS;»
+TEXTO ARM-TEXTO-FORMA 1447,-100.8 h 9 ang 0 al 0 grupo NOTAS «6) CANT-1: CANTONEIRA L 2 1/2" x 1/4" (ASTM A572 Gr50), C = 14 cm, COM 2 GRAMPOS ø12,5 (CA-50 SOLDÁVEL) DE 2 PERNAS DE 45 cm (VER RELAÇÃO DO AÇO); SOLDAR EM OBRA À CANTONEIRA DO CONSOLO;»
 COTA 0,-195 0,-182.5 pos -25,-188.75 ang 1.57 esc 50
 COTA 0,-182.5 0,-170 pos -47,-176.25 ang 1.57 esc 50
 COTA 737,-195 737,-182.5 pos 762,-188.75 ang 1.57 esc 50
@@ -398,7 +401,7 @@ COTA 1007,-425 1032,-425 pos 1019.5,-440 ang 0 esc 25
 COTA 1032,-410 1032,-365 pos 1047,-387.5 ang 1.57 esc 25
 COTA 1049,-611.5 1049,-554 pos 1055,-582.75 ang 1.57 esc 20
 COTA 1049,-554 1049,-539 pos 1055,-546.5 ang 1.57 esc 20
-TABELA 1447,-124.2 esc 50 «INFORMAÇÕES PARA PRODUÇÃO» larguras 24 11 alinh 02
+TABELA 1447,-124.2 esc 50 grupo PRODUCAO «INFORMAÇÕES PARA PRODUÇÃO» larguras 24 11 alinh 02
   | RESISTÊNCIA AO SAQUE: | fcj = 30 MPa
   | RESISTÊNCIA NA MONTAGEM: | fcj = 35 MPa
   | RESISTÊNCIA 28 DIAS: | fck = 40 MPa

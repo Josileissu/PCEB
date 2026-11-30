@@ -440,20 +440,24 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
             r.Avisos.Add($"Estabilidade lateral (NBR 9062 6.1.6, L = {Num(lAlcas, "0")} cm entre as alças): L/b = {Num(esb, "0.#")} (≤ 50) e " +
                          $"L·h/b² = {Num(ind, "0")} (≤ 500) — verificar a carga crítica, travar ou mudar as alças (6.1.4, 6.1.7).");
 
-        // ---------------- notas e informações para produção ----------------
+        // ---------------- relação do aço, produção e notas na coluna à direita das formas dos estribos ----------------
+        // Padrão do escritório: a relação (com o resumo na mesma TABLE) fica no alto; produção e notas vêm abaixo dela
+        // e o CAD as desloca depois de medir a altura real da tabela. O núcleo só marca o grupo de cada entidade (D26).
         double xD = xEst + bSec + wAba + 30 * hc, yD = 0;
         yD = Notas(c, v, L, xD, yD, fret.Lbpt, TemCantInf(v, true, e) || TemCantInf(v, false, d));
         double vol = (sp != null ? VolumePoligonal(v, b, h, L, e, d) : Volume(b, h, L, e, d)) + aba.VolumeCm3 / 1e6 + ress.VolumeCm3(L) / 1e6, peso = vol * v.Numero("PesoEspecifico") / 1000;
         r.Tabelas.Add(KitDesenho.TabelaProducao(c.Idioma, v.Numero("FcjSaque"), v.Numero("FcjMontagem"), v.Numero("Fck"),
             vol, peso, qtd, xD, yD, escV, protendida: prot,
-            taxaPassiva: prot ? PesoPassivo(r, cfg, zonas, nEstAba * (GrampoNaAba(v, aba) ? aba.Lados : 1)) / vol : 0, taxaAtiva: prot ? PesoAtivo(r, cfg) / vol : 0));
-        r.PosicaoRA = (xD + 75 * hv, 0);
+            taxaPassiva: prot ? PesoPassivo(r, cfg, zonas, nEstAba * (GrampoNaAba(v, aba) ? aba.Lados : 1)) / vol : 0, taxaAtiva: prot ? PesoAtivo(r, cfg) / vol : 0,
+            grupo: ResultadoTemplate.GrupoProducao));
+        r.PosicaoRA = (xD, 0);
 
         // ---------------- detalhes típicos da biblioteca do escritório (DWG; coluna à direita, o usuário ajusta) ----------------
         BibliotecaDetalhes.Pedir(r, BibliotecaDetalhes.RaioEmendasComprimento);
         if ((v.SimNao("InfSoldada") && longs.Any(l => l.Inferior)) || e.TemDente || d.TemDente) BibliotecaDetalhes.Pedir(r, BibliotecaDetalhes.SoldaTirante);
         BibliotecaDetalhes.PosicionarColuna(r, hv);
-        if (r.ColunaDetalhes is { } col) r.ColunaDetalhes = (Math.Max(col.X, r.PosicaoRA.Value.X + 110 * hv), col.Y);
+        // 75 hv = largura reservada à relação/resumo; 5 hv de folga até os detalhes típicos
+        if (r.ColunaDetalhes is { } col) r.ColunaDetalhes = (Math.Max(col.X, xD + 80 * hv), col.Y);
         return r;
     }
 
@@ -574,7 +578,8 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
     /// <summary>Posições das duas alças (cm da ponta esquerda): simétricas ao CG, como no pilar; valores digitados mandam.</summary>
     public static double[] PosicaoAlcas(ValoresTemplate v, double b, double L, ExtremidadeViga e, ExtremidadeViga d)
     {
-        double cg = CentroDeGravidade(b, v.Numero("H"), L, e, d, LerAba(v, v.Numero("H"), L, e, d, null));
+        double h = v.Numero("H");
+        double cg = new VigaPreMoldadaModelo { B = b, H = h, L = L, ExtE = e, ExtD = d, Aba = LerAba(v, h, L, e, d, null) }.CentroDeGravidade();
         var (x1, x2) = KitDesenho.PosicaoAlcas(L, cg, v.Numero("AlcaPct"), v.Numero("AlcaX1"), v.Numero("AlcaX2"));
         return new[] { x1, x2 };
     }
@@ -748,8 +753,8 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
             var (npt, nen) = NotaCantInf(v);
             pt.Add($"{n}) {npt}"); en.Add($"{n++}) {nen}");
         }
-        if (c.Idioma != IdiomaDesenho.EN) y = c.Bloco(pt, x, y, hn) - hn;
-        if (c.Idioma != IdiomaDesenho.PT) y = c.Bloco(en, x, y, hn) - hn;
+        if (c.Idioma != IdiomaDesenho.EN) y = c.Bloco(pt, x, y, hn, grupo: ResultadoTemplate.GrupoNotas) - hn;
+        if (c.Idioma != IdiomaDesenho.PT) y = c.Bloco(en, x, y, hn, grupo: ResultadoTemplate.GrupoNotas) - hn;
         return y;
     }
 }
