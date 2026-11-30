@@ -61,7 +61,7 @@ public sealed class PreviaPerfilI
         if (Modelo.Perfil != null)
             linhas.Add($"Comprimento = {Modelo.ComprimentoGeometria:0.#} cm; massa = {Modelo.Massa():0.#} kg");
         if (Resultado != null)
-            linhas.Add($"Verificações: {Resultado.Verificacoes.Count} ({Resultado.Situacao}); avisos: {Avisos.Count}");
+            linhas.Add($"Verificações: {Resultado.Verificacoes.Count} ({DEB.Core.Documentacao.RelatorioHtml.Selo(Resultado.Situacao)}); avisos: {Avisos.Count}");
         return linhas;
     }
 }

@@ -503,45 +503,6 @@ public sealed partial class TemplatePilarPreMoldado
     }
 
     /// <summary>
-    /// Verificações que valem para o pilar todo, pelas regras únicas do núcleo (<see cref="VP"/>, <see cref="RegrasCobrimento"/>;
-    /// docs/04_arquitetura/verificacoes_normativas.md). Avisos, não bloqueiam.
-    /// </summary>
-    private static void VerificarArmadura(ResultadoTemplate r, ValoresTemplate v, double b, double h, double[] cob,
-                                          List<LinhaLongitudinal> linhas, List<ZonaEstribo> zonas)
-    {
-        var lista = new ListaVerificacoes();
-        double bMm = b * 10, hMm = h * 10, menor = Math.Min(bMm, hMm);
-        string aco = v["LongAco"], acoEst = v["EstAco"];
-        double fck = v.Numero("Fck");
-        lista.Add(VP.DimensaoMinima(bMm, hMm), false);
-        lista.Add(VP.PilarParede(bMm, hMm), false);
-        foreach (var phi in linhas.Select(x => x.Bitola).Distinct())
-            lista.Add(VP.BitolaLongitudinal(phi, menor), false);
-        double phiEqMax = linhas.Max(x => x.Bitola * Math.Sqrt(Math.Max(1, x.Feixe))), phiMin = linhas.Min(x => x.Bitola);
-        foreach (var z in zonas.GroupBy(z => (z.Bitola, z.Esp)).Select(g => g.First()))
-        {
-            lista.Add(VP.BitolaEstribo(z.Bitola, phiEqMax, z.Esp * 10, TabelasNbr.Fyk(acoEst)), false);
-            lista.Add(VP.EspacamentoEstribos(z.Esp * 10, menor, phiMin, aco), false);
-        }
-        lista.Add(VP.ConcretoAltaResistencia(fck), false);
-        // pelo menos uma barra em cada vértice, no pilar todo
-        double yIni = zonas.Min(z => z.Y1), yFim = zonas.Max(z => z.Y2), y = yIni;
-        foreach (var l in linhas.Where(l => l.Arranjo == ArrCantos).OrderBy(l => l.Ini))
-            if (l.Ini <= y + 1e-6) y = Math.Max(y, l.Fim);
-        lista.Add(VP.Vertices(y, yFim), false);
-        // cobrimento das faces (cob: faces 3, 2, 1, 4, topo, base) com as reduções do pré-moldado aplicadas e avisadas
-        var dc = new DadosCobrimento
-        {
-            Classe = TabelasNbr.Classe(v["ClasseAgressividade"]), Elemento = ElementoCobrimento.VigaPilar, PreMoldado = true,
-            FckMPa = fck, AguaCimentoAte045 = v.SimNao("AguaCimento045"),
-            CobrimentoMm = cob.Take(4).Min() * 10, MaiorBitolaMm = zonas.Max(z => z.Bitola), AgregadoMm = v.Numero("DiamAgregado"),
-        };
-        foreach (var x in RegrasCobrimento.Verificar(dc)) lista.Add(x, false);
-        foreach (var a in lista.Avisos()) Aviso(r, a);
-        r.Verificacoes.Juntar(lista);
-    }
-
-    /// <summary>
     /// Consolos (NBR 9062, 7.3; Etapa 2 das verificações): uma vez por tipo usado no pilar, pelas regras únicas do núcleo
     /// (<see cref="VerificacoesConsolo"/>). Cobrimento do consolo = o menor das faces do pilar.
     /// </summary>

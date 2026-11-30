@@ -26,9 +26,7 @@ public sealed class VigaPreMoldadaModelo
 
     /// <summary>Volume de concreto (m³): seção cheia menos os recortes dos dentes, mais aba e ressalto.</summary>
     public double Volume() =>
-        (B * H * L - B * ExtE.Recorte(H) * ExtE.CompDente - B * ExtD.Recorte(H) * ExtD.CompDente) / 1e6
-        + (Aba?.VolumeCm3 ?? 0) / 1e6
-        + (Ressalto?.VolumeCm3(L) ?? 0) / 1e6;
+        TemplateVigaPreMoldada.Volume(B, H, L, ExtE, ExtD) + (Aba?.VolumeCm3 ?? 0) / 1e6 + (Ressalto?.VolumeCm3(L) ?? 0) / 1e6;
 
     /// <summary>Posição do CG ao longo da viga (cm da ponta esquerda), com os recortes dos dentes e a aba.</summary>
     public double CentroDeGravidade() => TemplateVigaPreMoldada.CentroDeGravidade(B, H, L, ExtE, ExtD, Aba);
@@ -43,17 +41,17 @@ public sealed class VigaPreMoldadaModelo
         return avisos;
     }
 
-    public static VigaPreMoldadaModelo De(ValoresTemplate v) =>
-        new VigaPreMoldadaModelo
+    public static VigaPreMoldadaModelo De(ValoresTemplate v)
+    {
+        double b = v.Numero("B"), h = v.Numero("H"), l = v.Numero("L");
+        var ignorar = new List<string>();   // os avisos da leitura saem no desenho do template
+        var e = TemplateVigaPreMoldada.LerExtremidade(v, true, TemplateVigaPreMoldada.CatalogoDentes, ignorar);
+        var d = TemplateVigaPreMoldada.LerExtremidade(v, false, TemplateVigaPreMoldada.CatalogoDentes, ignorar);
+        return new VigaPreMoldadaModelo
         {
-            B = v.Numero("B"),
-            H = v.Numero("H"),
-            L = v.Numero("L"),
-            ExtE = TemplateVigaPreMoldada.LerExtremidade(v, true, TemplateVigaPreMoldada.CatalogoDentes, new List<string>()),
-            ExtD = TemplateVigaPreMoldada.LerExtremidade(v, false, TemplateVigaPreMoldada.CatalogoDentes, new List<string>()),
-            Aba = TemplateVigaPreMoldada.LerAba(v, v.Numero("H"), v.Numero("L"),
-                TemplateVigaPreMoldada.LerExtremidade(v, true, TemplateVigaPreMoldada.CatalogoDentes, new List<string>()),
-                TemplateVigaPreMoldada.LerExtremidade(v, false, TemplateVigaPreMoldada.CatalogoDentes, new List<string>()), new List<string>()),
-            Ressalto = TemplateVigaPreMoldada.LerRessalto(v, v.Numero("B"), v.Numero("H"), new List<string>()),
+            B = b, H = h, L = l, ExtE = e, ExtD = d,
+            Aba = TemplateVigaPreMoldada.LerAba(v, h, l, e, d, ignorar),
+            Ressalto = TemplateVigaPreMoldada.LerRessalto(v, b, h, ignorar),
         };
+    }
 }

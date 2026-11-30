@@ -86,12 +86,17 @@ public sealed class PilarPreMoldadoModelo
         r.Verificacoes.Juntar(lista);
     }
 
-    public static PilarPreMoldadoModelo De(ValoresTemplate v) =>
-        De(v.Numero("B"), v.Numero("H"), v.Numero("L"), Math.Max(0, v.Numero("Chanfro")),
-           TemplatePilarPreMoldado.Cobrimentos(v),
-           TemplatePilarPreMoldado.LerZonas(v, TemplatePilarPreMoldado.Cobrimentos(v)[5], v.Numero("L") - TemplatePilarPreMoldado.Cobrimentos(v)[4], v.Numero("L"), new List<string>()),
-           TemplatePilarPreMoldado.LerLongitudinais(v, TemplatePilarPreMoldado.Cobrimentos(v)[5], v.Numero("L") - TemplatePilarPreMoldado.Cobrimentos(v)[4], new List<string>()),
-           TemplatePilarPreMoldado.LerConsolos(v, TemplatePilarPreMoldado.Catalogo, v.Numero("L"), new List<string>()));
+    public static PilarPreMoldadoModelo De(ValoresTemplate v)
+    {
+        double l = v.Numero("L");
+        var cob = TemplatePilarPreMoldado.Cobrimentos(v);
+        double yIni = cob[5], yFim = l - cob[4];
+        var ignorar = new List<string>();   // os avisos da leitura saem no desenho do template
+        return De(v.Numero("B"), v.Numero("H"), l, Math.Max(0, v.Numero("Chanfro")), cob,
+            TemplatePilarPreMoldado.LerZonas(v, yIni, yFim, l, ignorar),
+            TemplatePilarPreMoldado.LerLongitudinais(v, yIni, yFim, ignorar),
+            TemplatePilarPreMoldado.LerConsolos(v, TemplatePilarPreMoldado.Catalogo, l, ignorar));
+    }
 
     public static PilarPreMoldadoModelo De(double b, double h, double l, double chanfro, double[] cobrimentos,
         List<ZonaEstribo> zonas, List<LinhaLongitudinal> linhas, List<ConsoloPilar> consolos) =>
@@ -106,7 +111,7 @@ public sealed class PilarPreMoldadoModelo
     /// </summary>
     public void VerificarSuporteConsolos(ResultadoTemplate r, ValoresTemplate v, Dictionary<int, List<BarraNaSecao>> posicoes)
     {
-        var consolos = TemplatePilarPreMoldado.LerConsolos(v, TemplatePilarPreMoldado.Catalogo, L, new List<string>());
+        var consolos = Consolos.Count > 0 ? Consolos : TemplatePilarPreMoldado.LerConsolos(v, TemplatePilarPreMoldado.Catalogo, L, new List<string>());
         if (consolos.Count == 0) return;
         var lista = new ListaVerificacoes();
         double phiEst = TemplatePilarPreMoldado.BitolaMaxEstribo(v), phiLong = TemplatePilarPreMoldado.BitolaMaxLongitudinal(v);

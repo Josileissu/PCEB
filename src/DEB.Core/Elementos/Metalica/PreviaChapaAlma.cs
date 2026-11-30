@@ -66,7 +66,7 @@ public sealed class PreviaChapaAlma
             : $"Parafusos: {d.N} ø{d.Db:0.#} mm {d.Parafuso.Nome}, passo {d.S:0} mm");
         if (Modelo.Pilar != null) linhas.Add($"Pilar de apoio: {Modelo.Pilar.Nome}");
         if (Resultado != null)
-            linhas.Add($"Verificações: {Resultado.Verificacoes.Count} ({Resultado.Situacao}); avisos: {Avisos.Count}");
+            linhas.Add($"Verificações: {Resultado.Verificacoes.Count} ({DEB.Core.Documentacao.RelatorioHtml.Selo(Resultado.Situacao)}); avisos: {Avisos.Count}");
         return linhas;
     }
 }

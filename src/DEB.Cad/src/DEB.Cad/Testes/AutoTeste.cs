@@ -2482,8 +2482,11 @@ public sealed class AutoTeste
         {
             var r = t.Gerar(v, cfg);
             // a viga com aba sempre avisa da suspensão (e do içamento, com aba de um lado só): esses não contam
-            var avisos = r.Avisos.Where(a => !a.StartsWith("Aba") && !a.StartsWith("Ressalto e ligação")).ToList();
-            Checar(avisos.Count == 0, $"{nome}: sem avisos ({string.Join(" | ", avisos)})");
+            // as verificações normativas ("Não atende (V3): …", "Conferir (G2): …") também saem como avisos e são esperadas
+            // nestes casos de desenho; o teste confere só os avisos de leitura e de desenho do template
+            var avisos = r.Avisos.Where(a => !a.StartsWith("Aba") && !a.StartsWith("Ressalto e ligação") &&
+                                             !a.StartsWith("Não atende (") && !a.StartsWith("Conferir (")).ToList();
+            Checar(avisos.Count == 0, $"{nome}: sem avisos de leitura ou desenho ({string.Join(" | ", avisos)})");
             if (v["Aba"] != Core.Elementos.Viga.PreMoldada.TemplateVigaPreMoldada.AbaSem)
             {
                 Checar(r.Barras.Any(bb => bb.Nome == "abaestribo") && r.Barras.Any(bb => bb.Nome == "abalong"), $"{nome}: estribo e longitudinais da aba");

@@ -490,7 +490,8 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
     /// <summary>Posições das duas alças (cm da ponta esquerda): simétricas ao CG, como no pilar; valores digitados mandam.</summary>
     public static double[] PosicaoAlcas(ValoresTemplate v, double b, double L, ExtremidadeViga e, ExtremidadeViga d)
     {
-        double cg = VigaPreMoldadaModelo.De(v).CentroDeGravidade();
+        double h = v.Numero("H");
+        double cg = new VigaPreMoldadaModelo { B = b, H = h, L = L, ExtE = e, ExtD = d, Aba = LerAba(v, h, L, e, d, null) }.CentroDeGravidade();
         var (x1, x2) = KitDesenho.PosicaoAlcas(L, cg, v.Numero("AlcaPct"), v.Numero("AlcaX1"), v.Numero("AlcaX2"));
         return new[] { x1, x2 };
     }

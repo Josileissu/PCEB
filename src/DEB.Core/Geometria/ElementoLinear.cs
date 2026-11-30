@@ -16,8 +16,10 @@ public sealed class FeatureLocal
     public double Posicao { get; set; }
     /// <summary>Comprimento da feature ao longo do eixo (cm).</summary>
     public double Comprimento { get; set; }
-    /// <summary>Seção da feature; null = a seção do elemento.</summary>
+    /// <summary>Seção da feature; null = nenhuma (a feature só marca a posição e não muda o volume).</summary>
     public SecaoTransversal Secao { get; set; }
+    /// <summary>true = a seção da feature é retirada do elemento (dente, abertura); false = acrescentada (consolo, reforço).</summary>
+    public bool Recorte { get; set; }
 }
 
 /// <summary>
@@ -30,17 +32,17 @@ public sealed class ElementoLinear
     public double Comprimento { get; set; }
     public List<FeatureLocal> Features { get; set; } = new List<FeatureLocal>();
 
-    /// <summary>Volume de concreto (m³): seção base × comprimento, mais as features com seção própria.</summary>
+    /// <summary>
+    /// Volume de concreto (m³): seção base × comprimento, mais as features acrescentadas e menos as de recorte. Feature sem seção
+    /// própria não muda o volume (antes somava a seção do elemento de novo).
+    /// </summary>
     public double Volume()
     {
         if (Secao == null || Comprimento <= 0) return 0;
         double v = Secao.Area * Comprimento;
         foreach (var f in Features)
-        {
-            var s = f.Secao ?? Secao;
-            if (s != null && f.Comprimento > 0) v += s.Area * f.Comprimento;
-        }
-        return v / 1e6;
+            if (f.Secao != null && f.Comprimento > 0) v += (f.Recorte ? -1 : 1) * f.Secao.Area * f.Comprimento;
+        return Math.Max(0, v) / 1e6;
     }
 
     /// <summary>Posições das features ao longo do eixo, ordenadas.</summary>

@@ -428,8 +428,7 @@ public sealed partial class TemplatePilarPreMoldado : ITemplateArmadura
         if (c.Idioma != IdiomaDesenho.PT) yCur = c.Bloco(notasEn, xD, yCur, hn) - hn;
 
         // informações para produção (volume e peso calculados)
-        var modeloVolume = PilarPreMoldadoModelo.De(v);
-        double vol = modeloVolume.VolumeTotal();
+        double vol = new PilarPreMoldadoModelo { B = b, H = h, L = L, Chanfro = ch, Consolos = consolos }.VolumeTotal();
         double peso = vol * v.Numero("PesoEspecifico") / 1000; // t
         int qtd = Math.Max(1, v.Inteiro("Quantidade"));
         r.Tabelas.Add(TabelaProducao(c.Idioma, v.Numero("FcjSaque"), v.Numero("FcjMontagem"), v.Numero("Fck"), vol, peso, qtd, xD, yCur, escV));
