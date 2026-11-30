@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DEB.Cad.Infra;
+using DEB.Cad.Relacao;
 using DEB.Core.Analise.Objetos;
 using DEB.Core.Configuracao;
 using DEB.Core.Elementos.Viga.PreMoldada;
@@ -74,7 +75,8 @@ public sealed class ComandosAnaliseViga
         using (var tr = db.TransactionManager.StartTransaction())
         {
             foreach (var oid in ids)
-                if (tr.GetObject(oid, OpenMode.ForRead) is Table t)
+                // a relação do aço da viga também leva PCEB_ANALISE (para sair junto no recálculo), mas não é tabela de carga
+                if (tr.GetObject(oid, OpenMode.ForRead) is Table t && ServicoRA.Opcoes(t, cfg) == null)
                 {
                     var linhas = new List<string[]>();
                     for (int l = 1; l < t.Rows.Count; l++)
@@ -179,16 +181,20 @@ public sealed class ComandosAnaliseViga
             ed?.WriteMessage($"\nCatálogo de dentes (ARMDENTES): {string.Join(", ", calc.DentesPropostos.Select(t => t.Nome))} gravado(s).");
         }
         var res = new TemplateVigaPreMoldada().Gerar(calc.Proposta, cfg);
-        res.PosicaoRA = null;   // a relação do aço das tabelas que já existem é atualizada; nenhuma tabela nova por recálculo
+        // res.PosicaoRA vem do template: a coluna da relação do aço é definida no núcleo (D26); o CAD só a desenha
+        var desenhadas = new List<ObjectId>();
         using (var tr = db.TransactionManager.StartTransaction())
         {
-            ComandosTemplate.Desenhar(tr, db, cfg, res, pt, atualizarRA: true, template: new TemplateVigaPreMoldada(), valores: calc.Proposta);
+            ComandosTemplate.Desenhar(tr, db, cfg, res, pt, atualizarRA: true, entidades: desenhadas,
+                template: new TemplateVigaPreMoldada(), valores: calc.Proposta);
             tr.Commit();
         }
         // a referência nova do bloco só aparece em GetBlockReferenceIds depois do commit (armadilha do AGENTS.md): marca noutra transação
         using (var tr = db.TransactionManager.StartTransaction())
         {
             GarantirRegApp(db, tr);
+            ObjectId idRA = TabelaRA(tr, desenhadas, cfg, res.Detalhamento);
+            if (!idRA.IsNull) MarcarAnalise(tr, idRA, id);
             if (!string.IsNullOrEmpty(res.Detalhamento))
             {
                 var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
@@ -198,6 +204,9 @@ public sealed class ComandosAnaliseViga
                     foreach (ObjectId rid in def.GetBlockReferenceIds(true, false))
                     {
                         if (rid.IsErased) continue;
+                        // a altura da relação só é conhecida depois de preenchida no CAD: produção e notas descem para baixo dela
+                        PosicionarNotasAbaixoRA(tr, db, cfg, res, idRA, rid);
+                        AjustarColunaDetalhes(tr, db, cfg, res, idRA, rid);
                         var br = (Entity)tr.GetObject(rid, OpenMode.ForWrite);
                         try { fundo = Math.Min(fundo, br.GeometricExtents.MinPoint.Y); } catch (Exception) { }
                         using var rb = new ResultBuffer(new TypedValue((int)DxfCode.ExtendedDataRegAppName, App), new TypedValue((int)DxfCode.ExtendedDataAsciiString, id));
@@ -276,20 +285,31 @@ public sealed class ComandosAnaliseViga
         }
         if (bloco.IsNull || bloco.IsErased) { ed?.WriteMessage("\nO detalhamento não está mais no desenho."); return; }
         Point3d origem;
+        string nomeAntigo;
         using (var tr = db.TransactionManager.StartTransaction())
         {
             var br = (BlockReference)tr.GetObject(bloco, OpenMode.ForRead);
+            nomeAntigo = ServicoRA.NomeBloco(tr, br);
             var g = ValoresNoBloco.Ler(tr, (BlockTableRecord)tr.GetObject(br.BlockTableRecord, OpenMode.ForRead));
             origem = br.Position - (g?.Deslocamento ?? new Vector3d());
             tr.Commit();
         }
+        ApagarTabelaRA(db, cfg, nomeAntigo);
         Apagar(db, new[] { bloco });
         var t = new TemplateVigaPreMoldada();
         var res = t.Gerar(v, cfg);
-        res.PosicaoRA = null;
+        var desenhadas = new List<ObjectId>();
         using (var tr = db.TransactionManager.StartTransaction())
         {
-            ComandosTemplate.Desenhar(tr, db, cfg, res, origem, atualizarRA: true, template: t, valores: v);
+            ComandosTemplate.Desenhar(tr, db, cfg, res, origem, atualizarRA: true, entidades: desenhadas, template: t, valores: v);
+            tr.Commit();
+        }
+        using (var tr = db.TransactionManager.StartTransaction())
+        {
+            var idRA = TabelaRA(tr, desenhadas, cfg, res.Detalhamento);
+            var rid = ReferenciaDeBloco(tr, db, res.Detalhamento);
+            PosicionarNotasAbaixoRA(tr, db, cfg, res, idRA, rid);
+            AjustarColunaDetalhes(tr, db, cfg, res, idRA, rid);
             tr.Commit();
         }
         ed?.WriteMessage($"\nDetalhamento \"{res.Detalhamento}\" atualizado.");
@@ -305,6 +325,176 @@ public sealed class ComandosAnaliseViga
         if (p == null) { ed.WriteMessage("\nNada para atualizar: edite os parâmetros na paleta Armadura, aba \"Viga\"."); return; }
         AtualizarViga(ed, db, cfg, p.Value.Analise, p.Value.Bloco, p.Value.Valores);
     });
+
+    // ------------------------------------------------------------------ relação do aço do detalhamento
+
+    /// <summary>A relação parcial criada pelo template para este detalhamento (null = não foi desenhada).</summary>
+    private static ObjectId TabelaRA(Transaction tr, IEnumerable<ObjectId> entidades, ConfiguracaoArmadura cfg, string nome) =>
+        entidades.Select(oid => tr.GetObject(oid, OpenMode.ForRead) as Table)
+            .FirstOrDefault(t => t != null && ServicoRA.Opcoes(t, cfg) is { } op &&
+                op.Blocos.Any(b => string.Equals(b, nome, StringComparison.OrdinalIgnoreCase)))?.ObjectId ?? ObjectId.Null;
+
+    private static ObjectId ReferenciaDeBloco(Transaction tr, Database db, string nome)
+    {
+        if (string.IsNullOrEmpty(nome)) return ObjectId.Null;
+        var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+        if (!bt.Has(nome)) return ObjectId.Null;
+        var def = (BlockTableRecord)tr.GetObject(bt[nome], OpenMode.ForRead);
+        return def.GetBlockReferenceIds(true, false).Cast<ObjectId>().FirstOrDefault(oid => !oid.IsErased);
+    }
+
+    /// <summary>
+    /// O núcleo marca as notas e a produção com grupos lógicos no XData; o CAD mede a altura REAL da relação depois de
+    /// preencher a tabela e desloca cada grupo inteiro: produção 2 alturas de texto abaixo da relação, notas 2 alturas
+    /// abaixo da produção. Nada de procurar texto por prefixo ou filtrar por X — linhas recuadas e "NOTES:" também vão.
+    /// </summary>
+    private static void PosicionarNotasAbaixoRA(Transaction tr, Database db, ConfiguracaoArmadura cfg, ResultadoTemplate res,
+        ObjectId idRA, ObjectId idBloco)
+    {
+        if (idRA.IsNull || idBloco.IsNull) return;
+        var ra = tr.GetObject(idRA, OpenMode.ForRead) as Table;
+        var br = tr.GetObject(idBloco, OpenMode.ForRead) as BlockReference;
+        if (ra == null || br == null) return;
+        var def = (BlockTableRecord)tr.GetObject(br.BlockTableRecord, OpenMode.ForWrite);
+        double cpu = Desenho.CmPorUnidade(db, cfg);
+        double h = cfg.AlturaTexto(cpu, res.Escala > 0 ? res.Escala : cfg.Escala);
+
+        // A tabela da relação do aço fica FORA do bloco; o bloco é inserido na origem do desenho. Medir as entidades
+        // dentro da definição dá coordenadas relativas ao bloco; trazer a relação para esse sistema antes de comparar.
+        Point3d pRA = new Point3d(ra.Position.X - br.Position.X, ra.Position.Y - br.Position.Y, 0);
+        double fundoRA = pRA.Y;
+        try { var ext = ra.GeometricExtents; fundoRA = ext.MinPoint.Y - br.Position.Y; } catch (Exception) { }
+        if (!(fundoRA < pRA.Y)) fundoRA = pRA.Y - Math.Max(1, ra.Rows.Count) * 2 * h;
+
+        double? xColuna = null;
+        foreach (ObjectId oid in def)
+        {
+            var e = tr.GetObject(oid, OpenMode.ForRead) as Entity;
+            if (e != null && XDataCad.GrupoTemplate(e) == ResultadoTemplate.GrupoProducao) { xColuna = e.GeometricExtents.MinPoint.X; break; }
+        }
+        if (!xColuna.HasValue) return;
+
+        // Move cada grupo de uma vez; o deslocamento vertical depende da altura real da produção já reposicionada.
+        double topoAtual = double.MaxValue;
+        foreach (ObjectId oid in def)
+        {
+            var e = tr.GetObject(oid, OpenMode.ForRead) as Entity;
+            if (e != null && XDataCad.GrupoTemplate(e) == ResultadoTemplate.GrupoProducao)
+                try { topoAtual = Math.Min(topoAtual, e.GeometricExtents.MaxPoint.Y); } catch (Exception) { }
+        }
+        double dyProd = topoAtual == double.MaxValue ? 0 : (fundoRA - 2 * h) - topoAtual;
+        MoverGrupo(tr, def, ResultadoTemplate.GrupoProducao, new Vector3d(pRA.X - xColuna.Value, dyProd, 0));
+
+        double fundoProd = double.MaxValue;
+        foreach (ObjectId oid in def)
+        {
+            var e = tr.GetObject(oid, OpenMode.ForRead) as Entity;
+            if (e == null || XDataCad.GrupoTemplate(e) != ResultadoTemplate.GrupoProducao) continue;
+            try { fundoProd = Math.Min(fundoProd, e.GeometricExtents.MinPoint.Y); } catch (Exception) { }
+        }
+        if (fundoProd == double.MaxValue) fundoProd = fundoRA - 2 * h;
+        MoverGrupo(tr, def, ResultadoTemplate.GrupoNotas, new Vector3d(0, fundoProd - 2 * h - NotasMaisAltas(tr, def), 0));
+    }
+
+    /// <summary>
+    /// A coluna dos detalhes típicos começa à direita da MAIOR borda real entre relação/resumo, produção e notas, mais
+    /// 5 alturas de texto. As larguras só são conhecidas depois de empilhar e preencher as tabelas no CAD; por isso os
+    /// blocos dos detalhes (camada ARM-DETALHE-TIPICO) são deslocados aqui, no recálculo e na paleta.
+    /// </summary>
+    private static void AjustarColunaDetalhes(Transaction tr, Database db, ConfiguracaoArmadura cfg, ResultadoTemplate res,
+        ObjectId idRA, ObjectId idBloco)
+    {
+        if (idBloco.IsNull) return;
+        var br = tr.GetObject(idBloco, OpenMode.ForRead) as BlockReference;
+        if (br == null) return;
+        var def = (BlockTableRecord)tr.GetObject(br.BlockTableRecord, OpenMode.ForWrite);
+        double cpu = Desenho.CmPorUnidade(db, cfg);
+        double h = cfg.AlturaTexto(cpu, res.Escala > 0 ? res.Escala : cfg.Escala);
+
+        double direita = double.MinValue;
+        if (!idRA.IsNull && tr.GetObject(idRA, OpenMode.ForRead) is Table ra)
+            try { direita = Math.Max(direita, ra.GeometricExtents.MaxPoint.X - br.Position.X); } catch (Exception) { }
+
+        var detalhes = new List<Entity>();
+        double esquerdaDetalhes = double.MaxValue;
+        foreach (ObjectId oid in def)
+        {
+            var e = tr.GetObject(oid, OpenMode.ForRead) as Entity;
+            if (e == null) continue;
+            var g = XDataCad.GrupoTemplate(e);
+            if (g == ResultadoTemplate.GrupoProducao || g == ResultadoTemplate.GrupoNotas)
+            {
+                // tabela dentro da definição do bloco: GeometricExtents não é confiável; a largura das colunas é
+                if (e is Table tp) direita = Math.Max(direita, tp.Position.X + tp.Width);
+                else try { direita = Math.Max(direita, e.GeometricExtents.MaxPoint.X); } catch (Exception) { }
+            }
+            if (e.Layer != "ARM-DETALHE-TIPICO") continue;
+            detalhes.Add(e);
+            try { esquerdaDetalhes = Math.Min(esquerdaDetalhes, e.GeometricExtents.MinPoint.X); } catch (Exception) { }
+        }
+        if (detalhes.Count == 0 || direita == double.MinValue) return;
+        if (esquerdaDetalhes == double.MaxValue)
+        {
+            var primeiro = detalhes.OfType<BlockReference>().FirstOrDefault();
+            if (primeiro == null) return;
+            esquerdaDetalhes = primeiro.Position.X;
+        }
+
+        double dx = (direita + 5 * h) - esquerdaDetalhes;
+        if (Math.Abs(dx) < 1e-9) return;
+        var move = Matrix3d.Displacement(new Vector3d(dx, 0, 0));
+        foreach (var e in detalhes)
+        {
+            if (!e.IsWriteEnabled) e.UpgradeOpen();
+            e.TransformBy(move);
+        }
+    }
+
+    private static double NotasMaisAltas(Transaction tr, BlockTableRecord def)
+    {
+        double y = double.MinValue;
+        foreach (ObjectId oid in def)
+            if (tr.GetObject(oid, OpenMode.ForRead) is Entity e && XDataCad.GrupoTemplate(e) == ResultadoTemplate.GrupoNotas)
+                try { y = Math.Max(y, e.GeometricExtents.MaxPoint.Y); } catch (Exception) { }
+        return y == double.MinValue ? 0 : y;
+    }
+
+    private static void MoverGrupo(Transaction tr, BlockTableRecord def, string grupo, Vector3d v)
+    {
+        if (v.IsZeroLength()) return;
+        var move = Matrix3d.Displacement(v);
+        foreach (ObjectId oid in def)
+        {
+            var e = tr.GetObject(oid, OpenMode.ForRead) as Entity;
+            if (e == null || XDataCad.GrupoTemplate(e) != grupo) continue;
+            if (!e.IsWriteEnabled) e.UpgradeOpen();
+            e.TransformBy(move);
+        }
+    }
+
+    /// <summary>Remove a relação parcial gerada para um detalhamento solto antes de redesenhá-lo (paleta "Viga").</summary>
+    private static void ApagarTabelaRA(Database db, ConfiguracaoArmadura cfg, string nome)
+    {
+        if (string.IsNullOrEmpty(nome)) return;
+        using var tr = db.TransactionManager.StartTransaction();
+        foreach (var oid in Desenho.Entidades<Table>(db, tr))
+        {
+            var t = (Table)tr.GetObject(oid, OpenMode.ForRead);
+            if (ServicoRA.Opcoes(t, cfg) is not { } op || !op.NomeNoTitulo || op.Blocos.Count != 1 ||
+                !string.Equals(op.Blocos[0], nome, StringComparison.OrdinalIgnoreCase)) continue;
+            ServicoRA.ApagarDetalhes(tr, t, cfg);
+            if (!t.IsWriteEnabled) t.UpgradeOpen();
+            t.Erase();
+        }
+        tr.Commit();
+    }
+
+    private static void MarcarAnalise(Transaction tr, ObjectId oid, string id)
+    {
+        if (!(tr.GetObject(oid, OpenMode.ForWrite) is Entity e)) return;
+        using var rb = new ResultBuffer(new TypedValue((int)DxfCode.ExtendedDataRegAppName, App), new TypedValue((int)DxfCode.ExtendedDataAsciiString, id));
+        e.XData = rb;
+    }
 
     // ------------------------------------------------------------------ marcação e registro no desenho
 

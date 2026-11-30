@@ -57,6 +57,26 @@ internal static class XDataCad
         o.XData = rb;
     }
 
+    private const string ChaveGrupoTemplate = "GRUPO";
+
+    /// <summary>Marca um texto/tabela gerado pelo template como parte de um grupo lógico (notas, produção).</summary>
+    public static void GravarGrupoTemplate(DBObject o, string grupo) => Gravar(o, new List<CampoXData>
+    {
+        new CampoXData(CampoXData.Texto, ChaveGrupoTemplate),
+        new CampoXData(CampoXData.Texto, grupo ?? ""),
+    });
+
+    /// <summary>Grupo lógico marcado pelo template; vazio se o objeto não pertence a nenhum.</summary>
+    public static string GrupoTemplate(DBObject o)
+    {
+        var c = Ler(o);
+        if (c == null) return "";
+        for (int i = 0; i + 1 < c.Count; i++)
+            if (c[i].Codigo == CampoXData.Texto && (c[i].Valor as string) == ChaveGrupoTemplate)
+                return c[i + 1].Valor as string ?? "";
+        return "";
+    }
+
     public static TipoParte Tipo(DBObject o)
     {
         var c = Ler(o);

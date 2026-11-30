@@ -269,6 +269,7 @@ public sealed class ComandosTemplate
         double cpu = Desenho.CmPorUnidade(db, cfg);
         var esp = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite);
         var todos = new List<ObjectId>();
+        XDataCad.GarantirRegApp(db, tr);   // grupos lógicos das notas/produção sobrevivem ao DeepClone do bloco
         Point2d P(double x, double y) => new Point2d(origem.X + x / cpu, origem.Y + y / cpu);
         Point3d P3(double x, double y) { var q = P(x, y); return new Point3d(q.X, q.Y, origem.Z); }
         ObjectId Layer(string nome, short cor) => Desenho.GarantirLayer(db, tr, nome, cor);
@@ -306,6 +307,7 @@ public sealed class ComandosTemplate
                 txt.AlignmentPoint = p;
             }
             Add(txt, Layer(t.Layer, CorDoLayer(t.Layer)));
+            if (!string.IsNullOrEmpty(t.Grupo)) XDataCad.GravarGrupoTemplate(txt, t.Grupo);
             if (t.Alinhamento != 0) txt.AdjustAlignment(db);
         }
         foreach (var c in r.Cotas)
@@ -468,7 +470,10 @@ public sealed class ComandosTemplate
             op.Escala = r.Escala;
             op.Blocos.Add(nome);
             op.NomeNoTitulo = true;
-            Relacao.ServicoRA.Inserir(db, tr, P3(r.PosicaoRA.Value.X, r.PosicaoRA.Value.Y), cfg, op, atualizarRA);
+            // a tabela fica FORA do bloco (não entra no DeepClone), mas continua nas entidades devolvidas ao chamador:
+            // a análise marca a tabela para apagá-la junto da análise no recálculo (ComandosAnaliseViga)
+            var idRA = Relacao.ServicoRA.Inserir(db, tr, P3(r.PosicaoRA.Value.X, r.PosicaoRA.Value.Y), cfg, op, atualizarRA);
+            todos.Add(idRA);
         }
         else if (atualizarRA) Relacao.ServicoRA.Atualizar(db, tr, cfg);
         entidades?.AddRange(todos.Concat(ids).Distinct().Where(i => !i.IsErased));
@@ -535,6 +540,7 @@ public sealed class ComandosTemplate
         if (db.Tablestyle.IsValid) tab.TableStyle = db.Tablestyle;
         esp.AppendEntity(tab);
         tr.AddNewlyCreatedDBObject(tab, true);
+        if (!string.IsNullOrEmpty(t.Grupo)) XDataCad.GravarGrupoTemplate(tab, t.Grupo);
         tab.SetSize(t.Linhas.Count + 1, cols);
         // margem do texto dentro das células (sem ela o texto encosta nas bordas)
         try { tab.HorizontalCellMargin = 0.5 * h; tab.VerticalCellMargin = 0.3 * h; }

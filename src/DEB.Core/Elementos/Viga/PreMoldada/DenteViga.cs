@@ -168,13 +168,17 @@ public sealed partial class TemplateVigaPreMoldada
             Nome = nome, Bitola = phi, Aco = aco, Quantidade = 1, Escala = esc,
             Vertices = { (x + s * (r + 1), y + r + 1), (x + s * (r + 1) + s * dx, y + r + 1 + dy) },
             Formatos = { FormatoSegmento.Linha },
-            PosicaoDescricao = (x + s * (r + 1 + dx / 2) - s * 1.2 * hv, y + r + 1 + dy / 2 + 1.2 * hv),
-            RotacaoDescricao = esquerda ? -ang : ang,
         };
+        // descrição na horizontal, fora da ponta da barra (para fora da viga): centrada na diagonal ela cruzava a cota do
+        // comprimento da própria barra; "VER DET. DE SOLDA" logo abaixo dela (5,2 alturas abaixo do círculo caía na linha de baixo)
+        double xp = x + s * (r + 1 + dx), yp = y + r + 1 + dy;
+        double meia = KitDesenho.LarguraTexto("1 N99 ø20.0 C=999", hv) / 2;
+        double xc = xp + s * (1.0 * hv + meia);
+        bt.PosicaoDescricao = (xc, yp + 0.5 * hv);
         c.R.Barras.Add(bt);
         var txt = c.Linhas("VER DET. DE SOLDA", "SEE WELDING DET.");
-        double yy = y - r - 5.2 * hv;   // abaixo da função da barra
-        foreach (var t in txt) { c.Texto(t, x, yy, 0.6 * hv, 1); yy -= 0.9 * hv; }
+        double yy = yp - 1.0 * hv;
+        foreach (var t in txt) { c.Texto(t, xc, yy, 0.6 * hv, 1); yy -= 0.9 * hv; }
     }
 
     /// <summary>Grampo, costura e tirante (com a barra soldada) de cada ponta com dente, em linhas abaixo de <paramref name="y"/>.</summary>
