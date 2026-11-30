@@ -65,6 +65,9 @@ internal sealed class Ctx
 /// <summary>Funções comuns aos templates de peças pré-moldadas (formatação dos textos da prancha, idioma, quadro de produção, alças).</summary>
 public static class KitDesenho
 {
+    /// <summary>Largura aproximada de um texto em Arial (0,62·h por caractere, a mesma estimativa da regressão visual).</summary>
+    public static double LarguraTexto(string texto, double altura) => 0.62 * altura * (texto ?? "").Length;
+
     /// <summary>Número para os textos da prancha (vírgula decimal).</summary>
     public static string Num(double v, string formato) => Fmt.Virgula(v, formato);
 
