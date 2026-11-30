@@ -553,7 +553,6 @@ public sealed class ComandosTemplate
             var cel = tab.Cells[l, c];
             cel.TextHeight = h;
             cel.TextString = (s ?? "").Replace(TabelaTemplate.Quebra, "\\P");
-            try { tab.SetTextHeight(l, c, h); } catch (Rt.Exception) { }
             // margens da célula (a propriedade global da tabela não tem efeito no GstarCAD 2021)
             try
             {

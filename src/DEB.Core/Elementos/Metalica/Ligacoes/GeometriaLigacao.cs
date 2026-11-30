@@ -88,6 +88,30 @@ public static class GeometriaLigacao
         yield return new Caixa(PapelSolido.Membro, -d + tf, -tf, -tw / 2, tw / 2, z0, z1, r);
     }
 
+    /// <summary>
+    /// Chapa de alma a partir dos dados já calculados (D48): chapa soldada na face do suporte e parafusada na alma da viga.
+    /// Pilar nulo = o conjunto aparece sem o suporte (prévia da ligação isolada).
+    /// </summary>
+    public static List<Caixa> MontarChapaAlma(DadosChapaAlma d, PerfilI pilar)
+    {
+        var l = new List<Caixa>();
+        if (d?.Viga == null) return l;
+        var viga = d.Viga;
+        double bp = d.A + d.EhChapa, L = Math.Max(2.5 * viga.D, bp + 200);
+        if (pilar != null) l.AddRange(Suporte(pilar, 0));
+        l.AddRange(PerfilI(viga, 12, L, false, "viga " + viga.Nome));
+        double y0 = viga.Tw / 2;
+        l.Add(new Caixa(PapelSolido.Chapa, 0, bp, y0, y0 + d.Tp, -d.AlturaChapa / 2, d.AlturaChapa / 2, $"chapa {d.Tp:0.#} × {d.AlturaChapa:0} mm"));
+        l.Add(new Caixa(PapelSolido.Solda, 0, d.Perna, y0 - d.Perna, y0, -d.AlturaChapa / 2, d.AlturaChapa / 2, $"filete {d.Perna:0} mm"));
+        l.Add(new Caixa(PapelSolido.Solda, 0, d.Perna, y0 + d.Tp, y0 + d.Tp + d.Perna, -d.AlturaChapa / 2, d.AlturaChapa / 2, $"filete {d.Perna:0} mm"));
+        for (int i = 0; i < d.N; i++)
+        {
+            double z = (i - (d.N - 1) / 2.0) * d.S;
+            l.Add(new Caixa(PapelSolido.Parafuso, d.A - d.Db / 2, d.A + d.Db / 2, -viga.Tw / 2 - 1.2 * d.Db, y0 + d.Tp + 1.2 * d.Db, z - d.Db / 2, z + d.Db / 2, $"ø{d.Db:0.#}"));
+        }
+        return l;
+    }
+
     public static List<Caixa> Montar(ModeloLigacao m, PerfilI viga, PerfilI pilar, bool insertNaFace = false)
     {
         if (m.Tipo == TipoLigacao.ChapaEmbutida && insertNaFace) return InsertNaFace(m, viga);
@@ -98,18 +122,7 @@ public static class GeometriaLigacao
             case TipoLigacao.ChapaAlma:
             {
                 var d = DadosChapaAlma.DoModelo(m, viga, aco);
-                double gap = 12, bp = d.A + d.EhChapa, L = Math.Max(2.5 * viga.D, bp + 200);
-                l.AddRange(Suporte(pilar, 0));
-                l.AddRange(PerfilI(viga, gap, L, false, "viga " + viga.Nome));
-                double y0 = viga.Tw / 2;
-                l.Add(new Caixa(PapelSolido.Chapa, 0, bp, y0, y0 + d.Tp, -d.AlturaChapa / 2, d.AlturaChapa / 2, $"chapa {d.Tp:0.#} × {d.AlturaChapa:0} mm"));
-                l.Add(new Caixa(PapelSolido.Solda, 0, d.Perna, y0 - d.Perna, y0, -d.AlturaChapa / 2, d.AlturaChapa / 2, $"filete {d.Perna:0} mm"));
-                l.Add(new Caixa(PapelSolido.Solda, 0, d.Perna, y0 + d.Tp, y0 + d.Tp + d.Perna, -d.AlturaChapa / 2, d.AlturaChapa / 2, $"filete {d.Perna:0} mm"));
-                for (int i = 0; i < d.N; i++)
-                {
-                    double z = (i - (d.N - 1) / 2.0) * d.S;
-                    l.Add(new Caixa(PapelSolido.Parafuso, d.A - d.Db / 2, d.A + d.Db / 2, -viga.Tw / 2 - 1.2 * d.Db, y0 + d.Tp + 1.2 * d.Db, z - d.Db / 2, z + d.Db / 2, $"ø{d.Db:0.#}"));
-                }
+                l.AddRange(MontarChapaAlma(d, pilar));
                 break;
             }
             case TipoLigacao.CantoneiraDupla:

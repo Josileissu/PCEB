@@ -37,3 +37,4 @@ Situação: a fazer · em andamento · pausado · aguardando usuário · pronto 
 - Consolos digitados nas faces 1/3 em modelos salvos antes da 0.1.37 trocam de lado (a face 1 passou a ser oeste).
 - D51 (25/11/2026): análise e detalhamento da viga no CAD (`ARMVIGAANALISE`) na main, releases v0.1.49 e revit-v0.4.1. Pendências: ressalto com ligação à capa da laje (b e barras da interface), estribos extras do consolo com alojamento a conferir.
 - D51 (25/11/2026): 0.1.50 na main e release v0.1.50 — análise a partir do detalhamento (valores guardados no bloco), paleta Armadura aba "Viga" (ARMVIGAATUALIZAR), memória abaixo da viga armada.
+- PCEB melhorias (29/11/2026, sessão autônoma): correções de build 0 erros, 12→0 CS-erros reais, CS0618 23→22, 1119 testes pt-BR + en-US; docs `docs/00_escopo/plano_melhorias.md`, `docs/00_escopo/erros_compilador_12.md`. Sem commit/push. Branch atual inalterada.

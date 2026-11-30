@@ -29,3 +29,12 @@ auxiliar_revit/
 *.dwg
 *.bak
 *.log
+
+# Instaladores e programas baixados soltos (29/11/2026)
+programas/*.exe
+programas/*.zip
+programas/python312/
+programas/calculix/
+programas/freecad/
+# Manuais com direitos autorais
+docs/02_biblioteca/manuais/

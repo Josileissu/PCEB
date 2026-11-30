@@ -124,7 +124,7 @@ public sealed partial class TemplatePilarPreMoldado : ITemplateArmadura
     private static double MaxX(ResultadoTemplate r, (int b, int c, int t, int ci, int co) m) => KitDesenho.MaxX(r, m);
 
     /// <summary>Cobrimentos: faces 1 a 4, topo, base (cm).</summary>
-    private static double[] Cobrimentos(ValoresTemplate v) =>
+    public static double[] Cobrimentos(ValoresTemplate v) =>
         // índice = face interna (0 = +x); os parâmetros "Face n" são os números apresentados (Face 1 = oeste = −x)
         new[] { "CobFace3", "CobFace2", "CobFace1", "CobFace4", "CobTopo", "CobBase" }.Select(k => v.Numero(k)).ToArray();
 
@@ -428,7 +428,8 @@ public sealed partial class TemplatePilarPreMoldado : ITemplateArmadura
         if (c.Idioma != IdiomaDesenho.PT) yCur = c.Bloco(notasEn, xD, yCur, hn) - hn;
 
         // informações para produção (volume e peso calculados)
-        double vol = VolumeTotal(b, h, L, ch, consolos);
+        var modeloVolume = PilarPreMoldadoModelo.De(v);
+        double vol = modeloVolume.VolumeTotal();
         double peso = vol * v.Numero("PesoEspecifico") / 1000; // t
         int qtd = Math.Max(1, v.Inteiro("Quantidade"));
         r.Tabelas.Add(TabelaProducao(c.Idioma, v.Numero("FcjSaque"), v.Numero("FcjMontagem"), v.Numero("Fck"), vol, peso, qtd, xD, yCur, escV));

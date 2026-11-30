@@ -151,7 +151,7 @@ public sealed partial class TemplatePilarPreMoldado
         if (it.Alcas)
         {
             int face = FaceExibida(Math.Max(1, Math.Min(4, v.Inteiro("AlcaFace"))));   // apresentada → interna
-            double cg = AlturaCG(b, h, L, ch, consolos);
+            double cg = new PilarPreMoldadoModelo { B = b, H = h, L = L, Chanfro = ch, Consolos = consolos }.AlturaCG();
             (it.Z1, it.Z2) = PosicaoAlcas(L, cg, v.Numero("AlcaPct"), v.Numero("AlcaZ1"), v.Numero("AlcaZ2"));
             it.NAlcas = 2;
             foreach (var co in consolos.Where(co => co.Faces.Contains(face)))

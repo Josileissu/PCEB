@@ -355,7 +355,8 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         // ---------------- notas e informações para produção ----------------
         double xD = xEst + b + wAba + 30 * hc, yD = 0;
         yD = Notas(c, v, L, xD, yD, fret.Lbpt);
-        double vol = Volume(b, h, L, e, d) + aba.VolumeCm3 / 1e6 + ress.VolumeCm3(L) / 1e6, peso = vol * v.Numero("PesoEspecifico") / 1000;
+        var modeloViga = new VigaPreMoldadaModelo { B = b, H = h, L = L, ExtE = e, ExtD = d, Aba = aba, Ressalto = ress };
+        double vol = modeloViga.Volume(), peso = vol * v.Numero("PesoEspecifico") / 1000;
         r.Tabelas.Add(KitDesenho.TabelaProducao(c.Idioma, v.Numero("FcjSaque"), v.Numero("FcjMontagem"), v.Numero("Fck"),
             vol, peso, qtd, xD, yD, escV, protendida: prot,
             taxaPassiva: prot ? PesoPassivo(r, cfg, zonas, nEstAba * (GrampoNaAba(v, aba) ? aba.Lados : 1)) / vol : 0, taxaAtiva: prot ? PesoAtivo(r, cfg) / vol : 0));
@@ -485,7 +486,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
     /// <summary>Posições das duas alças (cm da ponta esquerda): simétricas ao CG, como no pilar; valores digitados mandam.</summary>
     public static double[] PosicaoAlcas(ValoresTemplate v, double b, double L, ExtremidadeViga e, ExtremidadeViga d)
     {
-        double cg = CentroDeGravidade(b, v.Numero("H"), L, e, d, LerAba(v, v.Numero("H"), L, e, d, null));
+        double cg = VigaPreMoldadaModelo.De(v).CentroDeGravidade();
         var (x1, x2) = KitDesenho.PosicaoAlcas(L, cg, v.Numero("AlcaPct"), v.Numero("AlcaX1"), v.Numero("AlcaX2"));
         return new[] { x1, x2 };
     }

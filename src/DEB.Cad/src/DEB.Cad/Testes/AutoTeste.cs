@@ -2714,7 +2714,6 @@ public sealed class AutoTeste
                         "análise a partir do detalhamento: o bloco sai, a análise e a viga armada entram com os valores dele");
                 }
             }
-            string N(double x) => x.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
             // sem extensão válida (nada desenhado) o ZOOM _W ficaria esperando: vai para a extensão do desenho
             doc.SendStringToExecute("_.ZOOM _E\n", true, false, true);
         }
