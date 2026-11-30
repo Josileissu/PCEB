@@ -40,13 +40,16 @@ public sealed class ComandosTemplate
         var r = ed.GetPoint("\nPonto de inserção:");
         if (r.Status != PromptStatus.OK) return;
         var resultado = f.Escolhido.Gerar(f.Valores, cfg);
+        var todas = new List<ObjectId>();
         using (var tr = db.TransactionManager.StartTransaction())
         {
-            var ids = Desenhar(tr, db, cfg, resultado, r.Value.TransformBy(ed.CurrentUserCoordinateSystem), template: f.Escolhido, valores: f.Valores);
+            var ids = Desenhar(tr, db, cfg, resultado, r.Value.TransformBy(ed.CurrentUserCoordinateSystem), entidades: todas, template: f.Escolhido, valores: f.Valores);
             tr.Commit();
             ed.WriteMessage($"\n{f.Escolhido.Nome}: {ids.Count} armadura(s) desenhada(s)" +
                             (resultado.Detalhamento.Length > 0 ? $" no detalhamento \"{resultado.Detalhamento}\"." : "."));
         }
+        // viga: produção e notas abaixo da relação do aço, detalhes típicos à direita (a relação só tem altura depois do commit)
+        if (f.Escolhido is DEB.Core.Elementos.Viga.PreMoldada.TemplateVigaPreMoldada) ComandosAnaliseViga.ArrumarRelacaoENotas(db, cfg, resultado, todas);
         foreach (var a in resultado.Avisos) ed.WriteMessage("\nAviso: " + a);
         GravarRelatorio(ed, db, resultado, f.Valores["Nome"]);
         // todo elemento desenhado fica salvo como modelo no arquivo do template (pelo nome; o mesmo nome é atualizado)
@@ -294,7 +297,17 @@ public sealed class ComandosTemplate
             "ARM-CORDOALHA" => 5, "ARM-CORDOALHA-ISOLADA" => 1, "ARM-ISOLAMENTO" => 7, "ARM-INSERTO" => 1, _ => 8 };
 
         // ---- forma, textos, cotas ----
-        foreach (var c in r.Contornos) Add(Poli(c.Vertices, c.Bulges, c.Fechado), Layer(c.Layer, CorDoLayer(c.Layer)));
+        foreach (var c in r.Contornos)
+        {
+            var pl = Add(Poli(c.Vertices, c.Bulges, c.Fechado), Layer(c.Layer, CorDoLayer(c.Layer)));
+            if (string.IsNullOrEmpty(c.TipoLinha)) continue;
+            // tipo de linha da entidade (tracejadas dos templates): a escala dá o ciclo pedido, descontado o LTSCALE do desenho
+            var tipo = Infra.Layers.TipoLinha(db, tr, c.TipoLinha);
+            if (tipo.IsNull) continue;
+            pl.LinetypeId = tipo;
+            double padrao = ((LinetypeTableRecord)tr.GetObject(tipo, OpenMode.ForRead)).PatternLength;
+            if (c.CicloTipoLinha > 0 && padrao > 1e-9) pl.LinetypeScale = c.CicloTipoLinha / cpu / padrao / (db.Ltscale > 1e-9 ? db.Ltscale : 1);
+        }
         foreach (var c in r.Circulos) Add(new Circle(P3(c.X, c.Y), Vector3d.ZAxis, c.Raio / cpu), Layer(c.Layer, CorDoLayer(c.Layer)));
         foreach (var t in r.Textos)
         {

@@ -61,7 +61,7 @@ internal static class Layers
     }
 
     /// <summary>Tipo de linha do desenho (carregado do gcadiso.lin/gcad.lin se faltar); vazio = Continuous.</summary>
-    private static ObjectId TipoLinha(Database db, Transaction tr, string nome)
+    internal static ObjectId TipoLinha(Database db, Transaction tr, string nome)
     {
         if (string.IsNullOrWhiteSpace(nome)) nome = "Continuous";
         var lt = (LinetypeTable)tr.GetObject(db.LinetypeTableId, OpenMode.ForRead);

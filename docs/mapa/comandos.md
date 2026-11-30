@@ -34,6 +34,9 @@ Remove-Item Env:ARM_ATUALIZAR_REFERENCIAS
 ## Janela de análise de viga (D56)
 - CAD: `ARMVIGAJANELA` (paleta "DEB - Comandos", grupo Vigas → "Janela de viga") abre a janela; "COLOCAR NO CAD" roda o
   `ARMVIGAJANELAAPLICAR`. Revit: botão "Análise de viga" (painel dos pré-moldados), sem aplicar no modelo.
+- CAD: `ARMVIGACOPIAR` (grupo Vigas → "Copiar viga") copia uma análise de viga (ou um detalhamento solto) com outro nome, no ponto
+  escolhido: a cópia é uma análise nova com os mesmos valores e as cargas das tabelas. `ARMVIGAANALISE` a partir de um detalhamento
+  não pede ponto: a viga armada fica no lugar dele e a análise e a memória vão abaixo.
 - Página e serviço no núcleo: `src/DEB.Core/Elementos/Viga/PreMoldada/Janela/` (`TelaJanelaViga.html`, `janela_viga.js`,
   `janela_viga_3d.js` incorporados; `ServicoJanelaViga`, `ContratoJanelaViga`, `RespostaJanelaViga`, `RelatorioJanelaViga`,
   `SecoesJanelaViga`, `PaginaJanelaViga`); conversão do desenho do template em SVG: `src/DEB.Core/Documentacao/DesenhoSvg.cs`.

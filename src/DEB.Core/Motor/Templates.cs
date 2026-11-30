@@ -154,6 +154,10 @@ public sealed class ContornoTemplate
     public List<double> Bulges { get; set; } = new List<double>();
     public bool Fechado { get; set; }
     public string Layer { get; set; } = "ARM-FORMA";
+    /// <summary>Tipo de linha da própria entidade (ex.: "DASHED"); vazio = o do layer.</summary>
+    public string TipoLinha { get; set; } = "";
+    /// <summary>Comprimento de um ciclo traço + vazio (cm) do <see cref="TipoLinha"/>; o CAD acerta a escala do tipo por ele.</summary>
+    public double CicloTipoLinha { get; set; }
 }
 
 /// <summary>Faixa de distribuição ou indicação ligada a uma barra do resultado (pelo nome).</summary>

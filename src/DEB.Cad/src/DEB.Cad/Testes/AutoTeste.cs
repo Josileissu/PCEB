@@ -2854,7 +2854,7 @@ public sealed class AutoTeste
                 // análise a partir do detalhamento
                 if (!brT2.IsNull)
                 {
-                    string idT = ComandosAnaliseViga.AnalisarDetalhamento(ed, db, cfg, brT2, lidos2, new Point3d(15000, -15000, 0));
+                    string idT = ComandosAnaliseViga.AnalisarDetalhamento(ed, db, cfg, brT2, lidos2);
                     Checar(brT2.IsErased && ComandosAnaliseViga.Entidades(db, idT).Count > 100 && ComandosAnaliseViga.LerRegistro(db, idT)?.Valores["H"] == "65",
                         "análise a partir do detalhamento: o bloco sai, a análise e a viga armada entram com os valores dele");
                 }

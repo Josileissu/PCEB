@@ -493,7 +493,7 @@ public sealed class AutoTesteVigaPoligonal
         else Checar(ppLinhas == 0 && tv.Linhas != null && tv.Linhas.Any(l => l[0] == "PP,viga"), $"{rot}: seção constante — {TabelasAnaliseViga.TViga} com o PP,viga único");
         if (fam == FamT) Checar(r.PPPorTrecho, $"{rot}: a terça (seção variável) tem PP por trecho");
         Checar(textos.Any(s => s.StartsWith("PP,viga", StringComparison.Ordinal)), $"{rot}: linha do PP no modelo de análise");
-        // viga armada pelo cálculo, abaixo da análise (bloco com a id)
+        // viga armada pelo cálculo, acima da análise (bloco com a id)
         using (var tr = db.TransactionManager.StartTransaction())
         {
             var blocos = ComandosAnaliseViga.Entidades(db, id).Select(q => tr.GetObject(q, OpenMode.ForRead)).OfType<BlockReference>().Where(b => !(b is Table)).ToList();

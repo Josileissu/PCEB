@@ -171,23 +171,28 @@ public sealed partial class TemplateVigaPreMoldada
     }
 
     /// <summary>
-    /// Barra transversal soldada na ponta: círculo, a barra curta na diagonal com a descrição em três linhas acima do círculo
-    /// ("1 N9" / "ø16.0" / "C=14") e "VER DET." / "DE SOLDA" logo abaixo dele (padrão de 26/11/2026).
+    /// Barra transversal soldada na ponta: círculo, a barra curta na diagonal inclinada para fora da viga com a descrição em três
+    /// linhas paralela a ela ("1 N9" / "ø16.0" / "C=14") e "VER DET." / "DE SOLDA" logo abaixo do círculo (padrão de 26/11/2026,
+    /// inclinação corrigida em 30/11/2026).
     /// </summary>
     private static void BarraSoldada(Ctx c, string nome, double x, double y, double phi, string aco, double comp, bool esquerda, double esc)
     {
         double hv = c.hV, r = Math.Max(1.2, 0.6 * hv);
         c.R.Circulos.Add(new CirculoTemplate { X = x, Y = y, Raio = r, Layer = "ARM-BARRA-DETALHE" });
         double s = esquerda ? -1 : 1;
-        // a barra curta na diagonal, saindo do círculo para fora da viga (como o "1 N14 ø25.0 C=35" das pranchas)
+        // a barra curta na diagonal, inclinada para FORA da viga (pedido do usuário, 30/11/2026): o pé fica para fora da ponta e a
+        // barra sobe em direção à viga, a partir do alto do círculo; a descrição corre paralela, por cima dela
         double ang = Math.PI / 4, dx = Math.Cos(ang) * comp, dy = Math.Sin(ang) * comp;   // a barra inteira (largura − 2 cob)
+        var topo = (X: x + s * (r + 1), Y: y + r + 1 + dy);
+        var pe = (X: x + s * (r + 1) + s * dx, Y: y + r + 1);
+        double nx = s * Math.Sqrt(0.5), ny = Math.Sqrt(0.5);   // normal à barra, para cima e para fora
         var bt = new BarraTemplate
         {
             Nome = nome, Bitola = phi, Aco = aco, Quantidade = 1, Escala = esc,
-            Vertices = { (x + s * (r + 1), y + r + 1), (x + s * (r + 1) + s * dx, y + r + 1 + dy) },
+            Vertices = { topo, pe },
             Formatos = { FormatoSegmento.Linha }, SemCotas = true, Quebras = { 2, 3 },
-            PosicaoDescricao = (x - s * 0.8 * hv, y + r + 3.4 * hv),
-            RotacaoDescricao = esquerda ? -ang : ang,
+            PosicaoDescricao = ((topo.X + pe.X) / 2 + nx * 2.2 * hv, (topo.Y + pe.Y) / 2 + ny * 2.2 * hv),
+            RotacaoDescricao = esquerda ? ang : -ang,
         };
         c.R.Barras.Add(bt);
         double yy = y - r - 0.9 * hv;

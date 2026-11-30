@@ -46,9 +46,8 @@ public sealed class ComandosAnaliseViga
                     : $"\nO detalhamento \"{nomeBloco}\" não guarda os valores da viga e não há modelo salvo com esse nome: use Nova e escolha os valores.");
                 return;
             }
-            var ptA = ed.GetPoint("\nPonto de inserção da análise (ponta esquerda do modelo; a viga armada é refeita abaixo dela):");
-            if (ptA.Status != PromptStatus.OK) return;
-            AnalisarDetalhamento(ed, db, cfg, sel.ObjectId, v0, ptA.Value.TransformBy(ed.CurrentUserCoordinateSystem));
+            // sem pedir ponto: a viga armada é refeita no lugar do detalhamento e a análise e a memória vão abaixo dela (pedido do usuário, 30/11/2026)
+            AnalisarDetalhamento(ed, db, cfg, sel.ObjectId, v0);
             ed.WriteMessage("\nDigite as cargas nas tabelas e rode ARMVIGAANALISE de novo; os parâmetros da viga ficam na paleta Armadura, aba \"Viga\".");
             return;
         }
@@ -58,7 +57,7 @@ public sealed class ComandosAnaliseViga
         f.Selecionar(new TemplateVigaPreMoldada().Id);
         if (CadApp.ShowModalDialog(f) != System.Windows.Forms.DialogResult.OK || f.Escolhido == null) return;
         if (f.Escolhido.Id != new TemplateVigaPreMoldada().Id) { ed.WriteMessage("\nA análise é da viga pré-moldada: escolha o template \"Viga pré-moldada\"."); return; }
-        var pt = ed.GetPoint("\nPonto de inserção da análise (ponta esquerda do modelo):");
+        var pt = ed.GetPoint("\nPonto de inserção da viga armada (canto superior esquerdo; a análise e a memória vão abaixo dela):");
         if (pt.Status != PromptStatus.OK) return;
         string nova = Guid.NewGuid().ToString("N");
         Desenhar(ed, db, cfg, nova, f.Valores, new EntradaAnaliseViga(), pt.Value.TransformBy(ed.CurrentUserCoordinateSystem), EscalaPadrao);
@@ -130,47 +129,59 @@ public sealed class ComandosAnaliseViga
         }
         catch (Exception ex) { Log.Erro("ARMVIGAANALISE cálculo", ex); ed?.WriteMessage("\nDimensionamento: " + ex.Message); }
         var des = DesenhoAnaliseViga.Gerar(r, ent, v, UnidadesAnalise.DoCad(cfg), null, escala, cfg.AlturaTextoMm, calc);
+        double cpu = Desenho.CmPorUnidade(db, cfg);
+        double folga = 6 * escala / cpu;
+        // ---- arranjo (pedido do usuário, 30/11/2026): a viga armada fica na origem (no lugar do detalhamento, quando a análise parte
+        //      de um), a análise logo abaixo dela e a memória de cálculo abaixo da análise
+        double fundoViga = origem.Y + folga;   // sem viga armada: a análise começa na origem
+        if (calc != null)
+            try { fundoViga = ArmarViga(ed, db, cfg, id, v, calc, origem); }
+            catch (Exception ex)
+            {
+                Log.Erro("ARMVIGAANALISE detalhamento", ex);
+                ed?.WriteMessage("\nNão foi possível desenhar a viga armada: " + ex.Message);
+            }
         List<ObjectId> ids;
+        double fundoAnalise;
         using (var tr = db.TransactionManager.StartTransaction())
         {
             ids = new List<ObjectId>();
             ComandosTemplate.Desenhar(tr, db, cfg, des, origem, atualizarRA: false, entidades: ids);
             GarantirRegApp(db, tr);
+            // a altura real da análise (tabelas preenchidas) só se conhece depois de desenhada: desce tudo para o topo ficar abaixo da viga
+            var (topo, fundo) = Extensao(tr, ids);
+            double dy = topo > double.MinValue ? (fundoViga - folga) - topo : 0;
+            var mover = Matrix3d.Displacement(new Vector3d(0, dy, 0));
             foreach (var oid in ids)
+            {
+                var e = (Entity)tr.GetObject(oid, OpenMode.ForWrite);
+                if (Math.Abs(dy) > 1e-9) e.TransformBy(mover);
+                using var rb = new ResultBuffer(new TypedValue((int)DxfCode.ExtendedDataRegAppName, App), new TypedValue((int)DxfCode.ExtendedDataAsciiString, id));
+                e.XData = rb;
+            }
+            fundoAnalise = fundo < double.MaxValue ? fundo + dy : fundoViga - folga;
+            GravarRegistro(db, tr, id, v, origem, escala);
+            tr.Commit();
+        }
+        // ---- memória de cálculo abaixo da análise, marcada com a id da análise
+        try
+        {
+            var mem = DesenhoAnaliseViga.Memoria(r, ent, calc, v, UnidadesAnalise.DoCad(cfg), escala, cfg.AlturaTextoMm);
+            using var tr = db.TransactionManager.StartTransaction();
+            var idsMem = new List<ObjectId>();
+            ComandosTemplate.Desenhar(tr, db, cfg, mem, new Point3d(origem.X, fundoAnalise - folga, origem.Z), atualizarRA: false, entidades: idsMem);
+            foreach (var oid in idsMem)
             {
                 var e = (Entity)tr.GetObject(oid, OpenMode.ForWrite);
                 using var rb = new ResultBuffer(new TypedValue((int)DxfCode.ExtendedDataRegAppName, App), new TypedValue((int)DxfCode.ExtendedDataAsciiString, id));
                 e.XData = rb;
             }
-            GravarRegistro(db, tr, id, v, origem, escala);
             tr.Commit();
-        }
-        // ---- a viga armada pelo cálculo, abaixo da análise (D51, etapa 4: "a viga vai ser atualizada/desenhada/detalhada/corrigida")
-        try
-        {
-            double minY = des.Contornos.SelectMany(c => c.Vertices).Select(q => q.Y).Concat(des.Textos.Select(t => t.Y)).DefaultIfEmpty(0).Min();
-            double cpu = Desenho.CmPorUnidade(db, cfg);
-            var pt = new Point3d(origem.X, origem.Y + (minY - 4 * escala) / cpu, origem.Z);
-            double fundo = calc != null ? ArmarViga(ed, db, cfg, id, v, calc, pt) : pt.Y;
-            // memória de cálculo ABAIXO da viga armada (pedido do usuário, 25/11/2026), marcada com a id da análise
-            var mem = DesenhoAnaliseViga.Memoria(r, ent, calc, v, UnidadesAnalise.DoCad(cfg), escala, cfg.AlturaTextoMm);
-            using (var tr = db.TransactionManager.StartTransaction())
-            {
-                var idsMem = new List<ObjectId>();
-                ComandosTemplate.Desenhar(tr, db, cfg, mem, new Point3d(origem.X, fundo - 6 * escala / cpu, origem.Z), atualizarRA: false, entidades: idsMem);
-                foreach (var oid in idsMem)
-                {
-                    var e = (Entity)tr.GetObject(oid, OpenMode.ForWrite);
-                    using var rb = new ResultBuffer(new TypedValue((int)DxfCode.ExtendedDataRegAppName, App), new TypedValue((int)DxfCode.ExtendedDataAsciiString, id));
-                    e.XData = rb;
-                }
-                tr.Commit();
-            }
         }
         catch (Exception ex)
         {
-            Log.Erro("ARMVIGAANALISE detalhamento", ex);
-            ed?.WriteMessage("\nNão foi possível desenhar a viga armada: " + ex.Message);
+            Log.Erro("ARMVIGAANALISE memória", ex);
+            ed?.WriteMessage("\nNão foi possível desenhar a memória de cálculo: " + ex.Message);
         }
         if (ed != null)
         {
@@ -180,6 +191,16 @@ public sealed class ComandosAnaliseViga
             foreach (var a in des.Avisos) ed.WriteMessage("\nAviso: " + a);
         }
         return ids;
+    }
+
+    /// <summary>Topo e fundo (y, unidades do desenho) das entidades; (MinValue, MaxValue) se nenhuma tem extensão.</summary>
+    private static (double Topo, double Fundo) Extensao(Transaction tr, IEnumerable<ObjectId> ids)
+    {
+        double topo = double.MinValue, fundo = double.MaxValue;
+        foreach (var oid in ids)
+            if (tr.GetObject(oid, OpenMode.ForRead) is Entity e)
+                try { var x = e.GeometricExtents; topo = Math.Max(topo, x.MaxPoint.Y); fundo = Math.Min(fundo, x.MinPoint.Y); } catch (Exception) { }
+        return (topo, fundo);
     }
 
     /// <summary>
@@ -216,7 +237,12 @@ public sealed class ComandosAnaliseViga
         {
             GarantirRegApp(db, tr);
             ObjectId idRA = TabelaRA(tr, desenhadas, cfg, res.Detalhamento);
-            if (!idRA.IsNull) MarcarAnalise(tr, idRA, id);
+            if (!idRA.IsNull)
+            {
+                MarcarAnalise(tr, idRA, id);
+                // a relação fica fora do bloco: o fundo da viga armada também é o fundo dela
+                try { fundo = Math.Min(fundo, ((Entity)tr.GetObject(idRA, OpenMode.ForRead)).GeometricExtents.MinPoint.Y); } catch (Exception) { }
+            }
             if (!string.IsNullOrEmpty(res.Detalhamento))
             {
                 var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
@@ -267,12 +293,26 @@ public sealed class ComandosAnaliseViga
         finally { tr.Commit(); }
     }
 
-    /// <summary>A análise a partir de um detalhamento: o bloco sai (a viga armada é refeita abaixo da análise) e a análise entra em <paramref name="pt"/>.</summary>
-    internal static string AnalisarDetalhamento(Editor ed, Database db, ConfiguracaoArmadura cfg, ObjectId bloco, ValoresTemplate v, Point3d pt)
+    /// <summary>
+    /// A análise a partir de um detalhamento: a viga armada pelo cálculo é refeita no lugar do bloco (mesma origem) e a análise e a
+    /// memória entram abaixo dela, sem pedir ponto (pedido do usuário, 30/11/2026).
+    /// </summary>
+    internal static string AnalisarDetalhamento(Editor ed, Database db, ConfiguracaoArmadura cfg, ObjectId bloco, ValoresTemplate v)
     {
         string id = Guid.NewGuid().ToString("N");
+        string nomeAntigo;
+        Point3d origem;
+        using (var tr = db.TransactionManager.StartTransaction())
+        {
+            var br = (BlockReference)tr.GetObject(bloco, OpenMode.ForRead);
+            nomeAntigo = ServicoRA.NomeBloco(tr, br);
+            var g = ValoresNoBloco.Ler(tr, (BlockTableRecord)tr.GetObject(br.BlockTableRecord, OpenMode.ForRead));
+            origem = br.Position - (g?.Deslocamento ?? new Vector3d());
+            tr.Commit();
+        }
+        ApagarTabelaRA(db, cfg, nomeAntigo);
         Apagar(db, new[] { bloco });
-        Desenhar(ed, db, cfg, id, v, new EntradaAnaliseViga(), pt, EscalaPadrao);
+        Desenhar(ed, db, cfg, id, v, new EntradaAnaliseViga(), origem, EscalaPadrao);
         return id;
     }
 
@@ -327,14 +367,7 @@ public sealed class ComandosAnaliseViga
             ComandosTemplate.Desenhar(tr, db, cfg, res, origem, atualizarRA: true, entidades: desenhadas, template: t, valores: v);
             tr.Commit();
         }
-        using (var tr = db.TransactionManager.StartTransaction())
-        {
-            var idRA = TabelaRA(tr, desenhadas, cfg, res.Detalhamento);
-            var rid = ReferenciaDeBloco(tr, db, res.Detalhamento);
-            PosicionarNotasAbaixoRA(tr, db, cfg, res, idRA, rid);
-            AjustarColunaDetalhes(tr, db, cfg, res, idRA, rid);
-            tr.Commit();
-        }
+        ArrumarRelacaoENotas(db, cfg, res, desenhadas);
         ed?.WriteMessage($"\nDetalhamento \"{res.Detalhamento}\" atualizado.");
         foreach (var a in res.Avisos) ed?.WriteMessage("\nAviso: " + a);
     }
@@ -349,6 +382,52 @@ public sealed class ComandosAnaliseViga
         AtualizarViga(ed, db, cfg, p.Value.Analise, p.Value.Bloco, p.Value.Valores);
     });
 
+    /// <summary>
+    /// ARMVIGACOPIAR (pedido do usuário, 30/11/2026): copia uma viga com outro nome. Numa análise, a cópia é uma análise nova com os
+    /// mesmos valores e as cargas lidas das tabelas (viga armada, análise e memória refeitas no ponto escolhido); num detalhamento
+    /// solto, o detalhamento é refeito com o nome novo. O original fica como está.
+    /// </summary>
+    [Rt.CommandMethod("ARMVIGACOPIAR", Rt.CommandFlags.UsePickSet)]
+    public void ArmVigaCopiar() => Comandos.Executar("ARMVIGACOPIAR", (doc, ed, db, cfg) =>
+    {
+        var sel = ed.GetEntity("\nSelecione a viga a copiar (detalhamento ou uma tabela da análise): ");
+        if (sel.Status != PromptStatus.OK) return;
+        var viga = VigaDoObjeto(db, sel.ObjectId);
+        if (viga == null) { ed.WriteMessage("\nO objeto não é um detalhamento de viga nem uma análise (ARMVIGACOPIAR)."); return; }
+        var (analise, _, v) = viga.Value;
+        string atual = (v["Nome"] ?? "").Trim();
+        var ps = ed.GetString(new PromptStringOptions($"\nNome da cópia (a viga atual é \"{atual}\"): ") { AllowSpaces = true });
+        if (ps.Status != PromptStatus.OK) return;
+        string nome = (ps.StringResult ?? "").Trim();
+        if (nome.Length == 0) { ed.WriteMessage("\nNome vazio: nada copiado."); return; }
+        if (string.Equals(nome, atual, StringComparison.OrdinalIgnoreCase)) { ed.WriteMessage("\nO nome da cópia tem de ser outro."); return; }
+        var pt = ed.GetPoint("\nPonto de inserção da cópia (canto superior esquerdo da viga armada):");
+        if (pt.Status != PromptStatus.OK) return;
+        var origem = pt.Value.TransformBy(ed.CurrentUserCoordinateSystem);
+        v["Nome"] = nome;
+        if (analise != null)
+        {
+            var reg = LerRegistro(db, analise);
+            var erros = new List<string>();
+            var ent = EntradaDaAnalise(db, cfg, analise, erros);
+            foreach (var e in erros) ed.WriteMessage("\nTabela: " + e);
+            Desenhar(ed, db, cfg, Guid.NewGuid().ToString("N"), v, ent, origem, reg?.Escala ?? EscalaPadrao);
+            ed.WriteMessage($"\nViga \"{atual}\" copiada como \"{nome}\", com a análise e as cargas dela.");
+            return;
+        }
+        var t = new TemplateVigaPreMoldada();
+        var res = t.Gerar(v, cfg);
+        var desenhadas = new List<ObjectId>();
+        using (var tr = db.TransactionManager.StartTransaction())
+        {
+            ComandosTemplate.Desenhar(tr, db, cfg, res, origem, atualizarRA: true, entidades: desenhadas, template: t, valores: v);
+            tr.Commit();
+        }
+        ArrumarRelacaoENotas(db, cfg, res, desenhadas);
+        ed.WriteMessage($"\nDetalhamento \"{atual}\" copiado como \"{res.Detalhamento}\".");
+        foreach (var a in res.Avisos) ed.WriteMessage("\nAviso: " + a);
+    });
+
     // ------------------------------------------------------------------ relação do aço do detalhamento
 
     /// <summary>A relação parcial criada pelo template para este detalhamento (null = não foi desenhada).</summary>
@@ -356,6 +435,20 @@ public sealed class ComandosAnaliseViga
         entidades.Select(oid => tr.GetObject(oid, OpenMode.ForRead) as Table)
             .FirstOrDefault(t => t != null && ServicoRA.Opcoes(t, cfg) is { } op &&
                 op.Blocos.Any(b => string.Equals(b, nome, StringComparison.OrdinalIgnoreCase)))?.ObjectId ?? ObjectId.Null;
+
+    /// <summary>
+    /// Depois do commit do desenho de um detalhamento de viga (ARMTEMPLATE, janela, paleta): a relação do aço em cima, produção e
+    /// notas abaixo dela e os detalhes típicos à direita. Sem isso as notas ficam onde o template as pôs, acima da relação.
+    /// </summary>
+    internal static void ArrumarRelacaoENotas(Database db, ConfiguracaoArmadura cfg, ResultadoTemplate res, IEnumerable<ObjectId> desenhadas)
+    {
+        using var tr = db.TransactionManager.StartTransaction();
+        var idRA = TabelaRA(tr, desenhadas, cfg, res.Detalhamento);
+        var rid = ReferenciaDeBloco(tr, db, res.Detalhamento);
+        PosicionarNotasAbaixoRA(tr, db, cfg, res, idRA, rid);
+        AjustarColunaDetalhes(tr, db, cfg, res, idRA, rid);
+        tr.Commit();
+    }
 
     private static ObjectId ReferenciaDeBloco(Transaction tr, Database db, string nome)
     {

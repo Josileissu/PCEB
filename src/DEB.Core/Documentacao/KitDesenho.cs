@@ -73,16 +73,14 @@ internal sealed class Ctx
     }
 
     /// <summary>Linha tracejada (traços desenhados: as camadas do template não têm tipo de linha).</summary>
+    /// <summary>
+    /// Linha tracejada como UMA entidade com tipo de linha DASHED (pedido do usuário, 30/11/2026: antes eram vários segmentos);
+    /// <paramref name="traco"/> + <paramref name="vazio"/> dão o ciclo do tracejado.
+    /// </summary>
     public void Tracejada(double x1, double y1, double x2, double y2, double traco, double vazio, string layer = "ARM-NIVEL")
     {
-        double dx = x2 - x1, dy = y2 - y1, comp = Math.Sqrt(dx * dx + dy * dy);
-        if (comp < 1e-9 || traco <= 0) return;
-        double ux = dx / comp, uy = dy / comp;
-        for (double s = 0; s < comp - 1e-9; s += traco + Math.Max(0, vazio))
-        {
-            double f = Math.Min(comp, s + traco);
-            Linha(x1 + ux * s, y1 + uy * s, x1 + ux * f, y1 + uy * f, layer);
-        }
+        if (Math.Abs(x2 - x1) + Math.Abs(y2 - y1) < 1e-9 || traco <= 0) return;
+        R.Contornos.Add(new ContornoTemplate { Vertices = { (x1, y1), (x2, y2) }, Layer = layer, TipoLinha = "DASHED", CicloTipoLinha = traco + Math.Max(0, vazio) });
     }
 }
 

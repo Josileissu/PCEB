@@ -101,11 +101,13 @@ public sealed class ComandosJanelaViga
         if (pt.Status != PromptStatus.OK) return "Aplicação cancelada.";
         var t = new TemplateVigaPreMoldada();
         var res = t.Gerar(c.Calculo.Proposta, cfg);
+        var todas = new List<ObjectId>();
         using (var tr = db.TransactionManager.StartTransaction())
         {
-            ComandosTemplate.Desenhar(tr, db, cfg, res, pt.Value.TransformBy(ed.CurrentUserCoordinateSystem), atualizarRA: true, template: t, valores: c.Calculo.Proposta);
+            ComandosTemplate.Desenhar(tr, db, cfg, res, pt.Value.TransformBy(ed.CurrentUserCoordinateSystem), atualizarRA: true, entidades: todas, template: t, valores: c.Calculo.Proposta);
             tr.Commit();
         }
+        ComandosAnaliseViga.ArrumarRelacaoENotas(db, cfg, res, todas);
         return $"Viga {d.Nome}: detalhamento \"{res.Detalhamento}\" inserido com a armadura proposta.";
     }
 

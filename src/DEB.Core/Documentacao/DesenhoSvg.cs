@@ -200,7 +200,7 @@ public sealed class DesenhoSvg
 
         foreach (var c in r.Hachuras)
             if (c.Vertices.Count >= 3) s.Polilinha(c.Vertices, null, true, Classe(c.Layer) + " hach" + (string.Equals(c.Padrao, "SOLID", StringComparison.OrdinalIgnoreCase) ? " solida" : ""), true);
-        foreach (var c in r.Contornos) s.Polilinha(c.Vertices, c.Bulges, c.Fechado, Classe(c.Layer));
+        foreach (var c in r.Contornos) s.Polilinha(c.Vertices, c.Bulges, c.Fechado, string.IsNullOrEmpty(c.TipoLinha) ? Classe(c.Layer) : "oc");   // tracejada da própria entidade: como oculto
         foreach (var c in r.Circulos) s.Circulo(c.X, c.Y, c.Raio, Classe(c.Layer));
         foreach (var t in r.Textos) s.Texto(t.Texto, t.X, t.Y, t.Altura, t.Angulo, t.Alinhamento, ("tx " + ClasseTexto(t.Layer)).Trim());
         foreach (var c in r.Cotas) s.Cota(c, HText(c.Escala), cfg);

@@ -172,7 +172,8 @@ public class RegressaoVisualTests
         var verif = new HashSet<string>(r.Verificacoes.Select(x => x.Mensagem));
         foreach (var a in r.Avisos.Where(a => !verif.Contains(a))) l.Add("AVISO " + T(a));
         foreach (var c in r.Contornos)
-            l.Add($"CONTORNO {c.Layer} {(c.Fechado ? "fechado" : "aberto")} {Ps(c.Vertices)}" + (c.Bulges.Any(b => b != 0) ? " bulges " + string.Join(" ", c.Bulges.Select(N)) : ""));
+            l.Add($"CONTORNO {c.Layer} {(c.Fechado ? "fechado" : "aberto")} {Ps(c.Vertices)}" + (c.Bulges.Any(b => b != 0) ? " bulges " + string.Join(" ", c.Bulges.Select(N)) : "") +
+                  (string.IsNullOrEmpty(c.TipoLinha) ? "" : $" tipo {c.TipoLinha} ciclo {N(c.CicloTipoLinha)}"));
         foreach (var c in r.Circulos) l.Add($"CIRCULO {c.Layer} {N(c.X)},{N(c.Y)} r {N(c.Raio)}");
         foreach (var h in r.Hachuras) l.Add($"HACHURA {h.Layer} {h.Padrao} {N(h.EscalaPadrao)} {Ps(h.Vertices)}");
         foreach (var b in r.Barras)

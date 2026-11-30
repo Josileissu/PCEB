@@ -348,6 +348,16 @@ public sealed partial class TemplateVigaPreMoldada
         if (linhasCurtos > 0) { Desce(); yLinha -= (linhasCurtos - 1) * 4.5 * hv; }
         DenteEmElevacao(c, v, cfg, L, e, true, yT, yB, yF);
         DenteEmElevacao(c, v, cfg, L, d, false, yT, yB, yF);
+        // divisas da cadeia de faixas (dente, suspensão, zonas) ligadas à forma por uma linha tracejada, como as das pontas
+        // (pedido do usuário, 30/11/2026)
+        foreach (double xd in c.R.Faixas.Where(f => Math.Abs(f.P1.Y - yF) < 1e-6 && Math.Abs(f.P2.Y - yF) < 1e-6)
+                     .SelectMany(f => new[] { f.P1.X, f.P2.X }).Select(x => Math.Round(x, 3)).Distinct()
+                     .Where(x => x > 1e-3 && x < L - 1e-3))
+        {
+            double yFundo = e.TemDente && xd < e.CompDente - 1e-6 ? yT - e.Dente.Altura
+                : d.TemDente && xd > L - d.CompDente + 1e-6 ? yT - d.Dente.Altura : yB;
+            c.Tracejada(xd, yFundo, xd, yF - 1.0 * hv, 1.5 * hv, 1.0 * hv);
+        }
         CantInfEmElevacao(c, v, L, e, d, yB, rotulo: false);
 
         // estribos da aba: traços na altura da aba e a faixa deles numa linha própria, abaixo das faixas dos estribos da alma

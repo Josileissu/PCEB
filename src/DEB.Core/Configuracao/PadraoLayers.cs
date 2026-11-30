@@ -71,6 +71,20 @@ public static class PadroesLayers
         L("ARM-CORDOALHA", 5, 0.30, "", "Cordoalhas de protensão (Armadura, em azul)"),
         L("ARM-CORDOALHA-ISOLADA", 1, 0.15, "", "Cordoalhas isoladas na seção de nomenclatura (em vermelho)"),
         L("ARM-ISOLAMENTO", 7, 0.50, "", "Mangueira de isolamento das cordoalhas (trecho grosso preto)"),
+        // análise de viga (ARMVIGAANALISE): cores, espessuras e tipos copiados do desenho do usuário (pedido de 30/11/2026)
+        L("PCEB_TEXTOS", 7, 0, "", "Análise: textos e títulos"),
+        L("PCEB_Barra", 8, 0.30, "", "Análise: barra do modelo (cinza)"),
+        L("PCEB_NÓ", 171, 0, "", "Análise: nós do modelo (azul-claro)"),
+        L("PCEB_SUPORTE", 5, 0, "", "Análise: apoios (azul)"),
+        L("PCEB_SEMI_RÍGIDO", 32, 0, "", "Análise: ligação semirrígida e αR (laranja)"),
+        L("PCEB_CARGAS", 8, 0, "", "Análise: cargas (cinza)"),
+        L("PCEB_SEÇÃO", 6, 0.30, "", "Análise: seções dos trechos (magenta)"),
+        L("PCEB_DIAGRAMA_CORTANTE", 92, 0.30, "", "Análise: diagrama de cortante (verde)"),
+        L("PCEB_DIAGRAMA_FLETOR", 12, 0.30, "", "Análise: diagrama de momento fletor (vermelho-escuro)"),
+        L("PCEB_DESLOCADA", 1, 0, "", "Análise: flecha elástica (vermelho)"),
+        L("PCEB_DESLOCADA_TOTAL", 8, 0, "", "Análise: flecha com fissuração e fluência (cinza)"),
+        L("PCEB_MEMORIA", 8, 0, "", "Análise: memória de cálculo (cinza)"),
+        L("PCEB_TABELA", 7, 0, "", "Análise: tabelas de cargas e parâmetros"),
     };
 
     private static PadraoLayer L(string n, short cor, double mm, string tipo, string desc) =>
