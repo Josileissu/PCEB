@@ -154,11 +154,13 @@ public class RegressaoVisualTests
             l.Add($"FAIXA {f.Barra} {f.Tipo} {P(f.P1)} {P(f.P2)} pos {P(f.Posicao)} e{N(f.Espacamento)} esc {N(f.Escala)} x{f.Repeticoes}" +
                   (f.MostrarDiametro ? "" : " semdiam") + (f.MostrarComprimento ? "" : " semcomp") + (f.Patamar ? " patamar" : "") +
                   (f.Referencias.Count > 0 ? $" refs [{Ps(f.Referencias)}]" : ""));
-        foreach (var t in r.Textos) l.Add($"TEXTO {t.Layer} {N(t.X)},{N(t.Y)} h {N(t.Altura)} ang {N(t.Angulo)} al {t.Alinhamento} «{T(t.Texto)}»");
+        foreach (var t in r.Textos) l.Add($"TEXTO {t.Layer} {N(t.X)},{N(t.Y)} h {N(t.Altura)} ang {N(t.Angulo)} al {t.Alinhamento}" +
+            (t.Grupo.Length > 0 ? $" grupo {t.Grupo}" : "") + $" «{T(t.Texto)}»");
         foreach (var c in r.Cotas) l.Add($"COTA {P(c.P1)} {P(c.P2)} pos {P(c.Posicao)} ang {N(c.Angulo)} esc {N(c.Escala)}" + (c.Texto.Length > 0 ? $" «{T(c.Texto)}»" : ""));
         foreach (var t in r.Tabelas)
         {
-            l.Add($"TABELA {N(t.X)},{N(t.Y)} esc {N(t.Escala)} «{T(t.Titulo)}» larguras {string.Join(" ", t.Larguras.Select(N))} alinh {string.Join("", t.Alinhamentos)}");
+            l.Add($"TABELA {N(t.X)},{N(t.Y)} esc {N(t.Escala)}" + (t.Grupo.Length > 0 ? $" grupo {t.Grupo}" : "") +
+                $" «{T(t.Titulo)}» larguras {string.Join(" ", t.Larguras.Select(N))} alinh {string.Join("", t.Alinhamentos)}");
             foreach (var linha in t.Linhas) l.Add("  | " + string.Join(" | ", linha.Select(T)));
         }
         var sob = Sobreposicoes(r);

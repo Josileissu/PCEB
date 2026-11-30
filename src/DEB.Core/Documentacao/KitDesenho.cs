@@ -31,13 +31,13 @@ internal sealed class Ctx
         _ => en.Length > 0 && en != pt ? new[] { pt, $"({en})" } : new[] { pt },
     };
 
-    public void Texto(string s, double x, double y, double h, int alinhamento = 0, double angulo = 0, string layer = "ARM-TEXTO-FORMA") =>
-        R.Textos.Add(new TextoTemplate { Texto = s, X = x, Y = y, Altura = h, Alinhamento = alinhamento, Angulo = angulo, Layer = layer });
+    public void Texto(string s, double x, double y, double h, int alinhamento = 0, double angulo = 0, string layer = "ARM-TEXTO-FORMA", string grupo = "") =>
+        R.Textos.Add(new TextoTemplate { Texto = s, X = x, Y = y, Altura = h, Alinhamento = alinhamento, Angulo = angulo, Layer = layer, Grupo = grupo });
 
     /// <summary>Bloco de linhas (de cima para baixo) a partir de y; devolve o y abaixo da última linha.</summary>
-    public double Bloco(IEnumerable<string> linhas, double x, double y, double h, int alinhamento = 0, double entre = 1.6)
+    public double Bloco(IEnumerable<string> linhas, double x, double y, double h, int alinhamento = 0, double entre = 1.6, string grupo = "")
     {
-        foreach (var l in linhas) { Texto(l, x, y, h, alinhamento); y -= entre * h; }
+        foreach (var l in linhas) { Texto(l, x, y, h, alinhamento, 0, "ARM-TEXTO-FORMA", grupo); y -= entre * h; }
         return y;
     }
 
@@ -77,7 +77,7 @@ public static class KitDesenho
     /// </summary>
     public static TabelaTemplate TabelaProducao(IdiomaDesenho idioma, double fcjSaque, double fcjMontagem, double fck,
         double volume, double peso, int quantidade, double x, double y, double escala, bool protendida = false,
-        double taxaPassiva = 0, double taxaAtiva = 0)
+        double taxaPassiva = 0, double taxaAtiva = 0, string grupo = "")
     {
         bool en = idioma == IdiomaDesenho.EN;
         string N(double v, string f) => en ? v.ToString(f, CultureInfo.InvariantCulture) : Num(v, f);
@@ -90,7 +90,7 @@ public static class KitDesenho
         var t = new TabelaTemplate
         {
             Titulo = R("INFORMAÇÕES PARA PRODUÇÃO", "MANUFACTURING INFORMATION"),
-            X = x, Y = y, Escala = escala,
+            X = x, Y = y, Escala = escala, Grupo = grupo,
         };
         t.Larguras.AddRange(new[] { 24.0, 11.0 });
         t.Alinhamentos.AddRange(new[] { 0, 2 });
