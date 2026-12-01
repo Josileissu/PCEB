@@ -391,7 +391,8 @@ public sealed class DesenhoSvg
             if (!string.IsNullOrEmpty(b.Nome)) l.Faixas.AddRange(r.Faixas.Where(f => f.Barra == b.Nome));
             // faixas de distribuição somam a quantidade (grupo VAR: a lista manda)
             var dist = l.Faixas.Where(f => f.Tipo != TipoFaixa.Indicacao).ToList();
-            if (dist.Count > 0 && !d.EhVarLista) d.Quantidade = dist.Sum(f => QuantidadeFaixa(f, cfg) * Math.Max(1, f.Repeticoes));
+            // faixa com as mesmas repetições da barra: o "nx" é o da barra, não multiplica de novo (DadosFaixa.RepeticoesQueSomam)
+            if (dist.Count > 0 && !d.EhVarLista) d.Quantidade = dist.Sum(f => QuantidadeFaixa(f, cfg) * DadosFaixa.RepeticoesQueSomam(f.Repeticoes, d.Repeticoes));
             if (d.Espacamento <= 0) { var fe = dist.FirstOrDefault(f => f.Espacamento > 0); if (fe != null) d.Espacamento = fe.Espacamento; }
             if (d.EhVarLista) d.Quantidade = d.ComprimentosVar.Count;
             l.Comprimento = geo.Count == 0 ? 0 : CalculoComprimento.ComprimentoUnitario(geo, cfg, d);

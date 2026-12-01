@@ -274,6 +274,9 @@ public static class CalculoViga
         var aba = TemplateVigaPreMoldada.LerAba(v, h, L, e, d, avisosLeitura);
         var ress = TemplateVigaPreMoldada.LerRessalto(v, b, h, avisosLeitura);
         double capa = TemplateVigaPreMoldada.Capa(v);
+        // a calha U não leva capa do 2º estágio (D63, 01/12/2026): também a seção digitada na janela reconhecida como calha
+        if (TemplateVigaPreMoldada.CapaIgnoradaNaCalha(v) || capa > 0 && secao?.Familia == FamiliaSecaoViga.U)
+        { capa = 0; r.Avisos.Add(TemplateVigaPreMoldada.AvisoCalhaSemCapa); }
         r.L = L; r.B = b; r.H = h; r.Capa = capa;
         // seção do concreto armado (D57): o polígono; sem ele, a alma b × h. Seção de gerador ou digitada: b e h do template são a alma e a
         // altura do polígono; a capa fica sobre a largura do topo dele

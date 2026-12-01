@@ -141,6 +141,13 @@ public sealed partial class TemplateVigaPreMoldada
         return xs.OrderBy(x => x).Select((x, i) => (((char)('A' + i)).ToString(), x)).ToList();
     }
 
+    /// <summary>
+    /// Deslocamento de cada estribo igual na forma dos de 4/6 ramos (ajuste do engenheiro de 01/12/2026, croqui): a forma é desenhada como n
+    /// estribos iguais em escada, cada um 0,6 da largura <paramref name="largura"/> para a direita e um pouco (a altura do texto
+    /// <paramref name="hc"/>) para baixo, de modo a se cruzarem.
+    /// </summary>
+    public static (double Dx, double Dy) DeslocamentoFormaRamos(double largura, double hc) => (0.6 * largura, hc);
+
     /// <summary>Arranjo dos estribos da zona (a seção cheia do vão, com as longitudinais da lista).</summary>
     public static ArranjoEstribosViga ArranjoDaZona(ValoresTemplate v, ZonaEstriboViga z, IReadOnlyList<LinhaLongViga> longs) =>
         ArranjoEstribos(v, z?.Ramos ?? 2, v.Numero("B"), v.Numero("H"), longs);

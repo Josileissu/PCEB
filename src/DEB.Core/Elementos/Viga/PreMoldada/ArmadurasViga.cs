@@ -175,8 +175,30 @@ public sealed partial class TemplateVigaPreMoldada
     /// <summary>A opção de a como aparece na memória ("vão (biapoiada) a = ℓ"); vazia ou desconhecida = a do vão.</summary>
     public static string OpcaoCapaA(ValoresTemplate v) => OpcoesCapaA.Contains(v[ParCapaA]) ? v[ParCapaA] : CapaAVao;
 
-    /// <summary>Altura do 2º estágio (capa concretada na obra); 0 = viga sem 2º estágio.</summary>
-    public static double Capa(ValoresTemplate v) => v.SimNao("SegEstagio") ? Math.Max(0, v.Numero("SegEstagioCapa")) : 0;
+    /// <summary>
+    /// Altura do 2º estágio (capa concretada na obra); 0 = viga sem 2º estágio. A calha U não leva capa (D63, ajuste do engenheiro de
+    /// 01/12/2026): com a seção calha, 0 mesmo com o 2º estágio marcado (sem desenho, sem seção composta, estribos sem subir) — ver
+    /// <see cref="CapaIgnoradaNaCalha"/> para o aviso.
+    /// </summary>
+    public static double Capa(ValoresTemplate v) =>
+        v.SimNao("SegEstagio") && !SecaoCalha(v) ? Math.Max(0, v.Numero("SegEstagioCapa")) : 0;
+
+    /// <summary>Aviso do 2º estágio marcado numa calha U (ignorado).</summary>
+    public const string AvisoCalhaSemCapa = "Calha U: a calha não leva capa do 2º estágio — o 2º estágio marcado foi ignorado (sem capa, sem seção composta, estribos até o topo da calha).";
+
+    /// <summary>O 2º estágio está marcado, mas a seção é uma calha U (a capa é ignorada, com <see cref="AvisoCalhaSemCapa"/>).</summary>
+    public static bool CapaIgnoradaNaCalha(ValoresTemplate v) =>
+        v.SimNao("SegEstagio") && v.Numero("SegEstagioCapa") > 0 && SecaoCalha(v);
+
+    /// <summary>A seção da viga é a calha U: a do gerador ou a poligonal digitada reconhecida como calha.</summary>
+    private static bool SecaoCalha(ValoresTemplate v)
+    {
+        string forma = FormaDaSecao(v["SecaoForma"]);
+        if (forma == "U") return true;
+        if (forma != "P") return false;
+        try { return SecaoPoligonalEm(v)?.Familia == Secoes.FamiliaSecaoViga.U; }
+        catch (ArgumentException) { return false; }
+    }
 
     // ======================== leitura (testável) ========================
 

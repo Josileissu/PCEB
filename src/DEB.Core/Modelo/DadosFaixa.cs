@@ -212,6 +212,18 @@ public sealed class DadosFaixa
     /// <summary>Quantidade que a faixa soma na barra (com as repetições).</summary>
     public int QuantidadeTotal => SomaQuantidade ? Math.Max(0, Quantidade) * Math.Max(1, Repeticoes) : 0;
 
+    /// <summary>Quantidade que a faixa soma numa barra com <paramref name="repeticoesBarra"/> repetições (ver <see cref="RepeticoesQueSomam"/>).</summary>
+    public int QuantidadeNaBarra(int repeticoesBarra) =>
+        SomaQuantidade ? Math.Max(0, Quantidade) * RepeticoesQueSomam(Repeticoes, repeticoesBarra) : 0;
+
+    /// <summary>
+    /// Repetições da faixa que multiplicam a quantidade da barra. A faixa com as MESMAS repetições da barra só mostra o "nx" dela — ex.: o
+    /// estribo de 4 ramos da viga (D63, ajuste do engenheiro de 01/12/2026): 2 estribos iguais por posição, a faixa "2x44 N1 c/10" e a
+    /// forma "2x44 N1 ø6.3 c/10" —, então não multiplica de novo: a barra fica com 44 e a RA com 44 × 2. Repetições diferentes multiplicam.
+    /// </summary>
+    public static int RepeticoesQueSomam(int repeticoesFaixa, int repeticoesBarra) =>
+        repeticoesBarra > 1 && repeticoesFaixa == repeticoesBarra ? 1 : Math.Max(1, repeticoesFaixa);
+
     /// <summary>Campos opcionais do texto da faixa (todos ligados por padrão).</summary>
     public bool MostrarQuantidade { get; set; } = true;
     public bool MostrarPosicao { get; set; } = true;

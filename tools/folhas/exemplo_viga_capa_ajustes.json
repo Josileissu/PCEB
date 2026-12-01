@@ -36,7 +36,7 @@
     },
     {
       "nome": "secao_I",
-      "legenda": "Seção I com capa de 10 cm: a mesa superior sai dos dois lados da alma → capa em T sobre o topo da peça (bt = bs = 40), b1 a partir da borda dele (esquerda: b2 = 120 → 60; direita: 0,10·a = 147,7). As peças da I sobem até o topo da capa menos o cobrimento.",
+      "legenda": "Seção I com capa de 10 cm: a mesa superior sai dos dois lados da alma → capa em T; b1 medido da face da alma (bw = 12; NBR 6118, 14.6.2.2): esquerda b2 = 120 → 60, direita 0,10·a = 147,7; bf = 12 + 60 + 147,7 = 219,7 (a capa nunca menor que a mesa de 40). As peças da I sobem até o topo da capa menos o cobrimento.",
       "valores": {
         "Nome": "V21",
         "L": "1500",
@@ -66,7 +66,7 @@
     },
     {
       "nome": "calha_U",
-      "legenda": "Calha U com capa de 8 cm: a calha não recebe laje lateral — a capa cobre a largura toda (b = 40), retangular; o U de contorno e a barra da parede alta (57) sobem na capa, a parede baixa (40) não chega a ela.",
+      "legenda": "Calha U com o 2º estágio marcado (8 cm): a calha não leva capa (ajuste do engenheiro de 01/12/2026) — sem capa no desenho, sem seção composta e sem estribos subindo; aviso \"calha não leva capa do 2º estágio\" nos avisos do template.",
       "valores": {
         "Nome": "C2",
         "L": "1197",
@@ -92,13 +92,13 @@
             2090,
             230
           ],
-          "legenda": "SEÇÃO A-A (forma, com a capa e as cotas b1 e bf) e SEÇÃO A-A - ARMADURA (transversal até o topo da capa)"
+          "legenda": "SEÇÃO A-A (forma, sem capa) e SEÇÃO A-A - ARMADURA (transversal até o topo da calha)"
         }
       ]
     },
     {
       "nome": "terca_T",
-      "legenda": "Terça T com capa de 5 cm: mesa bf = 21 dos dois lados → capa em T; a perna única e o estribo das pontas sobem até a capa.",
+      "legenda": "Terça T com capa de 5 cm: mesa bf = 21 dos dois lados → capa em T, b1 medido da face da alma; a perna única e o estribo das pontas sobem até a capa.",
       "valores": {
         "Nome": "T1",
         "L": "1000",

@@ -61,7 +61,13 @@ public static class CalculoProtensao
         double fptk = ep.Fptk, fpyk = 0.9 * fptk, Ep = ep.EpGPa * 1000, fpyd = fpyk / gs, fptd = fptk / gs;
         string acoL = string.IsNullOrWhiteSpace(v["LongAco"]) ? "CA-50" : v["LongAco"], acoT = string.IsNullOrWhiteSpace(v["EstAco"]) ? "CA-50" : v["EstAco"];
         double fyd = TabelasNbr.Fyk(acoL) / gs, fywk = TabelasNbr.Fyk(acoT), fywd = Math.Min(fywk / gs, 435), Es = 210000;
-        double capa = TemplateVigaPreMoldada.Capa(v), fckL = capa > 0 ? fckCapa : fck;
+        double capa = TemplateVigaPreMoldada.Capa(v);
+        // a calha U não leva capa do 2º estágio (D63, 01/12/2026): também o contorno da janela reconhecido como calha
+        bool calha = TemplateVigaPreMoldada.CapaIgnoradaNaCalha(v);
+        if (!calha && capa > 0 && ep.ContornoVao != null && AnaliseViga.PoligonoValido(ep.ContornoVao) is { } pc)
+            try { calha = SecaoViga.Digitada(pc.Contorno).Familia == FamiliaSecaoViga.U; } catch (ArgumentException) { }
+        if (calha) { capa = 0; r.Avisos.Add(TemplateVigaPreMoldada.AvisoCalhaSemCapa); }
+        double fckL = capa > 0 ? fckCapa : fck;
         double ecsL = TabelasProtensao.AlfaI(fckL) * TabelasProtensao.Eci(fckL, k.AlfaE), nL = capa > 0 ? ecsL / ecs : 1;
         bool gradual = v.SimNao("LiberacaoGradual");
         var (nivel, nivelEscolhido) = TemplateVigaPreMoldada.NivelProtensao(v, ep.Nivel);   // D63: parâmetro da viga

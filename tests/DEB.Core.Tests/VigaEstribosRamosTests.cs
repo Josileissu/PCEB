@@ -145,11 +145,51 @@ public class VigaEstribosRamosTests
         double W(ResultadoTemplate r) { var e = r.Barras.Single(b => b.Nome == "estribo"); return e.Vertices.Max(p => p.X) - e.Vertices.Min(p => p.X); }
         Assert.True(W(r4) < W(r2) - 5);
         Assert.True(W(r6) <= W(r4) + 1e-6);   // 6 barras: 4 ramos = barras 1–4 e 3–6; 6 ramos = 1–4, 2–5, 3–6 (mesma largura)
-        // peso: ramos/2 estribos por posição
+        // peso: ramos/2 estribos por posição — a forma já leva as 2 repetições ("2x… N1"), o peso dela é o dos dois
         var zonas = new List<ZonaEstriboViga> { new ZonaEstriboViga { Barra = "estribo", Ramos = 4, Posicoes = { 10, 20, 30 } } };
         var so = new ResultadoTemplate();
         so.Barras.Add(r4.Barras.Single(b => b.Nome == "estribo"));
-        Assert.Equal(6 * MedidaBarra.Peso(so.Barras[0], new ConfiguracaoArmadura()), TemplateVigaPreMoldada.PesoPassivo(so, new ConfiguracaoArmadura(), zonas), 6);
+        Assert.Equal(2, so.Barras[0].Repeticoes);
+        Assert.Equal(3 * MedidaBarra.Peso(so.Barras[0], new ConfiguracaoArmadura()), TemplateVigaPreMoldada.PesoPassivo(so, new ConfiguracaoArmadura(), zonas), 6);
+    }
+
+    [Fact]
+    public void FormaDe4E6RamosEmEstribosIguaisDeslocadosEDescricaoComRepeticao()
+    {
+        // ajuste do engenheiro de 01/12/2026 (croqui): a forma do estribo de 4 ramos = 2 estribos iguais sobrepostos e deslocados na diagonal
+        // (o 2º 0,6 da largura para a direita e um pouco para baixo); 6 ramos = 3 em escada. A descrição "2x44 N1 ø6.3 c/10 C=163"; a RA com
+        // posições × n
+        foreach (var (ramos, n) in new[] { ("4", 2), ("6", 3) })
+        {
+            var r = Gerar(Valores(q =>
+            {
+                q["B"] = "50"; q["Longitudinais"] = "Inferior|6|16|1|0|0||;Superior|6|10|1|0|0||";
+                q[TemplateVigaPreMoldada.ParRamosPonta] = ramos; q[TemplateVigaPreMoldada.ParRamosVao] = ramos;
+            }));
+            var est = r.Barras.Single(b => b.Nome == "estribo");
+            Assert.Equal(n, est.Repeticoes);
+            double w = est.Vertices.Max(q => q.X) - est.Vertices.Min(q => q.X);
+            // as cópias: contornos com a mesma forma, deslocadas k·(0,6·w; −dy)
+            var copias = r.Contornos.Where(k => k.Layer == "ARM-BARRA-DETALHE" && k.Vertices.Count == est.Vertices.Count
+                && Math.Abs(k.Vertices[0].X - est.Vertices[0].X - (k.Vertices[1].X - est.Vertices[1].X)) < 1e-6
+                && Math.Abs(k.Vertices[0].X - est.Vertices[0].X) > 1e-6
+                && k.Vertices.Zip(est.Vertices, (a, b) => (a.X - b.X, a.Y - b.Y)).Distinct().Count() == 1).ToList();
+            Assert.Equal(n - 1, copias.Count);
+            var desl = copias.Select(k => (k.Vertices[0].X - est.Vertices[0].X, k.Vertices[0].Y - est.Vertices[0].Y)).OrderBy(q => q.Item1).ToList();
+            for (int k = 0; k < n - 1; k++)
+            {
+                Assert.Equal((k + 1) * 0.6 * w, desl[k].Item1, 6);
+                Assert.True(desl[k].Item2 < 0, "deslocada para baixo");
+            }
+            // descrição e relação do aço
+            var d = DesenhoSvg.De(r, new ConfiguracaoArmadura());
+            var linha = d.Ra.Linhas.Single(l => Math.Abs(l.Bitola - 6.3) < 1e-9);
+            Assert.Equal(0, linha.Quantidade % n);
+            Assert.Contains($"{n}x{linha.Quantidade / n} N", d.Corpo);
+        }
+        // 2 ramos: como antes, sem repetição nem cópia
+        var r2 = Gerar(Valores(q => { q["B"] = "50"; q["Longitudinais"] = "Inferior|6|16|1|0|0||;Superior|6|10|1|0|0||"; }));
+        Assert.Equal(1, r2.Barras.Single(b => b.Nome == "estribo").Repeticoes);
     }
 
     [Fact]

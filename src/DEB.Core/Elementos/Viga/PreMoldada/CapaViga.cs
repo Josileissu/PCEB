@@ -14,18 +14,28 @@ namespace DEB.Core.Elementos.Viga.PreMoldada;
 /// lados, L com uma) e o lado da laje do ressalto (a face dele que dá para a laje) —, de b1 = mín(0,10·a; 0,5·b2) a partir da face da
 /// alma, com a = distância entre os pontos de momento nulo (opção da viga: ℓ, 0,75ℓ, 0,60ℓ ou 2ℓ, ℓ = vão de cálculo) e b2 = distância
 /// livre até a viga vizinha de cada lado (0 = sem esse limite). Sem laje lateral, a capa fica só sobre a peça (retangular, como antes).
-/// Seção poligonal (I, calha, terça, vértices): a capa assenta no topo do polígono e os lados com laje são os da mesa superior saliente
-/// (<see cref="TemplateVigaPreMoldada.CapaPoligono"/>). Coordenadas da seção: a base da capa de <see cref="XBase"/> a XBase +
-/// <see cref="Bw"/> (no template, a alma de 0 a bw); esquerda = lado esquerdo das seções (o de cima da planta), como a aba e o ressalto.
+/// Seção poligonal (I, terça, vértices): a capa assenta no topo do polígono e os lados com laje são os da mesa superior saliente, com b1
+/// medido da face da alma (bw = largura da alma) e nunca menor que o balanço da mesa (<see cref="TemplateVigaPreMoldada.CapaPoligono"/>);
+/// a calha U não leva capa. Coordenadas da seção: a alma de <see cref="XBase"/> a XBase + <see cref="Bw"/> (no template, de 0 a bw);
+/// esquerda = lado esquerdo das seções (o de cima da planta), como a aba e o ressalto.
 /// </summary>
 public sealed class CapaViga
 {
     /// <summary>Altura da capa (hf, cm); 0 = viga sem 2º estágio.</summary>
     public double Altura { get; set; }
-    /// <summary>Largura da base da capa (cm): a alma no template; o topo do polígono na seção poligonal (a mesa da I e da terça).</summary>
+    /// <summary>
+    /// Largura da alma bw (cm), de onde se medem os balanços b1 (NBR 6118, 14.6.2.2): a alma do template; na poligonal com mesa superior
+    /// saliente (I, terça), a alma a meia altura; na poligonal sem mesa (retangular, trapezoidal, T invertido), o topo do polígono.
+    /// </summary>
     public double Bw { get; set; }
-    /// <summary>x (seção) da face esquerda da base da capa: 0 no template; na poligonal, a borda esquerda do topo a partir da esquerda da caixa.</summary>
+    /// <summary>x (seção) da face esquerda da alma: 0 no template; na poligonal, a partir da esquerda da caixa.</summary>
     public double XBase { get; set; }
+    /// <summary>Seção poligonal: quanto a mesa superior sai além da face da alma à esquerda/direita (cm) — a capa nunca fica menor que ela.</summary>
+    public double MesaE { get; set; }
+    public double MesaD { get; set; }
+    /// <summary>b1 pela norma, mín(0,10·a; 0,5·b2), antes de comparar com a mesa superior (cm; 0 no lado sem laje).</summary>
+    public double B1NormaE { get; set; }
+    public double B1NormaD { get; set; }
     /// <summary>Largura da caixa da seção (cm): o que a capa passa dela de cada lado é <see cref="ForaE"/> e <see cref="ForaD"/>.</summary>
     public double LarguraSecao { get; set; }
     /// <summary>Seção poligonal: a base da capa é o topo do polígono (e não a alma do template).</summary>
@@ -73,9 +83,10 @@ public sealed class CapaViga
     {
         var p = new List<(double X, double Y)>();
         double xa = x0 + f * XIni, xb = x0 + f * XFim, yc = yTopo + f * Altura;
-        if (B1E > 1e-6) p.Add((x0 + f * XBase, yTopo));
+        // o fundo do balanço vai da borda do topo da peça (a face da alma; na poligonal, a ponta da mesa superior) até a face da capa
+        if (B1E > MesaE + 1e-6) p.Add((x0 + f * (XBase - MesaE), yTopo));
         p.AddRange(new[] { (xa, yTopo), (xa, yc), (xb, yc), (xb, yTopo) });
-        if (B1D > 1e-6) p.Add((x0 + f * (XBase + Bw), yTopo));
+        if (B1D > MesaD + 1e-6) p.Add((x0 + f * (XBase + Bw + MesaD), yTopo));
         return p;
     }
 
@@ -85,21 +96,25 @@ public sealed class CapaViga
         string N(double x, string f = "0.#") => Fmt.Virgula(x, f);
         if (!Existe) return "";
         string lados = LajeEsq && LajeDir ? "laje dos dois lados" : LajeEsq || LajeDir ? $"laje só do lado {(LajeEsq ? "esquerdo" : "direito")}" : "sem laje lateral";
-        string baseCapa = Poligonal ? $"topo da peça bt = {N(Bw)} cm" : $"bw = {N(Bw)} cm";
         if (!TemMesa)
             return $"Capa do 2º estágio (NBR 6118, 14.6.2.2): {lados} ({(Poligonal ? "sem mesa superior saliente" : "sem aba de laje nem ressalto")}) → a capa fica sobre a peça, " +
-                   $"bf = {(Poligonal ? "bt" : "bw")} = {N(Bw)} cm (seção retangular).";
+                   $"bf = {(Poligonal ? "bt (topo da peça)" : "bw")} = {N(Bw)} cm (seção retangular).";
         string fa = Math.Abs(FatorA - 1) < 1e-9 ? "ℓ" : $"{N(FatorA, "0.0#")}·ℓ";
         string aTxt = $"a = {fa} = {(Math.Abs(FatorA - 1) < 1e-9 ? "" : $"{N(FatorA, "0.0#")} × {N(Vao, "0")} = ")}{N(A, "0")} cm (\"{OpcaoA}\"; ℓ = vão de cálculo)";
-        string Lado(string nome, double b1, double b2) =>
-            $"{nome}: b1 ≤ 0,10·a = {N(0.10 * A)} cm" + (b2 > 0 ? $" e ≤ 0,5·b2 = 0,5·{N(b2)} = {N(0.5 * b2)} cm" : " (b2 = 0: sem o limite 0,5·b2)") + $" → b1 = {N(b1)} cm";
+        string Lado(string nome, double b1, double b1n, double b2, double mesa)
+        {
+            string t = $"{nome}: b1 ≤ 0,10·a = {N(0.10 * A)} cm" + (b2 > 0 ? $" e ≤ 0,5·b2 = 0,5·{N(b2)} = {N(0.5 * b2)} cm" : " (b2 = 0: sem o limite 0,5·b2)");
+            // a capa não fica menor que a mesa superior da peça: b1 da norma menor que o balanço da mesa → vale a mesa
+            return b1 > b1n + 1e-6 ? t + $" → {N(b1n)} cm, menor que o balanço da mesa superior ({N(mesa)} cm): vale a mesa, b1 = {N(b1)} cm"
+                                   : t + $" → b1 = {N(b1)} cm";
+        }
         var partes = new List<string>();
-        if (B1E > 1e-6) partes.Add(Lado("esquerda", B1E, B2E));
-        if (B1D > 1e-6) partes.Add(Lado("direita", B1D, B2D));
-        string bb = Poligonal ? "bt" : "bw";
-        string soma = Forma == "T" ? $"bf = {bb} + b1,esq + b1,dir = {N(Bw)} + {N(B1E)} + {N(B1D)} = {N(Bf)} cm (seção T)"
-                                   : $"bf = {bb} + b1 = {N(Bw)} + {N(B1E + B1D)} = {N(Bf)} cm (seção L, capa só para o lado {(B1E > 0 ? "esquerdo" : "direito")})";
-        return $"Mesa colaborante da capa (NBR 6118, 14.6.2.2): {lados}; {aTxt}; " + (Poligonal ? $"base da capa = {baseCapa} (b1 a partir da borda dele); " : "") +
+        if (B1E > 1e-6) partes.Add(Lado("esquerda", B1E, B1NormaE, B2E, MesaE));
+        if (B1D > 1e-6) partes.Add(Lado("direita", B1D, B1NormaD, B2D, MesaD));
+        string soma = Forma == "T" ? $"bf = bw + b1,esq + b1,dir = {N(Bw)} + {N(B1E)} + {N(B1D)} = {N(Bf)} cm (seção T)"
+                                   : $"bf = bw + b1 = {N(Bw)} + {N(B1E + B1D)} = {N(Bf)} cm (seção L, capa só para o lado {(B1E > 0 ? "esquerdo" : "direito")})";
+        string alma = Poligonal ? $"b1 a partir da face da alma, bw = {N(Bw)} cm (largura da alma; mesa superior com {N(Bw + MesaE + MesaD)} cm); " : "";
+        return $"Mesa colaborante da capa (NBR 6118, 14.6.2.2): {lados}; {aTxt}; " + alma +
                string.Join("; ", partes) + $"; {soma}; hf = {N(Altura)} cm.";
     }
 }
@@ -125,31 +140,32 @@ public sealed partial class TemplateVigaPreMoldada
     }
 
     /// <summary>
-    /// A capa da seção poligonal (D63, ajuste do engenheiro de 01/12/2026, item 4): assenta no topo do polígono (base bt = largura do topo) e
-    /// avança, com b1 da norma a partir da borda do topo, para o lado em que a mesa superior sai além da alma (o topo passa da largura a meia
-    /// altura): a I e a terça (mesa larga dos dois lados) = T; polígono com a mesa de um lado = L; retangular, trapezoidal, T invertido e L com a
-    /// aba embaixo = retangular. A calha U não recebe laje lateral: a capa cobre a largura toda da calha (b), retangular.
+    /// A capa da seção poligonal (D63, ajustes do engenheiro de 01/12/2026): assenta no topo do polígono e avança para o lado em que a mesa
+    /// superior sai além da alma (o topo passa da largura a meia altura): a I e a terça (mesa larga dos dois lados) = T; polígono com a mesa de
+    /// um lado = L; retangular, trapezoidal, T invertido e L com a aba embaixo = retangular, sobre o topo. b1 = mín(0,10·a; 0,5·b2) medido da
+    /// face da alma (bw = largura da alma a meia altura, NBR 6118, 14.6.2.2), e nunca menor que o balanço da mesa superior (a capa cobre a
+    /// mesa toda). A calha U não leva capa do 2º estágio (sem capa: <see cref="Capa"/> = 0 e aviso).
     /// </summary>
     public static CapaViga CapaPoligono(ValoresTemplate v, SecaoViga s, double L, ExtremidadeViga e, ExtremidadeViga d, double? vao = null)
     {
-        var c = new CapaViga { Altura = Capa(v), Poligonal = true, LarguraSecao = s.B, Bw = s.B };
+        var c = new CapaViga { Altura = s.Familia == FamiliaSecaoViga.U ? 0 : Capa(v), Poligonal = true, LarguraSecao = s.B, Bw = s.B };
         if (!c.Existe) return c;
         var pts = s.Contorno.Contorno;
         double yt0 = s.YMin, yt1 = s.YMax;
-        if (s.Familia != FamiliaSecaoViga.U)
+        var topo = pts.Where(q => q.Z >= s.H - 1e-6).Select(q => q.Y).ToList();
+        if (topo.Count >= 2) { yt0 = topo.Min(); yt1 = topo.Max(); }
+        double ya0 = yt0, ya1 = yt1;   // faces da alma (sem mesa saliente: as bordas do topo)
+        var meio = s.Contorno.CortesHorizontais(s.H / 2);
+        bool podeMesa = s.Familia != FamiliaSecaoViga.Retangular && s.Familia != FamiliaSecaoViga.Trapezoidal && s.Familia != FamiliaSecaoViga.TInvertido;
+        if (podeMesa && meio.Count >= 2)
         {
-            var topo = pts.Where(q => q.Z >= s.H - 1e-6).Select(q => q.Y).ToList();
-            if (topo.Count >= 2) { yt0 = topo.Min(); yt1 = topo.Max(); }
-            var meio = s.Contorno.CortesHorizontais(s.H / 2);
-            bool podeMesa = s.Familia != FamiliaSecaoViga.Retangular && s.Familia != FamiliaSecaoViga.Trapezoidal && s.Familia != FamiliaSecaoViga.TInvertido;
-            if (podeMesa && meio.Count >= 2)
-            {
-                c.LajeEsq = yt0 < meio.Min() - 1;
-                c.LajeDir = yt1 > meio.Max() + 1;
-            }
+            c.LajeEsq = yt0 < meio.Min() - 1;
+            c.LajeDir = yt1 > meio.Max() + 1;
+            if (c.LajeEsq) { ya0 = meio.Min(); c.MesaE = ya0 - yt0; }
+            if (c.LajeDir) { ya1 = meio.Max(); c.MesaD = yt1 - ya1; }
         }
-        c.XBase = yt0 - s.YMin;
-        c.Bw = yt1 - yt0;
+        c.XBase = ya0 - s.YMin;
+        c.Bw = ya1 - ya0;
         Balancos(c, v, vao ?? VaoAutomatico(L, e, d));
         return c;
     }
@@ -177,8 +193,11 @@ public sealed partial class TemplateVigaPreMoldada
         c.A = c.FatorA * vao;
         c.B2E = Math.Max(0, v.Numero("SegEstagioB2E"));
         c.B2D = Math.Max(0, v.Numero("SegEstagioB2D"));
-        c.B1E = c.LajeEsq ? CapaViga.B1(c.A, c.B2E) : 0;
-        c.B1D = c.LajeDir ? CapaViga.B1(c.A, c.B2D) : 0;
+        c.B1NormaE = c.LajeEsq ? CapaViga.B1(c.A, c.B2E) : 0;
+        c.B1NormaD = c.LajeDir ? CapaViga.B1(c.A, c.B2D) : 0;
+        // a capa cobre a mesa superior da poligonal toda: b1 menor que o balanço da mesa → vale a mesa (anotado na memória)
+        c.B1E = Math.Max(c.B1NormaE, c.MesaE);
+        c.B1D = Math.Max(c.B1NormaD, c.MesaD);
     }
 
     /// <summary>

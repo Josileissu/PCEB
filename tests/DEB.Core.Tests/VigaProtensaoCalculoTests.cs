@@ -159,6 +159,24 @@ public class VigaProtensaoCalculoTests
         Assert.Contains(mem, l => l.Contains("mesa colaborante do desenho") && l.Contains(TemplateVigaPreMoldada.CapaADuas) && l.Contains("0,5·b2"));
     }
 
+    [Fact]
+    public void MesaColaboranteDaProtensaoNaSecaoIENaCalha()
+    {
+        // ajustes do engenheiro de 01/12/2026: na seção I, b1 medido da face da alma (bw = 12; bf = bw + 2·b1); a calha U não leva capa
+        var ent = new EntradaAnaliseViga { Rotulado = true, ApoioE = 0, ApoioD = 0, VigaCP = 10, VigaSC = 8, FckCapa = 30 };
+        var ri = Rodar(Viga(UmaFiada, v => { v["SegEstagio"] = "Sim"; v["SegEstagioCapa"] = "10"; v["SecaoForma"] = TemplateVigaPreMoldada.SecaoI; }), ent);
+        var m = ri.Modelos.First();
+        Assert.True(m.Capa.Poligonal);
+        Assert.Equal("T", m.Capa.Forma);
+        Assert.Equal(12, m.Capa.Bw, 9);
+        Perto(12 + m.Capa.B1E + m.Capa.B1D, m.LarguraColaborante);
+        Perto(0.1 * m.Capa.A, m.Capa.B1E);
+        var ru = Rodar(Viga(UmaFiada, v => { v["SegEstagio"] = "Sim"; v["SegEstagioCapa"] = "10"; v["SecaoForma"] = TemplateVigaPreMoldada.SecaoU; }), ent);
+        Assert.Equal(0, ru.Capa, 9);
+        Assert.All(ru.Modelos, q => Assert.Null(q.Capa));
+        Assert.Contains(TemplateVigaPreMoldada.AvisoCalhaSemCapa, ru.Avisos);
+    }
+
     private static SituacaoVerificacao Sit(ResultadoProtensao r, string cod) => r.Verificacoes.Where(x => x.Codigo == cod).Max(x => x.Situacao);
 
     // ------------------------------------------------------------------------------------------- (b) por grupo
