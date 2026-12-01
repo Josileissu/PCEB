@@ -48,6 +48,9 @@ public sealed class ResultadoCalculoViga
     /// <summary>Peso próprio da peça (kN/m, distribuído no comprimento) e da capa sobre a viga.</summary>
     public double G1 { get; set; }
     public double GCapa { get; set; }
+    /// <summary>Vd nos apoios na fase transitória do 2º estágio (peça sozinha: PP + capa fresca + laje), kN (D62).</summary>
+    public double VdTransE { get; set; }
+    public double VdTransD { get; set; }
     public CargasViga Cargas { get; set; } = new CargasViga();
     public CoeficientesViga Coef { get; set; } = new CoeficientesViga();
 
@@ -647,14 +650,24 @@ public static class CalculoViga
         double As90Em(double x) => st == null ? 0 : TorcaoViga.As90PorCm(st, tdEm(x), fywd);
 
         // ---------------- 5. cisalhamento: estribos (modelo I) ----------------
-        double dV = (r.Inferior?.D ?? h - cobF - phiTcm - 1) + (capa > 0 ? 0 : 0);   // a peça resiste sozinha à cortante do 1º estágio: d da peça
+        // 2º estágio (D62, decisão do engenheiro, 30/11/2026): os estribos (e o dente, passo 7) usam a altura TOTAL, peça + capa, com
+        // todas as cargas; e uma fase transitória confere a peça sozinha (d da peça) com o peso próprio, a capa fresca e a laje, antes
+        // da capa endurecer. Vale o que pedir mais.
+        double dV1 = r.Inferior?.D ?? h - cobF - phiTcm - 1, dV = dV1 + capa;
         double av2 = 1 - fck / 250;
-        // bw (D57): a menor largura entre a linha neutra e a armadura tracionada (na retangular, b)
-        double bw = ca.Retangular ? b : ca.BwEntre(r.XLn > 0 ? r.XLn : 0.25 * dV, dV);
+        // bw (D57): a menor largura entre a linha neutra e a armadura tracionada (na retangular, b) — a da peça (a alma)
+        double bw = ca.Retangular ? b : ca.BwEntre(r.XLn > 0 ? r.XLn : 0.25 * dV1, dV1);
         r.Bw = bw;
         r.VRd2 = 0.27 * av2 * fcd * bw * dV;
         r.Vc = 0.6 * fctd * bw * dV;
         double vdMax = Math.Max(r.VdE, r.VdD);
+        // fase transitória (só com capa): a peça sozinha com g = PP + capa fresca + laje (γg), d da peça
+        double gTrans = r.G1 + r.GCapa + nAbaLaje(cargas, aba);
+        var eTrans = new EstaticaViga(L, xa, xb, gTrans / 100);
+        double Vd1(double x) => capa > 0 ? k.GamaG * Math.Abs(eTrans.V(x)) : 0;
+        double vd1Max = Math.Max(Vd1(xa + 1e-6), Vd1(xb - 1e-6));
+        double vrd2T = 0.27 * av2 * fcd * bw * dV1, vcT = 0.6 * fctd * bw * dV1;
+        r.VdTransE = Vd1(xa + 1e-6); r.VdTransD = Vd1(xb - 1e-6);
         double rhoMin = 0.2 * fctm * 10 / fywk;   // ρsw,mín
         double aswMin = rhoMin * bw;              // cm²/cm
         double AswS(double vd) => Math.Max(aswMin, Math.Max(0, vd - r.Vc) / (0.9 * dV * fywd));
@@ -677,10 +690,13 @@ public static class CalculoViga
             r.AsSuspConsolo = r.FdConsolo / Math.Min(fywd, 43.5);
         }
         double SuspEm(double x) => fdAbaPorCm > 0 && aba.Em(x) ? fdAbaPorCm / fywd : 0;
-        double AswTot(double vd, double x) => Math.Max(aswMin, Math.Max(0, vd - r.Vc) / (0.9 * dV * fywd) + 2 * As90Em(x)) + SuspEm(x);
+        double AswFinal(double vd, double x) => Math.Max(aswMin, Math.Max(0, vd - r.Vc) / (0.9 * dV * fywd) + 2 * As90Em(x)) + SuspEm(x);
+        double AswTrans(double x) => capa <= 0 ? 0 : Math.Max(aswMin, Math.Max(0, Vd1(x) - vcT) / (0.9 * dV1 * fywd) + 2 * As90Em(x)) + SuspEm(x);
+        double AswTot(double vd, double x) => Math.Max(AswFinal(vd, x), AswTrans(x));
         double aswPonta = Math.Max(AswTot(r.VdE, xa + 1e-6), AswTot(r.VdD, xb - 1e-6));
         bool rigoroso = vdMax > 0.67 * r.VRd2;
         double sMax = rigoroso ? Math.Min(0.3 * dV, 20) : Math.Min(0.6 * dV, 30);
+        if (capa > 0) sMax = Math.Min(sMax, vd1Max > 0.67 * vrd2T ? Math.Min(0.3 * dV1, 20) : Math.Min(0.6 * dV1, 30));   // a peça sozinha
         double espPadP = v.Numero("EstEspPonta") > 0 ? v.Numero("EstEspPonta") : 10, espPadV = v.Numero("EstEspVao") > 0 ? v.Numero("EstEspVao") : 15;
         double Arred(double s) => Math.Floor(s / 2.5 + 1e-9) * 2.5;
         double phiEst = phiT0, sP = 0;
@@ -712,6 +728,10 @@ public static class CalculoViga
         if (doPoligono) m5.Linhas.Add($"bw = {N(bw, "0.0")} cm: a menor largura do polígono entre a linha neutra (x = {N(r.XLn, "0.0")} cm do topo) e a armadura tracionada (D57).");
         m5.Linhas.Add($"d = {N(dV, "0.0")} cm; αv2 = 1 − fck/250 = {N(av2, "0.000")}; VRd2 = 0,27·αv2·fcd·b·d = {N(r.VRd2, "0.0")} kN; Vd,máx = {N(vdMax, "0.0")} kN (Vd/VRd2 = {N(r.VdSobreVRd2, "0.00")}).");
         m5.Linhas.Add($"Vc = Vc0 = 0,6·fctd·b·d = 0,6·{N(fctd * 10, "0.000")}·{N(bw, "0.#")}·{N(dV, "0.0")}/10 = {N(r.Vc, "0.0")} kN (flexão simples, 17.4.2.2 b).");
+        if (capa > 0)
+            m5.Linhas.Add($"2º estágio (D62): d = d da peça {N(dV1, "0.0")} + capa {N(capa, "0.#")} = {N(dV, "0.0")} cm com todas as cargas. Fase transitória (capa fresca, peça sozinha): " +
+                          $"g = PP {N(r.G1, "0.00")} + capa {N(r.GCapa, "0.00")} + laje {N(gTrans - r.G1 - r.GCapa, "0.00")} = {N(gTrans, "0.00")} kN/m → Vd = {N(vd1Max, "0.0")} kN; d = {N(dV1, "0.0")} cm, " +
+                          $"VRd2 = {N(vrd2T, "0.0")} kN, Vc = {N(vcT, "0.0")} kN, Asw/s = {N(AswTrans(xa + 1e-6) * 100, "0.00")} cm²/m na ponta. Os estribos atendem às duas fases.");
         m5.Linhas.Add($"Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = {N(fywd * 10, "0")} MPa; mínimo ρsw = 0,2·fctm/fywk = {N(rhoMin * 100, "0.000")} % → {N(aswMin * 100, "0.00")} cm²/m.");
         if (fdAbaPorCm > 0)
             m5.Linhas.Add($"Suspensão da carga da aba no trecho dela (18.3.6): Fd = {N(fdAbaPorCm * 100, "0.0")} kN/m ÷ fywd = {N(r.AsSuspAba, "0.00")} cm²/m, somada aos estribos da alma (a favor da segurança: sem contar o ramo do estribo da aba na face oposta).");
@@ -730,6 +750,9 @@ public static class CalculoViga
         m5.Linhas.Add($"VRd3 = Vc + Vsw: pontas {N(r.VRd3Ponta, "0.0")} kN, vão {N(r.VRd3Vao, "0.0")} kN. Decalagem do diagrama de Md: aℓ = {N(r.Al, "0.0")} cm (17.4.2.2 c).");
         r.Verificacoes.Add(K("K5", "Cisalhamento", "Compressão das bielas (VRd2)", $"Vd = {N(vdMax, "0.0")} kN", $"≤ VRd2 = {N(r.VRd2, "0.0")} kN", vdMax > r.VRd2, "NBR 6118, 17.4.2.2",
             dica: "Aumente a largura (b) ou a altura da viga."));
+        if (capa > 0)
+            r.Verificacoes.Add(K("K47", "Cisalhamento", "Compressão das bielas na fase transitória (peça sozinha, capa fresca)", $"Vd = {N(vd1Max, "0.0")} kN", $"≤ VRd2 = {N(vrd2T, "0.0")} kN",
+                vd1Max > vrd2T, "NBR 6118, 17.4.2.2; NBR 9062, 11.3", dica: "Aumente a largura da peça ou escore a viga até a capa endurecer."));
         r.Verificacoes.Add(K("K6", "Cisalhamento", st != null ? "Estribos nas pontas (Asw/s, cortante + torção)" : "Estribos nas pontas (Asw/s)", $"{N(2 * A(phiEst) / sP * 100, "0.00")} cm²/m",
             $"≥ {N(aswPonta * 100, "0.00")} cm²/m", 2 * A(phiEst) / sP < aswPonta - 1e-12, st != null ? "NBR 6118, 17.4.2.2 e 17.7.2.2" : "NBR 6118, 17.4.2.2"));
         r.Verificacoes.Add(K("K7", "Cisalhamento", "Espaçamento máximo dos estribos com o Vd", $"{N(Math.Max(sP, sV), "0.#")} cm",
@@ -946,21 +969,30 @@ public static class CalculoViga
             double phiG = t0.EstGerberQtd > 0 ? t0.EstGerberBitola / 10 : 0;
             double a = Math.Max(0, t0.Comprimento - apoio + cobP);            // do eixo do apoio até a suspensão (face do recorte)
             double Hd = fHd * vd;
+            // 2º estágio (D62): o dente trabalha com a altura total (dente + capa) e toda a reação; na fase transitória, só a peça
+            // (altura do dente) com a reação do PP + capa fresca + laje. Vale o que pedir mais.
+            double vdT = capa > 0 ? (esq ? r.VdTransE : r.VdTransD) : 0, HdT = fHd * vdT;
+            (double Nec, double Ad) NecTir(double dd, double vdx, double hdx)
+            {
+                double ad = dd > 0 ? a / dd : 99;
+                double nec = (ad <= 0.5 ? 0.8 * vdx / (fyd * 1.4) : (0.1 + Math.Min(ad, 1)) * vdx / fyd) + hdx / fyd;
+                return (Math.Max(nec, 0.04 * b * dd * fck / TabelasNbr.Fyk(acoL)), ad);
+            }
 
             // --- tirante: área pela relação a/d, mínimo ω ≥ 0,04, ø ≤ menor dimensão/6 e ≤ 25 mm, uma camada no topo
             (int N, double Phi, double D, double As) tir = (0, 0, 0, 0);
-            double asTirNec = 0, adTir = 99;
+            double asTirNec = 0, adTir = 99, necTirF = 0, necTirT = 0, adTirT = 99;
             // bitolas pela menor área que atende (o usuário liberou ajustar o catálogo, 25/11/2026)
             foreach (double phi in BitolasLong.Where(f => f >= 10 - 1e-6 && f <= Math.Min(25, bMin * 10 / 6) + 1e-6))
             {
                 double dd = hd - cobF - phiG - phi / 20;                       // do topo do dente ao tirante, junto da face de baixo
-                double ad = dd > 0 ? a / dd : 99;
-                double nec = (ad <= 0.5 ? 0.8 * vd / (fyd * 1.4) : (0.1 + Math.Min(ad, 1)) * vd / fyd) + Hd / fyd;
-                nec = Math.Max(nec, 0.04 * b * dd * fck / TabelasNbr.Fyk(acoL));
+                var (necF, ad) = NecTir(dd + capa, vd, Hd);                    // final: com a capa
+                var (necT, adT) = capa > 0 ? NecTir(dd, vdT, HdT) : (0, 99);    // transitória: só a peça
+                double nec = Math.Max(necF, necT);
                 int n = Math.Max(2, (int)Math.Ceiling(nec / A(phi) - 1e-9));
                 double pc = phi / 10, ahP = Math.Max(ah, pc);
                 if (n > (int)Math.Floor((b - 2 * cobL - 2 * phiG + ahP) / (pc + ahP) + 1e-9)) continue;
-                if (tir.N == 0 || n * A(phi) < tir.As - 1e-9) { tir = (n, phi, dd, n * A(phi)); asTirNec = nec; adTir = ad; }
+                if (tir.N == 0 || n * A(phi) < tir.As - 1e-9) { tir = (n, phi, dd, n * A(phi)); asTirNec = nec; adTir = ad; necTirF = necF; necTirT = necT; adTirT = adT; }
             }
             if (tir.N == 0)
             {
@@ -1010,7 +1042,7 @@ public static class CalculoViga
 
             // --- estribos verticais do dente: Asv = 0,25·As,tir (decisão do usuário, 30/11/2026, pela figura do dente Gerber:
             //     Ash ≥ 0,5·As,tir e Asv = 0,25·As,tir), com o tirante adotado; nunca menos que 0,15 % · b · h do dente (7.3.7.2); 2 ramos
-            double asVertTir = 0.25 * tir.As, asVertMin = 0.0015 * b * hd, asVert = Math.Max(asVertTir, asVertMin);
+            double asVertTir = 0.25 * tir.As, asVertMin = 0.0015 * b * (hd + capa), asVert = Math.Max(asVertTir, asVertMin);
             (int N, double Phi) ger = (0, 0);
             int cabemG = Math.Max(2, (int)Math.Floor((t0.Comprimento - 2 * cobP) / 5 + 1e-9) + 1);   // no comprimento do dente, a ≥ 5 cm
             foreach (double phi in BitolasEst.Where(f => f >= 6.3 - 1e-6))
@@ -1047,14 +1079,14 @@ public static class CalculoViga
             if (proporDente) propostosPorLado[esq] = t;
 
             m7.Linhas.Add($"Dente da {id}: Fd = Vd = {N(vd, "0.0")} kN; Hd = {N(fHd)}·Fd = {N(Hd, "0.0")} kN ({(neoprene ? "elastômero" : "argamassa")}, 7.3.9); a = {N(a, "0.0")} cm " +
-                          $"(do eixo do apoio à face do recorte); d = {N(dd0, "0.0")} cm → a/d = {N(adTir, "0.00")} ({(adTir <= 0.5 ? "muito curto: μ = 1,4" : adTir <= 1 ? "curto" : "a/d > 1: viga — conferir")}).");
-            m7.Linhas.Add($"Tirante: As = {(adTir <= 0.5 ? "0,8·Fd/(fyd·μ)" : "(0,1 + a/d)·Fd/fyd")} + Hd/fyd = {N(asTirNec)} cm² (ω ≥ 0,04 incluído) → {tir.N} ø{N(tir.Phi, "0.#")} = {N(tir.As)} cm² " +
+                          $"(do eixo do apoio à face do recorte); d = {N(dd0 + capa, "0.0")} cm{(capa > 0 ? $" (dente {N(dd0, "0.0")} + capa {N(capa, "0.#")}, D62)" : "")} → a/d = {N(adTir, "0.00")} ({(adTir <= 0.5 ? "muito curto: μ = 1,4" : adTir <= 1 ? "curto" : "a/d > 1: viga — conferir")}).");
+            m7.Linhas.Add($"Tirante: As = {(adTir <= 0.5 ? "0,8·Fd/(fyd·μ)" : "(0,1 + a/d)·Fd/fyd")} + Hd/fyd = {N(asTirNec)} cm² (ω ≥ 0,04 incluído{(capa > 0 ? $"; final com a capa {N(necTirF)} cm², transitória só a peça com Vd = {N(vdT, "0.0")} kN e a/d = {N(adTirT, "0.00")}: {N(necTirT)} cm²" : "")}) → {tir.N} ø{N(tir.Phi, "0.#")} = {N(tir.As)} cm² " +
                           $"(ø ≤ {N(Math.Min(25, bMin * 10 / 6), "0.#")} mm, 7.3.3.7; junto da face de baixo do dente, sobre o apoio: 7.3.3.11 e Fig. 23). Comprimento: dente {N(t0.Comprimento, "0")} + (dvig − d) = {N(Math.Max(0, dVig - dd0), "0")} " +
                           $"+ lb,nec = {N(lbTirNec, "0")} cm (má aderência, 7.4.4.2) → C = {N(compTir, "0")} cm, ancorado na ponta pela barra transversal soldada (7.4.4.1).");
             m7.Linhas.Add($"Suspensão: As = Fd/fyd = {N(asSusp)} cm² em estribos fechados no trecho de {N(trecho, "0")} cm junto da face (≤ dvig/4, 7.4.6) → {sus.N} ø{N(sus.Phi, "0.#")} (2 ramos) = {N(sus.N * 2 * A(sus.Phi))} cm².");
             m7.Linhas.Add($"Costura: (As/s) ≥ {N(kCost)}·As,tir/d numa faixa de 2/3·d = {N(zCost, "0")} cm acima do eixo do tirante (Fig. 23), mínimo 0,15 %·b → {N(asCost)} cm²; espaçamento ≤ 10 cm e ≤ a ({nivMin} níveis), ø ≤ {N(bMin * 10 / 15, "0.#")} mm → " +
                           $"{cos.N} U ø{N(cos.Phi, "0.#")} (2 ramos) = {N(cos.N * 2 * A(cos.Phi))} cm²; pernas = dente + 1,5·lb = {N(pernaCost, "0")} cm (7.4.5.1).");
-            m7.Linhas.Add($"Estribos verticais do dente: Asv = 0,25·As,tir = 0,25·{N(tir.As)} = {N(asVertTir)} cm² (mínimo 0,15 %·b·h = {N(asVertMin)} cm², 7.3.7.2) → " +
+            m7.Linhas.Add($"Estribos verticais do dente: Asv = 0,25·As,tir = 0,25·{N(tir.As)} = {N(asVertTir)} cm² (mínimo 0,15 %·b·h{(capa > 0 ? " com a capa" : "")} = {N(asVertMin)} cm², 7.3.7.2) → " +
                           $"{N(asVert)} cm² → {nG} ø{N(ger.Phi, "0.#")} (2 ramos) = {N(nG * 2 * A(ger.Phi))} cm². Grampo no canto do recorte (opção conservadora): As ≥ ((aℓ/d)·Vd + Hd)/fyd = " +
                           $"({N(alV, "0")}/{N(dV, "0")}·{N(vd, "0.0")} + {N(Hd, "0.0")})/{N(fyd * 10, "0")} = {N(asApoio)} cm² (NBR 6118 18.3.2.4), sem contar a barra soldada da inferior → " +
                           $"{gr.N} U ø{N(phiGr, "0.#")} (2 ramos) = {N(asGr)} cm²; pernas = traspasse com a inferior = {N(pernaGr, "0")} cm.");
@@ -1070,32 +1102,43 @@ public static class CalculoViga
             //     leva a reação para dentro da viga; o tirante e a suspensão do modelo são comparados com os adotados
             var susp = TemplateVigaPreMoldada.PosicoesSuspensao(tem, cobP, true, L, x.TrechoSuspensao);
             double xS0 = susp.Count > 0 ? susp[0] : tem.Comprimento + cobP, xS1 = susp.Count > 0 ? susp[susp.Count - 1] : xS0;
-            var bt = BielasTirantesDente.Calcular(new BielasTirantesDente.Entrada
+            // 2º estágio (D62): o modelo com a altura total (dente + capa, viga + capa) e toda a reação; e a fase transitória (só a peça,
+            // reação do PP + capa fresca + laje). Cada verificação mostra a fase que pede mais.
+            BielasTirantesDente.Resultado Bt(double hdx, double hx, double dvx, double vdx, double hdF) => BielasTirantesDente.Calcular(new BielasTirantesDente.Entrada
             {
-                Fd = vd, Hd = Hd, B = b, AlturaDente = tem.Altura, CompDente = tem.Comprimento, AlturaViga = h, DVig = dVig,
+                Fd = vdx, Hd = hdF, B = b, AlturaDente = hdx, CompDente = tem.Comprimento, AlturaViga = hx, DVig = dvx,
                 XApoio = apoio, CompApoio = Math.Max(1, v.Numero("ApoioComp")), YTirante = TemplateVigaPreMoldada.AlturaTirante(tem, cobF),
                 XSuspIni = xS0, XSuspFim = xS1, Fcd = fcd, Fck = fck, Fyd = fyd, AsTirante = asTirTem, AsSuspensao = asSusTem,
             });
+            var fases = new List<(string Nome, BielasTirantesDente.Resultado R)> { (capa > 0 ? "final, com a capa" : "", Bt(tem.Altura + capa, h + capa, dVig + capa, vd, Hd)) };
+            if (capa > 0) fases.Add(("transitória, peça sozinha", Bt(tem.Altura, h, dVig, vdT, HdT)));
             string MPa(double kNcm2) => N(kNcm2 * 10, "0.00") + " MPa";
-            m7.Linhas.Add($"Bielas e tirantes do dente (D61; NBR 6118, 22.3.2): A = apoio ({N(bt.NoA.X, "0.0")} cm da ponta, comprimento {N(Math.Max(1, v.Numero("ApoioComp")), "0")} cm, no eixo do tirante, {N(bt.NoA.Y, "0.0")} cm acima do fundo do dente); " +
-                          $"B = topo do dente na linha da suspensão (x = {N(bt.NoB.X, "0.0")} cm), banzo c = {N(bt.C, "0.0")} cm; braço z = {N(bt.Z, "0.0")} cm, a = {N(bt.A, "0.0")} cm → θ = {N(bt.Theta1 * 180 / Math.PI, "0.0")}°. " +
-                          $"Forças: biela AB = Fd/sen θ = {N(bt.Biela, "0.0")} kN; tirante T = Fd·cot θ + Hd = {N(bt.Tirante, "0.0")} kN (As = {N(bt.Tirante / fyd)} cm², adotado {N(asTirTem)} cm²); " +
-                          $"suspensão S = Fd = {N(bt.Suspensao, "0.0")} kN (As = {N(bt.Suspensao / Math.Min(fywd, 43.5))} cm², adotado {N(asSusTem)} cm²); C = fundo da viga na suspensão: biela CE a 45° = {N(bt.BielaCE, "0.0")} kN e inferior + grampo = {N(bt.Inferior, "0.0")} kN.");
-            m7.Linhas.Add($"Resistências (αv2 = {N(1 - fck / 250, "0.000")}): fcd2 = 0,60·αv2·fcd = {MPa(bt.Fcd2)}; fcd3 = 0,72·αv2·fcd = {MPa(bt.Fcd3)}. " +
-                          string.Join("; ", bt.Concreto.Select(q => $"{q.Nome}: {N(q.Forca, "0.0")} kN / ({N(q.Largura, "0.0")} × {N(b, "0")}) = {MPa(q.Tensao)} {(q.Atende ? "≤" : ">")} {MPa(q.Limite)}")) +
-                          (bt.CabeBanzo ? "." : $". O banzo comprimido (c = {N(bt.C, "0.0")} cm) invade a zona do tirante: o dente não tem altura para a reação."));
-            var bAB = bt.Concreto[2]; var nA = bt.Concreto[0].Tensao / bt.Concreto[0].Limite >= bt.Concreto[1].Tensao / bt.Concreto[1].Limite ? bt.Concreto[0] : bt.Concreto[1];
-            var nB = bt.Concreto[3]; var nC = bt.Concreto[4];
-            r.Verificacoes.Add(K("K11", "Dente " + id, $"Biela do dente da ponta {lado} (bielas e tirantes: biela AB atravessada pela costura)", $"σ = {MPa(bAB.Tensao)}", $"≤ fcd2 = {MPa(bAB.Limite)}",
-                !bAB.Atende, "NBR 6118, 22.3.2; NBR 9062, 7.4", dica: "Aumente a altura ou a largura do dente."));
-            r.Verificacoes.Add(K("K43", "Dente " + id, $"Nó do apoio do dente da ponta {lado} (CCT: aparelho de apoio e biela)", $"σ = {MPa(nA.Tensao)}", $"≤ fcd3 = {MPa(nA.Limite)}",
-                !nA.Atende, "NBR 6118, 22.3.2", dica: "Aumente o comprimento do apoio (neoprene) ou a largura da viga."));
-            r.Verificacoes.Add(K("K44", "Dente " + id, $"Nó do topo do dente da ponta {lado} (CCT: banzo comprimido junto da suspensão)", bt.CabeBanzo ? $"c = {N(bt.C, "0.0")} cm" : $"c = {N(bt.C, "0.0")} cm (invade o tirante)",
-                $"≤ {N(tem.Altura - 2 * bt.NoA.Y, "0.0")} cm", !bt.CabeBanzo || !nB.Atende, "NBR 6118, 22.3.2", dica: "Aumente a altura do dente."));
-            r.Verificacoes.Add(K("K45", "Dente " + id, $"Biela que leva a reação da ponta {lado} para a viga (nó C, CTT)", $"σ = {MPa(nC.Tensao)}", $"≤ fcd2 = {MPa(nC.Limite)}",
-                !nC.Atende, "NBR 6118, 22.3.2", dica: "Distribua a suspensão num trecho maior ou aumente a largura da viga."));
-            bool tirBT = asTirTem * fyd < bt.Tirante - 1e-9;
-            r.Verificacoes.Add(K("K46", "Dente " + id, $"Tirante do dente da ponta {lado} pelo modelo de bielas e tirantes", $"{N(asTirTem)} cm²", $"≥ T/fyd = {N(bt.Tirante / fyd)} cm²",
+            foreach (var (nomeF, q0) in fases)
+            {
+                m7.Linhas.Add($"Bielas e tirantes do dente{(nomeF.Length > 0 ? $" — fase {nomeF}" : "")} (D61; NBR 6118, 22.3.2): Fd = {N(q0.Suspensao, "0.0")} kN; A = apoio ({N(q0.NoA.X, "0.0")} cm da ponta, comprimento {N(Math.Max(1, v.Numero("ApoioComp")), "0")} cm, no eixo do tirante, {N(q0.NoA.Y, "0.0")} cm acima do fundo do dente); " +
+                              $"B = topo do dente na linha da suspensão (x = {N(q0.NoB.X, "0.0")} cm), banzo c = {N(q0.C, "0.0")} cm; braço z = {N(q0.Z, "0.0")} cm, a = {N(q0.A, "0.0")} cm → θ = {N(q0.Theta1 * 180 / Math.PI, "0.0")}°. " +
+                              $"Forças: biela AB = Fd/sen θ = {N(q0.Biela, "0.0")} kN; tirante T = Fd·cot θ + Hd = {N(q0.Tirante, "0.0")} kN (As = {N(q0.Tirante / fyd)} cm², adotado {N(asTirTem)} cm²); " +
+                              $"suspensão S = Fd = {N(q0.Suspensao, "0.0")} kN (As = {N(q0.Suspensao / Math.Min(fywd, 43.5))} cm², adotado {N(asSusTem)} cm²); C = fundo da viga na suspensão: biela CE a 45° = {N(q0.BielaCE, "0.0")} kN e inferior + grampo = {N(q0.Inferior, "0.0")} kN.");
+                m7.Linhas.Add($"Resistências (αv2 = {N(1 - fck / 250, "0.000")}): fcd2 = 0,60·αv2·fcd = {MPa(q0.Fcd2)}; fcd3 = 0,72·αv2·fcd = {MPa(q0.Fcd3)}. " +
+                              string.Join("; ", q0.Concreto.Select(q => $"{q.Nome}: {N(q.Forca, "0.0")} kN / ({N(q.Largura, "0.0")} × {N(b, "0")}) = {MPa(q.Tensao)} {(q.Atende ? "≤" : ">")} {MPa(q.Limite)}")) +
+                              (q0.CabeBanzo ? "." : $". O banzo comprimido (c = {N(q0.C, "0.0")} cm) invade a zona do tirante: o dente não tem altura para a reação."));
+            }
+            // a fase que pede mais em cada verificação (razão tensão/limite)
+            (BielasTirantesDente.Verificacao V, string F) Pior(int i) => fases.Select(f => (V: f.R.Concreto[i], F: f.Nome)).OrderByDescending(q => q.V.Tensao / q.V.Limite).First();
+            string Fase(string f) => f.Length > 0 ? $" — fase {f}" : "";
+            var bAB = Pior(2); var nA = new[] { Pior(0), Pior(1) }.OrderByDescending(q => q.V.Tensao / q.V.Limite).First(); var nC = Pior(4);
+            var nB = fases.OrderByDescending(f => (f.R.CabeBanzo ? 0 : 1e9) + f.R.Concreto[3].Tensao / f.R.Concreto[3].Limite + f.R.C / Math.Max(1e-6, tem.Altura)).First();
+            var tirMax = fases.OrderByDescending(f => f.R.Tirante).First();
+            r.Verificacoes.Add(K("K11", "Dente " + id, $"Biela do dente da ponta {lado} (bielas e tirantes: biela AB atravessada pela costura){Fase(bAB.F)}", $"σ = {MPa(bAB.V.Tensao)}", $"≤ fcd2 = {MPa(bAB.V.Limite)}",
+                !bAB.V.Atende, "NBR 6118, 22.3.2; NBR 9062, 7.4", dica: "Aumente a altura ou a largura do dente."));
+            r.Verificacoes.Add(K("K43", "Dente " + id, $"Nó do apoio do dente da ponta {lado} (CCT: aparelho de apoio e biela){Fase(nA.F)}", $"σ = {MPa(nA.V.Tensao)}", $"≤ fcd3 = {MPa(nA.V.Limite)}",
+                !nA.V.Atende, "NBR 6118, 22.3.2", dica: "Aumente o comprimento do apoio (neoprene) ou a largura da viga."));
+            r.Verificacoes.Add(K("K44", "Dente " + id, $"Nó do topo do dente da ponta {lado} (CCT: banzo comprimido junto da suspensão){Fase(nB.Nome)}", nB.R.CabeBanzo ? $"c = {N(nB.R.C, "0.0")} cm" : $"c = {N(nB.R.C, "0.0")} cm (invade o tirante)",
+                $"≤ {N(nB.R.NoB.Y + nB.R.C / 2 - 2 * nB.R.NoA.Y, "0.0")} cm", !nB.R.CabeBanzo || !nB.R.Concreto[3].Atende, "NBR 6118, 22.3.2", dica: "Aumente a altura do dente."));
+            r.Verificacoes.Add(K("K45", "Dente " + id, $"Biela que leva a reação da ponta {lado} para a viga (nó C, CTT){Fase(nC.F)}", $"σ = {MPa(nC.V.Tensao)}", $"≤ fcd2 = {MPa(nC.V.Limite)}",
+                !nC.V.Atende, "NBR 6118, 22.3.2", dica: "Distribua a suspensão num trecho maior ou aumente a largura da viga."));
+            bool tirBT = asTirTem * fyd < tirMax.R.Tirante - 1e-9;
+            r.Verificacoes.Add(K("K46", "Dente " + id, $"Tirante do dente da ponta {lado} pelo modelo de bielas e tirantes{Fase(tirMax.Nome)}", $"{N(asTirTem)} cm²", $"≥ T/fyd = {N(tirMax.R.Tirante / fyd)} cm²",
                 tirBT, "NBR 6118, 22.3.1", SituacaoVerificacao.Conferir, "O modelo pede mais tirante que a fórmula do consolo (7.3.5): confira a posição do apoio e a altura do dente."));
             r.Verificacoes.Add(K("K27", "Dente " + id, $"Costura do dente da ponta {lado}", $"{N(asCosTem)} cm²", $"≥ {N(asCost)} cm²", asCosTem < asCost - 1e-9, "NBR 9062, 7.3.6 e 7.4.5"));
             // Asv do dente adotado contra 0,25·As,tir do tirante dele (no catálogo, o tirante do próprio tipo)
@@ -1438,6 +1481,7 @@ public static class CalculoViga
                 case "K1": case "K2": case "K3": x.Solicitacao = md; break;
                 case "K4": x.Solicitacao = $"peso próprio g1 = {N(r.G1)} kN/m (içamento, γ = {N(k.GamaG)})"; break;
                 case "K5": case "K7": x.Solicitacao = vd; break;
+                case "K47": x.Solicitacao = $"Vd = {N(Math.Max(r.VdTransE, r.VdTransD), "0.0")} kN (PP + capa fresca + laje)"; break;
                 case "K6": x.Solicitacao = Junta(vd, td); break;
                 case "K8": x.Solicitacao = $"Vd = {N(vdLado, "0.0")} kN{doLado}"; break;
                 case "K9": case "K10": case "K11": case "K27": case "K28": case "K29": case "K42": case "K43": case "K44": case "K45": case "K46":

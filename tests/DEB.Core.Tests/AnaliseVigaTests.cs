@@ -315,6 +315,29 @@ public class AnaliseVigaTests
     }
 
     [Fact]
+    public void SegundoEstagioUsaAlturaTotalETemFaseTransitoria()
+    {
+        // D62 (30/11/2026): com capa, estribos e dente com a altura total (peça + capa) e toda a carga; fase transitória com a peça
+        // sozinha (PP + capa fresca + laje)
+        var (v, cat) = V101();
+        var ent = CargasV101();
+        var semCapa = CalculoViga.Calcular(v, AnaliseViga.CargasParaCalculo(ent, v, cat), null, cat, AnaliseViga.Rodar(v, ent, null, cat));
+        v["SegEstagio"] = "Sim"; v["SegEstagioCapa"] = "10";
+        var an = AnaliseViga.Rodar(v, ent, null, cat);
+        var r = CalculoViga.Calcular(v, AnaliseViga.CargasParaCalculo(ent, v, cat), null, cat, an);
+        Assert.True(r.VdTransE > 0 && r.VdTransE < r.VdE);
+        Assert.Contains(r.Verificacoes, x => x.Codigo == "K47");
+        Assert.Contains(r.Memoria, m => m.Linhas.Any(l => l.Contains("fase transitória, peça sozinha")));
+        Assert.Contains(r.Memoria, m => m.Linhas.Any(l => l.StartsWith("2º estágio (D62)")));
+        // VRd2 com d + capa: maior que o da peça sem capa (mesma seção)
+        Assert.True(r.VRd2 > semCapa.VRd2 + 1e-6);
+        var dump = Environment.GetEnvironmentVariable("ARM_DUMP_DENTE");
+        if (!string.IsNullOrEmpty(dump))
+            System.IO.File.WriteAllLines(dump, r.Memoria.SelectMany(m => m.Linhas).Where(l => l.Contains("ente") || l.StartsWith("Resist") || l.Contains("D62"))
+                .Concat(r.Verificacoes.Where(x => x.Grupo.Contains("Dente") || x.Codigo == "K5" || x.Codigo == "K47" || x.Codigo == "K6").Select(x => $"{x.Codigo} {x.Descricao}: {x.Valor} {x.Limite} {x.Situacao}")));
+    }
+
+    [Fact]
     public void SoRotuladoNaoTemNegativaENemSomaComASuperior()
     {
         var (v, cat) = V101();
