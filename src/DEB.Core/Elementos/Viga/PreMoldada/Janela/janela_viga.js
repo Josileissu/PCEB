@@ -206,7 +206,8 @@
       ${F('valores.EstZonaPonta', 'Zona das pontas', 'cm')}${F('valores.EstEspPonta', 'Estribo nas pontas', 'cm')}
       ${S('valores.EstRamosPonta', 'Ramos nas pontas', RAMOS, { tip: '4 ramos = 2 estribos iguais sobrepostos; 6 ramos = 3 (D63, item 5)' })}${S('valores.EstRamosVao', 'Ramos no vão', RAMOS, { tip: '4 ramos = 2 estribos iguais sobrepostos; 6 ramos = 3 (D63, item 5)' })}
       ${F('valores.Quantidade', 'Quantidade de peças', '')}${C('valores.Alcas', 'Alças de içamento', { simnao: true })}
-    </div><p class="nota">Partida do padrão do escritório: o cálculo só reforça (D40).</p>`;
+    </div><p class="nota">Partida do padrão do escritório: o cálculo só reforça (D40).</p>
+      <button type="button" class="mini" data-act="armaba" title="Longitudinais, estribos, pele, aba, ressalto, aberturas, alças, cobrimentos…">todas as armaduras: aba ARMADURAS ▸</button>`;
     const rad = (path, lista, cur) => (lista || []).map(q => `<label class="rd${q.ativo ? '' : ' dis'}"><input type="radio" name="${path}" data-p="${path}" data-t="s" value="${q.id}"${cur === q.id ? ' checked' : ''}${q.ativo ? '' : ' disabled'}><span>${esc(q.rotulo)}${q.ativo ? '' : ' — em breve'}</span></label>`).join('');
     const solver = `<div class="radios">${rad('solver', o.solvers, v.solver)}</div><p class="nota">O cálculo roda no núcleo do PCEB (C#, SolverBarras).</p>`;
     const tipoA = `<div class="radios">${rad('tipoAnalise', o.tiposAnalise, v.tipoAnalise)}</div>`;
@@ -261,7 +262,7 @@
       if (pr) pr.innerHTML = p ? `A = ${fmt(p.A, 1)} cm²<br>I = ${fmt(p.I, 0)} cm⁴<br>yg = ${fmt(p.yc, 2)} cm (da base)<br>h = ${fmt(p.h, 1)} cm · bw,mín = ${fmt(p.bwMin, 1)} cm<br><small>(núcleo)</small>` : 'propriedades: calcule';
     }
   }
-  function montarForm() { if (!viga()) { $('form').innerHTML = '<p class="vazio">Nenhuma viga.</p>'; return; } $('form').innerHTML = formHTML(); visibilidade(); saidasForm(); }
+  function montarForm() { if (!viga()) { $('form').innerHTML = '<p class="vazio">Nenhuma viga.</p>'; return; } $('form').innerHTML = formHTML(); visibilidade(); saidasForm(); armAtualizar(); }
   function aplicarCampo(el) {
     const path = el.dataset.p; if (!path) return false;
     const v = viga();
@@ -287,11 +288,11 @@
       const x = num(el.value); el.classList.toggle('ruim', el.value.trim() !== '' && !isFinite(x) && el.tagName !== 'SELECT');
       while (rows[k].length < 6) rows[k].push('0');
       rows[k][c] = el.tagName === 'SELECT' ? el.value : (isFinite(x) ? String(x) : rows[k][c]);
-      viga().valores.Cordoalhas = gravarTab(rows); sujar(); agendar(); return;
+      viga().valores.Cordoalhas = gravarTab(rows); sujar(); armAtualizar(); agendar(); return;
     }
     if (el.type === 'radio' || el.tagName === 'SELECT' || el.type === 'checkbox') return;   // tratados no "change"
     if (!aplicarCampo(el)) return;
-    sujar();
+    sujar(); sincronizar('#conteudoInf', el.dataset.p);
     if (el.dataset.p === 'valores.Nome') listaVigas();
     if (el.dataset.p && el.dataset.p.startsWith('poligono.')) saidasForm();
     agendar();
@@ -306,7 +307,7 @@
     const v = viga();
     if (el.dataset.p === 'valores.Protendida' && v.valores.Protendida === 'Sim' && !lerTab(v.valores.Cordoalhas).length) v.valores.Cordoalhas = '1|4|12.7|0|0|14';
     if (el.dataset.p === 'forma' && v.forma === 'P' && !(v.poligono || []).length) v.poligono = [[-20, 0], [20, 0], [20, 15], [8, 25], [8, 63], [25, 68], [25, 80], [-25, 80], [-25, 68], [-8, 63], [-8, 25], [-20, 15]];
-    if (['forma', 'valores.Protendida'].includes(el.dataset.p)) montarForm(); else visibilidade();
+    if (['forma', 'valores.Protendida'].includes(el.dataset.p)) montarForm(); else { visibilidade(); armAtualizar(); }
     listaVigas(); agendar();
   });
   $('form').addEventListener('click', e => {
@@ -322,7 +323,8 @@
       const vt = []; String($('polyTxt').value).split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).forEach(l => { const p = l.includes(';') ? l.split(';') : l.split(/[\s\t]+/); const x = num(p[0]), y = num(p[1]); if (isFinite(x) && isFinite(y)) vt.push([x, y]); });
       if (vt.length < 3) { toast('Texto sem 3 vértices válidos. Use uma linha por vértice: x;y (cm).', true); return; }
       v.poligono = vt; toast(`${vt.length} vértices aplicados.`);
-    } else return;
+    } else if (b.dataset.act === 'armaba') { est.aba = ABA_ARM.id; if (!est.inf) { est.inf = true; layoutInf(); } abasInf(); gravarPref(); return; }
+    else return;
     sujar(); montarForm(); agendar();
   });
   $('form').addEventListener('toggle', e => { const d = e.target; if (!d.dataset || !d.dataset.card) return; const f = new Set(est.fechados || []), antes = f.size; if (d.open) f.delete(d.dataset.card); else f.add(d.dataset.card); if (f.size === antes) return; est.fechados = [...f]; gravarPref(); }, true);
@@ -367,7 +369,7 @@
   async function calcularAgora() {
     clearTimeout(calcT);
     const it = item(); if (!it) return;
-    if (document.querySelector('#form input.ruim')) { status('erro', 'número inválido'); return; }
+    if (document.querySelector('#form input.ruim, #conteudoInf input.ruim')) { status('erro', 'número inválido'); return; }
     const n = ++calcN;
     status('calculando', 'calculando…');
     try {
@@ -496,14 +498,21 @@
   // ================================================================== ABAS DE BAIXO (HTML do núcleo)
   function abasInf() {
     const r = item() && est.res[item().id];
-    if (!r) { $('abas').innerHTML = ''; $('conteudoInf').innerHTML = '<p class="vazio">Sem cálculo válido.</p>'; $('cabInf').innerHTML = ''; return; }
-    const abas = r.relatorio.abas;
-    if (!est.aba || !abas.some(a => a.id === est.aba)) est.aba = abas[0].id;
+    if (!item()) { $('abas').innerHTML = ''; $('conteudoInf').innerHTML = '<p class="vazio">Sem cálculo válido.</p>'; $('cabInf').innerHTML = ''; return; }
+    // as abas do núcleo (relatório, memorial, verificações…) e a ARMADURAS (da página; funciona também sem cálculo válido)
+    const abas = (r ? r.relatorio.abas : []).slice(), iv = abas.findIndex(a => a.id === 'verif');
+    abas.splice(iv >= 0 ? iv + 1 : abas.length, 0, ABA_ARM);   // logo depois de VERIFICAÇÕES
+    if (r && (!est.aba || !abas.some(a => a.id === est.aba))) est.aba = abas[0].id;
     if (Q.has('aba') && !abasInf.feito) { const q = Q.get('aba'); const a = abas.find(x => x.id === q || x.titulo.toLowerCase().startsWith(q.toLowerCase())); if (a) est.aba = a.id; abasInf.feito = true; }
-    $('abas').innerHTML = abas.map(a => `<button type="button" class="${est.aba === a.id ? 'on' : ''}" data-aba="${a.id}">${esc(a.titulo)}${a.marca ? ` <span class="cnt ${a.marca.includes('✗') ? 'nao' : 'ok'}">${esc(a.marca)}</span>` : ''}</button>`).join('');
-    const a = abas.find(x => x.id === est.aba);
-    $('cabInf').innerHTML = r.protensao ? r.relatorio.cabecalho : '';
-    $('conteudoInf').innerHTML = a ? a.html : '';
+    const atual = abas.some(a => a.id === est.aba) ? est.aba : ABA_ARM.id;
+    $('abas').innerHTML = abas.map(a => `<button type="button" class="${atual === a.id ? 'on' : ''}" data-aba="${a.id}">${esc(a.titulo)}${a.marca ? ` <span class="cnt ${a.marca.includes('✗') ? 'nao' : 'ok'}">${esc(a.marca)}</span>` : ''}</button>`).join('');
+    const a = abas.find(x => x.id === atual);
+    $('cabInf').innerHTML = r && r.protensao && atual !== ABA_ARM.id ? r.relatorio.cabecalho : '';
+    if (atual === ABA_ARM.id) {
+      // não remonta a cada cálculo: o campo que está sendo digitado continua com o foco
+      const box = $('conteudoInf').querySelector('.armaba');
+      if (!box || box.dataset.armviga !== String(item().id)) armMostrar();
+    } else $('conteudoInf').innerHTML = a ? a.html : '';
   }
   $('abas').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; est.aba = b.dataset.aba; if (!est.inf) { est.inf = true; layoutInf(); } abasInf(); gravarPref(); });
   $('conteudoInf').addEventListener('click', e => {
@@ -512,6 +521,139 @@
     box_.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
     if (tab) tab.querySelectorAll('tbody tr').forEach(tr => { tr.hidden = b.dataset.f !== 'todas' && tr.dataset.sit !== b.dataset.f; });
   });
+
+  // ================================================================== ABA ARMADURAS (D63, item 2)
+  // Todos os parâmetros de armadura do template, em seções recolhíveis. Os campos saem das definições que o núcleo manda
+  // (est.opcoes.armaduras: grupo, tipo, opções, unidade, mín./máx., descrição) — parâmetro novo aparece sozinho. Edita os mesmos
+  // viga.valores dos cartões do formulário (o campo repetido nos dois lugares acompanha o outro) e recalcula pelo mesmo caminho
+  // (sujar + agendar → pedido "calcular").
+  const ABA_ARM = { id: 'arm', titulo: 'ARMADURAS' };
+  const defsArm = () => (est.opcoes && est.opcoes.armaduras) || { secoes: [], dentes: [] };
+  const defArm = nome => { for (const s of defsArm().secoes) for (const p of s.parametros) if (p.nome === nome) return p; return null; };
+  // condição da seção ("valores.Aba!=Sem aba"): fora dela a seção fica recolhida e marcada "não se aplica", mas editável
+  function condArm(se) {
+    const m = /^(.+?)(==|!=)(.*)$/.exec(se || ''); if (!m) return true;
+    const x = String(get(viga(), m[1]) ?? '');
+    return m[2] === '==' ? x === m[3] : x !== m[3];
+  }
+  const mesmaOpcao = (a, b) => String(a) === String(b) || (String(a).trim() !== '' && String(b).trim() !== '' && isFinite(num(a)) && /^[\d.,\s]+$/.test(String(a)) && num(a) === num(b));
+  const rotOpcao = o => /^\d+(\.\d+)?$/.test(String(o)) ? vir(o) : String(o);
+  function opcoesArm(lista, cur) {
+    const l = (lista || []).map(String);
+    if (cur !== '' && cur != null && !l.some(o => mesmaOpcao(o, cur))) l.push(String(cur));
+    return l.map(o => `<option value="${esc(o)}"${mesmaOpcao(o, cur) ? ' selected' : ''}>${esc(rotOpcao(o))}</option>`).join('');
+  }
+  const limArm = p => [p.min !== undefined ? 'mín. ' + vir(p.min) : '', p.max !== undefined ? 'máx. ' + vir(p.max) : ''].filter(Boolean).join(' · ');
+  const tipArm = p => [p.descricao, limArm(p)].filter(Boolean).join('\n');
+  function campoArm(p) {
+    const path = 'valores.' + p.nome, cur = get(viga(), path) ?? '', tip = esc(tipArm(p)), un = `<i>${esc(p.unidade || '')}</i>`;
+    if (p.tipo === 'simnao') return `<label class="ck" title="${tip}"><input type="checkbox" data-p="${path}" data-t="sn"${cur === 'Sim' ? ' checked' : ''}><span>${esc(p.rotulo)}</span></label>`;
+    const cab = `<span title="${tip}">${esc(p.rotulo)}</span>`;
+    if (p.tipo === 'opcao' || p.tipo === 'bitola') return `<label class="f" title="${tip}">${cab}<div class="iu"><select data-p="${path}" data-t="s">${opcoesArm(p.opcoes, cur)}</select>${un}</div></label>`;
+    if (p.tipo === 'texto') return `<label class="f" title="${tip}">${cab}<div class="iu"><input type="text" class="txt" data-p="${path}" data-t="s" value="${esc(cur)}">${un}</div></label>`;
+    const ph = p.min !== undefined || p.max !== undefined ? ` placeholder="${esc(limArm(p))}"` : '';
+    return `<label class="f" title="${tip}">${cab}<div class="iu"><input type="text" inputmode="decimal" data-p="${path}" data-arm="${esc(p.nome)}"${ph} value="${esc(vir(cur))}">${un}</div></label>`;
+  }
+  // parâmetro tabela (longitudinais, aberturas, cordoalhas): linhas por ";", células por "|", colunas pela definição
+  function tabelaArm(p) {
+    const val = String(viga().valores[p.nome] ?? ''), rows = lerTab(val), cols = p.colunas || [];
+    const cel = (r, i, c, k) => {
+      const x = r[k] ?? '', a = `data-tp="${esc(p.nome)}" data-r="${i}" data-c="${k}"`;
+      if (c.tipo === 'opcao') return `<td><select ${a}>${opcoesArm(c.opcoes, x)}</select></td>`;
+      return `<td><input type="text"${c.tipo === 'numero' ? ' inputmode="decimal"' : ' class="txt"'} ${a} value="${esc(c.tipo === 'numero' ? vir(x) : x)}"></td>`;
+    };
+    const corpo = rows.map((r, i) => `<tr><td class="idx">${i + 1}</td>${cols.map((c, k) => cel(r, i, c, k)).join('')}<td><button type="button" class="del" data-tdel="${esc(p.nome)}" data-r="${i}" title="Remover ${esc(p.nomeItem || 'linha')}">×</button></td></tr>`).join('');
+    const larg = cols.map(c => Math.max(46, Math.round((c.largura || 80) * 0.85)));
+    return `<div class="armtab" data-tabp="${esc(p.nome)}"><div class="tt" title="${esc(p.descricao || '')}">${esc(p.rotulo.toUpperCase())}</div>`
+      + `<div class="tbw"><table class="tb armt" style="width:${larg.reduce((s, w) => s + w, 0) + 40}px"><colgroup><col style="width:20px">${larg.map(w => `<col style="width:${w}px">`).join('')}<col style="width:20px"></colgroup>`
+      + `<thead><tr><th>#</th>${cols.map(c => `<th title="${esc(c.rotulo)}">${esc(c.rotulo)}</th>`).join('')}<th></th></tr></thead>`
+      + `<tbody>${corpo || `<tr><td colspan="${cols.length + 2}" class="vazio">sem ${esc(p.nomeItem || 'linha')}s</td></tr>`}</tbody></table></div>`
+      + `<button type="button" class="mini" data-tadd="${esc(p.nome)}">+ ${esc(p.nomeItem || 'linha')}</button>${p.descricao ? `<p class="nota">${esc(p.descricao.replace(/^Clique em … para [^:]*:\s*/, ''))}</p>` : ''}</div>`;
+  }
+  // dentes Gerber: a armadura (tirante, suspensão, costura, grampo, estribos do dente) é do catálogo, só leitura aqui (item 3)
+  function dentesArm(v, dentes) {
+    const e = v.valores.ExtE, d = v.valores.ExtD, l = (dentes || []).filter(q => q.nome === e || q.nome === d);
+    return `<div class="tt">ARMADURA DOS DENTES DESTA VIGA (catálogo de dentes — só leitura)</div>`
+      + (l.length ? `<ul class="armdentes">${l.map(q => `<li><b>${esc(q.nome)}</b> <small>(${[q.nome === e ? 'ponta esq.' : '', q.nome === d ? 'ponta dir.' : ''].filter(Boolean).join(' e ')})</small>: ${esc(q.armadura)}</li>`).join('')}</ul>` : '<p class="nota">Pontas retas: sem dente Gerber.</p>')
+      + '<p class="nota">Tirante, suspensão, costura, grampo e estribos do dente são do tipo de dente do catálogo (a janela própria dos dentes é o item 3 da D63).</p>';
+  }
+  function armHTML() {
+    const v = viga(); if (!v) return '<p class="vazio">Nenhuma viga.</p>';
+    const D = defsArm();
+    if (!D.secoes.length) return '<p class="vazio">Sem as definições das armaduras (o hospedeiro é de uma versão anterior).</p>';
+    const fech = new Set(est.fechados || []);
+    const secs = D.secoes.map(s => {
+      const ok = condArm(s.se), id = 'arm-' + s.id, tabs = s.parametros.filter(p => p.tipo === 'tabela'), simples = s.parametros.filter(p => p.tipo !== 'tabela');
+      return `<details class="card armsec${tabs.length ? ' comtab' : ''}${ok ? '' : ' inativa'}" data-card="${id}"${ok && !fech.has(id) ? ' open' : ''}>`
+        + `<summary>${esc(s.titulo.toUpperCase())} <small>${s.parametros.length} ${s.parametros.length === 1 ? 'campo' : 'campos'}${ok ? '' : ' · não se aplica a esta viga'}</small></summary>`
+        + `<div class="cbody">${tabs.map(tabelaArm).join('')}<div class="armgrid">${simples.map(campoArm).join('')}</div>${s.id === 'dentes' ? dentesArm(v, D.dentes) : ''}</div></details>`;
+    }).join('');
+    return `<div class="armaba" data-armviga="${esc(item().id)}"><p class="nota">Todas as armaduras da viga, pelos parâmetros do template (os mesmos da paleta do CAD). Mudou aqui, muda nos cartões da esquerda e recalcula; passe o mouse no rótulo para a descrição e os limites.</p><div class="armcols">${secs}</div></div>`;
+  }
+  function armMostrar() { const c = $('conteudoInf'), st = c.scrollTop; c.innerHTML = armHTML(); c.scrollTop = st; }
+  // a aba está aberta e ninguém digita nela: remonta (mudou uma opção que muda seções, tabela ou dente)
+  function armAtualizar() { if (est.aba === ABA_ARM.id && item() && !$('conteudoInf').contains(document.activeElement)) armMostrar(); }
+  // o mesmo parâmetro em outro lugar da janela (cartão Detalhamento ↔ aba ARMADURAS) recebe o valor novo
+  function sincronizar(raiz, path) {
+    const v = viga(); if (!v || !path) return;
+    document.querySelectorAll(`${raiz} [data-p="${path}"]`).forEach(el => {
+      if (el === document.activeElement) return;
+      const x = get(v, path);
+      if (el.type === 'checkbox') el.checked = el.dataset.t === 'sn' ? x === 'Sim' : !!x;
+      else if (el.tagName === 'SELECT') { let o = [...el.options].find(q => mesmaOpcao(q.value, x)); if (!o) { o = new Option(rotOpcao(x), String(x ?? '')); el.add(o); } el.value = o.value; }
+      else el.value = el.dataset.t === 's' ? String(x ?? '') : valorTela(path, el.dataset.u);
+      el.classList.remove('ruim'); if (el.dataset.arm) el.title = '';
+    });
+  }
+  function erroArm(el, msg) { el.classList.toggle('ruim', !!msg); el.title = msg || ''; if (msg) status('erro', msg); }
+  // número da aba: confere mínimo, máximo e inteiro (a mesma regra de ArmadurasJanelaViga.Aplicar no núcleo) antes de gravar
+  function aplicarArm(el) {
+    const p = el.dataset.arm && defArm(el.dataset.arm);
+    if (!p || (p.tipo !== 'numero' && p.tipo !== 'inteiro')) return aplicarCampo(el);
+    const txt = el.value.trim(), x = num(txt);
+    const msg = txt === '' || !isFinite(x) ? `${p.rotulo}: informe um número.`
+      : p.tipo === 'inteiro' && Math.abs(x - Math.round(x)) > 1e-9 ? `${p.rotulo}: informe um número inteiro.`
+      : p.min !== undefined && x < p.min - 1e-9 ? `${p.rotulo}: o mínimo é ${vir(p.min)}.`
+      : p.max !== undefined && x > p.max + 1e-9 ? `${p.rotulo}: o máximo é ${vir(p.max)}.` : '';
+    erroArm(el, msg); if (msg) return false;
+    viga().valores[p.nome] = String(x); return true;
+  }
+  function celulaArm(el) {
+    const nome = el.dataset.tp, p = defArm(nome); if (!p) return;
+    const r = +el.dataset.r, k = +el.dataset.c, c = (p.colunas || [])[k] || {}, rows = lerTab(viga().valores[nome]);
+    if (!rows[r]) return;
+    let x = el.value;
+    if (c.tipo === 'numero') { const t = x.trim(), n = num(t), ruim = t !== '' && !isFinite(n); erroArm(el, ruim ? `${c.rotulo}: informe um número.` : ''); if (ruim) return; x = t === '' ? '' : String(n); }
+    while (rows[r].length <= k) rows[r].push('');
+    rows[r][k] = x;
+    viga().valores[nome] = gravarTab(rows);
+    tabelaMudou(nome);
+  }
+  function tabelaMudou(nome) { sujar(); if (nome === 'Cordoalhas') montarForm(); listaVigas(); agendar(); }
+  const cInf = $('conteudoInf');
+  cInf.addEventListener('input', e => {
+    const el = e.target;
+    if (el.dataset.tp !== undefined) { if (el.tagName !== 'SELECT') celulaArm(el); return; }
+    if (!el.dataset.p || el.type === 'checkbox' || el.tagName === 'SELECT') return;
+    if (!aplicarArm(el)) return;
+    sujar(); sincronizar('#form', el.dataset.p); agendar();
+  });
+  cInf.addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset.tp !== undefined) { if (el.tagName === 'SELECT') celulaArm(el); return; }
+    if (!el.dataset.p || !(el.type === 'checkbox' || el.tagName === 'SELECT')) return;
+    aplicarCampo(el); sujar(); sincronizar('#form', el.dataset.p); visibilidade(); armMostrar(); listaVigas(); agendar();
+  });
+  cInf.addEventListener('click', e => {
+    const b = e.target.closest('button[data-tadd],button[data-tdel]'); if (!b) return;
+    const nome = b.dataset.tadd || b.dataset.tdel, p = defArm(nome); if (!p) return;
+    const rows = lerTab(viga().valores[nome]);
+    if (b.dataset.tadd) rows.push((p.colunas || []).map(c => c.padrao ?? ''));
+    else rows.splice(+b.dataset.r, 1);
+    viga().valores[nome] = gravarTab(rows);
+    armMostrar(); tabelaMudou(nome);
+  });
+  cInf.addEventListener('toggle', e => { const d = e.target; if (!d.dataset || !d.dataset.card) return; const f = new Set(est.fechados || []), antes = f.size; if (d.open) f.delete(d.dataset.card); else f.add(d.dataset.card); if (f.size === antes) return; est.fechados = [...f]; gravarPref(); }, true);
 
   // ================================================================== BOTÕES: exportar, aplicar, projeto
   const nomeArq = () => String((viga() && viga().valores.Nome) || 'viga').replace(/[^\w\-]+/g, '_');

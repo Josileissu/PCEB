@@ -203,6 +203,23 @@ small{color:var(--tx2)}
 #cabInf .kpis{margin-bottom:2px;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:4px}
 #cabInf .kpi{padding:3px 6px} #cabInf .kpi b{font-size:13px} #cabInf .kpi span{font-size:9px}
 #conteudoInf{overflow:auto;padding:8px 12px 16px;flex:1;min-height:0}
+/* aba ARMADURAS (D63, item 2): seções recolhíveis; a que tem tabela ocupa a largura toda */
+.armaba>.nota{margin:0 0 6px}
+/* colunas como num jornal: as seções recolhidas não deixam buraco ao lado das abertas */
+.armcols{columns:330px;column-gap:10px}
+.armsec{margin:0 0 6px;break-inside:avoid}
+.armsec.comtab{column-span:all}
+.armsec>summary small{font-weight:400;letter-spacing:0;color:var(--tx3)}
+.armsec.inativa>summary{color:var(--tx3)}
+.armgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px;align-items:end}
+.armgrid .f span{white-space:normal;line-height:1.15}
+.armtab{margin-bottom:8px}
+.armtab .tt{margin-top:2px}
+.tb.armt{table-layout:fixed}
+.tb.armt th{white-space:normal;line-height:1.1;vertical-align:bottom}
+.tb.armt input.txt{text-align:left}
+.tb.armt select{text-align:left;padding:1px 0 1px 2px}
+.armdentes{margin:2px 0 0;padding-left:16px;color:var(--tx);font-size:11px;line-height:1.5}
 .toast{position:fixed;right:140px;bottom:24px;max-width:460px;background:var(--bg2);border:1px solid var(--ac);color:var(--tx);padding:10px 14px;border-radius:5px;box-shadow:0 6px 24px rgba(0,0,0,.35);opacity:0;transform:translateY(8px);transition:.18s;pointer-events:none;z-index:20}
 .toast.on{opacity:1;transform:none}
 .toast.ruim{border-color:var(--nao)}
