@@ -299,6 +299,8 @@ public static class RespostaJanelaViga
         double b = v.Numero("B"), h = v.Numero("H"), L = v.Numero("L"), cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo");
         var o = ValorJson.NovoObjeto();
         o.Definir("L", L); o.Definir("b", b); o.Definir("h", h); o.Definir("capa", TemplateVigaPreMoldada.Capa(v));
+        // a capa em T/L (D63, item 11): faces na largura do 3D (z = b/2 − x da seção; o lado esquerdo da seção fica em z > 0)
+        if (c.Calculo.CapaSecao is { } cp && cp.Existe) { o.Definir("capaZ0", b / 2 - cp.XFim); o.Definir("capaZ1", b / 2 - cp.XIni); }
         var bars = ValorJson.NovaLista();
         if (c.Dados.Poligonal && c.Secao != null) BarrasDoPadrao3D(c, bars);
         else

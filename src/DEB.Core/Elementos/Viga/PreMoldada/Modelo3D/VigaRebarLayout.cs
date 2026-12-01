@@ -99,12 +99,13 @@ public static class VigaRebarLayout
         double ya0 = y0 + cobL + t / 2, ya1 = y0 + b - cobL - t / 2, za0 = z0 + cobF + t / 2;
         double za1 = z0 + h + capa - cobT - t / 2;
         bool aberto = v["EstTipo"] == TemplateVigaPreMoldada.EstAberto;
-        double sal = aberto ? Math.Max(0, v.Numero("EstSaliencia")) : 0;
+        // ponta das pernas do aberto: a saliência acima do topo; com 2º estágio, o topo da capa menos o cobrimento (D63, item 12)
+        double zAberto = z0 + TemplateVigaPreMoldada.TopoEstribo(v, h);
         // eixos dos ramos do estribo de face externa em x0 e largura w (seção); null = o estribo de 2 ramos da largura toda
         List<Loc> Estribo(double x, (double X0, double W)? e0 = null)
         {
             double ea = e0 is { } q ? y0 + q.X0 + t / 2 : ya0, eb = e0 is { } q2 ? y0 + q2.X0 + q2.W - t / 2 : ya1;
-            if (aberto) return new List<Loc> { P(x, ea, z0 + h + sal), P(x, ea, za0), P(x, eb, za0), P(x, eb, z0 + h + sal) };
+            if (aberto) return new List<Loc> { P(x, ea, zAberto), P(x, ea, za0), P(x, eb, za0), P(x, eb, zAberto) };
             return new List<Loc> { P(x, ea, za0), P(x, eb, za0), P(x, eb, za1), P(x, ea, za1) };
         }
         foreach (var z in zonas)
@@ -182,6 +183,8 @@ public static class VigaRebarLayout
         var lixo = new List<string>();
         var e = TemplateVigaPreMoldada.LerExtremidade(v, true, catalogo, lixo);
         var d = TemplateVigaPreMoldada.LerExtremidade(v, false, catalogo, lixo);
+        // topo (face) dos estribos do dente e da suspensão: com 2º estágio, o topo da capa menos o cobrimento (D63, item 12)
+        double zTopoT = z0 + TemplateVigaPreMoldada.TopoTransversal(v, h);
         foreach (var (x, esq) in new[] { (e, true), (d, false) })
         {
             if (!x.TemDente) continue;
@@ -195,7 +198,7 @@ public static class VigaRebarLayout
                 {
                     Role = BarRole.BeamGerber, DiameterMm = dt.EstGerberBitola, Steel = acoT, Closed = true, Hooks135 = true, Normal = Loc.UnitA,
                     Points = { P(xx, y0 + cobL + tg / 2, zDente + cobF + tg / 2), P(xx, y0 + b - cobL - tg / 2, zDente + cobF + tg / 2),
-                               P(xx, y0 + b - cobL - tg / 2, z0 + h - cobT - tg / 2), P(xx, y0 + cobL + tg / 2, z0 + h - cobT - tg / 2) },
+                               P(xx, y0 + b - cobL - tg / 2, zTopoT - tg / 2), P(xx, y0 + cobL + tg / 2, zTopoT - tg / 2) },
                 });
             }
             if (dt.SuspQtd > 0 && dt.SuspBitola > 0)
@@ -205,7 +208,7 @@ public static class VigaRebarLayout
                 {
                     Role = BarRole.BeamHanger, DiameterMm = dt.SuspBitola, Steel = acoT, Closed = true, Hooks135 = true, Normal = Loc.UnitA,
                     Points = { P(xx, y0 + cobL + ts / 2, z0 + cobF + ts / 2), P(xx, y0 + b - cobL - ts / 2, z0 + cobF + ts / 2),
-                               P(xx, y0 + b - cobL - ts / 2, z0 + h - cobT - ts / 2), P(xx, y0 + cobL + ts / 2, z0 + h - cobT - ts / 2) },
+                               P(xx, y0 + b - cobL - ts / 2, zTopoT - ts / 2), P(xx, y0 + cobL + ts / 2, zTopoT - ts / 2) },
                 });
             }
             // tirante: uma camada junto da face de baixo do dente (sobre o apoio), dentro do estribo do dente, da ponta (a cobrimento) até

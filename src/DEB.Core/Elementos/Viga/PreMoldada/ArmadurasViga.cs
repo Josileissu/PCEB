@@ -145,6 +145,9 @@ public sealed partial class TemplateVigaPreMoldada
                      "na capa e a peça leva um porta-estribo só para segurar os estribos; nota na prancha. A armadura superior é suprimida: vai no detalhe " +
                      "do capeamento da laje (decisão do usuário, 2026-11-11)."),
         P(G14, "SegEstagioCapa", "Altura do 2º estágio (capa)", "10", "cm", min: 1),
+        P(G14, "SegEstagioB2", "Capa: distância livre até a viga vizinha (b2; 0 = sem limite)", "0", "cm", min: 0,
+          descricao: "D63, item 11: com aba de laje (ou ressalto), a capa avança sobre a laje com a largura colaborante da NBR 6118 (14.6.2.2): " +
+                     "b1 = mín(0,10·a; 0,5·b2) a partir da face da alma, a = vão de cálculo. Abas dos dois lados = seção T; um lado (aba ou ressalto) = L."),
         P(G14, "PortaEstriboQtd", "Porta-estribo: barras", "2", tipo: TipoParametro.Inteiro, min: 0, max: 4),
         P(G14, "PortaEstriboBitola", "Porta-estribo: bitola", "6.3", "mm", TipoParametro.Bitola, 5, 10),
     };
@@ -360,8 +363,8 @@ public sealed partial class TemplateVigaPreMoldada
         k.Vertices.AddRange(new[] { (L, yT), (0.0, yT) });
         r.Contornos.Add(k);
         double cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo");
-        // estribos: até o topo (ou a saliência do aberto, ou a capa do 2º estágio menos o cobrimento)
-        double topoEst = capa > 0 ? yT + capa - cobT : yT - cobT + sal + (sal > 0 ? cobT : 0);
+        // estribos: até o topo (ou a saliência do aberto, ou a capa do 2º estágio menos o cobrimento; D63, item 12)
+        double topoEst = yB + TopoEstribo(v, h);
         foreach (var x in zonas.SelectMany(z => z.Posicoes))
             c.Linha(x, yB + cobF, x, topoEst, "ARM-BARRA-DETALHE");
         // longitudinais também dentro da forma (pedido do usuário, 25/11/2026): cada linha na altura dela na seção (a mesma das
@@ -540,26 +543,28 @@ public sealed partial class TemplateVigaPreMoldada
     }
 
     /// <summary>y do fundo da SEÇÃO X-X - ARMADURA desenhada com o topo em <paramref name="yTopo"/> (a mesma conta de <see cref="SecaoArmadura"/>).</summary>
-    private static double SecaoBase(Ctx c, double yTopo, ExtremidadeViga ext, double h) =>
-        yTopo - (c.Idioma == IdiomaDesenho.PTEN ? 4 : 2) * c.hC - 5 * c.hC - (ext?.TemDente == true ? ext.Dente.Altura : h);
+    /// <param name="folga">Espaço acima do topo da alma (<see cref="FolgaTopoSecao"/>: ressalto, capa em T/L).</param>
+    private static double SecaoBase(Ctx c, double yTopo, ExtremidadeViga ext, double h, double folga = 0) =>
+        yTopo - (c.Idioma == IdiomaDesenho.PTEN ? 4 : 2) * c.hC - 5 * c.hC - folga - (ext?.TemDente == true ? ext.Dente.Altura : h);
 
     /// <summary>SEÇÃO X-X - ARMADURA no x do corte, com o topo em <paramref name="yTopo"/> (mesma altura da seção de forma).</summary>
     private static void SecaoArmadura(Ctx c, ValoresTemplate v, string id, double xCorte, double b, double h, double L, ExtremidadeViga ext,
         List<LinhaLongViga> longs, List<ZonaEstriboViga> zonas, double x0, double yTopo, AbaViga aba = null, RessaltoViga ress = null,
-        AberturaViga ab = null)
+        AberturaViga ab = null, CapaViga cp = null)
     {
         double hc = c.hC, y = yTopo;
         foreach (var t in c.Linhas($"SEÇÃO {id}-{id} - ARMADURA", $"SECTION {id}-{id} - REINFORCEMENT")) { c.Texto(t, x0, y, 1.2 * hc); y -= 2 * hc; }
         c.Texto($"ESC 1:{c.escC:0}", x0, y, 0.8 * hc);
         bool comRess = ress != null && ress.Existe;
-        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc - (comRess ? ress.Altura + 3 * hc : 0);
+        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc - FolgaTopoSecao(c, comRess ? ress : null, cp);
         double hSec = ext?.TemDente == true ? ext.Dente.Altura : h, sy0 = sy1 - hSec;
         if (aba != null || comRess) c.R.Contornos.Add(new ContornoTemplate { Vertices = ContornoSecao(b, hSec, aba, comRess ? ress : null, sx0, sy0), Fechado = true, Layer = "ARM-FORMA" });
         else c.Retangulo(sx0, sy0, sx0 + b, sy1, "ARM-FORMA");
         double cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo"), cobL = v.Numero("CobLateral"), phiT = v.Numero("EstBitola");
         bool comEstribo = ext?.TemDente != true && zonas.Count > 0 && xCorte >= zonas[0].X1 - 1 && xCorte <= zonas[zonas.Count - 1].X2 + 1;
-        double capa = ext?.TemDente == true ? 0 : Capa(v);   // 2º estágio: a capa em tracejado, o estribo sobe nela
-        if (capa > 0) c.R.Contornos.Add(new ContornoTemplate { Vertices = { (sx0, sy1), (sx0, sy1 + capa), (sx0 + b, sy1 + capa), (sx0 + b, sy1) }, Layer = "ARM-FURO-OCULTO" });
+        // 2º estágio: a capa em tracejado — em T/L com a mesa colaborante (D63, item 11) — e os estribos sobem nela, também no dente (item 12)
+        double capa = cp != null && cp.Existe ? cp.Altura : 0;
+        CapaNaSecao(c, cp, sx0, sy1);
         if (ab != null) { comEstribo = false; AberturaNaSecaoArmadura(c, v, ab, b, hSec, sx0, sy0); }   // na abertura: estribos curtos
         if (comEstribo)
         {
@@ -651,8 +656,9 @@ public sealed partial class TemplateVigaPreMoldada
         var bt = new BarraTemplate { Nome = nome, Bitola = phi, Aco = aco, Estribo = true, Escala = 0, Quantidade = 1 };
         if (v["EstTipo"] == EstAberto)
         {
-            double sal = Math.Max(0, v.Numero("EstSaliencia"));
-            bt.Vertices.AddRange(new[] { (x, y + hh + sal + cobT), (x, y), (x + w, y), (x + w, y + hh + sal + cobT) });
+            // pernas até a saliência acima do topo; com 2º estágio, até o topo da capa menos o cobrimento (D63, item 12)
+            double hA = TopoEstribo(v, h) - cobF;
+            bt.Vertices.AddRange(new[] { (x, y + hA), (x, y), (x + w, y), (x + w, y + hA) });
             bt.Formatos.AddRange(new[] { FormatoSegmento.Linha, FormatoSegmento.Linha, FormatoSegmento.Linha });
         }
         else

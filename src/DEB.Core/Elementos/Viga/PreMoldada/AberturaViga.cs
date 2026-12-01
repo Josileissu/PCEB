@@ -151,7 +151,8 @@ public sealed partial class TemplateVigaPreMoldada
     public static (double Y0, double Y1)? EstriboCurto(ValoresTemplate v, AberturaViga a, double h, bool acima)
     {
         double cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo"), cobL = v.Numero("CobLateral");
-        double y0 = acima ? a.Z1 + cobL : cobF, y1 = acima ? h - cobT : a.Z - cobL;
+        // o de cima sobe na capa do 2º estágio (D63, item 12)
+        double y0 = acima ? a.Z1 + cobL : cobF, y1 = acima ? TopoTransversal(v, h) : a.Z - cobL;
         return y1 - y0 >= 5 ? (y0, y1) : ((double, double)?)null;
     }
 

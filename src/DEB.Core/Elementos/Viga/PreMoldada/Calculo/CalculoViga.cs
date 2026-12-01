@@ -34,6 +34,10 @@ public sealed class ResultadoCalculoViga
     public double B { get; set; }
     public double H { get; set; }
     public double Capa { get; set; }
+    /// <summary>Capa do 2º estágio com a mesa colaborante (D63, item 11; NBR 6118 14.6.2.2): bf, a forma (T, L, retangular) e a conta.</summary>
+    public CapaViga CapaSecao { get; set; }
+    /// <summary>Largura da capa na seção composta (cm; 0 = sem capa): bf da mesa colaborante.</summary>
+    public double LarguraCapa { get; set; }
     /// <summary>Seção do concreto armado (D57): a descrição do polígono (ou "retangular b × h") e se o cálculo integrou o polígono.</summary>
     public string SecaoDescricao { get; set; } = "";
     public bool SecaoPoligonal { get; set; }
@@ -277,7 +281,6 @@ public static class CalculoViga
         bool doPoligono = secao != null && !ca.Retangular;
         bool deGerador = doPoligono && secao.Familia != FamiliaSecaoViga.T && secao.Familia != FamiliaSecaoViga.TInvertido && secao.Familia != FamiliaSecaoViga.L && secao.Familia != FamiliaSecaoViga.ComAba;
         double bTopo = deGerador ? ca.Largura(ca.H) : b;
-        var caC = capa > 0 ? new ConcretoArmadoSecao(ca.Secao, capa, bTopo) : ca;   // composta com a capa (2º estágio)
         r.SecaoDescricao = secao?.Descricao ?? $"retangular {N(b, "0.#")} × {N(h, "0.#")}";
         r.SecaoPoligonal = doPoligono;
 
@@ -294,6 +297,12 @@ public static class CalculoViga
         // ---------------- 1. geometria, apoios e cargas ----------------
         r.ApoioE = analise != null ? analise.ApoioE : cargas.ApoioE > 0 ? cargas.ApoioE : ApoioAutomatico(e);
         r.ApoioD = analise != null ? analise.ApoioD : cargas.ApoioD > 0 ? cargas.ApoioD : ApoioAutomatico(d);
+        // composta com a capa (2º estágio): a mesa colaborante da NBR 6118 (14.6.2.2, D63 item 11) — T com abas de laje dos dois lados,
+        // L com laje de um lado (aba ou ressalto), retangular sem laje lateral; a = o vão de cálculo (biapoiada)
+        var capaSec = TemplateVigaPreMoldada.LerCapa(v, b, L, e, d, aba, ress, r.Vao);
+        double bCapa = bTopo + capaSec.B1E + capaSec.B1D;
+        var caC = capa > 0 ? new ConcretoArmadoSecao(ca.Secao, capa, bCapa) : ca;
+        r.CapaSecao = capaSec; r.LarguraCapa = capa > 0 ? bCapa : 0;
         double vol = TemplateVigaPreMoldada.Volume(b, h, L, e, d) + aba.VolumeCm3 / 1e6 + ress.VolumeCm3(L) / 1e6;   // m³
         // com a análise, o peso próprio é o dela (o mesmo volume; com a seção do vão poligonal, o do polígono — D56)
         r.G1 = analise != null ? analise.PPViga : vol * gc / (L / 100);
@@ -338,6 +347,7 @@ public static class CalculoViga
                       $" → vão de cálculo ℓ = {N(r.Vao, "0.#")} cm.");
         m1.Linhas.Add($"Peso próprio: volume {N(vol, "0.000")} m³ × {N(gc, "0.#")} kN/m³ / {N(L / 100, "0.00")} m = g1 = {N(r.G1, "0.00")} kN/m.");
         if (capa > 0) m1.Linhas.Add($"Capa sobre a viga: {N(b / 100, "0.00")} × {N(capa / 100, "0.00")} m × {N(gc, "0.#")} kN/m³ = {N(r.GCapa, "0.00")} kN/m.");
+        if (capa > 0) m1.Linhas.Add(capaSec.Memoria() + (capaSec.TemMesa ? " A capa fora da viga (sobre a laje) é carga da laje (g2), não entra no peso próprio." : ""));
         m1.Linhas.Add($"Permanente adicional (digitada): g2 = {N(cargas.G, "0.00")} kN/m; variável: q = {N(cargas.Q, "0.00")} kN/m.");
         if (cargas.GAba > 0 || cargas.QAba > 0)
             m1.Linhas.Add($"Na aba (por lado{(ladosAba == 2 ? ", dois lados" : "")}): g = {N(cargas.GAba, "0.00")} kN/m, q = {N(cargas.QAba, "0.00")} kN/m → " +
@@ -482,13 +492,16 @@ public static class CalculoViga
             var f = caC.Armadura(mat, r.MdMax * 100, dd + capa, cobT + phiTcm + 0.8);
             r.XLn = f.X;
             m3.Linhas.Add($"d = h − (cobrimento + estribo + CG das barras) = {N(dd, "0.0")} cm" + (capa > 0 ? $" (peça); com a capa, d = {N(dd + capa, "0.0")} cm" : "") + ".");
-            if (doPoligono)
-                m3.Linhas.Add($"Bloco comprimido integrado no polígono: αc·fcd{(caC.FatorBloco(f.X, true) < 1 ? "·0,9 (largura diminui para a borda comprimida, 17.2.2 e)" : "")}·∫b(z)dz em λx, " +
+            if (capaSec.TemMesa)
+                m3.Linhas.Add($"Momento positivo no 2º estágio: a mesa colaborante (bf = {N(bCapa, "0.#")} cm, hf = {N(capa, "0.#")} cm, seção {capaSec.Forma}) entra na compressão; " +
+                              (mat.Lambda * f.X <= capa + 1e-9 ? $"λx = {N(mat.Lambda * f.X, "0.0")} cm ≤ hf: o bloco comprimido fica na capa." : $"λx = {N(mat.Lambda * f.X, "0.0")} cm > hf: o bloco comprimido desce na alma."));
+            if (doPoligono || !caC.Retangular)
+                m3.Linhas.Add($"Bloco comprimido integrado {(doPoligono ? "no polígono" : "na seção composta")}: αc·fcd{(caC.FatorBloco(f.X, true) < 1 ? "·0,9 (largura diminui para a borda comprimida, 17.2.2 e)" : "")}·∫b(z)dz em λx, " +
                               $"momento em torno da armadura: x = {N(f.X, "0.0")} cm → x/d = {N(f.XsobreD, "0.000")}" + (f.AsCompr > 0 ? $" > {N(mat.XdLim)}: armadura dupla, As' = {N(f.AsCompr)} cm²" : "") + ".");
             else
             m3.Linhas.Add($"x = (d/λ)·[1 − √(1 − 2·Md/(αc·fcd·b·d²))] = {N(f.X, "0.0")} cm → x/d = {N(f.XsobreD, "0.000")}" +
                           (f.AsCompr > 0 ? $" > {N(mat.XdLim)}: armadura dupla, As' = {N(f.AsCompr)} cm²" : "") + ".");
-            m3.Linhas.Add($"As = {(doPoligono ? "Rcc/fyd" : "Md/(fyd·(d − λx/2))")} = {N(f.As)} cm²" + (capa > 0 ? $"; 1º estágio: {N(ca.Armadura(mat, MdG1 * 100, dd, cobT + phiTcm + 0.8).As)} cm²" : "") +
+            m3.Linhas.Add($"As = {(doPoligono || !caC.Retangular ? "Rcc/fyd" : "Md/(fyd·(d − λx/2))")} = {N(f.As)} cm²" + (capa > 0 ? $"; 1º estágio: {N(ca.Armadura(mat, MdG1 * 100, dd, cobT + phiTcm + 0.8).As)} cm²" : "") +
                           $" → As,nec = {N(Math.Max(asNecMelhor, r.AsMin))} cm².");
             m3.Linhas.Add($"Proposta: {melhor.Texto} = {N(melhor.Area)} cm² (espaçamento livre ≥ {N(ah, "0.0#")} cm, 18.3.2.2).");
             r.Verificacoes.Add(K("K1", "Flexão", "Armadura inferior de flexão (ELU)", $"{melhor.Texto} = {N(melhor.Area)} cm²",
@@ -1231,7 +1244,7 @@ public static class CalculoViga
                 double ma1 = q1.Pontos().Max(q1.M);
                 double rel1 = ma1 > 0 ? Math.Min(1, Math.Pow(mr / ma1, 3)) : 1, ie1 = Math.Min(ic, rel1 * ic + (1 - rel1) * i2);
                 var (icC, zgC) = caC.BrutaPerfil();
-                double mrC = (caC.Retangular ? 1.5 : FatorMr(secao)) * fctm * icC / zgC;
+                double mrC = (caC.Retangular ? 1.5 : secao == null ? 1.2 : FatorMr(secao)) * fctm * icC / zgC;   // capa em T/L sobre a retangular: 1,2
                 var (x2C, i2C) = caC.EstadioII(es / ecs, As, dd + capa);
                 double relC = ma > 0 ? Math.Min(1, Math.Pow(mrC / ma, 3)) : 1, ieC = Math.Min(icC, relC * icC + (1 - relC) * i2C);
                 double f1 = q1.FlechaMeio(ecKn * ie1), f2 = q2.FlechaMeio(ecKn * ieC);

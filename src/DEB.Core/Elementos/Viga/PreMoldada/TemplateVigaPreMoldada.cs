@@ -354,7 +354,10 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         }
 
         // ---------------- seções de forma e de armadura (coluna à direita das vistas) ----------------
-        double wAba = aba.LargE + aba.LargD;
+        // a capa do 2º estágio em T/L (D63, item 11) sai para fora da alma como a aba: a coluna das seções abre espaço para o maior
+        var capaSec = LerCapa(v, b, L, e, d, aba, ress);
+        double foraE = Math.Max(aba.LargE, capaSec.ForaE), foraD = Math.Max(aba.LargD, capaSec.ForaD);
+        double wAba = foraE + foraD;
         // seção poligonal (D57): ampliada na folha para a escala dos cortes (as vistas ficam na das vistas); a retangular não muda
         double fSec = sp != null ? Math.Max(1, escV / escC) : 1, bSec = fSec * b;
         double xS = L + 25 * hv, yS = 0, xSA = xS + bSec + wAba + 25 * hc;
@@ -457,9 +460,9 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
                 yS = Math.Min(SecaoFormaPoligono(c, id, sx, xS, yS, capa, fSec), yFormas) - 8 * hc;
                 continue;
             }
-            SecaoArmadura(c, v, id, xc, b, h, L, ext, longs, zonas, xSA + aba.LargE, yS, abaSec, ress, abCorte);
-            if (cords.Count > 0) CordoalhasNaSecao(c, cords, xc, h, L, e, d, b, xSA + aba.LargE + 4 * hc, SecaoBase(c, yS, ext, h) - ress.Altura);
-            yS = Math.Min(SecaoForma(c, id, b, h, ext, xS + aba.LargE, yS, abaSec, ress, abCorte, ext?.TemDente == true ? 0 : capa), yFormas) - 8 * hc;
+            SecaoArmadura(c, v, id, xc, b, h, L, ext, longs, zonas, xSA + foraE, yS, abaSec, ress, abCorte, sp != null ? null : capaSec);
+            if (cords.Count > 0) CordoalhasNaSecao(c, cords, xc, h, L, e, d, b, xSA + foraE + 4 * hc, SecaoBase(c, yS, ext, h, FolgaTopoSecao(c, ress, capaSec)));
+            yS = Math.Min(SecaoForma(c, id, b, h, ext, xS + foraE, yS, abaSec, ress, abCorte, capaSec), yFormas) - 8 * hc;
         }
         // sem seção (não deveria acontecer): as formas que sobraram numa fileira embaixo
         foreach (var id in formasSec.Keys.ToList()) yS = FormasAoLado(id, yS - 7 * hc) - 8 * hc;
@@ -711,13 +714,13 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
     /// cortada é o dente (b × altura do dente) e o recorte aparece atrás, em vista.
     /// </summary>
     private static double SecaoForma(Ctx c, string id, double b, double h, ExtremidadeViga ext, double x0, double yTopo, AbaViga a = null, RessaltoViga rs = null,
-        AberturaViga ab = null, double capa = 0)
+        AberturaViga ab = null, CapaViga cp = null)
     {
         double hc = c.hC, esc = c.escC, y = yTopo;
         foreach (var t in c.Linhas($"SEÇÃO {id}-{id}", $"SECTION {id}-{id}")) { c.Texto(t, x0, y, 1.2 * hc); y -= 2 * hc; }
         c.Texto($"ESC 1:{esc:0}", x0, y, 0.8 * hc);
         bool comRess = rs != null && rs.Existe;
-        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc - (comRess ? rs.Altura + 3 * hc : 0), sy0 = sy1 - h;
+        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc - FolgaTopoSecao(c, comRess ? rs : null, cp), sy0 = sy1 - h;
         double hCorte = ext?.TemDente == true ? ext.Dente.Altura : h;
         if (a != null || comRess) c.R.Contornos.Add(new ContornoTemplate { Vertices = ContornoSecao(b, hCorte, a, comRess ? rs : null, sx0, sy1 - hCorte), Fechado = true, Layer = "ARM-PILAR-SECAO" });
         else c.Retangulo(sx0, sy1 - hCorte, sx0 + b, sy1, "ARM-PILAR-SECAO");
@@ -729,12 +732,9 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         if (a != null) CotasAbaNaSecao(c, a, b, sx0, sy1 - hCorte, sy0 - 3 * hc);
         if (comRess) CotasRessaltoNaSecao(c, rs, b, hCorte, sx0, sy1 - hCorte);
         if (ab != null) AberturaNaSecaoForma(c, ab, b, sx0, sy0);
-        if (capa > 0)
-        {
-            // 2º estágio: a capa em tracejado acima da peça e a altura dela cotada do lado esquerdo
-            c.R.Contornos.Add(new ContornoTemplate { Vertices = { (sx0, sy1), (sx0, sy1 + capa), (sx0 + b, sy1 + capa), (sx0 + b, sy1) }, Layer = "ARM-FURO-OCULTO" });
-            c.Cota(sx0, sy1, sx0, sy1 + capa, sx0 - 3 * hc, sy1 + capa / 2, Math.PI / 2, esc);
-        }
+        // 2º estágio: a capa em tracejado acima da peça (também no dente), em T/L com a mesa colaborante (D63, item 11), e as cotas dela
+        CapaNaSecao(c, cp, sx0, sy1);
+        CotasCapaNaSecao(c, cp, comRess ? rs : null, sx0, sy1);
         return sy0 - 6 * hc;
     }
 

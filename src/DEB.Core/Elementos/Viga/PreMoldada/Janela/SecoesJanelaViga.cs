@@ -239,11 +239,12 @@ public static class SecoesJanelaViga
         }
 
         Pol(cont, "cc", true);
-        if (capa > 0 && !noDente)
+        if (capa > 0)
         {
-            double yTop = cont.Where(p => Math.Abs(p.Item2 - h) < 1e-6).Select(p => p.Item1).DefaultIfEmpty(0).Min(), yTop2 = cont.Where(p => Math.Abs(p.Item2 - h) < 1e-6).Select(p => p.Item1).DefaultIfEmpty(b).Max();
-            Pol(new[] { (yTop, h), (yTop, h + capa), (yTop2, h + capa), (yTop2, h) }, "oc", false);
-            Txt(yTop2 - 0.5, h + capa + 1, "CAPA", fT * 0.7, "tx2", 2);
+            // a capa do 2º estágio em T/L com a mesa colaborante (D63, item 11), a mesma da folha; também no dente
+            var cp = c.Calculo.CapaSecao ?? TemplateVigaPreMoldada.LerCapa(v, b, L, e, d, aba, TemplateVigaPreMoldada.LerRessalto(v, b, h, null));
+            Pol(cp.Contorno(0, h), "oc", false);
+            Txt(cp.XFim - 0.5, h + capa + 1, cp.TemMesa ? $"CAPA bf = {N(cp.Bf)}" : "CAPA", fT * 0.7, "tx2", 2);
         }
 
         // barras: estribos (o mais próximo do corte, por tipo) e as que atravessam o plano
