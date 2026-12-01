@@ -180,15 +180,34 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
     }
 
     /// <summary>
-    /// Altura útil da viga (cm) para a suspensão do dente: h − cobrimento do fundo − estribo − metade da maior barra inferior
-    /// (sem barra inferior na lista, 1,6 cm).
+    /// Altura útil da viga (cm) para a suspensão do dente e as verificações: h − y do centro de gravidade das barras inferiores da 1ª
+    /// camada nas posições reais (D63, item 4: bitolas compostas e feixes; com uma bitola só, h − cobrimento do fundo − estribo − φ/2).
+    /// Sem barra inferior na lista, φ = 1,6 cm.
     /// </summary>
     public static double AlturaUtil(ValoresTemplate v)
     {
-        double phiInf = v.Tabela("Longitudinais")
-            .Where(l => ValoresTemplate.Celula(l, 0).StartsWith("Inf", StringComparison.OrdinalIgnoreCase))
+        var tab = v.Tabela("Longitudinais");
+        var inf = new List<LinhaLongViga>();
+        for (int k = 0; k < tab.Count; k++)
+        {
+            var l = tab[k];
+            if (!ValoresTemplate.Celula(l, 0).StartsWith("Inf", StringComparison.OrdinalIgnoreCase)) continue;
+            int q = (int)Math.Round(ValoresTemplate.NumeroCelula(l, 1, 0));
+            double phi = ValoresTemplate.NumeroCelula(l, 2);
+            if (q < 1 || phi <= 0) continue;
+            inf.Add(new LinhaLongViga
+            {
+                Linha = k + 1, Funcao = FInferior, Quantidade = q, Bitola = phi,
+                Camada = (int)Math.Round(ValoresTemplate.NumeroCelula(l, 3, 1)) >= 2 ? 2 : 1,
+                Feixe = Math.Max(1, Math.Min(3, (int)Math.Round(ValoresTemplate.NumeroCelula(l, 8, 1)))),
+            });
+        }
+        double h = v.Numero("H");
+        double? cg = CgInferior(inf, h, v.Numero("CobFundo"), v.Numero("CobTopo"), v.Numero("CobLateral"), v.Numero("EstBitola"));
+        if (cg.HasValue) return h - cg.Value;
+        double phiInf = tab.Where(l => ValoresTemplate.Celula(l, 0).StartsWith("Inf", StringComparison.OrdinalIgnoreCase))
             .Select(l => ValoresTemplate.NumeroCelula(l, 2)).DefaultIfEmpty(16).Max();
-        return v.Numero("H") - v.Numero("CobFundo") - v.Numero("EstBitola") / 10 - phiInf / 20;
+        return h - v.Numero("CobFundo") - v.Numero("EstBitola") / 10 - phiInf / 20;
     }
 
     private static string Num(double v, string f) => KitDesenho.Num(v, f);

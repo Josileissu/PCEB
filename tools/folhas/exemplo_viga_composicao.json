@@ -1,0 +1,52 @@
+{
+  "titulo": "Viga: bitolas compostas e feixes nas longitudinais (D63, item 4)",
+  "folhas": [
+    {
+      "nome": "inf_2x16_1x125",
+      "legenda": "Inferior 2 ø16 + 1 ø12.5: a de 12.5 no centro, as de 16 nos cantos (fila única, simétrica).",
+      "valores": {
+        "Nome": "VC",
+        "B": "30",
+        "H": "60",
+        "L": "600",
+        "Longitudinais": "Inferior|2|16|1|0|0||;Inferior|1|12.5|1|0|0||;Superior|2|10|1|0|0||;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        { "nome": "bb", "caixa": [1300, 250, 1650, 520], "legenda": "SEÇÃO B-B - ARMADURA" }
+      ]
+    },
+    {
+      "nome": "inf_2x16_2x125",
+      "base": "inf_2x16_1x125",
+      "legenda": "Inferior 2 ø16 + 2 ø12.5: 16, 12.5, 12.5, 16.",
+      "valores": {
+        "Longitudinais": "Inferior|2|16|1|0|0||;Inferior|2|12.5|1|0|0||;Superior|2|10|1|0|0||;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        { "nome": "bb", "caixa": [1300, 250, 1650, 520], "legenda": "SEÇÃO B-B - ARMADURA" }
+      ]
+    },
+    {
+      "nome": "feixe2_cantos",
+      "base": "inf_2x16_1x125",
+      "legenda": "Feixes de 2 ø10 nos cantos, em cima e embaixo, e 1 ø12.5 no centro da inferior (o feixe vai ao canto pelo φn = 14,1 mm).",
+      "valores": {
+        "Longitudinais": "Inferior|4|10|1|0|0|||2;Inferior|1|12.5|1|0|0||;Superior|4|10|1|0|0|||2;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        { "nome": "bb", "caixa": [1300, 250, 1650, 520], "legenda": "SEÇÃO B-B - ARMADURA" }
+      ]
+    },
+    {
+      "nome": "feixe3_triangulo",
+      "base": "inf_2x16_1x125",
+      "legenda": "Inferior com 3 feixes de 3 ø12.5 (triângulo) e 2ª camada 2 ø12.5 acima do alto do triângulo.",
+      "valores": {
+        "Longitudinais": "Inferior|9|12.5|1|0|0|||3;Inferior|2|12.5|2|0|0||;Superior|2|10|1|0|0||;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        { "nome": "bb", "caixa": [1300, 250, 1650, 520], "legenda": "SEÇÃO B-B - ARMADURA" }
+      ]
+    }
+  ]
+}

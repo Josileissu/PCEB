@@ -14,6 +14,8 @@ public sealed class BarraSecaoViga
     public double Y { get; set; }
     public double Bitola { get; set; }
     public FuncaoBarraViga Funcao { get; set; }
+    /// <summary>Feixe a que a barra pertence (as barras do mesmo feixe se tocam); vazio = barra solta (D63, item 4).</summary>
+    public string Feixe { get; set; } = "";
     public double Area => Math.PI * Bitola * Bitola / 400;   // cm²
 }
 
@@ -106,16 +108,18 @@ public static class VerificacoesViga
 
     /// <summary>
     /// V4: espaçamento livre entre as longitudinais (fora a pele): na mesma camada (horizontal) ≥ máx(20 mm; φ; 1,2·dmáx); entre
-    /// camadas (vertical) ≥ máx(20 mm; φ; 0,5·dmáx). Camada = barras na mesma altura.
+    /// camadas (vertical) ≥ máx(20 mm; φ; 0,5·dmáx). Camada = barras na mesma altura. Feixe (D63, item 4): um elemento só, medido pelo
+    /// contorno das barras e com φ = φn = φ·√n (NBR 6118, 18.3.2.2 e 9.4.3); as barras dele se tocam e não entram na conta entre si.
     /// </summary>
     public static IEnumerable<ResultadoVerificacao> EspacamentoLivre(DadosViga v, IReadOnlyList<BarraSecaoViga> barras, string onde = "")
     {
-        var lst = barras.Where(b => b.Funcao != FuncaoBarraViga.Pele).ToList();
-        var camadas = new List<List<BarraSecaoViga>>();
+        var lst = barras.Where(b => b.Funcao != FuncaoBarraViga.Pele)
+            .GroupBy(b => string.IsNullOrEmpty(b.Feixe) ? (object)b : b.Feixe).Select(g => new ElementoFila(g.ToList())).ToList();
+        var camadas = new List<List<ElementoFila>>();
         foreach (var b in lst.OrderBy(b => b.Y))
         {
             var cam = camadas.FirstOrDefault(k => Math.Abs(k[0].Y - b.Y) < 0.5);
-            if (cam == null) camadas.Add(new List<BarraSecaoViga> { b }); else cam.Add(b);
+            if (cam == null) camadas.Add(new List<ElementoFila> { b }); else cam.Add(b);
         }
         string sfx = onde.Length > 0 ? $" ({onde})" : "";
         double livreH = double.MaxValue, phiH = 0;
@@ -124,8 +128,8 @@ public static class VerificacoesViga
             var o = k.OrderBy(b => b.X).ToList();
             for (int i = 0; i + 1 < o.Count; i++)
             {
-                double l = (o[i + 1].X - o[i].X - o[i].Bitola / 20 - o[i + 1].Bitola / 20) * 10;
-                if (l < livreH) { livreH = l; phiH = Math.Max(o[i].Bitola, o[i + 1].Bitola); }
+                double l = (o[i + 1].X0 - o[i].X1) * 10;
+                if (l < livreH) { livreH = l; phiH = Math.Max(o[i].Phi, o[i + 1].Phi); }
             }
         }
         if (livreH < double.MaxValue)
@@ -140,15 +144,28 @@ public static class VerificacoesViga
         foreach (var metade in new[] { camadas.Where(k => k[0].Y < v.H / 2).ToList(), camadas.Where(k => k[0].Y >= v.H / 2).ToList() })
             for (int i = 0; i + 1 < metade.Count; i++)
             {
-                double ra = metade[i].Max(b => b.Bitola) / 20, rb = metade[i + 1].Max(b => b.Bitola) / 20;
-                double l = (metade[i + 1][0].Y - metade[i][0].Y - ra - rb) * 10;
-                if (l < livreV) { livreV = l; phiV = 20 * Math.Max(ra, rb); }
+                // do alto da camada de baixo ao pé da de cima (pelo contorno: bitolas diferentes e feixes em triângulo)
+                double l = (metade[i + 1].Min(b => b.Y0) - metade[i].Max(b => b.Y1)) * 10;
+                if (l < livreV) { livreV = l; phiV = Math.Max(metade[i].Max(b => b.Phi), metade[i + 1].Max(b => b.Phi)); }
             }
         if (livreV < double.MaxValue)
         {
             double min = Math.Max(20, Math.Max(phiV, 0.5 * v.AgregadoMm));
             yield return R("V4", "Longitudinal", "Espaçamento livre vertical entre camadas" + sfx, $"{N(livreV)} mm",
                            $"≥ {N(min)} mm = máx(20 mm; φ; 0,5·dmáx)", livreV < min - 1e-6, "NBR 6118, 18.3.2.2");
+        }
+    }
+
+    /// <summary>Barra solta ou feixe na fila: altura da 1ª barra (a da base do feixe), contorno (cm) e φ (mm; feixe: φn = φ·√n).</summary>
+    private sealed class ElementoFila
+    {
+        public double X, Y, X0, X1, Y0, Y1, Phi;
+        public ElementoFila(List<BarraSecaoViga> g)
+        {
+            Y = g[0].Y; X = g.Average(b => b.X);
+            X0 = g.Min(b => b.X - b.Bitola / 20); X1 = g.Max(b => b.X + b.Bitola / 20);
+            Y0 = g.Min(b => b.Y - b.Bitola / 20); Y1 = g.Max(b => b.Y + b.Bitola / 20);
+            Phi = g.Max(b => b.Bitola) * Math.Sqrt(g.Count);
         }
     }
 

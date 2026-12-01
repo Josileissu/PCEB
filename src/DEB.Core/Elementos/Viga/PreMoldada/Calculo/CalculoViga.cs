@@ -1589,6 +1589,7 @@ public static class CalculoViga
                     var nl = (string[])l.Clone();
                     if (nl.Length < 8) Array.Resize(ref nl, 8);
                     nl[1] = r.Superior.N.ToString(); nl[2] = Fmt.N(r.Superior.Bitola);
+                    if (nl.Length > 8) nl[8] = "1";   // a proposta é de barras soltas (D63, item 4)
                     linhas.Add(nl.Select(c => c ?? "").ToArray());
                     supTrocada = true;
                     continue;
@@ -1631,7 +1632,8 @@ public static class CalculoViga
         double phiI = inf.Select(l => l.Bitola).DefaultIfEmpty(12.5).Max(), phiS = sup.Select(l => l.Bitola).DefaultIfEmpty(10).Max();
         return new PassivaProtensao
         {
-            As = inf.Sum(l => l.Quantidade * A(l.Bitola)), YAs = cobF + phiT / 10 + phiI / 20,
+            // CG da 1ª camada nas posições reais (D63, item 4: bitolas compostas e feixes); a largura não muda o y
+            As = inf.Sum(l => l.Quantidade * A(l.Bitola)), YAs = TemplateVigaPreMoldada.CgInferior(padrao, h, cobF, cobT, 0, phiT) ?? cobF + phiT / 10 + phiI / 20,
             AsSup = sup.Sum(l => l.Quantidade * A(l.Bitola)), CsSup = cobT + phiT / 10 + phiS / 20, BitolaMm = phiI,
         };
     }

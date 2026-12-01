@@ -18,11 +18,17 @@ public sealed partial class TemplateVigaPreMoldada
     private static FuncaoBarraViga Funcao(LinhaLongViga l) =>
         l.Inferior ? FuncaoBarraViga.Inferior : l.Pele ? FuncaoBarraViga.Pele : l.Funcao == FSuperior || l.Funcao == FNegativa ? FuncaoBarraViga.Superior : FuncaoBarraViga.Construtiva;
 
-    /// <summary>Barras longitudinais na seção em x (as mesmas posições da SEÇÃO X-X - ARMADURA do vão).</summary>
+    /// <summary>
+    /// Barras longitudinais na seção em x (as mesmas posições da SEÇÃO X-X - ARMADURA do vão); as de um feixe levam o mesmo
+    /// <see cref="BarraSecaoViga.Feixe"/> (os pontos vêm feixe a feixe, D63, item 4).
+    /// </summary>
     public static List<BarraSecaoViga> BarrasNaSecao(ValoresTemplate v, List<LinhaLongViga> longs, double b, double h, double x) =>
         longs.Where(l => x >= l.Ini - 1e-6 && x <= l.Fim + 1e-6)
              .SelectMany(l => PontosNaSecao(l, b, h, v.Numero("CobFundo"), v.Numero("CobTopo"), v.Numero("CobLateral"), v.Numero("EstBitola"), longs)
-                 .Select(p => new BarraSecaoViga { X = p.X, Y = p.Y, Bitola = l.Bitola, Funcao = Funcao(l) }))
+                 .Select((p, i) => new BarraSecaoViga
+                 {
+                     X = p.X, Y = p.Y, Bitola = l.Bitola, Funcao = Funcao(l), Feixe = l.Feixe > 1 && !l.Pele ? $"{l.Nome}:{i / l.Feixe}" : "",
+                 }))
              .ToList();
 
     private static double AreaLinha(LinhaLongViga l) => l.Quantidade * Math.PI * l.Bitola * l.Bitola / 400;
@@ -73,7 +79,9 @@ public sealed partial class TemplateVigaPreMoldada
             Elemento = dv.Protendida && v["SecaoForma"] == SecaoTerca && TabelasNbr.Classe(v["ClasseAgressividade"]) <= ClasseAgressividade.II
                 ? ElementoCobrimento.PecaDelgadaProtendida : ElementoCobrimento.VigaPilar,
             Protendido = dv.Protendida, FckMPa = fck, AguaCimentoAte045 = v.SimNao("AguaCimento045"),
-            CobrimentoMm = new[] { v.Numero("CobFundo"), v.Numero("CobTopo"), cobL }.Min() * 10, MaiorBitolaMm = phiT, AgregadoMm = dv.AgregadoMm,
+            // feixe (D63, item 4): cnom ≥ φn = φ·√n (7.4.7.5)
+            CobrimentoMm = new[] { v.Numero("CobFundo"), v.Numero("CobTopo"), cobL }.Min() * 10,
+            MaiorBitolaMm = Math.Max(phiT, longs.Where(l => l.Feixe > 1).Select(l => l.DiametroEquivalente).DefaultIfEmpty(0).Max()), AgregadoMm = dv.AgregadoMm,
             AlternativaProjetual = v.SimNao("CobAlternativa"),   // D59: abaixo do mínimo normativo por decisão do engenheiro = conferir
         };
         foreach (var x in RegrasCobrimento.Verificar(dc)) lista.Add(x, false);
