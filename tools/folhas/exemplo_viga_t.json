@@ -122,6 +122,48 @@
           "legenda": "FÔRMAS EM PLANTA (furos)"
         }
       ]
+    },
+    {
+      "nome": "aba_um_lado_padrao",
+      "base": "aba_laje_estribo",
+      "legenda": "Aba de laje de um lado só, inclinada, no modo padrão: grampo com perna de 40φ.",
+      "valores": {
+        "Aba": "Direita (L)"
+      },
+      "recortes": [
+        {
+          "nome": "bb",
+          "caixa": [
+            1300,
+            270,
+            1600,
+            460
+          ],
+          "legenda": "SEÇÃO B-B - ARMADURA"
+        }
+      ]
+    },
+    {
+      "nome": "secao_l",
+      "base": "aba_laje_estribo",
+      "legenda": "Seção L (aba retangular no fundo, um lado), modo padrão: estribo fechado da aba, como antes.",
+      "valores": {
+        "Aba": "Direita (L)",
+        "AbaBase": "0",
+        "AbaAlturaPonta": "0"
+      },
+      "recortes": [
+        {
+          "nome": "bb",
+          "caixa": [
+            1300,
+            270,
+            1600,
+            520
+          ],
+          "legenda": "SEÇÃO B-B - ARMADURA"
+        }
+      ]
     }
   ]
 }
