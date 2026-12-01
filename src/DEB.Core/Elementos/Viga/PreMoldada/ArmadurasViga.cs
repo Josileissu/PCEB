@@ -421,6 +421,12 @@ public sealed partial class TemplateVigaPreMoldada
                 BarraSoldada(c, $"solda_inf{l.Linha}_E", camada1.Min(o => o.Ini), y, l.Bitola, aco, w, true, esc);
                 BarraSoldada(c, $"solda_inf{l.Linha}_D", camada1.Max(o => o.Fim), y, l.Bitola, aco, w, false, esc);
             }
+            else if (soldada && lSolda != null && l.Inferior && l.Camada == 1)
+            {
+                // as outras linhas da camada: só o círculo da solda nas pontas (pedido do engenheiro, 01/12/2026)
+                double rS = Math.Max(1.2, 0.6 * hv);
+                foreach (double xs in new[] { l.Ini, l.Fim }) c.R.Circulos.Add(new CirculoTemplate { X = xs, Y = y, Raio = rS, Layer = "ARM-BARRA-DETALHE" });
+            }
             y -= passo;
         }
         // ordem (pedido do usuário, 30/11/2026): as do fundo (inferiores e grampo do dente), depois as do nível do dente
