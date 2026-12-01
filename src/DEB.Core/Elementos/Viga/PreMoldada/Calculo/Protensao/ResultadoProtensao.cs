@@ -252,6 +252,8 @@ public sealed class ResultadoProtensao
     public double Fptk { get; set; }
     public double Fpyd { get; set; }
     public int Nivel { get; set; }
+    /// <summary>true = nível escolhido na viga (ou digitado num projeto antigo da janela); false = pela classe de agressividade.</summary>
+    public bool NivelEscolhido { get; set; }
     public PerfilLarguras Secao { get; set; }
     public double Capa { get; set; }
     /// <summary>φ(t∞,t0), εcs (‰) e a espessura fictícia (cm) das perdas progressivas.</summary>

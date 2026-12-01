@@ -196,7 +196,7 @@
       <div class="grid2">
         ${F('protensao.idade', 'Idade na liberação', 'dias')}${F('protensao.umidade', 'Umidade', '%')}
         ${F('protensao.pista', 'Compr. da pista', 'm')}${F('protensao.acomodacao', 'Acomodação anc.', 'mm')}
-        ${S('protensao.nivel', 'Nível de protensão', [[0, 'pela CAA'], [1, '1 — parcial'], [2, '2 — limitada'], [3, '3 — completa']], { wide: true })}
+        ${S('valores.NivelProtensao', 'Nível de protensão', [['Pela CAA', 'pela CAA (pré-tração)'], ['1 - parcial', '1 — parcial'], ['2 - limitada', '2 — limitada'], ['3 - completa', '3 — completa']], { wide: true, tip: 'NBR 6118, Tabela 13.4; o nível é da viga (vale também no CAD)' })}
         ${F('protensao.cargaConstrucao', 'Carga de construção', '', { u: 'superficie', iff: 'capa', tip: 'Na concretagem da capa (sobre a largura de influência)' })}${C('protensao.escorado', 'Capa com a viga escorada', { iff: 'capa' })}
         ${C('valores.LiberacaoGradual', 'Liberação gradual', { wide: true, simnao: true })}
       </div><p class="nota">Aço CP-190 RB, Ep = 200 GPa; σpi = F/Ap,1 ≤ 0,77·fptk (9.6.1.2.1). Cada grupo com bitola, força e isolamento próprios (D55).</p>`;
@@ -265,7 +265,7 @@
     const v = viga();
     if (el.dataset.t === 'b') { set(v, path, el.checked); return true; }
     if (el.dataset.t === 'sn') { set(v, path, el.checked ? 'Sim' : 'Não'); return true; }
-    if (el.dataset.t === 's') { set(v, path, path === 'protensao.nivel' ? +el.value : el.value); return true; }
+    if (el.dataset.t === 's') { set(v, path, el.value); return true; }
     const txt = el.value.trim(), x = num(txt);
     el.classList.toggle('ruim', txt !== '' && !isFinite(x));
     if (txt !== '' && !isFinite(x)) return false;

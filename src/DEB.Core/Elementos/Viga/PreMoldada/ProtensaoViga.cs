@@ -37,11 +37,31 @@ public sealed partial class TemplateVigaPreMoldada
 {
     private const string G9 = "09. Protensão (pré-tração)";
     public const double PassoGrade = 5;
+    public const string NivelPelaCaa = "Pela CAA";
+
+    /// <summary>
+    /// Nível de protensão (Tabela 13.4) e se foi escolhido (true) ou saiu da classe de agressividade (false). Vale o parâmetro da
+    /// viga; com "Pela CAA", o nível digitado num projeto antigo da janela (<paramref name="nivelJanela"/>, 1 a 3); senão, a CAA
+    /// com pré-tração.
+    /// </summary>
+    public static (int Nivel, bool Escolhido) NivelProtensao(ValoresTemplate v, int nivelJanela = 0)
+    {
+        string s = (v["NivelProtensao"] ?? "").Trim();
+        if (s.Length > 0 && s[0] >= '1' && s[0] <= '3') return (s[0] - '0', true);
+        if (nivelJanela >= 1 && nivelJanela <= 3) return (nivelJanela, true);
+        var caa = Normas.Verificacao.TabelasNbr.Classe(v["ClasseAgressividade"]);
+        return (caa == Normas.Verificacao.ClasseAgressividade.I ? 1 : caa == Normas.Verificacao.ClasseAgressividade.II ? 2 : 3, false);
+    }
 
     private static IEnumerable<ParametroTemplate> ParametrosProtensao() => new[]
     {
         P(G9, "LiberacaoGradual", "Liberação gradual da protensão", "Sim", tipo: TipoParametro.SimNao,
           descricao: "NBR 6118 9.4.5.2: não gradual = comprimento de transferência × 1,25 (fretagem nas pontas)."),
+        // D63 (01/12/2026): o nível é da viga (template, paleta Viga, ARMVIGAANALISE e janela), não só da janela
+        P(G9, "NivelProtensao", "Nível de protensão (NBR 6118, Tabela 13.4)", NivelPelaCaa, tipo: TipoParametro.Opcao,
+          opcoes: new[] { NivelPelaCaa, "1 - parcial", "2 - limitada", "3 - completa" },
+          descricao: "Pela CAA (pré-tração): CAA I = 1, CAA II = 2, CAA III e IV = 3. Nível 1: ELS-W (wk ≤ 0,2 mm) na frequente; " +
+                     "nível 2: ELS-F na frequente e ELS-D na quase permanente; nível 3: ELS-F na rara e ELS-D na frequente."),
         P(G9, "Protendida", "Viga protendida", "Não", tipo: TipoParametro.SimNao,
           descricao: "Sim = desenha as cordoalhas da tabela; o quadro de produção troca \"ao saque\" por \"ato da protensão\"."),
         new ParametroTemplate

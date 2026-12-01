@@ -62,9 +62,8 @@ public static class CalculoProtensao
         double capa = TemplateVigaPreMoldada.Capa(v), fckL = capa > 0 ? fckCapa : fck;
         double ecsL = TabelasProtensao.AlfaI(fckL) * TabelasProtensao.Eci(fckL, k.AlfaE), nL = capa > 0 ? ecsL / ecs : 1;
         bool gradual = v.SimNao("LiberacaoGradual");
-        var caa = TabelasNbr.Classe(v["ClasseAgressividade"]);
-        int nivel = ep.Nivel >= 1 && ep.Nivel <= 3 ? ep.Nivel : caa == ClasseAgressividade.I ? 1 : caa == ClasseAgressividade.II ? 2 : 3;
-        r.Fck = fck; r.Fckj = fckj; r.Eci = eci; r.Ecij = ecij; r.Ecs = ecs; r.Ep = Ep; r.Fptk = fptk; r.Fpyd = fpyd; r.Nivel = nivel; r.Capa = capa;
+        var (nivel, nivelEscolhido) = TemplateVigaPreMoldada.NivelProtensao(v, ep.Nivel);   // D63: parâmetro da viga
+        r.Fck = fck; r.Fckj = fckj; r.Eci = eci; r.Ecij = ecij; r.Ecs = ecs; r.Ep = Ep; r.Fptk = fptk; r.Fpyd = fpyd; r.Nivel = nivel; r.NivelEscolhido = nivelEscolhido; r.Capa = capa;
         if (fckj > fck + 1e-9) r.Avisos.Add($"fcj na protensão ({N(fckj, "0.#")} MPa) é maior que o fck ({N(fck, "0.#")} MPa).");
         if (fckj < 21 - 1e-9) r.Avisos.Add($"fcj na protensão ({N(fckj, "0.#")} MPa) é baixo para protender; confira a resistência mínima do sistema de protensão.");
 

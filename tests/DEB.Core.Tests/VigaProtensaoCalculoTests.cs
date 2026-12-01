@@ -302,4 +302,32 @@ public class VigaProtensaoCalculoTests
         Assert.Equal(a.Memoria.SelectMany(p => p.Linhas), b.Memoria.SelectMany(p => p.Linhas));
         Assert.Contains(b.Verificacoes, x => x.Valor.Contains(","));   // textos da prancha com vírgula decimal em qualquer cultura
     }
+
+    // ------------------------------------------------------------------------------------------- (d) nível de protensão da viga (D63)
+    [Theory]
+    [InlineData("Pela CAA", "I", 1, false)]
+    [InlineData("Pela CAA", "II", 2, false)]
+    [InlineData("Pela CAA", "IV", 3, false)]
+    [InlineData("1 - parcial", "IV", 1, true)]
+    [InlineData("3 - completa", "I", 3, true)]
+    public void NivelDaVigaValeSobreAClasseDeAgressividade(string nivel, string caa, int esperado, bool escolhido)
+    {
+        var v = Viga(UmaFiada, x => { x["NivelProtensao"] = nivel; x["ClasseAgressividade"] = caa; });
+        var r = Rodar(v, Rotulada());
+        Assert.Equal(esperado, r.Nivel);
+        Assert.Equal(escolhido, r.NivelEscolhido);
+        // as verificações de serviço seguem o nível: 1 = ELS-W (KP19); 2 e 3 = ELS-F (KP14/15) e ELS-D (KP16/17)
+        Assert.Equal(esperado == 1, r.Verificacoes.Any(x => x.Codigo == "KP19"));
+        Assert.Equal(esperado >= 2, r.Verificacoes.Any(x => x.Codigo == "KP16"));
+    }
+
+    [Fact]
+    public void NivelDigitadoNumProjetoAntigoDaJanelaContinuaValendo()
+    {
+        var v = Viga(UmaFiada, x => x["ClasseAgressividade"] = "II");
+        Assert.Equal(3, Rodar(v, Rotulada(), new EntradaProtensao { Nivel = 3 }).Nivel);
+        // o parâmetro da viga, quando escolhido, vale sobre o da janela
+        v["NivelProtensao"] = "1 - parcial";
+        Assert.Equal(1, Rodar(v, Rotulada(), new EntradaProtensao { Nivel = 3 }).Nivel);
+    }
 }

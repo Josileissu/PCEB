@@ -72,7 +72,7 @@ internal static class MemoriaProtensao
         r.Memoria.Add(p5);
 
         var p6 = new PassoMemoria { Titulo = "P6. Tensões normais no ato da protensão e em serviço (NBR 6118, 17.2.4.3.2, 13.4.2 e Tabela 13.4)" };
-        p6.Linhas.Add($"Nível de protensão {(r.Nivel == 3 ? "3 (completa)" : r.Nivel == 2 ? "2 (limitada)" : "1 (parcial)")} " + (c.Ep_.Nivel > 0 ? "(digitado)" : "pela classe de agressividade (pré-tração)") +
+        p6.Linhas.Add($"Nível de protensão {(r.Nivel == 3 ? "3 (completa)" : r.Nivel == 2 ? "2 (limitada)" : "1 (parcial)")} " + (r.NivelEscolhido ? "(escolhido na viga)" : "pela classe de agressividade (pré-tração)") +
                       $": {(r.Nivel == 3 ? "ELS-F na rara e ELS-D na frequente" : r.Nivel == 2 ? "ELS-F na frequente e ELS-D na quase permanente" : "ELS-W (wk ≤ 0,2 mm) na frequente")}.");
         p6.Linhas.Add($"Ato (γp = {N(c.Ep_.GamaPAto)}): tração ≤ 1,2·fctm,j = {N(1.2 * c.Fctmj)} MPa; compressão ≤ 0,7·fcj = {N(0.7 * c.Fckj, "0.0")} MPa. Serviço: fct,f = α·fctk,inf = {N(c.AlfaF)} × {N(c.Fctkinf)} = " +
                       $"{N(c.AlfaF * c.Fctkinf)} MPa; compressão 0,45·fck (quase permanente) e 0,6·fck (frequente e rara).");
