@@ -293,6 +293,8 @@
     if (el.dataset.p && el.dataset.p.startsWith('poligono.')) saidasForm();
     agendar();
   });
+  // nome alterado: reordena ao sair do campo (durante a digitação a lista não pula)
+  $('form').addEventListener('change', e => { if (e.target.dataset.p === 'valores.Nome') { ordenar(); listaVigas(); } });
   $('form').addEventListener('change', e => {
     const el = e.target;
     if (el.dataset.g !== undefined) return;
@@ -323,6 +325,15 @@
   $('form').addEventListener('toggle', e => { const d = e.target; if (!d.dataset || !d.dataset.card) return; const f = new Set(est.fechados || []), antes = f.size; if (d.open) f.delete(d.dataset.card); else f.add(d.dataset.card); if (f.size === antes) return; est.fechados = [...f]; gravarPref(); }, true);
 
   // ================================================================== LISTA DE VIGAS
+  // lista sempre em ordem de nome, com os números em ordem natural (V2 antes de V10; pedido do usuário, 30/11/2026); a viga
+  // selecionada continua selecionada depois de ordenar
+  const ordemNome = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
+  function ordenar(sel) {
+    const atual = sel !== undefined ? sel : item();
+    const nome = v => String((v.viga && v.viga.valores && v.viga.valores.Nome) || v.nome || '');
+    est.vigas.sort((a, b) => ordemNome.compare(nome(a), nome(b)));
+    est.sel = atual ? est.vigas.indexOf(atual) : (est.vigas.length ? 0 : -1);
+  }
   function listaVigas() {
     $('listaVigas').innerHTML = est.vigas.map((v, k) => `<li class="${k === est.sel ? 'sel' : ''}" data-k="${k}" title="${esc(v.nome)} — ${esc(v.origem || '')}"><b>${esc(v.nome)}</b><small>${esc(v.tipo)} · ${esc(v.secao)}</small><small>${esc(v.origem || '')}${v.sujo ? ' · editada' : ''}</small><i class="dot ${v.sit || ''}"></i></li>`).join('');
     const it = item();
@@ -330,8 +341,8 @@
     $('origem').textContent = it ? 'origem: ' + (it.origem || '') : '';
   }
   $('listaVigas').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; est.sel = +li.dataset.k; trocouViga(); });
-  $('btNova').onclick = async () => { try { const r = await pedir('padrao'); const v = r.viga; v.id = 'nova' + Date.now(); v.valores.Nome = 'V' + (est.vigas.length + 1); est.vigas.push(itemDe(v)); est.sel = est.vigas.length - 1; trocouViga(); } catch (e) { toast(e.message, true); } };
-  $('btDup').onclick = () => { const it = item(); if (!it) return; const v = JSON.parse(JSON.stringify(it.viga)); v.id = 'copia' + Date.now(); v.origem = 'janela'; v.valores.Nome = (v.valores.Nome || 'V') + ' (cópia)'; est.vigas.splice(est.sel + 1, 0, Object.assign(itemDe(v), { sujo: true })); est.sel++; trocouViga(); };
+  $('btNova').onclick = async () => { try { const r = await pedir('padrao'); const v = r.viga; v.id = 'nova' + Date.now(); v.valores.Nome = 'V' + (est.vigas.length + 1); const it = itemDe(v); est.vigas.push(it); ordenar(it); trocouViga(); } catch (e) { toast(e.message, true); } };
+  $('btDup').onclick = () => { const it = item(); if (!it) return; const v = JSON.parse(JSON.stringify(it.viga)); v.id = 'copia' + Date.now(); v.origem = 'janela'; v.valores.Nome = (v.valores.Nome || 'V') + ' (cópia)'; const nv = Object.assign(itemDe(v), { sujo: true }); est.vigas.push(nv); ordenar(nv); trocouViga(); };
   $('btDel').onclick = () => { if (!item()) return; est.vigas.splice(est.sel, 1); est.sel = Math.min(est.sel, est.vigas.length - 1); trocouViga(); };
   $('btRecarregar').onclick = () => recarregar();
   function itemDe(v) { return { id: v.id, nome: v.valores.Nome || v.nome || 'VIGA', origem: v.origem || 'janela', tipo: v.valores.Protendida === 'Sim' ? 'CP' : 'CA', secao: rotSecao(v), viga: v, sujo: false, sit: '' }; }
@@ -340,7 +351,7 @@
       const r = await pedir('listar');
       const novas = r.vigas.map(q => itemDe(q.viga));
       const locais = est.vigas.filter(v => v.origem === 'janela' || v.origem === 'projeto');
-      est.vigas = novas.concat(locais); est.sel = est.vigas.length ? 0 : -1;
+      est.vigas = novas.concat(locais); ordenar(null);
       if (r.avisosLista) r.avisosLista.forEach(t => toast(t, true));
       trocouViga();
     } catch (e) { toast(e.message, true); }
@@ -551,7 +562,7 @@
     rd.onload = () => { try { const o = JSON.parse(rd.result), l = Array.isArray(o) ? o : o.vigas; if (!Array.isArray(l)) throw new Error('o arquivo não tem a lista "vigas"'); acrescentar(l.map((v, i) => ({ viga: Object.assign(v, { id: v.id || 'p' + i, origem: 'projeto' }) }))); } catch (err) { toast('Não foi possível abrir: ' + err.message, true); } };
     rd.readAsText(f);
   };
-  function acrescentar(lista) { const n0 = est.vigas.length; lista.forEach(q => est.vigas.push(Object.assign(itemDe(q.viga), { sujo: !host }))); if (est.vigas.length > n0) { est.sel = n0; trocouViga(); toast(`${est.vigas.length - n0} viga(s) do projeto acrescentada(s) à lista.`); } }
+  function acrescentar(lista) { const n0 = est.vigas.length; const add = lista.map(q => Object.assign(itemDe(q.viga), { sujo: !host })); est.vigas.push(...add); if (est.vigas.length > n0) { ordenar(add[0]); trocouViga(); toast(`${est.vigas.length - n0} viga(s) do projeto acrescentada(s) à lista.`); } }
   function botoes() {
     const h = est.hospedeiro || {}, b = $('btAplicar'), pol = viga() && viga().forma === 'P';
     b.textContent = h.rotuloAplicar || 'COLOCAR NO DESENHO';
@@ -629,7 +640,7 @@
     try {
       const r = await pedir('inicio');
       est.opcoes = r.opcoes; est.unidades = r.unidades; est.hospedeiro = r.hospedeiro;
-      est.vigas = r.vigas.map(q => itemDe(q.viga));
+      est.vigas = r.vigas.map(q => itemDe(q.viga)); ordenar(null);
       if (DEMO && DEMO.situacoes) est.vigas.forEach(v => { v.sit = DEMO.situacoes[v.id] || ''; });
       est.sel = est.vigas.length ? clamp((parseInt(Q.get('viga'), 10) || 1) - 1, 0, est.vigas.length - 1) : -1;
       botoes(); montarForm(); listaVigas();
