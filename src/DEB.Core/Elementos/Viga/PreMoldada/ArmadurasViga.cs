@@ -397,9 +397,11 @@ public sealed partial class TemplateVigaPreMoldada
             }
             y -= passo;
         }
+        // ordem (pedido do usuário, 30/11/2026): as do fundo (inferiores e grampo do dente), depois as do nível do dente
+        y = DenteBarras(c, v, b, L, e, d, y, grampos: true);
         if (aba.Existe && AbaLongitudinal(c, v, aba, y)) y -= passo;
         if (RessaltoLongitudinal(c, v, ress, L, y)) y -= passo;
-        y = DenteBarras(c, v, b, L, e, d, y);
+        y = DenteBarras(c, v, b, L, e, d, y, grampos: false);
         y = CantInfBarras(c, v, L, e, d, y);
         y = AberturasBarras(c, v, abs, h, L, y, passo);
         // pontas da viga em tracejado, de cima a baixo da vista

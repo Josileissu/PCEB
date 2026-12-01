@@ -329,13 +329,84 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         // seção poligonal (D57): ampliada na folha para a escala dos cortes (as vistas ficam na das vistas); a retangular não muda
         double fSec = sp != null ? Math.Max(1, escV / escC) : 1, bSec = fSec * b;
         double xS = L + 25 * hv, yS = 0, xSA = xS + bSec + wAba + 25 * hc;
-        double ySVao = 0;
+        // formas das barras AO LADO da seção onde aparecem, numa fileira à direita dela (pedido do usuário, 30/11/2026: antes iam
+        // todas numa coluna só, ao lado da seção do vão, e era preciso arrastar cada uma para perto da sua seção). Cada forma
+        // aparece uma vez, na primeira seção que a mostra; a que não tem seção própria fica com a do vão.
+        double xEst = xSA + bSec + wAba + 22 * hc, xFimFormas = xEst;
+        ExtremidadeViga ExtDoCorte(double xc) => xc < L / 2 && e.TemDente && xc < e.CompDente ? e : xc > L / 2 && d.TemDente && xc > L - d.CompDente ? d : null;
+        var vaos = cortes.Where(q => ExtDoCorte(q.X) == null).ToList();
+        string idVao = vaos.Where(q => !corteAbertura.ContainsKey(q.Id)).Select(q => q.Id).FirstOrDefault()
+                       ?? vaos.Select(q => q.Id).FirstOrDefault() ?? cortes.Select(q => q.Id).FirstOrDefault() ?? "";
+        var formasSec = new Dictionary<string, List<BarraTemplate>>();
+        void Forma(string id, BarraTemplate f)
+        {
+            if (f == null || f.Vertices.Count == 0) return;
+            if (!formasSec.TryGetValue(id ?? "", out var l)) formasSec[id ?? ""] = l = new List<BarraTemplate>();
+            l.Add(f);
+        }
+        if (zonas.Count > 0)
+        {
+            if (sp == null) Forma(idVao, FormaEstribo(v, cfg, b, h, 0, 0));
+            else
+            {
+                // seção poligonal: as peças do padrão no lugar do estribo retangular (a 1ª é o "estribo" das zonas)
+                var arrV = PadroesArmaduraSecao.Montar(sp, OpcoesPadraoSecao.DoTemplate(v, false, cfg));
+                var pecas = FormasPecasPoligono(cfg, arrV, zonas.Where(z => z.Nome != "cheia" && z.Nome != "transicao").Sum(z => z.Posicoes.Count), escC);
+                if (xCheia > 0)
+                {
+                    pecas.AddRange(FormasPecasPoligono(cfg, PadroesArmaduraSecao.Montar(SecaoPoligonalEm(v, 0), OpcoesPadraoSecao.DoTemplate(v, false, cfg)),
+                        zonas.Where(z => z.Nome == "cheia").Sum(z => z.Posicoes.Count), escC, principal: "-"));
+                    // transição: estribo fechado variável (VAR), um comprimento por posição
+                    var var0 = EstriboVarTransicao(v, cfg, zonas.Where(z => z.Nome == "transicao").SelectMany(z => z.Posicoes), xCheia, escC);
+                    if (var0 != null) pecas.Add(var0);
+                }
+                foreach (var bt in pecas) Forma(idVao, bt);
+            }
+        }
+        // estribos do dente (Gerber e suspensão) ao lado da seção da ponta deles
+        foreach (var (x, esq) in new[] { (e, true), (d, false) })
+        {
+            string idD = cortes.Where(q => ExtDoCorte(q.X) == x && x.TemDente).Select(q => q.Id).FirstOrDefault() ?? idVao;
+            foreach (var f in FormasDente(v, cfg, b, h, x, esq)) Forma(idD, f);
+        }
+        // estribo da aba ao lado da primeira seção do vão que corta a aba
+        int nEstAba = PosicoesEstribosAba(v, cfg, aba).Count;
+        if (nEstAba > 0)
+            Forma(vaos.Where(q => aba.Em(q.X)).Select(q => q.Id).FirstOrDefault() ?? idVao, FormaEstriboAba(v, cfg, aba, b, 0, 0));
+        // ressalto com a seção do vão; estribos curtos das aberturas com a seção que corta a abertura
+        foreach (var fr in FormasRessalto(v, cfg, ress, b, h)) Forma(idVao, fr);
+        string idAb = cortes.Where(q => corteAbertura.ContainsKey(q.Id)).Select(q => q.Id).FirstOrDefault() ?? idVao;
+        foreach (var fr in FormasAberturas(v, cfg, abs, b, h)) Forma(idAb, fr);
+
+        // as formas de uma seção, lado a lado a partir de xEst, com o topo em yTopo; devolve o y abaixo das descrições
+        double FormasAoLado(string id, double yTopo)
+        {
+            double yb = yTopo;
+            if (!formasSec.TryGetValue(id, out var fs)) return yb;
+            formasSec.Remove(id);
+            double x = xEst;
+            foreach (var f in fs)
+            {
+                double fx0 = f.Vertices.Min(q => q.X), fx1 = f.Vertices.Max(q => q.X), fy0 = f.Vertices.Min(q => q.Y), fy1 = f.Vertices.Max(q => q.Y);
+                for (int i = 0; i < f.Vertices.Count; i++) f.Vertices[i] = (f.Vertices[i].X - fx0 + x, f.Vertices[i].Y - fy1 + yTopo);
+                f.Escala = escC;
+                f.PosicaoDescricao = (x + (fx1 - fx0) / 2, yTopo - (fy1 - fy0) - 3 * hc);
+                r.Barras.Add(f);
+                // a descrição ("38 N3 ø8.0" / "C=132") é mais larga que uma forma estreita; a cota vertical fica à esquerda
+                x += Math.Max(fx1 - fx0, 10 * hc) + 12 * hc;
+                yb = Math.Min(yb, yTopo - (fy1 - fy0) - 7 * hc);
+            }
+            xFimFormas = Math.Max(xFimFormas, x);
+            return yb;
+        }
+
         foreach (var (id, xc) in cortes)
         {
-            var ext = xc < L / 2 && e.TemDente && xc < e.CompDente ? e : xc > L / 2 && d.TemDente && xc > L - d.CompDente ? d : null;
+            var ext = ExtDoCorte(xc);
             // as seções ficam alinhadas pela alma (deslocadas da aba esquerda); no dente, só a aba que fica acima do recorte
             var abaSec = !aba.Em(xc) ? null : ext?.TemDente == true ? aba.NoDente(h - ext.Dente.Altura) : aba;
             corteAbertura.TryGetValue(id, out var abCorte);
+            double yFormas = FormasAoLado(id, yS - 7 * hc);
             if (sp != null && ext == null)
             {
                 // seção do polígono no x do corte (terça: a das pontas cheias e da transição) com o padrão da família
@@ -343,93 +414,15 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
                 var arr = PadroesArmaduraSecao.Montar(sx, OpcoesPadraoSecao.DoTemplate(v, false, cfg));
                 foreach (var a0 in arr.Avisos) if (!r.Avisos.Contains(a0)) r.Avisos.Add(a0);
                 SecaoArmaduraPoligono(c, id, sx, arr, xSA, yS, longs, cords, xc, L, e, d, fSec);
-                ySVao = yS;
-                yS = SecaoFormaPoligono(c, id, sx, xS, yS, capa, fSec) - 8 * hc;
+                yS = Math.Min(SecaoFormaPoligono(c, id, sx, xS, yS, capa, fSec), yFormas) - 8 * hc;
                 continue;
             }
             SecaoArmadura(c, v, id, xc, b, h, L, ext, longs, zonas, xSA + aba.LargE, yS, abaSec, ress, abCorte);
             if (cords.Count > 0) CordoalhasNaSecao(c, cords, xc, h, L, e, d, b, xSA + aba.LargE + 4 * hc, SecaoBase(c, yS, ext, h) - ress.Altura);
-            if (ext == null) ySVao = yS;
-            yS = SecaoForma(c, id, b, h, ext, xS + aba.LargE, yS, abaSec, ress, abCorte, ext?.TemDente == true ? 0 : capa) - 8 * hc;
+            yS = Math.Min(SecaoForma(c, id, b, h, ext, xS + aba.LargE, yS, abaSec, ress, abCorte, ext?.TemDente == true ? 0 : capa), yFormas) - 8 * hc;
         }
-        // forma do estribo ao lado da seção do vão (descrição embaixo)
-        double xEst = xSA + bSec + wAba + 22 * hc;
-        var est = FormaEstribo(v, cfg, b, h, xEst, ySVao - 7 * hc - (h - v.Numero("CobFundo") - v.Numero("CobTopo")));
-        est.Escala = escC;
-        var ex = est.Vertices;
-        est.PosicaoDescricao = ((ex.Min(q => q.X) + ex.Max(q => q.X)) / 2, ex.Min(q => q.Y) - 3 * hc);
-        if (sp != null)
-        {
-            // seção poligonal: as peças do padrão no lugar do estribo retangular (a 1ª é o "estribo" das zonas)
-            var arrV = PadroesArmaduraSecao.Montar(sp, OpcoesPadraoSecao.DoTemplate(v, false, cfg));
-            var pecas = FormasPecasPoligono(cfg, arrV, zonas.Where(z => z.Nome != "cheia" && z.Nome != "transicao").Sum(z => z.Posicoes.Count), escC);
-            if (xCheia > 0)
-            {
-                pecas.AddRange(FormasPecasPoligono(cfg, PadroesArmaduraSecao.Montar(SecaoPoligonalEm(v, 0), OpcoesPadraoSecao.DoTemplate(v, false, cfg)),
-                    zonas.Where(z => z.Nome == "cheia").Sum(z => z.Posicoes.Count), escC, principal: "-"));
-                // transição: estribo fechado variável (VAR), um comprimento por posição
-                var var0 = EstriboVarTransicao(v, cfg, zonas.Where(z => z.Nome == "transicao").SelectMany(z => z.Posicoes), xCheia, escC);
-                if (var0 != null) pecas.Add(var0);
-            }
-            double yp = ySVao - 7 * hc;
-            foreach (var bt in pecas)
-            {
-                double fx0 = bt.Vertices.Min(q => q.X), fy1 = bt.Vertices.Max(q => q.Y), fy0 = bt.Vertices.Min(q => q.Y);
-                for (int i = 0; i < bt.Vertices.Count; i++) bt.Vertices[i] = (bt.Vertices[i].X - fx0 + xEst, bt.Vertices[i].Y - fy1 + yp);
-                bt.PosicaoDescricao = ((bt.Vertices.Min(q => q.X) + bt.Vertices.Max(q => q.X)) / 2, yp - (fy1 - fy0) - 3 * hc);
-                if (zonas.Count > 0) r.Barras.Add(bt);
-                yp -= (fy1 - fy0) + 9 * hc;
-            }
-            ex = new List<(double X, double Y)> { (xEst, yp + 9 * hc), (xEst + 1, yp + 9 * hc) };
-        }
-        else if (zonas.Count > 0) r.Barras.Add(est);
-        // formas dos estribos do dente (Gerber e suspensão de cada ponta), embaixo, uma depois da outra
-        double yForma = ex.Min(q => q.Y) - 9 * hc;
-        foreach (var (x, esq) in new[] { (e, true), (d, false) })
-            foreach (var f in FormasDente(v, cfg, b, h, x, esq))
-            {
-                double fy0 = f.Vertices.Min(q => q.Y), fy1 = f.Vertices.Max(q => q.Y), fx0 = f.Vertices.Min(q => q.X);
-                for (int i = 0; i < f.Vertices.Count; i++) f.Vertices[i] = (f.Vertices[i].X - fx0 + xEst, f.Vertices[i].Y - fy1 + yForma);
-                f.Escala = escC;
-                f.PosicaoDescricao = ((f.Vertices.Min(q => q.X) + f.Vertices.Max(q => q.X)) / 2, yForma - (fy1 - fy0) - 3 * hc);
-                r.Barras.Add(f);
-                yForma -= (fy1 - fy0) + 9 * hc;
-            }
-
-        // forma do estribo da aba, embaixo das outras
-        int nEstAba = PosicoesEstribosAba(v, cfg, aba).Count;
-        if (nEstAba > 0 && FormaEstriboAba(v, cfg, aba, b, xEst, 0) is { } fa)
-        {
-            double fy1 = fa.Vertices.Max(q => q.Y), fy0 = fa.Vertices.Min(q => q.Y);
-            for (int i = 0; i < fa.Vertices.Count; i++) fa.Vertices[i] = (fa.Vertices[i].X, fa.Vertices[i].Y - fy1 + yForma);
-            fa.Escala = escC;
-            fa.PosicaoDescricao = ((fa.Vertices.Min(q => q.X) + fa.Vertices.Max(q => q.X)) / 2, yForma - (fy1 - fy0) - 3 * hc);
-            r.Barras.Add(fa);
-        }
-
-        // formas do estribo do ressalto e da barra em L da ligação com a capa, embaixo das outras
-        foreach (var fr in FormasRessalto(v, cfg, ress, b, h))
-        {
-            double fy1 = fr.Vertices.Max(q => q.Y), fy0 = fr.Vertices.Min(q => q.Y), fx0 = fr.Vertices.Min(q => q.X);
-            yForma -= 9 * hc;
-            for (int i = 0; i < fr.Vertices.Count; i++) fr.Vertices[i] = (fr.Vertices[i].X - fx0 + xEst, fr.Vertices[i].Y - fy1 + yForma);
-            fr.Escala = escC;
-            fr.PosicaoDescricao = ((fr.Vertices.Min(q => q.X) + fr.Vertices.Max(q => q.X)) / 2, yForma - (fy1 - fy0) - 3 * hc);
-            r.Barras.Add(fr);
-            yForma -= fy1 - fy0;
-        }
-
-        // formas dos estribos curtos das aberturas, embaixo das outras
-        foreach (var fr in FormasAberturas(v, cfg, abs, b, h))
-        {
-            double fy1 = fr.Vertices.Max(q => q.Y), fy0 = fr.Vertices.Min(q => q.Y), fx0 = fr.Vertices.Min(q => q.X);
-            yForma -= 9 * hc;
-            for (int i = 0; i < fr.Vertices.Count; i++) fr.Vertices[i] = (fr.Vertices[i].X - fx0 + xEst, fr.Vertices[i].Y - fy1 + yForma);
-            fr.Escala = escC;
-            fr.PosicaoDescricao = ((fr.Vertices.Min(q => q.X) + fr.Vertices.Max(q => q.X)) / 2, yForma - (fy1 - fy0) - 3 * hc);
-            r.Barras.Add(fr);
-            yForma -= fy1 - fy0;
-        }
+        // sem seção (não deveria acontecer): as formas que sobraram numa fileira embaixo
+        foreach (var id in formasSec.Keys.ToList()) yS = FormasAoLado(id, yS - 7 * hc) - 8 * hc;
 
         // ---------------- detalhe da alça (embaixo das seções) e estabilidade lateral ----------------
         double yItens = alcas ? DetalheAlca(c, v, xS, yS - 4 * hc) : yS - 4 * hc;
@@ -443,7 +436,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         // ---------------- relação do aço, produção e notas na coluna à direita das formas dos estribos ----------------
         // Padrão do escritório: a relação (com o resumo na mesma TABLE) fica no alto; produção e notas vêm abaixo dela
         // e o CAD as desloca depois de medir a altura real da tabela. O núcleo só marca o grupo de cada entidade (D26).
-        double xD = xEst + bSec + wAba + 30 * hc, yD = 0;
+        double xD = Math.Max(xEst + bSec + wAba + 30 * hc, xFimFormas + 10 * hc), yD = 0;
         yD = Notas(c, v, L, xD, yD, fret.Lbpt, TemCantInf(v, true, e) || TemCantInf(v, false, d));
         double vol = (sp != null ? VolumePoligonal(v, b, h, L, e, d) : Volume(b, h, L, e, d)) + aba.VolumeCm3 / 1e6 + ress.VolumeCm3(L) / 1e6, peso = vol * v.Numero("PesoEspecifico") / 1000;
         r.Tabelas.Add(KitDesenho.TabelaProducao(c.Idioma, v.Numero("FcjSaque"), v.Numero("FcjMontagem"), v.Numero("Fck"),

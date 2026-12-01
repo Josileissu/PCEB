@@ -197,7 +197,8 @@ public sealed partial class TemplateVigaPreMoldada
             {
                 Nome = "cord" + g.Linha, Bitola = g.Bitola, Aco = "CP-190", Quantidade = g.Quantidade, Escala = esc, Layer = "ARM-CORDOALHA",
                 Vertices = { (ini, y), (fim, y) }, Formatos = { FormatoSegmento.Linha },
-                PosicaoDescricao = ((ini + fim) / 2, y + 2.6 * hv),
+                // o nome embaixo da linha, centralizado (pedido do usuário, 30/11/2026, como na alça de içamento)
+                PosicaoDescricao = ((ini + fim) / 2, y - 2.6 * hv),
             });
             // isolamento: trecho grosso em cada ponta, rotulado e cotado
             foreach (var (iso, esq) in new[] { (g.IsolE, true), (g.IsolD, false) })
@@ -215,8 +216,8 @@ public sealed partial class TemplateVigaPreMoldada
             string iso2 = g.Isolada ? "" : " (ADERENTES)";
             c.Texto(string.Join(" / ", c.Linhas($"CORDOALHAS {ListaNumeros(g)} - ø{Num(g.Bitola, "0.0")}{forca}{iso2}",
                                                $"STRANDS {ListaNumeros(g)} - ø{g.Bitola.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}{forcaEn}{(g.Isolada ? "" : " (BONDED)")}")),
-                (ini + fim) / 2, y - (g.Isolada ? 6.4 : 3.4) * hv, 0.75 * hv, 1);
-            y -= (g.Isolada ? 11 : 8) * hv;
+                (ini + fim) / 2, y - (g.Isolada ? 7.4 : 5.0) * hv, 0.75 * hv, 1);
+            y -= (g.Isolada ? 12 : 9.5) * hv;
         }
         return y;
     }
