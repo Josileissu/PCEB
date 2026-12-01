@@ -215,6 +215,25 @@ public sealed partial class TemplateVigaPreMoldada
     public static bool GrampoNaAba(ValoresTemplate v, AbaViga a) => a != null && a.Existe && !a.Consolo && v["AbaEstForma"] != AbaFechado;
 
     /// <summary>
+    /// D63, item 9 (01/12/2026, croqui do engenheiro): na seção com abas dos dois lados, o grampo é UMA barra aberta — da face direita
+    /// da alma, pelo fundo da aba esquerda até a ponta, sobe, passa por cima de ponta a ponta, desce a ponta direita e volta pelo fundo
+    /// da aba direita até a face esquerda; as duas pernas se cruzam na alma. Antes eram dois grampos com os ramos de cima sobrepostos.
+    /// </summary>
+    public static bool GrampoUnicoNaAba(ValoresTemplate v, AbaViga a) => GrampoNaAba(v, a) && !EstriboNaAba(v, a) && a.Esquerda && a.Direita;
+
+    /// <summary>O grampo único das duas abas (eixo), aberto: perna da aba esquerda, ponta esquerda, topo, ponta direita, perna da direita.</summary>
+    public static List<(double X, double Y)> PoligonoGrampoUnicoAba(ValoresTemplate v, AbaViga a, double b, double sx0, double sy0)
+    {
+        var e = PoligonoGrampoAba(v, a, b, sx0, sy0, false);
+        var d = PoligonoGrampoAba(v, a, b, sx0, sy0, true);
+        if (e == null || d == null) return null;
+        return new List<(double X, double Y)> { e[3], e[2], e[1], d[1], d[2], d[3] };
+    }
+
+    /// <summary>Grampos da aba por posição ao longo da viga: um por aba, ou um só quando é o grampo único das duas abas.</summary>
+    public static int GramposPorPosicao(ValoresTemplate v, AbaViga a) => GrampoNaAba(v, a) && !GrampoUnicoNaAba(v, a) ? a.Lados : 1;
+
+    /// <summary>
     /// Grampo da aba de um lado (eixo), o "N10" das pranchas do escritório (2026-11-11): ramo de cima da face OPOSTA da alma (por dentro
     /// do estribo dela) até a ponta da aba, perna na ponta e ramo de baixo voltando para a alma com a inclinação do fundo da aba.
     /// Pontos: (fundo, cima), (ponta, cima), (ponta, baixo), (fundo, baixo); null se não cabe.
@@ -376,8 +395,21 @@ public sealed partial class TemplateVigaPreMoldada
         double hc = c.hC, rr = v.Numero("AbaLongBitola") / 20;
         var pts = PontosLongAba(v, a, b, sx0, sy0);
         bool indicou = false;
+        if (GrampoUnicoNaAba(v, a))
+        {
+            var u = PoligonoGrampoUnicoAba(v, a, b, sx0, sy0);
+            if (u != null)
+            {
+                c.R.Contornos.Add(new ContornoTemplate { Vertices = FaceNaSecao(v, u, false, v.Numero("AbaEstBitola"), concreto), Layer = "ARM-BARRA-DETALHE" });
+                double tU = v.Numero("AbaEstBitola") / 20, ymU = (u[3].Y + u[4].Y) / 2;
+                c.R.Faixas.Add(new FaixaTemplate { Barra = "abaestribo", Tipo = TipoFaixa.Indicacao, Referencias = { (u[3].X + tU, ymU) },
+                    Posicao = (sx0 + b + a.Largura + 4 * hc, ymU - 1.2 * hc), Escala = c.escC });
+            }
+            indicou = true;
+        }
         foreach (bool dir in new[] { true, false })
         {
+            if (GrampoUnicoNaAba(v, a)) break;
             if (dir ? !a.Direita : !a.Esquerda) continue;
             var g = PoligonoGrampoAba(v, a, b, sx0, sy0, dir);
             if (g == null) continue;
@@ -417,7 +449,7 @@ public sealed partial class TemplateVigaPreMoldada
         {
             Barra = "abaestribo", Tipo = TipoFaixa.Ortogonal, P1 = (x0, yFaixa), P2 = (x1, yFaixa), Posicao = ((x0 + x1) / 2, yFaixa + 0.8 * c.hV),
             Espacamento = Math.Max(2, v.Numero("AbaEstEsp")), Escala = c.escV,
-            Repeticoes = GrampoNaAba(v, a) ? a.Lados : 1,   // um grampo por aba em cada posição ("2x40 N10")
+            Repeticoes = GramposPorPosicao(v, a),   // um grampo por aba em cada posição ("2x40 N10"); o grampo único das duas abas, um só
         });
         return true;
     }
@@ -456,6 +488,17 @@ public sealed partial class TemplateVigaPreMoldada
             foreach (var sb in fe.Sobrepostos) be.Sobrepostos.Add(sb);
             foreach (var sc in fe.Cotados) be.Cotados.Add(sc);
             return be;
+        }
+        if (GrampoUnicoNaAba(v, a))
+        {
+            var u0 = PoligonoGrampoUnicoAba(v, a, b, 0, 0);
+            if (u0 == null) return null;
+            var u = Geometria.Secao.DeslocamentoPoligono.MedidaExterna(u0.Select(q => (q.X, q.Y)).ToList(), false, v.Numero("AbaEstBitola") / 20).Select(q => (X: q.Y, Y: q.Z)).ToList();
+            double ux = u.Min(q => q.X), uy = u.Min(q => q.Y);
+            var bu = new BarraTemplate { Nome = "abaestribo", Bitola = v.Numero("AbaEstBitola"), Aco = v["EstAco"], Escala = 0, Quantidade = 1 };
+            for (int i = 0; i < u.Count - 1; i++) bu.Formatos.Add(FormatoSegmento.Linha);
+            bu.Vertices.AddRange(u.Select(q => (q.X - ux + x, q.Y - uy + y)));
+            return bu;
         }
         if (GrampoNaAba(v, a))
         {

@@ -202,7 +202,9 @@ public class SecaoArmaduraFaceTests
             var aba = TemplateVigaPreMoldada.LerAba(v, h, L, e, d, new List<string>());
             double phiA = v.Numero("AbaEstBitola");
             var fa = r.Barras.Single(x => x.Nome == "abaestribo");
-            if (TemplateVigaPreMoldada.GrampoNaAba(v, aba) && !TemplateVigaPreMoldada.EstriboNaAba(v, aba))
+            if (TemplateVigaPreMoldada.GrampoUnicoNaAba(v, aba))
+                Perto(Peca(TemplateVigaPreMoldada.PoligonoGrampoUnicoAba(v, aba, b, 0, 0), false, phiA, v["EstAco"], false, false), MedidaBarra.Unitario(fa, cfg), 0.5);
+            else if (TemplateVigaPreMoldada.GrampoNaAba(v, aba) && !TemplateVigaPreMoldada.EstriboNaAba(v, aba))
                 Perto(Peca(TemplateVigaPreMoldada.PoligonoGrampoAba(v, aba, b, 0, 0, true), false, phiA, v["EstAco"], false, false), MedidaBarra.Unitario(fa, cfg), 0.5);
             else
             {
@@ -265,5 +267,34 @@ public class SecaoArmaduraFaceTests
         var f = DeslocamentoPoligono.FaceDaBarra(eixo, false, 0.5, concreto, 3);
         Assert.Equal(4, f.Count);
         Perto(3, f[0].Y); Perto(20, f[0].Z); Perto(3, f[1].Y); Perto(3, f[1].Z); Perto(17, f[2].Y); Perto(3, f[2].Z); Perto(17, f[3].Y);
+    }
+
+    /// <summary>D63, item 9: abas dos dois lados com grampo = uma barra aberta, pernas cruzando a alma até a face oposta.</summary>
+    [Fact]
+    public void GrampoUnicoNasDuasAbasCruzaAAlmaAteAFaceOposta()
+    {
+        var t = new TemplateVigaPreMoldada();
+        var v = new ValoresTemplate(t.Parametros);
+        v["B"] = "30"; v["H"] = "70"; v["L"] = "457"; v["Aba"] = TemplateVigaPreMoldada.AbaDois; v["AbaLargura"] = "15"; v["AbaAltura"] = "15";
+        v["AbaAlturaPonta"] = "12"; v["AbaBase"] = "55"; v["AbaEstForma"] = TemplateVigaPreMoldada.AbaGrampo;
+        double b = 30, h = 70, L = 457;
+        var e = TemplateVigaPreMoldada.LerExtremidade(v, true, TemplateVigaPreMoldada.CatalogoDentes, new List<string>());
+        var d = TemplateVigaPreMoldada.LerExtremidade(v, false, TemplateVigaPreMoldada.CatalogoDentes, new List<string>());
+        var aba = TemplateVigaPreMoldada.LerAba(v, h, L, e, d, new List<string>());
+        Assert.True(TemplateVigaPreMoldada.GrampoUnicoNaAba(v, aba));
+        Assert.Equal(1, TemplateVigaPreMoldada.GramposPorPosicao(v, aba));
+        var u = TemplateVigaPreMoldada.PoligonoGrampoUnicoAba(v, aba, b, 0, 0);
+        Assert.Equal(6, u.Count);
+        // topo de ponta a ponta, uma vez só
+        Assert.Equal(u[2].Y, u[3].Y, 6);
+        Assert.True(u[2].X < 0 && u[3].X > b);
+        // a perna da aba esquerda termina junto da face DIREITA da alma e a da direita junto da face ESQUERDA (cruzam na alma)
+        Assert.True(u[0].X > b / 2 && u[0].X < b);
+        Assert.True(u[5].X < b / 2 && u[5].X > 0);
+        // uma barra "abaestribo" na relação, aberta, com 5 trechos
+        var r = t.Gerar(v, new ConfiguracaoArmadura());
+        var fa = r.Barras.Single(x => x.Nome == "abaestribo");
+        Assert.Equal(6, fa.Vertices.Count);
+        Assert.False(fa.Fechada);
     }
 }

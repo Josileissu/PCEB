@@ -443,7 +443,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         double vol = (sp != null ? VolumePoligonal(v, b, h, L, e, d) : Volume(b, h, L, e, d)) + aba.VolumeCm3 / 1e6 + ress.VolumeCm3(L) / 1e6, peso = vol * v.Numero("PesoEspecifico") / 1000;
         r.Tabelas.Add(KitDesenho.TabelaProducao(c.Idioma, v.Numero("FcjSaque"), v.Numero("FcjMontagem"), v.Numero("Fck"),
             vol, peso, qtd, xD, yD, escV, protendida: prot,
-            taxaPassiva: prot ? PesoPassivo(r, cfg, zonas, nEstAba * (GrampoNaAba(v, aba) ? aba.Lados : 1)) / vol : 0, taxaAtiva: prot ? PesoAtivo(r, cfg) / vol : 0,
+            taxaPassiva: prot ? PesoPassivo(r, cfg, zonas, nEstAba * GramposPorPosicao(v, aba)) / vol : 0, taxaAtiva: prot ? PesoAtivo(r, cfg) / vol : 0,
             grupo: ResultadoTemplate.GrupoProducao));
         r.PosicaoRA = (xD, 0);
 

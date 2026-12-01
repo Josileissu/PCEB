@@ -293,6 +293,8 @@ public static class VigaRebarLayout
                 if (aba.Direita) Estribos(TemplateVigaPreMoldada.PoligonoEstriboProprioAba(v, aba, b, 0, 0, true), true);
                 if (aba.Esquerda) Estribos(TemplateVigaPreMoldada.PoligonoEstriboProprioAba(v, aba, b, 0, 0, false), true);
             }
+            else if (TemplateVigaPreMoldada.GrampoUnicoNaAba(v, aba))
+                Estribos(TemplateVigaPreMoldada.PoligonoGrampoUnicoAba(v, aba, b, 0, 0), false);   // D63: uma barra para as duas abas
             else if (TemplateVigaPreMoldada.GrampoNaAba(v, aba))
             {
                 if (aba.Direita) Estribos(TemplateVigaPreMoldada.PoligonoGrampoAba(v, aba, b, 0, 0, true), false);
