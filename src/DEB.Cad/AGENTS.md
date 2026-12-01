@@ -106,6 +106,8 @@ XData `ARMADURA_BR`), e não entidade C++ (GRX). O DWG tem de abrir legível sem
   `CalculoComprimento.Comprimento`/`Espacamento` (Core); a geometria NÃO é convertida.
 - Referências entre objetos no XData = código 1005 (vazio = 1000 ""): o CAD traduz em cópias/blocos.
   `XDataCad` converte Handle ↔ hex. Desenhos antigos (handles em 1000) continuam sendo lidos.
+  Armadilha: no COPY de uma faixa junto com parte dela (cota + descrição, D63 item 14) o GstarCAD troca os 1005 que saem
+  do conjunto (a faixa copiada aponta para a faixa original; a parte, para a barra). `Sincronizador.RepararCopiaDeFaixa` refaz.
 - GstarCAD: `GetBlockReferenceIds` só enxerga uma referência nova depois do commit da transação.
 - O autoteste NÃO pode deixar valores do usuário alterados no config.json (guarde e restaure; vários
   comandos chamam `Plugin.SalvarConfig()`).

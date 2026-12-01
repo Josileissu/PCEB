@@ -425,6 +425,10 @@ internal sealed class Sincronizador
                 {
                     var porGuid = IndicePorGuid(db, tr);
                     var novos = new HashSet<ObjectId>(anexados);
+                    // faixas copiadas: as referências que a tradução do CAD trocou voltam antes de classificar as partes
+                    foreach (var id in anexados)
+                        if (id.IsValid && !id.IsErased && tr.GetObject(id, OpenMode.ForRead) is Entity fe && XDataCad.Tipo(fe) == TipoParte.Faixa)
+                            RepararCopiaDeFaixa(tr, db, fe, novos);
                     foreach (var id in anexados)
                     {
                         if (id.IsErased || !id.IsValid) continue;
@@ -794,6 +798,54 @@ internal sealed class Sincronizador
             f.Quebras = q;
             if (!faixa.IsWriteEnabled) faixa.UpgradeOpen();
             XDataCad.Gravar(faixa, f);
+        }
+    }
+
+    /// <summary>
+    /// Faixa copiada junto com uma parte dela (COPY da faixa em cota com a sua descrição, D63 item 14): o GstarCAD traduz os 1005
+    /// trocados — a faixa copiada fica apontando para a faixa ORIGINAL no lugar da barra, e a parte copiada para a BARRA no lugar
+    /// da faixa copiada (visto no autoteste, 2026-12-01). Só a lista de partes vem traduzida certo. Refaz pelo que é confiável:
+    /// a barra é a da faixa original (ou a que ficou na parte copiada) e as partes copiadas listadas voltam a apontar para a cópia.
+    /// Sem troca (faixa copiada sozinha, barra copiada junto) não muda nada.
+    /// </summary>
+    private static void RepararCopiaDeFaixa(Transaction tr, Database db, Entity faixa, HashSet<ObjectId> novos)
+    {
+        var f = ServicoFaixa.Ler(faixa);
+        if (f == null) return;
+        string hFaixa = XDataCad.Hex(faixa.ObjectId);
+        var partesCopiadas = new List<Entity>();
+        foreach (var p in f.Partes)
+        {
+            var pid = XDataCad.IdDoHandle(db, p);
+            if (pid.IsNull || pid.IsErased || !novos.Contains(pid) || !(tr.GetObject(pid, OpenMode.ForRead) is Entity pe)) continue;
+            var v = XDataCad.LerVinculo(pe);
+            if (v != null && ServicoFaixa.EhParteDeFaixa(v.Tipo)) partesCopiadas.Add(pe);
+        }
+        if (XDataCad.BarraDoHandle(tr, db, f.HandleBarra) == null)
+        {
+            Polyline barra = null;
+            var oid = XDataCad.IdDoHandle(db, f.HandleBarra);
+            if (!oid.IsNull && !oid.IsErased && oid != faixa.ObjectId && tr.GetObject(oid, OpenMode.ForRead) is Entity orig
+                && XDataCad.Tipo(orig) == TipoParte.Faixa)
+                barra = ServicoFaixa.BarraDaFaixa(tr, orig);
+            foreach (var pe in partesCopiadas)
+            {
+                if (barra != null) break;
+                barra = XDataCad.BarraDoHandle(tr, db, XDataCad.LerVinculo(pe).HandleBarra);
+            }
+            if (barra == null) return;   // sem barra: o caminho normal apaga a faixa órfã
+            f.HandleBarra = XDataCad.Hex(barra.ObjectId);
+            if (!faixa.IsWriteEnabled) faixa.UpgradeOpen();
+            XDataCad.Gravar(faixa, f);
+            Log.Info($"Cópia de faixa: referência à barra refeita ({hFaixa} → {f.HandleBarra}; tradução de handles do CAD).");
+        }
+        foreach (var pe in partesCopiadas)
+        {
+            var v = XDataCad.LerVinculo(pe);
+            if (string.Equals(v.HandleBarra, hFaixa, StringComparison.OrdinalIgnoreCase)) continue;
+            v.HandleBarra = hFaixa;
+            if (!pe.IsWriteEnabled) pe.UpgradeOpen();
+            XDataCad.Gravar(pe, v);
         }
     }
 
