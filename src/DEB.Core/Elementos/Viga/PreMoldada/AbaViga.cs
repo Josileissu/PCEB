@@ -214,7 +214,7 @@ public sealed partial class TemplateVigaPreMoldada
     /// <summary>O estribo da aba fechado, anti-horário a partir do canto de baixo junto da alma (a partir do polígono do grampo).</summary>
     public static List<(double X, double Y)> PoligonoEstriboProprioAba(ValoresTemplate v, AbaViga a, double b, double sx0, double sy0, bool direita)
     {
-        var g = PoligonoGrampoAba(v, a, b, sx0, sy0, direita);
+        var g = CantosGrampoAba(v, a, b, sx0, sy0, direita);
         if (g == null) return null;
         var p = new List<(double X, double Y)> { g[3], g[2], g[1], g[0] };
         return direita ? p : new List<(double X, double Y)> { g[2], g[3], g[0], g[1] };
@@ -233,8 +233,8 @@ public sealed partial class TemplateVigaPreMoldada
     /// <summary>O grampo único das duas abas (eixo), aberto: perna da aba esquerda, ponta esquerda, topo, ponta direita, perna da direita.</summary>
     public static List<(double X, double Y)> PoligonoGrampoUnicoAba(ValoresTemplate v, AbaViga a, double b, double sx0, double sy0)
     {
-        var e = PoligonoGrampoAba(v, a, b, sx0, sy0, false);
-        var d = PoligonoGrampoAba(v, a, b, sx0, sy0, true);
+        var e = CantosGrampoAba(v, a, b, sx0, sy0, false);
+        var d = CantosGrampoAba(v, a, b, sx0, sy0, true);
         if (e == null || d == null) return null;
         return new List<(double X, double Y)> { e[3], e[2], e[1], d[1], d[2], d[3] };
     }
@@ -245,9 +245,29 @@ public sealed partial class TemplateVigaPreMoldada
     /// <summary>
     /// Grampo da aba de um lado (eixo), o "N10" das pranchas do escritório (2026-11-11): ramo de cima da face OPOSTA da alma (por dentro
     /// do estribo dela) até a ponta da aba, perna na ponta e ramo de baixo voltando para a alma com a inclinação do fundo da aba.
-    /// Pontos: (fundo, cima), (ponta, cima), (ponta, baixo), (fundo, baixo); null se não cabe.
+    /// Pontos: (fundo, cima), (ponta, cima), (ponta, baixo), (fundo, baixo); null se não cabe. Na aba inclinada de um lado só, a perna
+    /// vem antes: (fundo, perna), depois os quatro — use <see cref="CantosGrampoAba"/> para os cantos sem ela.
     /// </summary>
     public static List<(double X, double Y)> PoligonoGrampoAba(ValoresTemplate v, AbaViga a, double b, double sx0, double sy0, bool direita)
+    {
+        var g = CantosGrampoAba(v, a, b, sx0, sy0, direita);
+        if (g == null) return null;
+        // D63, item 19 (croquis do engenheiro, 01/12/2026): aba de laje de um lado só, inclinada (trapezoidal), no modo grampo ou no
+        // padrão: a barra começa numa perna de 40φ (ancoragem) que sobe pela face oposta da alma até o ramo de cima, vai à ponta, desce,
+        // e o ramo de baixo volta reto na inclinação do fundo da aba até encostar a ponta nessa perna — sem dobra no canto reentrante
+        // (a dobra ali empurra para o vazio). A aba retangular de um lado (seção L) fica como o modo pede; com abas dos dois lados é a
+        // barra única (PoligonoGrampoUnicoAba).
+        if (a.Lados == 1 && a.Inclinada)
+        {
+            double cobF = v.Numero("CobFundo"), t = v.Numero("AbaEstBitola") / 20;
+            double yPerna = Math.Max(sy0 + cobF + t, g[3].Y - 40 * v.Numero("AbaEstBitola") / 10);
+            if (g[3].Y - yPerna > 1) g.Insert(0, (g[0].X, yPerna));
+        }
+        return g;
+    }
+
+    /// <summary>Os quatro cantos do grampo da aba (eixo), sem a perna: (fundo, cima), (ponta, cima), (ponta, baixo), (fundo, baixo).</summary>
+    public static List<(double X, double Y)> CantosGrampoAba(ValoresTemplate v, AbaViga a, double b, double sx0, double sy0, bool direita)
     {
         double cobL = v.Numero("CobLateral"), cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo"), t = v.Numero("AbaEstBitola") / 20,
                tEst = v.Numero("EstBitola") / 10;
@@ -258,16 +278,7 @@ public sealed partial class TemplateVigaPreMoldada
         if (yCima - yPonta < 2 || Math.Abs(xPonta - xFundo) < 2) return null;
         double sobe = a.Largura > 0 ? (zp - z0) / a.Largura : 0;   // o fundo da aba sobe da alma para a ponta
         double yFundo = Math.Max(sy0 + cobF + t, yPonta - sobe * Math.Abs(xPonta - xFundo));
-        var g = new List<(double X, double Y)> { (xFundo, yCima), (xPonta, yCima), (xPonta, yPonta), (xFundo, yFundo) };
-        // D63, item 19 (croqui do engenheiro): aba de laje de um lado só, inclinada (trapezoidal), no modo grampo ou no padrão: o grampo
-        // desce pela face oposta da alma numa perna de 40φ (ancoragem), sem passar do cobrimento do fundo. A aba retangular de um lado
-        // (seção L) fica como o modo pede; com abas dos dois lados é a barra única (PoligonoGrampoUnicoAba).
-        if (a.Lados == 1 && a.Inclinada)
-        {
-            double yPerna = Math.Max(sy0 + cobF + t, yFundo - 40 * v.Numero("AbaEstBitola") / 10);
-            if (yFundo - yPerna > 1) g.Add((xFundo, yPerna));
-        }
-        return g;
+        return new List<(double X, double Y)> { (xFundo, yCima), (xPonta, yCima), (xPonta, yPonta), (xFundo, yFundo) };
     }
 
     /// <summary>
@@ -304,7 +315,7 @@ public sealed partial class TemplateVigaPreMoldada
             foreach (bool dir in new[] { true, false })
             {
                 if (dir ? !a.Direita : !a.Esquerda) continue;
-                var g = PoligonoGrampoAba(v, a, b, sx0, sy0, dir);
+                var g = CantosGrampoAba(v, a, b, sx0, sy0, dir);
                 if (g == null) continue;
                 double xp = g[1].X, ya = g[2].Y, yb = g[1].Y, xx = xp + (dir ? -1 : 1) * (t + rr);
                 for (int i = 0; i < q0; i++) pts.Add((xx, q0 == 1 ? yb - t - rr : ya + t + rr + i * (yb - ya - 2 * t - 2 * rr) / (q0 - 1)));
@@ -430,12 +441,13 @@ public sealed partial class TemplateVigaPreMoldada
             if (GrampoUnicoNaAba(v, a)) break;
             if (dir ? !a.Direita : !a.Esquerda) continue;
             var g = PoligonoGrampoAba(v, a, b, sx0, sy0, dir);
+            var k = CantosGrampoAba(v, a, b, sx0, sy0, dir);
             if (g == null) continue;
             // a linha pela face (a cobrimento do concreto), não pelo eixo (pedido do engenheiro, 27/11/2026)
             var gf = FaceNaSecao(v, g, EstriboNaAba(v, a), v.Numero("AbaEstBitola"), concreto);
             c.R.Contornos.Add(new ContornoTemplate { Vertices = gf, Fechado = EstriboNaAba(v, a), Layer = "ARM-BARRA-DETALHE" });
             double tA = v.Numero("AbaEstBitola") / 20;
-            double xp = g[1].X + (dir ? tA : -tA), ya = g[2].Y, yb = g[1].Y, ym = (ya + yb) / 2, xt = dir ? sx0 + b + a.Largura + 4 * hc : sx0 - a.Largura - 4 * hc;
+            double xp = k[1].X + (dir ? tA : -tA), ya = k[2].Y, yb = k[1].Y, ym = (ya + yb) / 2, xt = dir ? sx0 + b + a.Largura + 4 * hc : sx0 - a.Largura - 4 * hc;
             if (!indicou)
             {
                 c.R.Faixas.Add(new FaixaTemplate { Barra = "abaestribo", Tipo = TipoFaixa.Indicacao, Referencias = { (xp, ym) }, Posicao = (xt, ym - 1.2 * hc), Escala = c.escC });

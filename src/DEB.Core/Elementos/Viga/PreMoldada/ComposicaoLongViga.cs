@@ -103,14 +103,13 @@ public sealed partial class TemplateVigaPreMoldada
     }
 
     /// <summary>
-    /// y (cm do fundo) do centro de gravidade das barras inferiores da 1ª camada pelas posições reais (D63, item 4: bitolas compostas e
-    /// feixes); null sem inferior. Sem 1ª camada, todas as inferiores.
+    /// y (cm do fundo) do centro de gravidade de TODAS as barras inferiores (1ª e 2ª camadas) pelas posições reais (D63, item 4: bitolas
+    /// compostas e feixes; o engenheiro pediu o CG de todas, 01/12/2026); null sem inferior.
     /// </summary>
     public static double? CgInferior(IReadOnlyList<LinhaLongViga> longs, double hSec, double cobF, double cobT, double cobL, double phiT)
     {
         var inf = longs.Where(o => o.Inferior).GroupBy(o => o.Linha).Select(g => g.First()).ToList();
         if (inf.Count == 0) return null;
-        if (inf.Any(o => o.Camada == 1)) inf = inf.Where(o => o.Camada == 1).ToList();
         double soma = 0, area = 0;
         foreach (var l in inf)
             foreach (var p in PontosNaSecao(l, 100, hSec, cobF, cobT, cobL, phiT, longs))

@@ -408,14 +408,18 @@ public sealed partial class TemplateVigaPreMoldada
         bool soldada = v.SimNao("InfSoldada");
         // a primeira barra de baixo: abaixo do comprimento da última faixa (e do rótulo em diagonal da barra soldada)
         y = yLinha - folga - (soldada ? 3.2 : 1.5) * hv;
+        // uma barra soldada só por ponta para a 1ª camada inferior inteira, na maior bitola dela, desenhada na linha dessa bitola
+        // (pedido do engenheiro, 01/12/2026: com 2ø16 + 1ø12,5 na camada, a soldada de ø16 solda todas e a de ø12,5 sai)
+        var camada1 = baixo.Where(o => o.Inferior && o.Camada == 1).ToList();
+        var lSolda = camada1.OrderByDescending(o => o.Bitola).FirstOrDefault();
         foreach (var l in baixo)
         {
             BarraLongitudinal(c, l, aco, y, esc, L);
-            if (soldada && l.Camada == 1)
+            if (soldada && l == lSolda)
             {
                 double w = b - 2 * v.Numero("CobLateral");
-                BarraSoldada(c, $"solda_inf{l.Linha}_E", l.Ini, y, l.Bitola, aco, w, true, esc);
-                BarraSoldada(c, $"solda_inf{l.Linha}_D", l.Fim, y, l.Bitola, aco, w, false, esc);
+                BarraSoldada(c, $"solda_inf{l.Linha}_E", camada1.Min(o => o.Ini), y, l.Bitola, aco, w, true, esc);
+                BarraSoldada(c, $"solda_inf{l.Linha}_D", camada1.Max(o => o.Fim), y, l.Bitola, aco, w, false, esc);
             }
             y -= passo;
         }

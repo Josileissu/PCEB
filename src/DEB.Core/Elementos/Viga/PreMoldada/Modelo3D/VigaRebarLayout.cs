@@ -40,6 +40,8 @@ public static class VigaRebarLayout
         var longs = TemplateVigaPreMoldada.LerLongitudinais(v, L, cobP, e, d, avisos);
 
         // ---------------- longitudinais ----------------
+        // a barra soldada da 1ª camada inferior: uma por ponta, na maior bitola da camada (solda todas as barras dela)
+        var lSolda = longs.Where(o => o.Inferior && o.Camada == 1).OrderByDescending(o => o.Bitola).FirstOrDefault();
         foreach (var l in longs)
         {
             double s = l.Inferior ? 1 : -1;
@@ -59,7 +61,7 @@ public static class VigaRebarLayout
                 bars.Add(new BarDef { Role = BarRole.Longitudinal, DiameterMm = l.Bitola, Steel = acoL, Points = pts, Normal = Loc.UnitB });
             }
             // barra transversal soldada nas pontas da 1ª camada inferior (NBR 9062 7.4/7.5)
-            if (l.Inferior && l.Camada == 1 && v.SimNao("InfSoldada"))
+            if (l == lSolda && v.SimNao("InfSoldada"))
             {
                 double z = z0 + cobF + t + l.Bitola / 20 + l.Bitola / 10;   // logo acima da camada (encostada nas barras)
                 foreach (double x in new[] { l.Ini + l.Bitola / 20, l.Fim - l.Bitola / 20 })
