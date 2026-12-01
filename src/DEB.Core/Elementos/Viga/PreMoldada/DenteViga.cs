@@ -199,8 +199,12 @@ public sealed partial class TemplateVigaPreMoldada
         foreach (var t in c.Linhas("VER DET.|DE SOLDA", "SEE WELDING|DET.").SelectMany(t => t.Split('|'))) { c.Texto(t, x, yy, 0.6 * hv, 1); yy -= 1.1 * hv; }
     }
 
-    /// <summary>Grampo, costura e tirante (com a barra soldada) de cada ponta com dente, em linhas abaixo de <paramref name="y"/>.</summary>
-    private static double DenteBarras(Ctx c, ValoresTemplate v, double b, double L, ExtremidadeViga e, ExtremidadeViga d, double y)
+    /// <summary>
+    /// Barras do dente de cada ponta em linhas abaixo de <paramref name="y"/>. Ordem da vista (pedido do usuário, 30/11/2026): o
+    /// grampo, que fica no fundo da viga, vem junto das inferiores (<paramref name="grampos"/> = true); o tirante (com a barra
+    /// soldada) e a costura, no nível do dente, vêm depois (<paramref name="grampos"/> = false).
+    /// </summary>
+    private static double DenteBarras(Ctx c, ValoresTemplate v, double b, double L, ExtremidadeViga e, ExtremidadeViga d, double y, bool grampos)
     {
         double hv = c.hV, esc = c.escV, cob = v.Numero("CobPontas"), cobL = v.Numero("CobLateral");
         string aco = v["LongAco"];
@@ -208,12 +212,16 @@ public sealed partial class TemplateVigaPreMoldada
         // as barras das duas pontas dividem a linha só se não se cruzarem (viga curta: a da direita vai na linha de baixo)
         bool Cruzam(double alcanceE, double alcanceD) => cob + alcanceE + 8 * hv > L - cob - alcanceD;
         // tirante
-        bool tE = e.TemDente && e.Dente.TiranteQtd > 0, tD = d.TemDente && d.Dente.TiranteQtd > 0;
+        bool tE = !grampos && e.TemDente && e.Dente.TiranteQtd > 0, tD = !grampos && d.TemDente && d.Dente.TiranteQtd > 0;
         bool separa = tE && tD && Cruzam(e.Dente.TiranteComp, d.Dente.TiranteComp);
         if (tE || tD) y -= 2 * hv;   // o rótulo em diagonal da barra soldada sobe acima da linha
+        // grampo logo abaixo das inferiores: a perna de cima (e a descrição dela) sobe w acima da linha; com a inferior soldada, o
+        // "VER DET. / DE SOLDA" dela também desce até aqui
+        if (grampos && new[] { e, d }.Any(x => x.TemDente && x.Dente.GrampoQtd > 0 && x.Dente.GrampoBitola > 0))
+            y -= w + (v.SimNao("InfSoldada") ? 4 : 1.5) * hv;
         foreach (var (x, esq) in new[] { (e, true), (d, false) })
         {
-            if (!x.TemDente || x.Dente.TiranteQtd <= 0) continue;
+            if (grampos || !x.TemDente || x.Dente.TiranteQtd <= 0) continue;
             var t = x.Dente;
             if (!esq && separa) y -= passo;
             double x0 = esq ? cob : L - cob, x1 = esq ? cob + t.TiranteComp : L - cob - t.TiranteComp;
@@ -230,6 +238,7 @@ public sealed partial class TemplateVigaPreMoldada
                      ("COSTURA", "STITCH", "costura", t => (t.CosturaBitola, t.CosturaQtd, t.CosturaPerna)),
                  })
         {
+            if ((nome == "grampo") != grampos) continue;
             bool linha = false;
             double Alc(ExtremidadeViga x) => sel(x.Dente).Perna + (nome == "grampo" ? x.CompDente : 0);
             bool sepU = e.TemDente && d.TemDente && Cruzam(Alc(e), Alc(d));

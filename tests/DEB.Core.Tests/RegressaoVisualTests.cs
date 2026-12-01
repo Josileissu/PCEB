@@ -238,7 +238,7 @@ public class RegressaoVisualTests
         string pasta = Environment.GetEnvironmentVariable("ARM_REGRESSAO_SVG");
         if (string.IsNullOrEmpty(pasta)) return;
         Directory.CreateDirectory(pasta);
-        foreach (var caso in new[] { "viga_secao_I", "viga_calha_U", "viga_terca_T", "analise_secao_I_protendida" })
+        foreach (var caso in new[] { "viga_padrao_dentes", "viga_reta_protendida", "viga_aba_e_ressalto", "viga_cantoneira_inferior", "viga_secao_I", "viga_calha_U", "viga_terca_T", "analise_secao_I_protendida" })
         {
             var d = Documentacao.DesenhoSvg.De(Caso(caso), new ConfiguracaoArmadura());
             string svg = Documentacao.DesenhoSvg.Documento(new[] { d });
