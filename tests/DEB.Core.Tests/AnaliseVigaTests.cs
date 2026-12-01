@@ -270,6 +270,25 @@ public class AnaliseVigaTests
     }
 
     [Fact]
+    public void DenteCalculadoTemAsvDeUmQuartoDoTirante()
+    {
+        // decisão do usuário (30/11/2026): estribos verticais do dente Asv = 0,25·As,tir (mínimo 0,15 %·b·h), conferidos em K42
+        var (v, cat) = V101();
+        var ent = CargasV101();
+        var an = AnaliseViga.Rodar(v, ent, null, cat);
+        var r = CalculoViga.Calcular(v, AnaliseViga.CargasParaCalculo(ent, v, cat), null, cat, an);
+        Assert.NotEmpty(r.DentesPropostos);
+        double A(double phi) => Math.PI * phi * phi / 400;
+        foreach (var t in r.DentesPropostos)
+        {
+            double asTir = t.TiranteQtd * A(t.TiranteBitola), asv = t.EstGerberQtd * 2 * A(t.EstGerberBitola);
+            Assert.True(asv >= Math.Max(0.25 * asTir, 0.0015 * 19 * t.Altura) - 1e-9, $"Asv {asv} < 0,25·{asTir}");
+        }
+        Assert.Contains(r.Verificacoes, x => x.Codigo == "K42" && x.Situacao != DEB.Core.Normas.Verificacao.SituacaoVerificacao.NaoAtende);
+        Assert.Contains(r.Memoria, m => m.Linhas.Any(l => l.Contains("Asv = 0,25·As,tir")));
+    }
+
+    [Fact]
     public void SoRotuladoNaoTemNegativaENemSomaComASuperior()
     {
         var (v, cat) = V101();

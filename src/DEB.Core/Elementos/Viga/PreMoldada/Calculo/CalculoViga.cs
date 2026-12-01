@@ -1008,8 +1008,9 @@ public static class CalculoViga
             double pernaCost = Math.Ceiling((t0.Comprimento - cobP + 1.5 * lbCost) / 5 - 1e-9) * 5;
             t.CosturaQtd = cos.N; t.CosturaBitola = cos.Phi; t.CosturaPerna = pernaCost;
 
-            // --- estribos verticais do dente: 0,15 % · b · h do dente (7.3.7.2), 2 ramos
-            double asVert = 0.0015 * b * hd;
+            // --- estribos verticais do dente: Asv = 0,25·As,tir (decisão do usuário, 30/11/2026, pela figura do dente Gerber:
+            //     Ash ≥ 0,5·As,tir e Asv = 0,25·As,tir), com o tirante adotado; nunca menos que 0,15 % · b · h do dente (7.3.7.2); 2 ramos
+            double asVertTir = 0.25 * tir.As, asVertMin = 0.0015 * b * hd, asVert = Math.Max(asVertTir, asVertMin);
             (int N, double Phi) ger = (0, 0);
             int cabemG = Math.Max(2, (int)Math.Floor((t0.Comprimento - 2 * cobP) / 5 + 1e-9) + 1);   // no comprimento do dente, a ≥ 5 cm
             foreach (double phi in BitolasEst.Where(f => f >= 6.3 - 1e-6))
@@ -1053,7 +1054,8 @@ public static class CalculoViga
             m7.Linhas.Add($"Suspensão: As = Fd/fyd = {N(asSusp)} cm² em estribos fechados no trecho de {N(trecho, "0")} cm junto da face (≤ dvig/4, 7.4.6) → {sus.N} ø{N(sus.Phi, "0.#")} (2 ramos) = {N(sus.N * 2 * A(sus.Phi))} cm².");
             m7.Linhas.Add($"Costura: (As/s) ≥ {N(kCost)}·As,tir/d numa faixa de 2/3·d = {N(zCost, "0")} cm acima do eixo do tirante (Fig. 23), mínimo 0,15 %·b → {N(asCost)} cm²; espaçamento ≤ 10 cm e ≤ a ({nivMin} níveis), ø ≤ {N(bMin * 10 / 15, "0.#")} mm → " +
                           $"{cos.N} U ø{N(cos.Phi, "0.#")} (2 ramos) = {N(cos.N * 2 * A(cos.Phi))} cm²; pernas = dente + 1,5·lb = {N(pernaCost, "0")} cm (7.4.5.1).");
-            m7.Linhas.Add($"Estribos verticais do dente: 0,15 %·b·h = {N(asVert)} cm² → {nG} ø{N(ger.Phi, "0.#")} (7.3.7.2). Grampo no canto do recorte (opção conservadora): As ≥ ((aℓ/d)·Vd + Hd)/fyd = " +
+            m7.Linhas.Add($"Estribos verticais do dente: Asv = 0,25·As,tir = 0,25·{N(tir.As)} = {N(asVertTir)} cm² (mínimo 0,15 %·b·h = {N(asVertMin)} cm², 7.3.7.2) → " +
+                          $"{N(asVert)} cm² → {nG} ø{N(ger.Phi, "0.#")} (2 ramos) = {N(nG * 2 * A(ger.Phi))} cm². Grampo no canto do recorte (opção conservadora): As ≥ ((aℓ/d)·Vd + Hd)/fyd = " +
                           $"({N(alV, "0")}/{N(dV, "0")}·{N(vd, "0.0")} + {N(Hd, "0.0")})/{N(fyd * 10, "0")} = {N(asApoio)} cm² (NBR 6118 18.3.2.4), sem contar a barra soldada da inferior → " +
                           $"{gr.N} U ø{N(phiGr, "0.#")} (2 ramos) = {N(asGr)} cm²; pernas = traspasse com a inferior = {N(pernaGr, "0")} cm.");
             var tem = proporDente ? t : t0;
@@ -1068,6 +1070,10 @@ public static class CalculoViga
             r.Verificacoes.Add(K("K11", "Dente " + id, $"Compressão da biela do dente da ponta {lado} (estimativa: VRd2 com o d do dente)", $"Vd = {N(vd, "0.0")} kN", $"≤ {N(vrd2d, "0.0")} kN",
                 true, "NBR 9062, 7.4.7", SituacaoVerificacao.Conferir, vd <= vrd2d ? "Atende a estimativa; confirme a biela pelo modelo do dente." : "Não atende a estimativa: aumente a altura do dente ou a largura."));
             r.Verificacoes.Add(K("K27", "Dente " + id, $"Costura do dente da ponta {lado}", $"{N(asCosTem)} cm²", $"≥ {N(asCost)} cm²", asCosTem < asCost - 1e-9, "NBR 9062, 7.3.6 e 7.4.5"));
+            // Asv do dente adotado contra 0,25·As,tir do tirante dele (no catálogo, o tirante do próprio tipo)
+            double asVertTem = tem.EstGerberQtd * 2 * A(tem.EstGerberBitola), asVertNecTem = Math.Max(0.25 * asTirTem, asVertMin);
+            r.Verificacoes.Add(K("K42", "Dente " + id, $"Estribos verticais do dente da ponta {lado} (Asv = 0,25·As,tir)", $"{tem.EstGerberQtd} ø{N(tem.EstGerberBitola, "0.#")} = {N(asVertTem)} cm²",
+                $"≥ {N(asVertNecTem)} cm²", asVertTem < asVertNecTem - 1e-9, "NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)", dica: "Aumente os estribos verticais do dente (ARMDENTES)."));
             double asGrTem = tem.GrampoQtd * 2 * A(tem.GrampoBitola);
             r.Verificacoes.Add(K("K28", "Dente " + id, $"Grampo no canto do recorte (ponta {lado}), ancorando sozinho a força do canto", $"{N(asGrTem)} cm²", $"≥ {N(asApoio)} cm²",
                 asGrTem < asApoio - 1e-9, "NBR 6118, 18.3.2.4", dica: "Aumente o grampo do dente (ARMDENTES)."));
@@ -1406,7 +1412,7 @@ public static class CalculoViga
                 case "K5": case "K7": x.Solicitacao = vd; break;
                 case "K6": x.Solicitacao = Junta(vd, td); break;
                 case "K8": x.Solicitacao = $"Vd = {N(vdLado, "0.0")} kN{doLado}"; break;
-                case "K9": case "K10": case "K11": case "K27": case "K28": case "K29":
+                case "K9": case "K10": case "K11": case "K27": case "K28": case "K29": case "K42":
                     x.Solicitacao = $"Fd = Vd = {N(vdLado, "0.0")} kN{doLado}"; break;
                 case "K12": x.Solicitacao = servico + $" — quase permanente (ψ2 = {N(k.Psi2)})"; break;
                 case "K13": x.Solicitacao = servico + $" — frequente (ψ1 = {N(k.Psi1)})"; break;
