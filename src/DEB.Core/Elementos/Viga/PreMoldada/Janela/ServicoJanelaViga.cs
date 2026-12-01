@@ -225,6 +225,8 @@ public sealed class ServicoJanelaViga
             o.Definir("op" + nome, Textos(par.First(p => p.Nome == nome).Opcoes.Count > 0 ? par.First(p => p.Nome == nome).Opcoes : new List<string> { "CA-50", "CA-60" }));
         o.Definir("bitolasCordoalha", Textos(new[] { "9.5", "12.7", "15.2" }));
         o.Definir("bitolasEstribo", Textos(CalculoViga.BitolasEst.Select(b => Fmt.N(b, "0.#"))));
+        // aba ARMADURAS (D63, item 2): as seções e os campos saem das definições dos parâmetros do template
+        o.Definir("armaduras", ArmadurasJanelaViga.Json(par));
         o.Definir("solvers", ValorJson.NovaLista()
             .Adicionar(ValorJson.NovoObjeto().Definir("id", "auto").Definir("rotulo", "Automático (núcleo C#)").Definir("ativo", true))
             .Adicionar(ValorJson.NovoObjeto().Definir("id", "opensees").Definir("rotulo", "OpenSees").Definir("ativo", false))
