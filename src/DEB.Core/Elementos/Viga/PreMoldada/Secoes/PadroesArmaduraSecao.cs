@@ -86,6 +86,11 @@ public sealed class OpcoesPadraoSecao
     /// </summary>
     public List<(double Y, double Z, double Phi)> CordoalhasDadas { get; set; } = new List<(double, double, double)>();
     public ConfiguracaoArmadura Cfg { get; set; }
+    /// <summary>
+    /// Altura da capa do 2º estágio (cm; 0 = sem): a armadura transversal que chega ao topo da peça sobe até o topo da capa menos o
+    /// cobrimento (D63, item 12, estendido às seções poligonais no ajuste de 01/12/2026). As longitudinais ficam onde estão.
+    /// </summary>
+    public double Capa { get; set; }
 
     /// <summary>
     /// Opções pelos valores do template (os da proposta do cálculo): cobrimentos, estribo, longitudinais (inferior em 1 ou 2 camadas,
@@ -97,6 +102,7 @@ public sealed class OpcoesPadraoSecao
         {
             CobFundo = v.Numero("CobFundo"), CobTopo = v.Numero("CobTopo"), CobLateral = v.Numero("CobLateral"),
             NInferior = 0, PhiEstribo = v.Numero("EstBitola") > 0 ? v.Numero("EstBitola") : 6.3, AcoEstribo = string.IsNullOrWhiteSpace(v["EstAco"]) ? "CA-50" : v["EstAco"], Cfg = cfg,
+            Capa = TemplateVigaPreMoldada.Capa(v),
         };
         foreach (var l in v.Tabela("Longitudinais"))
         {
@@ -161,13 +167,18 @@ public static class PadroesArmaduraSecao
         List<(double Y, double Z)> Eixo(IReadOnlyList<(double Y, double Z)> regiao) => DeslocamentoPoligono.ParaDentro(regiao, eixo);
         List<(double Y, double Z)> Barras(IReadOnlyList<(double Y, double Z)> regiao, double phi) =>
             DeslocamentoPoligono.ParaDentro(regiao, DeslocamentoPoligono.PorFace(o.CobFundo + t + phi / 20, o.CobTopo + t + phi / 20, o.CobLateral + t + phi / 20));
+        // 2º estágio (D63, item 12): as peças que chegam ao topo da peça (o eixo a cobrimento + φt/2 do topo) sobem a altura da capa; o
+        // contorno com o topo levantado dá o lado do concreto da linha pela face
+        double capa = Math.Max(0, o.Capa), zSobe = s.H - o.CobTopo - t / 2 - 0.05;
+        var cCapa = capa > 0 ? c.Select(q => q.Z >= s.H - 1e-6 ? (q.Y, q.Z + capa) : q).ToList() : c.ToList();
 
-        PecaSecao Peca(string id, string nome, List<(double Y, double Z)> e, bool fechada, bool ganchos, double phi, int ramos)
+        PecaSecao Peca(string id, string nome, List<(double Y, double Z)> e, bool fechada, bool ganchos, double phi, int ramos, bool subir = true)
         {
+            if (capa > 0 && subir) e = e.Select(q => q.Z >= zSobe ? (q.Y, q.Z + capa) : q).ToList();
             // sem trechos nulos (gancho de comprimento zero numa parede fina, pontos repetidos)
             e = e.Where((q, i) => i == 0 || Math.Abs(q.Y - e[i - 1].Y) > 0.05 || Math.Abs(q.Z - e[i - 1].Z) > 0.05).ToList();
             var p = new PecaSecao { Id = id, Nome = nome, Eixo = e, Fechada = fechada, Ganchos = ganchos, Bitola = phi, Aco = o.AcoEstribo, Ramos = ramos };
-            p.Face = DeslocamentoPoligono.FaceDaBarra(e, fechada, phi / 20, c, Math.Max(o.CobFundo, Math.Max(o.CobTopo, o.CobLateral)));
+            p.Face = DeslocamentoPoligono.FaceDaBarra(e, fechada, phi / 20, cCapa, Math.Max(o.CobFundo, Math.Max(o.CobTopo, o.CobLateral)));
             try { p.Comprimento = ComprimentoPorEixo.Calcular(e.Select(q => (q.Y, q.Z, 0.0)).ToList(), fechada, phi, o.AcoEstribo, true, ganchos, cfg); }
             catch (ArgumentException) { p.Comprimento = DeslocamentoPoligono.Comprimento(e, fechada); }
             catch (ArithmeticException) { p.Comprimento = DeslocamentoPoligono.Comprimento(e, fechada); }
@@ -430,13 +441,15 @@ public static class PadroesArmaduraSecao
             double g = Math.Max(0, tT - 2 * cl);
             bool esqAlta = hE >= hD;
             double legE = esqAlta ? o.GanchoUAlta : o.GanchoUBaixa, legD = esqAlta ? o.GanchoUBaixa : o.GanchoUAlta;
+            // 2º estágio (D63, item 12): a parede que chega ao topo da seção (onde assenta a capa) leva o gancho para cima, a altura da capa
+            double dE = capa > 0 && hE >= s.H - 1e-6 ? capa : 0, dD = capa > 0 && hD >= s.H - 1e-6 ? capa : 0;
             // N4: U de contorno pelas faces externas, com o gancho para dentro no topo de cada parede (horizontal e perna descendo)
             var u = new List<(double Y, double Z)>
             {
-                (x0 + cl + g, hE - ct - legE), (x0 + cl + g, hE - ct), (x0 + cl, hE - ct), (x0 + cl, cf), (x0 + b - cl, cf), (x0 + b - cl, hD - ct),
-                (x0 + b - cl - g, hD - ct), (x0 + b - cl - g, hD - ct - legD),
+                (x0 + cl + g, hE + dE - ct - legE), (x0 + cl + g, hE + dE - ct), (x0 + cl, hE + dE - ct), (x0 + cl, cf), (x0 + b - cl, cf), (x0 + b - cl, hD + dD - ct),
+                (x0 + b - cl - g, hD + dD - ct), (x0 + b - cl - g, hD + dD - ct - legD),
             };
-            Peca("estribo_U", "ESTRIBO EM U (CONTORNO)", u, false, false, o.PhiEstribo, 2);
+            Peca("estribo_U", "ESTRIBO EM U (CONTORNO)", u, false, false, o.PhiEstribo, 2, subir: false);
             // N1/N2: face interna da parede (inclinada de tTopo a tBase); no topo o gancho atravessa a parede para fora e desce; embaixo a barra
             // desce mais 6 dentro do fundo e dobra 5 para dentro
             double Interna(double z, bool esq)
@@ -447,20 +460,20 @@ public static class PadroesArmaduraSecao
             double zc = hf - (o.CobTopo + t / 2);                  // nível do canto interno do fundo
             foreach (bool esq in new[] { true, false })
             {
-                double hw = esq ? hE : hD, s1 = esq ? 1 : -1;
+                double hw = esq ? hE : hD, s1 = esq ? 1 : -1, dw = esq ? dE : dD;
                 double zt = hw - ct - t;
                 double yTop = Interna(zt, esq), yBot = Interna(hf, esq);
                 double zb = Math.Max(cf + t, zc - o.PernaParedeU);
-                var p = new List<(double Y, double Z)>
-                {
-                    (yTop - s1 * g, zt - o.GanchoParede), (yTop - s1 * g, zt), (yTop, zt), (yBot, zc), (yBot, zb), (yBot + s1 * o.DobraParedeU, zb),
-                };
-                Peca(esq ? "parede_esq" : "parede_dir", esq ? "BARRA DA PAREDE ESQUERDA" : "BARRA DA PAREDE DIREITA", p, false, false, o.PhiEstribo, 1);
-                r.Barras.Add(new BarraPadrao(yTop - s1 * g / 2, zt - t / 2 - o.PhiMesa / 20, o.PhiMesa, "Parede"));
+                // com a capa, o gancho sobe na vertical a partir do topo da parede (a face interna inclinada fica onde está)
+                var p = new List<(double Y, double Z)> { (yTop - s1 * g, zt + dw - o.GanchoParede), (yTop - s1 * g, zt + dw), (yTop, zt + dw) };
+                if (dw > 0) p.Add((yTop, zt));
+                p.AddRange(new[] { (yBot, zc), (yBot, zb), (yBot + s1 * o.DobraParedeU, zb) });
+                Peca(esq ? "parede_esq" : "parede_dir", esq ? "BARRA DA PAREDE ESQUERDA" : "BARRA DA PAREDE DIREITA", p, false, false, o.PhiEstribo, 1, subir: false);
+                r.Barras.Add(new BarraPadrao(yTop - s1 * g / 2, zt + dw - t / 2 - o.PhiMesa / 20, o.PhiMesa, "Parede"));
             }
             // N3: camada de baixo do fundo, por dentro do U, de lado a lado, com pernas subindo nas pontas e a dobra para dentro
             double z3 = cf + t, y30 = x0 + cl + t, y31 = x0 + b - cl - t, pn = o.PernaFundoU;
-            Peca("fundo", "BARRA DO FUNDO", new List<(double Y, double Z)> { (y30 + pn, z3 + pn), (y30, z3 + pn), (y30, z3), (y31, z3), (y31, z3 + pn), (y31 - pn, z3 + pn) }, false, false, o.PhiEstribo, 1);
+            Peca("fundo", "BARRA DO FUNDO", new List<(double Y, double Z)> { (y30 + pn, z3 + pn), (y30, z3 + pn), (y30, z3), (y31, z3), (y31, z3 + pn), (y31 - pn, z3 + pn) }, false, false, o.PhiEstribo, 1, subir: false);
             // longitudinais nos cantos: os de baixo do U (inferiores) e os internos do fundo
             double zi = o.CobFundo + t + o.PhiInferior / 20;
             FilaMin((x0 + o.CobLateral + t + o.PhiInferior / 20, zi), (x0 + b - o.CobLateral - t - o.PhiInferior / 20, zi), o.NInferior, 2, o.PhiInferior, "Inferior");

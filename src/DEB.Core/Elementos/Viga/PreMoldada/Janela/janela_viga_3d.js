@@ -117,7 +117,8 @@
     });
     if (!isFinite(zMin)) { zMin = -m.b / 2; zMax = m.b / 2; }
     if (m.capa > 0) {
-      const h = m.h, hc = m.capa, wc = m.b, cp = [[-wc / 2, h], [wc / 2, h], [wc / 2, h + hc], [-wc / 2, h + hc]], n = fat ? Math.max(1, Math.ceil(L / passo)) : 1;
+      // capa em T/L (D63, item 11): as faces vêm do núcleo (capaZ0, capaZ1); sem elas, a largura da alma
+      const h = m.h, hc = m.capa, za = m.capaZ0 ?? -m.b / 2, zb = m.capaZ1 ?? m.b / 2, cp = [[za, h], [zb, h], [zb, h + hc], [za, h + hc]], n = fat ? Math.max(1, Math.ceil(L / passo)) : 1;
       for (let k = 0; k < n; k++) { const xa = L * k / n, xb = L * (k + 1) / n; [[0, 1], [1, 2], [2, 3], [3, 0]].forEach(([i, j]) => quad('capa', Pd(xa, cp[i][1], cp[i][0]), Pd(xb, cp[i][1], cp[i][0]), Pd(xb, cp[j][1], cp[j][0]), Pd(xa, cp[j][1], cp[j][0]), corCapa)); cp.forEach(q => aresta.push(Pd(xa, q[1], q[0]), Pd(xb, q[1], q[0]))); }
     }
     const corA = hex3(COR.apo[0]);
@@ -126,7 +127,7 @@
       const c8 = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
       [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [4, 5, 1, 0], [3, 2, 6, 7]].forEach(f => quad('apo', c8[f[0]], c8[f[1]], c8[f[2]], c8[f[3]], corA));
     });
-    const bb = { x: [0, L], y: [-3, m.h + (m.capa || 0)], z: [zMin, zMax] };
+    const bb = { x: [0, L], y: [-3, m.h + (m.capa || 0)], z: [Math.min(zMin, m.capa > 0 && m.capaZ0 != null ? m.capaZ0 : zMin), Math.max(zMax, m.capa > 0 && m.capaZ1 != null ? m.capaZ1 : zMax)] };
     const nTri = Object.values(cat).reduce((s, a) => s + a.length / 27, 0);
     return { cat, aresta, bb, fat, nTri, L, tem: new Set(Object.keys(cat)) };
   }

@@ -1,0 +1,128 @@
+{
+  "titulo": "Viga com 2º estágio: capa em T/L com a mesa colaborante e armadura transversal até a capa (D63, itens 11 e 12)",
+  "folhas": [
+    {
+      "nome": "t_duas_abas",
+      "legenda": "Abas de laje dos dois lados (T invertido) e capa de 8 cm: a capa vira a mesa de um T, com b1 = 0,10·a de cada lado (NBR 6118, 14.6.2.2); os estribos sobem até o topo da capa menos o cobrimento.",
+      "valores": {
+        "Nome": "VT2",
+        "B": "25",
+        "H": "60",
+        "L": "600",
+        "ExtE": "Reta",
+        "ExtD": "Reta",
+        "Aba": "Dois lados (T invertido)",
+        "AbaLargura": "15",
+        "AbaAltura": "20",
+        "SegEstagio": "Sim",
+        "SegEstagioCapa": "8",
+        "Longitudinais": "Inferior|4|16|1|0|0||;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1060,
+            40,
+            1960,
+            240
+          ],
+          "legenda": "SEÇÃO A-A (forma, com as cotas b1 e bf) e SEÇÃO A-A - ARMADURA: a capa em T tracejada, o estribo até o topo da capa"
+        },
+        {
+          "nome": "elevacao",
+          "caixa": [
+            70,
+            1200,
+            820,
+            1400
+          ],
+          "legenda": "ARMADURAS EM ELEVAÇÃO: os estribos sobem até a capa"
+        }
+      ]
+    },
+    {
+      "nome": "l_ressalto",
+      "legenda": "Ressalto rente à face esquerda e aba de laje à direita, capa de 10 cm: a capa avança só para o lado da laje (seção L), também com b1 da norma; aqui com a distância livre até a viga vizinha b2 = 90 cm (b1 ≤ 0,5·b2 = 45).",
+      "valores": {
+        "Nome": "VL2",
+        "B": "30",
+        "H": "50",
+        "L": "600",
+        "ExtE": "Reta",
+        "ExtD": "Reta",
+        "Aba": "Direita (L)",
+        "AbaLargura": "15",
+        "AbaAltura": "20",
+        "Ressalto": "Esquerda",
+        "RessaltoLargura": "13",
+        "RessaltoAltura": "20",
+        "SegEstagio": "Sim",
+        "SegEstagioCapa": "10",
+        "SegEstagioB2E": "90",
+        "SegEstagioB2D": "90",
+        "Longitudinais": "Inferior|3|16|1|0|0||"
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1020,
+            40,
+            1960,
+            230
+          ],
+          "legenda": "SEÇÃO A-A (capa em L para o lado da laje: 13 | 17 | 45, bf = 75) e SEÇÃO A-A - ARMADURA"
+        },
+        {
+          "nome": "elevacao",
+          "caixa": [
+            80,
+            1090,
+            780,
+            1190
+          ],
+          "legenda": "ARMADURAS EM ELEVAÇÃO: estribos da alma até a capa e os do ressalto até o topo dele"
+        }
+      ]
+    },
+    {
+      "nome": "ret_dente_4r",
+      "legenda": "Retangular (sem laje lateral: capa só sobre a alma) com dentes Gerber e 4 ramos nas pontas: estribos da alma (2r e 4r), estribos do dente e suspensão sobem todos até o topo da capa menos o cobrimento.",
+      "valores": {
+        "Nome": "VR2",
+        "B": "30",
+        "H": "70",
+        "L": "650",
+        "ExtE": "DG 45x25",
+        "ExtD": "DG 45x25",
+        "EstRamosPonta": "4",
+        "SegEstagio": "Sim",
+        "SegEstagioCapa": "10",
+        "Longitudinais": "Inferior|5|16|1|0|0||;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1230,
+            40,
+            1880,
+            960
+          ],
+          "legenda": "SEÇÕES A-A e D-D (dente: estribo Gerber até a capa), B-B (4 ramos) e C-C (2 ramos), com as formas: Gerber 50 = 45 + 10 − 2,5 − 2,5; suspensão 75; estribos 75"
+        },
+        {
+          "nome": "elevacao",
+          "caixa": [
+            95,
+            1310,
+            940,
+            1600
+          ],
+          "legenda": "ARMADURAS EM ELEVAÇÃO: estribos do dente, suspensão e estribos da alma até o topo da capa"
+        }
+      ]
+    }
+  ]
+}

@@ -92,11 +92,12 @@ internal static class ServicoBarra
             {
                 var fid = XDataCad.IdDoHandle(db, hf);
                 if (fid.IsNull || fid.IsErased || !(tr.GetObject(fid, OpenMode.ForRead) is Entity fe)) continue;
-                var (valida, q) = ServicoFaixa.Atualizar(tr, fe, d, hBarra, pl.Elevation, cfg);
+                var (valida, _) = ServicoFaixa.Atualizar(tr, fe, d, hBarra, pl.Elevation, cfg);
                 if (!valida) continue;
                 validas.Add(hf);
-                soma += q;
                 var fd = ServicoFaixa.Ler(fe);
+                // faixa com as mesmas repetições da barra (estribo de 4/6 ramos da viga: "2x44 N1"): o "nx" é o da barra, não multiplica de novo
+                soma += fd.QuantidadeNaBarra(d.Repeticoes);
                 algumaSoma |= fd.SomaQuantidade;
                 if (fd.Tipo != TipoFaixa.Indicacao && fd.Espacamento > 0) espacamentos.Add(Math.Round(fd.Espacamento, 3));
             }

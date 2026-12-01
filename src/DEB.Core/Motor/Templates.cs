@@ -81,7 +81,25 @@ public sealed class ValoresTemplate
     public ValoresTemplate() { }
     public ValoresTemplate(IEnumerable<ParametroTemplate> parametros) { foreach (var p in parametros) _v[p.Nome] = p.Padrao; }
 
-    public string this[string nome] { get => _v.TryGetValue(nome, out var s) ? s : ""; set => _v[nome] = value ?? ""; }
+    /// <summary>
+    /// Parâmetros que trocaram de nome (nome antigo → nomes novos): o valor gravado com o nome antigo num desenho ou projeto antigo vai
+    /// para os novos ao ser lido (todo valor entra pelo indexador), e o nome antigo não volta a ser gravado. D63 (01/12/2026): a distância
+    /// livre até a viga vizinha da capa passou a ser por lado.
+    /// </summary>
+    private static readonly Dictionary<string, string[]> Renomeados = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["SegEstagioB2"] = new[] { "SegEstagioB2E", "SegEstagioB2D" },
+    };
+
+    public string this[string nome]
+    {
+        get => _v.TryGetValue(nome, out var s) ? s : Renomeados.TryGetValue(nome, out var nv) && _v.TryGetValue(nv[0], out var s2) ? s2 : "";
+        set
+        {
+            if (Renomeados.TryGetValue(nome, out var novos)) { foreach (var n in novos) _v[n] = value ?? ""; return; }
+            _v[nome] = value ?? "";
+        }
+    }
 
     public double Numero(string nome) =>
         double.TryParse(this[nome].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : 0;

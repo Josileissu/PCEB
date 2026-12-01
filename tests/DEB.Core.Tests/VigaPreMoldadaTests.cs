@@ -106,7 +106,9 @@ public class VigaPreMoldadaTests
         var v = new ValoresTemplate(t.Parametros);
         var e = new ExtremidadeViga { Dente = TipoDente.Padrao()[0] };
         var xa = TemplateVigaPreMoldada.PosicaoAlcas(v, 20, 466, e, e);
-        Assert.Equal(466 * 0.2, xa[0], 1);
-        Assert.Equal(466 * 0.8, xa[1], 1);
+        // D63, item 18: a posição automática sai em centímetro inteiro (93,2 → 93; 372,8 → 373), ainda simétrica
+        Assert.Equal(93, xa[0], 6);
+        Assert.Equal(373, xa[1], 6);
+        Assert.Equal(466 - xa[1], xa[0], 6);
     }
 }

@@ -124,7 +124,7 @@ public sealed partial class TemplateVigaPreMoldada
             }
             foreach (var (a0, b0) in pedacos.Where(p => p.B - p.A >= 1))
             {
-                var nz = new ZonaEstriboViga { Nome = z.Nome, X1 = a0, X2 = b0, Esp = z.Esp };
+                var nz = new ZonaEstriboViga { Nome = z.Nome, X1 = a0, X2 = b0, Esp = z.Esp, Ramos = z.Ramos, Barra = z.Barra };
                 // o pedaço que termina no fim da zona segue a regra da divisa (D30); os que terminam numa abertura incluem a ponta
                 bool seguida = Math.Abs(b0 - z.X2) < 1e-6 && zonas.Any(o => o != z && Math.Abs(o.X1 - z.X2) < 1e-6);
                 nz.Posicionar(!seguida, cfg);
@@ -139,7 +139,10 @@ public sealed partial class TemplateVigaPreMoldada
                     // o primeiro junto da face da abertura (a cobrimento), os outros para fora, por igual na faixa
                     double c0 = cob + phi / 2, passo = n > 1 ? Math.Max(0, fx - c0 - phi / 2) / (n - 1) : 0;
                     var pos = Enumerable.Range(0, n).Select(i => esq ? a.X0 - c0 - i * passo : a.X1 + c0 + i * passo).OrderBy(x => x).ToList();
-                    r.Add(new ZonaEstriboViga { Nome = $"reforço abertura {a.Indice}", X1 = fa, X2 = fb, Esp = passo > 0 ? passo : fx, Contada = n, Posicoes = pos });
+                    // ramos da zona em que a abertura está (D63, item 5)
+                    var zo = zonas.FirstOrDefault(q => a.X >= q.X1 - 1e-6 && a.X <= q.X2 + 1e-6) ?? zonas.FirstOrDefault();
+                    r.Add(new ZonaEstriboViga { Nome = $"reforço abertura {a.Indice}", X1 = fa, X2 = fb, Esp = passo > 0 ? passo : fx, Contada = n, Posicoes = pos,
+                                                Ramos = zo?.Ramos ?? 2, Barra = zo?.Barra ?? "estribo" });
                 }
         return r.OrderBy(z => z.X1).ToList();
     }
@@ -148,7 +151,8 @@ public sealed partial class TemplateVigaPreMoldada
     public static (double Y0, double Y1)? EstriboCurto(ValoresTemplate v, AberturaViga a, double h, bool acima)
     {
         double cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo"), cobL = v.Numero("CobLateral");
-        double y0 = acima ? a.Z1 + cobL : cobF, y1 = acima ? h - cobT : a.Z - cobL;
+        // o de cima sobe na capa do 2º estágio (D63, item 12)
+        double y0 = acima ? a.Z1 + cobL : cobF, y1 = acima ? TopoTransversal(v, h) : a.Z - cobL;
         return y1 - y0 >= 5 ? (y0, y1) : ((double, double)?)null;
     }
 
@@ -241,16 +245,17 @@ public sealed partial class TemplateVigaPreMoldada
         foreach (var z in zonas)
         {
             FaixaTemplate f;
-            if (z.Contada > 0) f = FaixaContada("estribo", z.X1, z.X2, yF, z.Contada, yF + 0.8 * hv, esc, cfg);
+            if (z.Contada > 0) f = FaixaContada(z.Barra, z.X1, z.X2, yF, z.Contada, yF + 0.8 * hv, esc, cfg);
             else
             {
                 // cota até a divisa: o trecho sem estribo no fim = o que a faixa encurtada (D30) deixava + o afastamento normal dela
                 double fim = z.FimFaixa ?? z.X2, e0 = Math.Max(0, Math.Min(1, cfg.EspacamentoInicialFaixa)) * z.Esp;
-                f = new FaixaTemplate { Barra = "estribo", Tipo = TipoFaixa.Ortogonal, P1 = (z.X1, yF), P2 = (z.X2, yF), Posicao = ((z.X1 + z.X2) / 2, yF + 0.8 * hv),
+                f = new FaixaTemplate { Barra = z.Barra, Tipo = TipoFaixa.Ortogonal, P1 = (z.X1, yF), P2 = (z.X2, yF), Posicao = ((z.X1 + z.X2) / 2, yF + 0.8 * hv),
                     Espacamento = z.Esp, Escala = esc, AfastamentoFinal = z.X2 - fim > 1e-6 ? z.X2 - fim + e0 : 0 };
             }
             f.TextoCentrado = true;
-            f.Quebras = QuebrasDaFaixa(z.X2 - z.X1, hv, z.Posicoes.Count, f.MostrarEspacamento);
+            f.Repeticoes = z.PorPosicao;   // 4 ramos = 2 estribos iguais por posição: "2x21 N1" (D63, item 5)
+            f.Quebras = QuebrasDaFaixa(z.X2 - z.X1, hv, z.Posicoes.Count * (z.PorPosicao > 1 ? 100 : 1), f.MostrarEspacamento);   // "2x" = 2 caracteres a mais
             c.R.Faixas.Add(f);
         }
         double esp = Math.Max(2, v.Numero("AbertCurtoEsp"));

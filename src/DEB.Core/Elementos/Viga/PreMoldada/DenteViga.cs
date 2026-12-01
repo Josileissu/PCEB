@@ -98,7 +98,9 @@ public sealed partial class TemplateVigaPreMoldada
         string suf = Sufixo(esquerda);
         double X(double d) => esquerda ? d : L - d;   // distância à ponta → x da elevação
         var g = PosicoesGerber(t, cob, esquerda, L);
-        foreach (var xx in g) c.Linha(xx, yT - t.Altura + cobF, xx, yT - cobT, "ARM-BARRA-DETALHE");
+        // com 2º estágio, até o topo da capa menos o cobrimento (D63, item 12)
+        double yTopoT = yT - cobT + Capa(v);
+        foreach (var xx in g) c.Linha(xx, yT - t.Altura + cobF, xx, yTopoT, "ARM-BARRA-DETALHE");
         if (g.Count > 0)
         {
             // dente: texto e comprimento acima da linha ("4 N2" / "ø8.0" / "25"); a suspensão, vizinha e estreita como ele, abaixo
@@ -107,7 +109,7 @@ public sealed partial class TemplateVigaPreMoldada
             c.R.Faixas.Add(fg);
         }
         var s = PosicoesSuspensao(t, cob, esquerda, L, x.TrechoSuspensao);
-        foreach (var xx in s) c.Linha(xx, yB + cobF, xx, yT - cobT, "ARM-BARRA-DETALHE");
+        foreach (var xx in s) c.Linha(xx, yB + cobF, xx, yTopoT, "ARM-BARRA-DETALHE");
         // barras horizontais do dente dentro da forma (pedido do usuário, 25/11/2026): tirante junto da face de baixo do dente, costura
         // em 2/3·d acima dele (NBR 9062 7.3.6, Fig. 23) e o grampo no fundo da viga, do canto do recorte para dentro (traspassa a inferior)
         double yFundoDente = yT - t.Altura;
@@ -269,7 +271,7 @@ public sealed partial class TemplateVigaPreMoldada
         if (t.EstGerberQtd > 0)
         {
             // pela face (a cobrimento do concreto), não pelo eixo (pedido do engenheiro, 27/11/2026)
-            c.Retangulo(sx0 + cobL, sy0 + cobF, sx0 + b - cobL, sy1 - cobT, "ARM-BARRA-DETALHE");
+            c.Retangulo(sx0 + cobL, sy0 + cobF, sx0 + b - cobL, sy1 + Capa(v) - cobT, "ARM-BARRA-DETALHE");   // sobe na capa (D63, item 12)
             c.R.Faixas.Add(new FaixaTemplate { Barra = "gerber" + suf, Tipo = TipoFaixa.Indicacao, Referencias = { (sx0 + cobL, sy0 + (sy1 - sy0) / 2) },
                 Posicao = (sx0 - 5 * hc, sy0 + (sy1 - sy0) / 2), Escala = c.escC });
         }
@@ -315,8 +317,10 @@ public sealed partial class TemplateVigaPreMoldada
             foreach (var s in f.Cotados) bt.Cotados.Add(s);
             return bt;
         }
-        if (t.EstGerberQtd > 0 && t.EstGerberBitola > 0) r.Add(Fechado("gerber" + Sufixo(esquerda), t.EstGerberBitola, t.Altura - cobF - cobT, t.EstGerberQtd));
-        if (t.SuspQtd > 0 && t.SuspBitola > 0) r.Add(Fechado("suspensao" + Sufixo(esquerda), t.SuspBitola, h - cobF - cobT, t.SuspQtd));
+        // 2º estágio (D63, item 12): os dois sobem até o topo da capa menos o cobrimento
+        double capa = Capa(v);
+        if (t.EstGerberQtd > 0 && t.EstGerberBitola > 0) r.Add(Fechado("gerber" + Sufixo(esquerda), t.EstGerberBitola, t.Altura + capa - cobF - cobT, t.EstGerberQtd));
+        if (t.SuspQtd > 0 && t.SuspBitola > 0) r.Add(Fechado("suspensao" + Sufixo(esquerda), t.SuspBitola, TopoTransversal(v, h) - cobF, t.SuspQtd));
         return r;
     }
 }

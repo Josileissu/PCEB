@@ -42,13 +42,15 @@ public sealed partial class TemplateVigaPreMoldada
             Nome = "alca", Bitola = phi, Aco = "CP-190", Quantidade = Math.Max(1, v.Inteiro("AlcaPernas")), Repeticoes = 2, Escala = esc,
             Vertices = { (xa - pe, y0), (xa, y0), (xa, y0 + emb + acima - e / 2), (xa + e, y0 + emb + acima - e / 2), (xa + e, y0), (xa + e + pe, y0) },
             Bulges = { 0, 0, -1, 0, 0, 0 },
+            // D63, item 8: descrição horizontal, centrada abaixo da alça (na perna vertical ela saía em pé)
+            PosicaoDescricao = (xa + e / 2, y0 - 3 * ht), RotacaoDescricao = 0,
         };
         if (pe <= 0) { bt.Vertices.RemoveAt(5); bt.Vertices.RemoveAt(0); bt.Bulges.Clear(); bt.Bulges.AddRange(new[] { 0.0, -1, 0, 0 }); }
         c.R.Barras.Add(bt);
         c.Linha(xa - pe - 2 * ht, y0 + emb, xa + e + pe + 2 * ht, y0 + emb, "ARM-NIVEL");
         c.Cota(xa + e + pe + ht, y0, xa + e + pe + ht, y0 + emb, xa + e + pe + 2.5 * ht, y0 + emb / 2, Math.PI / 2, esc);
         c.Cota(xa + e + pe + ht, y0 + emb, xa + e + pe + ht, y0 + emb + acima, xa + e + pe + 2.5 * ht, y0 + emb + acima / 2, Math.PI / 2, esc);
-        c.Texto(c.Idioma == IdiomaDesenho.EN ? "(strand CP-190)" : "(cordoalha CP-190)", xa + e / 2, y0 - 6 * ht, 0.8 * ht, 1);
-        return y0 - 10 * ht;
+        c.Texto(c.Idioma == IdiomaDesenho.EN ? "(strand CP-190)" : "(cordoalha CP-190)", xa + e / 2, y0 - 7 * ht, 0.8 * ht, 1);
+        return y0 - 11 * ht;
     }
 }

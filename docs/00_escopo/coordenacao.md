@@ -54,3 +54,4 @@ Situação: a fazer · em andamento · pausado · aguardando usuário · pronto 
   atualizada na edição; o ARMRAATUALIZAR digitado no editor de bloco continua tratando o desenho inteiro (decidir se segue a
   mesma regra).
 - Modelos canônicos (29–30/11/2026): PilarPreMoldadoModelo, VigaPreMoldadaModelo, PerfilIModelo, ChapaAlmaModelo, MuroArrimoModelo, SapataModelo, ElementoLinear/ElementoSuperficie e prévias, com testes de fluxo; ARMPERFILI e ARMCHAPAALMA (números lidos pelo CAD, aço/parafuso/esforços perguntados); viga sem negativa nova quando a superior resiste (decisão do usuário). Na main em 30/11. Falta: os modelos ainda leem os valores pelo template (migração da D26 incompleta).
+- D63 (01/12/2026): branch `feat/viga-nivel-protensao` (worktree `PCEB_nivel-protensao`), pronta p/ revisão — nível de protensão como parâmetro da viga. Fila de 11 pedidos da janela de viga registrada na D63.

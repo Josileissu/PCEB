@@ -1,0 +1,138 @@
+{
+  "titulo": "Viga: estribos da alma com 2, 4 e 6 ramos por zona (D63, item 5)",
+  "folhas": [
+    {
+      "nome": "r2",
+      "legenda": "2 ramos nas pontas e no vão (padrão; igual ao desenho de antes). 5 ø16 embaixo.",
+      "valores": {
+        "Nome": "VR",
+        "B": "40",
+        "H": "60",
+        "L": "600",
+        "ExtE": "Reta",
+        "ExtD": "Reta",
+        "EstZonaPonta": "100",
+        "Longitudinais": "Inferior|5|16|1|0|0||;Superior|3|10|1|0|0||;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1460,
+            40,
+            1780,
+            480
+          ],
+          "legenda": "SEÇÕES A-A e B-B - ARMADURA e a forma dos estribos ao lado de cada seção"
+        },
+        {
+          "nome": "faixas",
+          "caixa": [
+            90,
+            1400,
+            950,
+            1490
+          ],
+          "legenda": "Faixas dos estribos nas ARMADURAS EM ELEVAÇÃO (\"2x10 N1\" = 2 estribos por posição)"
+        }
+      ]
+    },
+    {
+      "nome": "r4_pontas_r2_vao",
+      "base": "r2",
+      "legenda": "4 ramos nas pontas e 2 no vão: dois estribos iguais sobrepostos, cada um abraça 3 das 5 barras (a do meio na sobreposição). Seção A-A na zona da ponta, B-B no vão.",
+      "valores": {
+        "EstRamosPonta": "4",
+        "EstRamosVao": "2"
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1460,
+            40,
+            1780,
+            480
+          ],
+          "legenda": "SEÇÕES A-A e B-B - ARMADURA e a forma dos estribos ao lado de cada seção"
+        },
+        {
+          "nome": "faixas",
+          "caixa": [
+            90,
+            1400,
+            950,
+            1490
+          ],
+          "legenda": "Faixas dos estribos nas ARMADURAS EM ELEVAÇÃO (\"2x10 N1\" = 2 estribos por posição)"
+        }
+      ]
+    },
+    {
+      "nome": "r6_b50",
+      "base": "r2",
+      "legenda": "6 ramos (pontas e vão), viga de 50 cm com 6 ø16 embaixo e 6 ø10 em cima: três estribos iguais encadeados, um ramo em cada barra.",
+      "valores": {
+        "B": "50",
+        "EstRamosPonta": "6",
+        "EstRamosVao": "6",
+        "Longitudinais": "Inferior|6|16|1|0|0||;Superior|6|10|1|0|0||;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1460,
+            40,
+            1780,
+            480
+          ],
+          "legenda": "SEÇÃO A-A - ARMADURA (6 ramos) e a forma do estribo"
+        },
+        {
+          "nome": "faixas",
+          "caixa": [
+            90,
+            1400,
+            950,
+            1490
+          ],
+          "legenda": "Faixas dos estribos nas ARMADURAS EM ELEVAÇÃO (\"2x10 N1\" = 2 estribos por posição)"
+        }
+      ]
+    },
+    {
+      "nome": "r4_dente",
+      "base": "r2",
+      "legenda": "4 ramos nas pontas e 2 no vão com dentes Gerber: A-A no dente, B-B na zona da ponta, C-C no vão.",
+      "valores": {
+        "ExtE": "DG 35x25",
+        "ExtD": "DG 35x25",
+        "EstRamosPonta": "4",
+        "EstRamosVao": "2"
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1400,
+            40,
+            1830,
+            910
+          ],
+          "legenda": "SEÇÕES A-A (dente), B-B (zona da ponta, 4 ramos), C-C (vão, 2 ramos) e D-D - ARMADURA"
+        },
+        {
+          "nome": "faixas",
+          "caixa": [
+            90,
+            1460,
+            910,
+            1590
+          ],
+          "legenda": "Faixas dos estribos (dente | suspensão | pontas 2x… | vão)"
+        }
+      ]
+    }
+  ]
+}

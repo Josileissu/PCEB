@@ -33,6 +33,7 @@ internal sealed class JanelaViga : Form
     {
         if (_aberta != null && !_aberta.IsDisposed)
         {
+            if (_aberta.WindowState == FormWindowState.Minimized) _aberta.WindowState = FormWindowState.Normal;
             _aberta.Activate();
             _aberta.Postar("{\"pedido\":\"recarregar\"}");
             return;
@@ -57,7 +58,9 @@ internal sealed class JanelaViga : Form
             return;
         }
         _aberta = new JanelaViga();
-        CadApp.ShowModelessDialog(_aberta);
+        // sem dono (D63, item 10): com o CAD como dono, o Windows deixa a janela sempre por cima dele; assim ela vai para trás quando
+        // o foco volta ao CAD e é reencontrada pela barra de tarefas (ou pelo ARMVIGAJANELA, que a traz para a frente)
+        _aberta.Show();
     }
 
     /// <summary>Mensagem do CAD para a página (depois de aplicar no desenho), com a lista relida.</summary>
@@ -76,7 +79,7 @@ internal sealed class JanelaViga : Form
         Size = new Size(Math.Min(1680, (int)(tela.Width * 0.92)), Math.Min(1000, (int)(tela.Height * 0.92)));
         MinimumSize = new Size(1000, 640);
         StartPosition = FormStartPosition.CenterScreen;
-        ShowInTaskbar = false;
+        ShowInTaskbar = true;
         Controls.Add(_web);
         _srv = new ServicoJanelaViga(new HospedeiroCad(this));
         Load += async (s, e) => await Iniciar();

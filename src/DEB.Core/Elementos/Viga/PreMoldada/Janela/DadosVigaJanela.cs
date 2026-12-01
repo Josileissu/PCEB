@@ -336,6 +336,10 @@ public static class ContratoJanelaViga
             d.Protensao.Nivel = LeitorJson.Int(p, "nivel", 0, c); d.Protensao.CargaConstrucao = LeitorJson.Num(p, "cargaConstrucao", 1.0, c);
             d.Protensao.Escorado = LeitorJson.Bool(p, "escorado", false, c);
         }
+        // D63: projeto antigo com o nível digitado na janela e a viga "Pela CAA" → o nível passa para o parâmetro da viga
+        if (d.Protensao.Nivel >= 1 && d.Protensao.Nivel <= 3 && !TemplateVigaPreMoldada.NivelProtensao(d.Valores).Escolhido)
+            d.Valores["NivelProtensao"] = new TemplateVigaPreMoldada().Parametros.First(x => x.Nome == "NivelProtensao").Opcoes[d.Protensao.Nivel];
+        d.Protensao.Nivel = 0;
         return d;
     }
 

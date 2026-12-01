@@ -94,6 +94,7 @@
   const C = (path, label, o = {}) => `<label class="ck${o.wide ? ' wide' : ''}"${attrs(o)}><input type="checkbox" data-p="${path}" data-t="${o.simnao ? 'sn' : 'b'}"${(o.simnao ? get(viga(), path) === 'Sim' : get(viga(), path)) ? ' checked' : ''}><span>${label}</span></label>`;
   const card = (id, titulo, corpo, o = {}) => `<details class="card" data-card="${id}"${o.iff ? ` data-if="${o.iff}"` : ''}${(est.fechados || []).includes(id) ? '' : ' open'}><summary>${titulo}</summary><div class="cbody">${corpo}</div></details>`;
   const ops = l => (l || []).map(s => [s, s]);
+  const RAMOS = [['2', '2 ramos'], ['4', '4 ramos'], ['6', '6 ramos']];   // estribos da alma por zona (D63, item 5)
   // tabelas editáveis dos cartões com colunas de largura ajustável (arrastando a divisa do cabeçalho, como as divisórias da janela;
   // duplo clique volta ao padrão). As larguras iniciais (px) mostram o conteúdo inteiro — bitola "12,7" no seletor, "kgf/m²" — e a
   // tabela rola na horizontal dentro do cartão quando a coluna de dados é estreita. Ficam gravadas nas preferências (localStorage).
@@ -155,6 +156,8 @@
       ${S('valores.ExtE', 'Ponta esquerda', ops(o.opExtE))}${S('valores.ExtD', 'Ponta direita', ops(o.opExtE))}
       ${C('valores.SegEstagio', 'Capa de 2º estágio', { wide: true, simnao: true })}
       ${F('valores.SegEstagioCapa', 'espessura da capa', 'cm', { iff: 'capa' })}${F('entrada.fckCapa', 'fck da capa', 'MPa', { iff: 'capa' })}
+      ${S('valores.SegEstagioA', 'Capa: a (momentos nulos)', ops(o.opSegEstagioA), { iff: 'capa', wide: true, tip: 'NBR 6118, 14.6.2.2: distância entre os pontos de momento nulo da mesa colaborante (ℓ = vão de cálculo)' })}
+      ${F('valores.SegEstagioB2E', 'b2 esquerda', 'cm', { iff: 'capa', tip: 'Distância livre até a viga vizinha à esquerda (0 = sem limite: viga de borda ou central); b1 ≤ 0,5·b2' })}${F('valores.SegEstagioB2D', 'b2 direita', 'cm', { iff: 'capa', tip: 'Distância livre até a viga vizinha à direita (0 = sem limite)' })}
     </div>`;
     const lj = (k, n) => `<tr><td>${n}</td><td><input type="text" inputmode="decimal" data-p="entrada.${k}.valor" data-u="superficie" value="${esc(valorTela('entrada.' + k + '.valor', 'superficie'))}"></td><td>${U('superficie').s}</td><td><input type="text" inputmode="decimal" data-p="entrada.${k}.vao" value="${esc(valorTela('entrada.' + k + '.vao'))}"></td><td>m</td><td class="n calc" data-out="lin-${k}"></td></tr>`;
     const vg = (k, n) => `<tr><td>${n}</td><td><input type="text" inputmode="decimal" data-p="entrada.${k}" data-u="linear" value="${esc(valorTela('entrada.' + k, 'linear'))}"></td><td>${U('linear').s}</td></tr>`;
@@ -196,13 +199,14 @@
       <div class="grid2">
         ${F('protensao.idade', 'Idade na liberação', 'dias')}${F('protensao.umidade', 'Umidade', '%')}
         ${F('protensao.pista', 'Compr. da pista', 'm')}${F('protensao.acomodacao', 'Acomodação anc.', 'mm')}
-        ${S('protensao.nivel', 'Nível de protensão', [[0, 'pela CAA'], [1, '1 — parcial'], [2, '2 — limitada'], [3, '3 — completa']], { wide: true })}
+        ${S('valores.NivelProtensao', 'Nível de protensão', [['Pela CAA', 'pela CAA (pré-tração)'], ['1 - parcial', '1 — parcial'], ['2 - limitada', '2 — limitada'], ['3 - completa', '3 — completa']], { wide: true, tip: 'NBR 6118, Tabela 13.4; o nível é da viga (vale também no CAD)' })}
         ${F('protensao.cargaConstrucao', 'Carga de construção', '', { u: 'superficie', iff: 'capa', tip: 'Na concretagem da capa (sobre a largura de influência)' })}${C('protensao.escorado', 'Capa com a viga escorada', { iff: 'capa' })}
         ${C('valores.LiberacaoGradual', 'Liberação gradual', { wide: true, simnao: true })}
       </div><p class="nota">Aço CP-190 RB, Ep = 200 GPa; σpi = F/Ap,1 ≤ 0,77·fptk (9.6.1.2.1). Cada grupo com bitola, força e isolamento próprios (D55).</p>`;
     const det = `<div class="grid2">
       ${S('valores.EstBitola', 'Estribo: bitola', ops(o.bitolasEstribo), { un: 'mm' })}${F('valores.EstEspVao', 'Estribo no vão', 'cm')}
       ${F('valores.EstZonaPonta', 'Zona das pontas', 'cm')}${F('valores.EstEspPonta', 'Estribo nas pontas', 'cm')}
+      ${S('valores.EstRamosPonta', 'Ramos nas pontas', RAMOS, { tip: '4 ramos = 2 estribos iguais sobrepostos; 6 ramos = 3 (D63, item 5)' })}${S('valores.EstRamosVao', 'Ramos no vão', RAMOS, { tip: '4 ramos = 2 estribos iguais sobrepostos; 6 ramos = 3 (D63, item 5)' })}
       ${F('valores.Quantidade', 'Quantidade de peças', '')}${C('valores.Alcas', 'Alças de içamento', { simnao: true })}
     </div><p class="nota">Partida do padrão do escritório: o cálculo só reforça (D40).</p>`;
     const rad = (path, lista, cur) => (lista || []).map(q => `<label class="rd${q.ativo ? '' : ' dis'}"><input type="radio" name="${path}" data-p="${path}" data-t="s" value="${q.id}"${cur === q.id ? ' checked' : ''}${q.ativo ? '' : ' disabled'}><span>${esc(q.rotulo)}${q.ativo ? '' : ' — em breve'}</span></label>`).join('');
@@ -265,7 +269,7 @@
     const v = viga();
     if (el.dataset.t === 'b') { set(v, path, el.checked); return true; }
     if (el.dataset.t === 'sn') { set(v, path, el.checked ? 'Sim' : 'Não'); return true; }
-    if (el.dataset.t === 's') { set(v, path, path === 'protensao.nivel' ? +el.value : el.value); return true; }
+    if (el.dataset.t === 's') { set(v, path, el.value); return true; }
     const txt = el.value.trim(), x = num(txt);
     el.classList.toggle('ruim', txt !== '' && !isFinite(x));
     if (txt !== '' && !isFinite(x)) return false;

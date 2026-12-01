@@ -43,7 +43,8 @@ public static class SecoesJanelaViga
         var e = TemplateVigaPreMoldada.LerExtremidade(v, true, c.Catalogo, lixo);
         var d = TemplateVigaPreMoldada.LerExtremidade(v, false, c.Catalogo, lixo);
         var aba = TemplateVigaPreMoldada.LerAba(v, h, L, e, d, lixo);
-        var l = TemplateVigaPreMoldada.CortesForma(e, d, L, aba.Existe && !aba.Em(L / 2) ? (aba.Ini + aba.Fim) / 2 : (double?)null)
+        // as mesmas da folha (D63, item 5: com ramos diferentes nas pontas, uma a mais na zona da ponta esquerda)
+        var l = TemplateVigaPreMoldada.CortesDaFolha(v, e, d, L, aba, poligonal: c.Dados.Poligonal)
             .Select(q => (q.Id, q.X, $"SEÇÃO {q.Id}-{q.Id}")).ToList();
         if (!e.TemDente)
         {
@@ -102,7 +103,7 @@ public static class SecoesJanelaViga
     /// eixo de simetria.
     /// </summary>
     public static (string Svg, List<string> Legenda) SvgPadrao(SecaoViga s, ArranjoSecaoViga a, double capa = 0,
-        IEnumerable<(double Y, double Z, double Raio, bool Isolada, int Numero)> cordoalhas = null)
+        IEnumerable<(double Y, double Z, double Raio, bool Isolada, int Numero)> cordoalhas = null, CapaViga cp = null)
     {
         var sb = new StringBuilder();
         double yc = (s.YMin + s.YMax) / 2, topo = s.H + capa;
@@ -128,7 +129,13 @@ public static class SecoesJanelaViga
         }
         var cont = s.Contorno.Contorno;
         Pol(cont, "cc", true);
-        if (capa > 0)
+        if (cp != null && cp.Existe)
+        {
+            // a capa no topo do polígono em T/L com a mesa colaborante (D63, ajuste de 01/12/2026), a mesma da folha e do cálculo
+            Pol(cp.Contorno(s.YMin, s.H).Select(q => (q.X, q.Y)), "oc", false);
+            Txt(s.YMin + cp.XFim - 0.5, s.H + cp.Altura + 1, cp.TemMesa ? $"CAPA bf = {N(cp.Bf)}" : "CAPA", 2.0, "tx2", 2);
+        }
+        else if (capa > 0)
         {
             var topoPts = cont.Where(p => Math.Abs(p.Z - s.H) < 1e-6).Select(p => p.Y).ToList();
             if (topoPts.Count >= 2) Pol(new[] { (topoPts.Min(), s.H), (topoPts.Min(), s.H + capa), (topoPts.Max(), s.H + capa), (topoPts.Max(), s.H) }, "oc", false);
@@ -199,7 +206,8 @@ public static class SecoesJanelaViga
                         bool iso = x < g.Ini + g.IsolE - 1e-6 || x > g.Fim - g.IsolD + 1e-6;
                         for (int i = 0; i < g.PosicoesX.Count; i++) cds.Add((yc + g.PosicoesX[i], g.Y, g.Bitola / 20, iso, i < g.Numeros.Count ? g.Numeros[i] : 0));
                     }
-                return SvgPadrao(sx, arr, TemplateVigaPreMoldada.Capa(v0), cds);
+                var cpP = c.Calculo.CapaSecao is { Poligonal: true } cq ? cq : TemplateVigaPreMoldada.CapaPoligono(v0, c.Secao, L0, e0, d0);
+                return SvgPadrao(sx, arr, TemplateVigaPreMoldada.Capa(v0), cds, cpP);
             }
         }
         var v = c.Calculo.Proposta; var rp = c.Calculo.Protensao;
@@ -238,17 +246,20 @@ public static class SecoesJanelaViga
         }
 
         Pol(cont, "cc", true);
-        if (capa > 0 && !noDente)
+        if (capa > 0)
         {
-            double yTop = cont.Where(p => Math.Abs(p.Item2 - h) < 1e-6).Select(p => p.Item1).DefaultIfEmpty(0).Min(), yTop2 = cont.Where(p => Math.Abs(p.Item2 - h) < 1e-6).Select(p => p.Item1).DefaultIfEmpty(b).Max();
-            Pol(new[] { (yTop, h), (yTop, h + capa), (yTop2, h + capa), (yTop2, h) }, "oc", false);
-            Txt(yTop2 - 0.5, h + capa + 1, "CAPA", fT * 0.7, "tx2", 2);
+            // a capa do 2º estágio em T/L com a mesa colaborante (D63, item 11), a mesma da folha; também no dente
+            var cp = c.Calculo.CapaSecao ?? TemplateVigaPreMoldada.LerCapa(v, b, L, e, d, aba, TemplateVigaPreMoldada.LerRessalto(v, b, h, null));
+            Pol(cp.Contorno(0, h), "oc", false);
+            Txt(cp.XFim - 0.5, h + capa + 1, cp.TemMesa ? $"CAPA bf = {N(cp.Bf)}" : "CAPA", fT * 0.7, "tx2", 2);
         }
 
         // barras: estribos (o mais próximo do corte, por tipo) e as que atravessam o plano
         var legendas = new Dictionary<string, Dictionary<double, int>>();
         void Conta(string t, double phi) { if (!legendas.TryGetValue(t, out var m)) legendas[t] = m = new Dictionary<double, int>(); m[phi] = (m.TryGetValue(phi, out int n) ? n : 0) + 1; }
         var planos = new Dictionary<BarRole, (double Dist, List<(double X, double Y, double Z)> Pts, BarDef Bar)>();
+        // os outros estribos da mesma posição (4/6 ramos = estribos iguais sobrepostos, D63, item 5)
+        var mesmos = new Dictionary<BarRole, List<(List<(double X, double Y, double Z)> Pts, BarDef Bar)>>();
         foreach (var (bar, pts) in Instancias(c))
         {
             if (Plano(pts))
@@ -256,7 +267,14 @@ public static class SecoesJanelaViga
                 if (bar.Role == BarRole.LiftLoop) continue;
                 double xp = pts.Average(p => p.X), dist = Math.Abs(xp - x);
                 double lim = Math.Max(15, Cm(bar.Spacing) > 0 ? Cm(bar.Spacing) : 15);
-                if (dist <= lim && (!planos.TryGetValue(bar.Role, out var atual) || dist < atual.Dist)) planos[bar.Role] = (dist, pts, bar);
+                if (dist > lim) continue;
+                if (!planos.TryGetValue(bar.Role, out var atual) || dist < atual.Dist - 0.05)
+                {
+                    planos[bar.Role] = (dist, pts, bar);
+                    mesmos[bar.Role] = new List<(List<(double X, double Y, double Z)>, BarDef)>();
+                }
+                else if (Math.Abs(dist - atual.Dist) <= 0.05 && Math.Abs(pts.Average(p => p.X) - atual.Pts.Average(p => p.X)) <= 0.05)
+                    mesmos[bar.Role].Add((pts, bar));
                 continue;
             }
             // todos os pontos em que a barra corta o plano: o U horizontal (grampo, costura) aparece com as duas pernas (pedido do
@@ -278,11 +296,11 @@ public static class SecoesJanelaViga
         }
         foreach (var kv in planos)
         {
-            var pts = kv.Value.Pts;
             // pela face do lado do concreto (a cobrimento da face), não pelo eixo do 3D
             double cobMax = Math.Max(cobF, Math.Max(cobT, v.Numero("CobLateral")));
-            Pol(Geometria.Secao.DeslocamentoPoligono.FaceDaBarra(pts.Select(p => (b - p.Y, p.Z)).ToList(), kv.Value.Bar.Closed, kv.Value.Bar.DiameterMm / 20, cont, cobMax),
-                "ae2", kv.Value.Bar.Closed);
+            foreach (var (pts, bar) in new[] { (kv.Value.Pts, kv.Value.Bar) }.Concat(mesmos.TryGetValue(kv.Key, out var ms) ? ms : new List<(List<(double X, double Y, double Z)>, BarDef)>()))
+                Pol(Geometria.Secao.DeslocamentoPoligono.FaceDaBarra(pts.Select(p => (b - p.Y, p.Z)).ToList(), bar.Closed, bar.DiameterMm / 20, cont, cobMax),
+                    "ae2", bar.Closed);
         }
         var est = planos.TryGetValue(BarRole.Stirrup, out var pe) ? pe.Bar : null;
 

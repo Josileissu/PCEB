@@ -40,6 +40,8 @@ public static class VigaRebarLayout
         var longs = TemplateVigaPreMoldada.LerLongitudinais(v, L, cobP, e, d, avisos);
 
         // ---------------- longitudinais ----------------
+        // a barra soldada da 1ª camada inferior: uma por ponta, na maior bitola da camada (solda todas as barras dela)
+        var lSolda = longs.Where(o => o.Inferior && o.Camada == 1).OrderByDescending(o => o.Bitola).FirstOrDefault();
         foreach (var l in longs)
         {
             double s = l.Inferior ? 1 : -1;
@@ -59,7 +61,7 @@ public static class VigaRebarLayout
                 bars.Add(new BarDef { Role = BarRole.Longitudinal, DiameterMm = l.Bitola, Steel = acoL, Points = pts, Normal = Loc.UnitB });
             }
             // barra transversal soldada nas pontas da 1ª camada inferior (NBR 9062 7.4/7.5)
-            if (l.Inferior && l.Camada == 1 && v.SimNao("InfSoldada"))
+            if (l == lSolda && v.SimNao("InfSoldada"))
             {
                 double z = z0 + cobF + t + l.Bitola / 20 + l.Bitola / 10;   // logo acima da camada (encostada nas barras)
                 foreach (double x in new[] { l.Ini + l.Bitola / 20, l.Fim - l.Bitola / 20 })
@@ -97,19 +99,24 @@ public static class VigaRebarLayout
         double ya0 = y0 + cobL + t / 2, ya1 = y0 + b - cobL - t / 2, za0 = z0 + cobF + t / 2;
         double za1 = z0 + h + capa - cobT - t / 2;
         bool aberto = v["EstTipo"] == TemplateVigaPreMoldada.EstAberto;
-        double sal = aberto ? Math.Max(0, v.Numero("EstSaliencia")) : 0;
-        List<Loc> Estribo(double x)
+        // ponta das pernas do aberto: a saliência acima do topo; com 2º estágio, o topo da capa menos o cobrimento (D63, item 12)
+        double zAberto = z0 + TemplateVigaPreMoldada.TopoEstribo(v, h);
+        // eixos dos ramos do estribo de face externa em x0 e largura w (seção); null = o estribo de 2 ramos da largura toda
+        List<Loc> Estribo(double x, (double X0, double W)? e0 = null)
         {
-            if (aberto) return new List<Loc> { P(x, ya0, z0 + h + sal), P(x, ya0, za0), P(x, ya1, za0), P(x, ya1, z0 + h + sal) };
-            return new List<Loc> { P(x, ya0, za0), P(x, ya1, za0), P(x, ya1, za1), P(x, ya0, za1) };
+            double ea = e0 is { } q ? y0 + q.X0 + t / 2 : ya0, eb = e0 is { } q2 ? y0 + q2.X0 + q2.W - t / 2 : ya1;
+            if (aberto) return new List<Loc> { P(x, ea, zAberto), P(x, ea, za0), P(x, eb, za0), P(x, eb, zAberto) };
+            return new List<Loc> { P(x, ea, za0), P(x, eb, za0), P(x, eb, za1), P(x, ea, za1) };
         }
         foreach (var z in zonas)
         {
             if (z.Contada > 0) continue;   // estribos curtos das aberturas (ver aviso)
-            AdicionarConjuntos(bars, z.Posicoes, x => new BarDef
-            {
-                Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x), Closed = !aberto, Hooks135 = !aberto, Normal = Loc.UnitA,
-            });
+            // 4/6 ramos (D63, item 5): estribos iguais sobrepostos, um conjunto por estribo da seção
+            foreach (var est in TemplateVigaPreMoldada.ArranjoEstribos(v, z.Ramos, b, h, longs).Estribos)
+                AdicionarConjuntos(bars, z.Posicoes, x => new BarDef
+                {
+                    Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x, est), Closed = !aberto, Hooks135 = !aberto, Normal = Loc.UnitA,
+                });
         }
 
         // consolo lateral para outra viga: estribos de suspensão EXTRAS da alma no trecho do consolo (os mesmos da elevação do CAD)
@@ -117,8 +124,13 @@ public static class VigaRebarLayout
         int nExtra = abaC.Existe && abaC.Consolo ? Math.Max(0, v.Inteiro("ConsoloSuspQtd")) : 0;
         double x0c = abaC.Ini + cobP, x1c = abaC.Fim - cobP;
         if (nExtra > 0 && x1c > x0c)
-            AdicionarConjuntos(bars, nExtra == 1 ? new List<double> { (x0c + x1c) / 2 } : Enumerable.Range(0, nExtra).Select(i => x0c + i * (x1c - x0c) / (nExtra - 1)).ToList(),
-                x => new BarDef { Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x), Closed = !aberto, Hooks135 = !aberto, Normal = Loc.UnitA });
+        {
+            // os ramos da zona do consolo (D63, item 5)
+            var zc = zonas.FirstOrDefault(q => (x0c + x1c) / 2 >= q.X1 - 1e-6 && (x0c + x1c) / 2 <= q.X2 + 1e-6);
+            foreach (var est in TemplateVigaPreMoldada.ArranjoEstribos(v, zc?.Ramos ?? 2, b, h, longs).Estribos)
+                AdicionarConjuntos(bars, nExtra == 1 ? new List<double> { (x0c + x1c) / 2 } : Enumerable.Range(0, nExtra).Select(i => x0c + i * (x1c - x0c) / (nExtra - 1)).ToList(),
+                    x => new BarDef { Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x, est), Closed = !aberto, Hooks135 = !aberto, Normal = Loc.UnitA });
+        }
 
         // ---------------- aba e ressalto (as mesmas funções da seção do CAD) ----------------
         AbaERessalto(bars, v, cfg, b, h, L, y0, z0, e, d, avisos);
@@ -171,6 +183,8 @@ public static class VigaRebarLayout
         var lixo = new List<string>();
         var e = TemplateVigaPreMoldada.LerExtremidade(v, true, catalogo, lixo);
         var d = TemplateVigaPreMoldada.LerExtremidade(v, false, catalogo, lixo);
+        // topo (face) dos estribos do dente e da suspensão: com 2º estágio, o topo da capa menos o cobrimento (D63, item 12)
+        double zTopoT = z0 + TemplateVigaPreMoldada.TopoTransversal(v, h);
         foreach (var (x, esq) in new[] { (e, true), (d, false) })
         {
             if (!x.TemDente) continue;
@@ -184,7 +198,7 @@ public static class VigaRebarLayout
                 {
                     Role = BarRole.BeamGerber, DiameterMm = dt.EstGerberBitola, Steel = acoT, Closed = true, Hooks135 = true, Normal = Loc.UnitA,
                     Points = { P(xx, y0 + cobL + tg / 2, zDente + cobF + tg / 2), P(xx, y0 + b - cobL - tg / 2, zDente + cobF + tg / 2),
-                               P(xx, y0 + b - cobL - tg / 2, z0 + h - cobT - tg / 2), P(xx, y0 + cobL + tg / 2, z0 + h - cobT - tg / 2) },
+                               P(xx, y0 + b - cobL - tg / 2, zTopoT - tg / 2), P(xx, y0 + cobL + tg / 2, zTopoT - tg / 2) },
                 });
             }
             if (dt.SuspQtd > 0 && dt.SuspBitola > 0)
@@ -194,7 +208,7 @@ public static class VigaRebarLayout
                 {
                     Role = BarRole.BeamHanger, DiameterMm = dt.SuspBitola, Steel = acoT, Closed = true, Hooks135 = true, Normal = Loc.UnitA,
                     Points = { P(xx, y0 + cobL + ts / 2, z0 + cobF + ts / 2), P(xx, y0 + b - cobL - ts / 2, z0 + cobF + ts / 2),
-                               P(xx, y0 + b - cobL - ts / 2, z0 + h - cobT - ts / 2), P(xx, y0 + cobL + ts / 2, z0 + h - cobT - ts / 2) },
+                               P(xx, y0 + b - cobL - ts / 2, zTopoT - ts / 2), P(xx, y0 + cobL + ts / 2, zTopoT - ts / 2) },
                 });
             }
             // tirante: uma camada junto da face de baixo do dente (sobre o apoio), dentro do estribo do dente, da ponta (a cobrimento) até
@@ -293,6 +307,8 @@ public static class VigaRebarLayout
                 if (aba.Direita) Estribos(TemplateVigaPreMoldada.PoligonoEstriboProprioAba(v, aba, b, 0, 0, true), true);
                 if (aba.Esquerda) Estribos(TemplateVigaPreMoldada.PoligonoEstriboProprioAba(v, aba, b, 0, 0, false), true);
             }
+            else if (TemplateVigaPreMoldada.GrampoUnicoNaAba(v, aba))
+                Estribos(TemplateVigaPreMoldada.PoligonoGrampoUnicoAba(v, aba, b, 0, 0), false);   // D63: uma barra para as duas abas
             else if (TemplateVigaPreMoldada.GrampoNaAba(v, aba))
             {
                 if (aba.Direita) Estribos(TemplateVigaPreMoldada.PoligonoGrampoAba(v, aba, b, 0, 0, true), false);

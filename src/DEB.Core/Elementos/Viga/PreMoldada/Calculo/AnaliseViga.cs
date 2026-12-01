@@ -440,7 +440,9 @@ public static class AnaliseViga
                          .Sum(l => l.Quantidade * Math.PI * l.Bitola * l.Bitola / 400);
         double phiInf = longs.Where(l => l.Inferior).Select(l => l.Bitola).DefaultIfEmpty(0).Max() / 10;
         double phiEst = (v.Numero("EstBitola") > 0 ? v.Numero("EstBitola") : 6.3) / 10;
-        double dUtil = h - v.Numero("CobFundo") - phiEst - phiInf / 2;
+        // d pelo centro de gravidade das inferiores nas posições reais (D63, item 4: bitolas compostas e feixes)
+        double? cgInf = TemplateVigaPreMoldada.CgInferior(longs, h, v.Numero("CobFundo"), v.Numero("CobTopo"), v.Numero("CobLateral"), phiEst * 10);
+        double dUtil = cgInf.HasValue ? h - cgInf.Value : h - v.Numero("CobFundo") - phiEst - phiInf / 2;
         double fctm = TabelasNbr.Fctm(fck) / 10;   // kN/cm²
         r.Mr = 1.5 * fctm * sVao.I / sVao.Zg / 100;   // kN·m
         double Xi(double t) => t > 70 ? 2 : 0.68 * Math.Pow(0.996, t) * Math.Pow(t, 0.32);

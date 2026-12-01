@@ -221,7 +221,7 @@ public sealed class ServicoJanelaViga
         }
         o.Definir("parametrosSecao", ps);
         var par = new TemplateVigaPreMoldada().Parametros;
-        foreach (var nome in new[] { "ExtE", "Aba", "ClasseAgressividade", "LongAco", "EstAco" })
+        foreach (var nome in new[] { "ExtE", "Aba", "ClasseAgressividade", "LongAco", "EstAco", TemplateVigaPreMoldada.ParCapaA })
             o.Definir("op" + nome, Textos(par.First(p => p.Nome == nome).Opcoes.Count > 0 ? par.First(p => p.Nome == nome).Opcoes : new List<string> { "CA-50", "CA-60" }));
         o.Definir("bitolasCordoalha", Textos(new[] { "9.5", "12.7", "15.2" }));
         o.Definir("bitolasEstribo", Textos(CalculoViga.BitolasEst.Select(b => Fmt.N(b, "0.#"))));

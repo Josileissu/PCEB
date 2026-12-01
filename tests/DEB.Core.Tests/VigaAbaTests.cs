@@ -146,13 +146,19 @@ public class VigaAbaTests
     [Fact]
     public void EstriboDaAbaFechadoEhOPadrao()
     {
-        var r = Gerar(v => { AbaElevadaInclinada(v); v["AbaEstForma"] = TemplateVigaPreMoldada.AbaEstribo; });
-        // estribo fechado na relação (com ganchos) e contorno fechado de 4 vértices na seção, com o fundo inclinado
-        var est = r.Barras.Single(b => b.Nome == "abaestribo");
-        Assert.True(est.Estribo);
-        var k = r.Contornos.First(c => c.Layer == "ARM-BARRA-DETALHE" && c.Fechado && c.Vertices.Count == 4 && c.Vertices.Max(p => p.X) - c.Vertices.Min(p => p.X) > 30);
-        Assert.True(k.Vertices.Select(p => p.Y).Distinct().Count() >= 3);
         Assert.Equal(TemplateVigaPreMoldada.AbaEstribo, new ValoresTemplate(new TemplateVigaPreMoldada().Parametros)["AbaEstForma"]);
+        // D63 (01/12/2026): aba de laje de um lado, INCLINADA, no modo padrão = grampo aberto com a perna de 40φ descendo pela face
+        // oposta da alma (5 vértices: topo, ponta, fundo inclinado, perna)
+        var r = Gerar(v => { AbaElevadaInclinada(v); v["AbaEstForma"] = TemplateVigaPreMoldada.AbaEstribo; });
+        var g = r.Barras.Single(b => b.Nome == "abaestribo");
+        Assert.False(g.Estribo);
+        Assert.Equal(5, g.Vertices.Count);
+        double perna = Math.Abs(g.Vertices[4].Y - g.Vertices[3].Y);
+        Assert.True(Math.Abs(perna - 40 * 0.8) < 0.5 || perna < 40 * 0.8, $"perna {perna} cm (40φ = 32, limitada pelo cobrimento do fundo)");
+        // seção L (aba RETANGULAR de um lado): continua o estribo fechado da aba, com ganchos
+        var rl = Gerar(v => { AbaElevadaInclinada(v); v["AbaAlturaPonta"] = "0"; v["AbaBase"] = "0"; v["AbaEstForma"] = TemplateVigaPreMoldada.AbaEstribo; });
+        Assert.True(rl.Barras.Single(b => b.Nome == "abaestribo").Estribo);
+        Assert.Contains(rl.Contornos, c => c.Layer == "ARM-BARRA-DETALHE" && c.Fechado && c.Vertices.Count == 4 && c.Vertices.Max(p => p.X) - c.Vertices.Min(p => p.X) > 30);
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Documentacao;
+using DEB.Core.Elementos.Viga.PreMoldada.Secoes;
 using DEB.Core.Motor;
 using DEB.Core.Normas.Verificacao;
 
@@ -48,6 +49,7 @@ public static class CalculoProtensao
         var e = TemplateVigaPreMoldada.LerExtremidade(v, true, catalogo, av);
         var d = TemplateVigaPreMoldada.LerExtremidade(v, false, catalogo, av);
         var aba = TemplateVigaPreMoldada.LerAba(v, h, L, e, d, av);
+        var ress = TemplateVigaPreMoldada.LerRessalto(v, b, h, av);
         var cords = TemplateVigaPreMoldada.LerCordoalhas(v, r.Avisos);
         if (modelos == null || modelos.Count == 0) { r.Avisos.Add("Protensão: sem modelo de esforços."); return r; }
 
@@ -59,12 +61,17 @@ public static class CalculoProtensao
         double fptk = ep.Fptk, fpyk = 0.9 * fptk, Ep = ep.EpGPa * 1000, fpyd = fpyk / gs, fptd = fptk / gs;
         string acoL = string.IsNullOrWhiteSpace(v["LongAco"]) ? "CA-50" : v["LongAco"], acoT = string.IsNullOrWhiteSpace(v["EstAco"]) ? "CA-50" : v["EstAco"];
         double fyd = TabelasNbr.Fyk(acoL) / gs, fywk = TabelasNbr.Fyk(acoT), fywd = Math.Min(fywk / gs, 435), Es = 210000;
-        double capa = TemplateVigaPreMoldada.Capa(v), fckL = capa > 0 ? fckCapa : fck;
+        double capa = TemplateVigaPreMoldada.Capa(v);
+        // a calha U não leva capa do 2º estágio (D63, 01/12/2026): também o contorno da janela reconhecido como calha
+        bool calha = TemplateVigaPreMoldada.CapaIgnoradaNaCalha(v);
+        if (!calha && capa > 0 && ep.ContornoVao != null && AnaliseViga.PoligonoValido(ep.ContornoVao) is { } pc)
+            try { calha = SecaoViga.Digitada(pc.Contorno).Familia == FamiliaSecaoViga.U; } catch (ArgumentException) { }
+        if (calha) { capa = 0; r.Avisos.Add(TemplateVigaPreMoldada.AvisoCalhaSemCapa); }
+        double fckL = capa > 0 ? fckCapa : fck;
         double ecsL = TabelasProtensao.AlfaI(fckL) * TabelasProtensao.Eci(fckL, k.AlfaE), nL = capa > 0 ? ecsL / ecs : 1;
         bool gradual = v.SimNao("LiberacaoGradual");
-        var caa = TabelasNbr.Classe(v["ClasseAgressividade"]);
-        int nivel = ep.Nivel >= 1 && ep.Nivel <= 3 ? ep.Nivel : caa == ClasseAgressividade.I ? 1 : caa == ClasseAgressividade.II ? 2 : 3;
-        r.Fck = fck; r.Fckj = fckj; r.Eci = eci; r.Ecij = ecij; r.Ecs = ecs; r.Ep = Ep; r.Fptk = fptk; r.Fpyd = fpyd; r.Nivel = nivel; r.Capa = capa;
+        var (nivel, nivelEscolhido) = TemplateVigaPreMoldada.NivelProtensao(v, ep.Nivel);   // D63: parâmetro da viga
+        r.Fck = fck; r.Fckj = fckj; r.Eci = eci; r.Ecij = ecij; r.Ecs = ecs; r.Ep = Ep; r.Fptk = fptk; r.Fpyd = fpyd; r.Nivel = nivel; r.NivelEscolhido = nivelEscolhido; r.Capa = capa;
         if (fckj > fck + 1e-9) r.Avisos.Add($"fcj na protensão ({N(fckj, "0.#")} MPa) é maior que o fck ({N(fck, "0.#")} MPa).");
         if (fckj < 21 - 1e-9) r.Avisos.Add($"fcj na protensão ({N(fckj, "0.#")} MPa) é baixo para protender; confira a resistência mínima do sistema de protensão.");
 
@@ -73,6 +80,12 @@ public static class CalculoProtensao
         var S = PerfilLarguras.DePoligono(poli != null ? poli.Contorno : AnaliseViga.ContornoSecao(L / 2, b, h, L, e, d, aba));
         r.Secao = S;
         bool comAba = poli != null || aba.Existe && aba.Em(L / 2);
+        // a mesa colaborante do 2º estágio é a do desenho (D63, ajuste do engenheiro de 01/12/2026): a mesma capa em T/L da folha e do
+        // concreto armado (CapaViga: lados com laje, b1 = mín(0,10·a; 0,5·b2) por lado, a pela opção da viga); a seção poligonal (do template
+        // ou os vértices da janela) com a capa no topo do polígono
+        SecaoViga secCapa = TemplateVigaPreMoldada.SecaoPoligonalEm(v);
+        if (secCapa == null && poli != null) try { secCapa = SecaoViga.Digitada(poli.Contorno); } catch (ArgumentException) { secCapa = null; }
+        CapaViga CapaPara(double vao) => secCapa != null ? TemplateVigaPreMoldada.CapaPoligono(v, secCapa, L, e, d, vao) : TemplateVigaPreMoldada.LerCapa(v, b, L, e, d, aba, ress, vao);
         // αF (fct,f = α·fctk,inf; 17.3.1): 1,5 retangular, 1,3 T invertido/I/poligonal; com capa, 1,2 na retangular (motor de referência)
         double alfaF = comAba ? 1.3 : capa > 0 ? 1.2 : 1.5;
 
@@ -125,6 +138,7 @@ public static class CalculoProtensao
             V = v, K = k, Ep_ = ep, R = r, S = S, L = L, Fck = fck, Fckj = fckj, FckL = fckL, Fctm = fctm, Fctmj = fctmj, Fctkinf = fctkinf, Fctksup = fctksup,
             Fctd = fctd, Eci = eci, Ecij = ecij, Ecs = ecs, Ep = Ep, Fptk = fptk, Fpyd = fpyd, Fptd = fptd, Fyd = fyd, Fywd = fywd, Fywk = fywk, Es = Es,
             Capa = capa, NL = nL, AlfaF = alfaF, Nivel = nivel, PhiF = phiF, EcsPorMil = ecsPorMil, Passiva = passiva, E = e, D = d, Aba = aba,
+            CapaPara = CapaPara,
         };
         foreach (var sol in modelos) r.Modelos.Add(Modelo(ctx, sol));
 
@@ -183,6 +197,8 @@ public static class CalculoProtensao
         public PassivaProtensao Passiva;
         public ExtremidadeViga E, D;
         public AbaViga Aba;
+        /// <summary>A capa do 2º estágio (mesa colaborante do desenho) para o vão de cálculo ℓ de um modelo.</summary>
+        public Func<double, CapaViga> CapaPara;
     }
 
     // ================================================================================================ um modelo de ligação
@@ -208,14 +224,11 @@ public static class CalculoProtensao
         int ia = Perto(xa), ib = Perto(xb), iMid = Perto((xa + xb) / 2);
         m.IMeio = iMid;
 
-        // ---- seção composta deste modelo (mesa colaborante, 14.6.2.2: a = ℓ, 0,75ℓ ou 0,6ℓ pelas pontas com momento)
-        double bTop = S.Largura(S.H);
-        double eInf = sol.LarguraInfluencia > 0 ? sol.LarguraInfluencia : bTop + 100;
-        int pontasComMomento = (sol.AlfaRE > 0 ? 1 : 0) + (sol.AlfaRD > 0 ? 1 : 0);
-        double aMesa = (pontasComMomento == 2 ? 0.6 : pontasComMomento == 1 ? 0.75 : 1) * lvao;
-        double b1 = Math.Max(0, Math.Min(0.1 * aMesa, 0.5 * (eInf - bTop)));
-        var C = c.Capa > 0 ? SecaoComposta.Com(S, bTop + 2 * b1, c.Capa, c.NL) : SecaoComposta.Sem(S);
-        m.LarguraColaborante = C.Bc; m.SecaoFinal = C;
+        // ---- seção composta deste modelo: a mesa colaborante do desenho (CapaViga, D63; 14.6.2.2 com a pela opção da viga e o ℓ deste
+        // modelo); antes era uma mesa própria pela largura de influência da laje, dos dois lados, com a pelas pontas com momento
+        var capaM = c.Capa > 0 ? c.CapaPara(lvao) : null;
+        var C = capaM != null && capaM.Existe ? SecaoComposta.Com(S, capaM.Bf, c.Capa, c.NL) : SecaoComposta.Sem(S);
+        m.LarguraColaborante = C.Bc; m.SecaoFinal = C; m.Capa = capaM;
         bool comp = c.Capa > 0, esc = comp && ep.Escorado;
 
         // ---- esforços característicos nas estações (kN·cm, kN)

@@ -30,8 +30,10 @@ internal static class MemoriaProtensao
                       $"perímetro u = {N(S.U, "0")} cm → espessura fictícia 2A/u = {N(r.EspessuraFicticia, "0.0")} cm.");
         if (c.Capa > 0)
             foreach (var m in r.Modelos)
-                p2.Linhas.Add($"{m.Nome}: capa de {N(c.Capa, "0.#")} cm (fck = {N(c.FckL, "0.#")} MPa) com largura colaborante bf = {N(m.LarguraColaborante, "0")} cm (14.6.2.2: b1 ≤ 0,1·a e ≤ metade da distância " +
-                              $"à viga vizinha; a = ℓ, 0,75ℓ ou 0,6ℓ pelas pontas com momento), homogeneizada por Ecs,capa/Ecs = {N(c.NL, "0.000")}.");
+                // a mesa colaborante é a do desenho (CapaViga; D63, ajuste do engenheiro de 01/12/2026), com o ℓ deste modelo
+                p2.Linhas.Add($"{m.Nome}: capa de {N(c.Capa, "0.#")} cm (fck = {N(c.FckL, "0.#")} MPa) com a mesa colaborante do desenho, bf = {N(m.LarguraColaborante, "0.#")} cm" +
+                              (m.Capa != null && m.Capa.Existe ? $" (seção {m.Capa.Forma}). {m.Capa.Memoria()}" : ".") +
+                              $" Seção composta homogeneizada por Ecs,capa/Ecs = {N(c.NL, "0.000")}.");
         r.Memoria.Add(p2);
 
         var p3 = new PassoMemoria { Titulo = "P3. Transferência e ancoragem da protensão (NBR 6118, 9.4.5)" };
@@ -72,7 +74,7 @@ internal static class MemoriaProtensao
         r.Memoria.Add(p5);
 
         var p6 = new PassoMemoria { Titulo = "P6. Tensões normais no ato da protensão e em serviço (NBR 6118, 17.2.4.3.2, 13.4.2 e Tabela 13.4)" };
-        p6.Linhas.Add($"Nível de protensão {(r.Nivel == 3 ? "3 (completa)" : r.Nivel == 2 ? "2 (limitada)" : "1 (parcial)")} " + (c.Ep_.Nivel > 0 ? "(digitado)" : "pela classe de agressividade (pré-tração)") +
+        p6.Linhas.Add($"Nível de protensão {(r.Nivel == 3 ? "3 (completa)" : r.Nivel == 2 ? "2 (limitada)" : "1 (parcial)")} " + (r.NivelEscolhido ? "(escolhido na viga)" : "pela classe de agressividade (pré-tração)") +
                       $": {(r.Nivel == 3 ? "ELS-F na rara e ELS-D na frequente" : r.Nivel == 2 ? "ELS-F na frequente e ELS-D na quase permanente" : "ELS-W (wk ≤ 0,2 mm) na frequente")}.");
         p6.Linhas.Add($"Ato (γp = {N(c.Ep_.GamaPAto)}): tração ≤ 1,2·fctm,j = {N(1.2 * c.Fctmj)} MPa; compressão ≤ 0,7·fcj = {N(0.7 * c.Fckj, "0.0")} MPa. Serviço: fct,f = α·fctk,inf = {N(c.AlfaF)} × {N(c.Fctkinf)} = " +
                       $"{N(c.AlfaF * c.Fctkinf)} MPa; compressão 0,45·fck (quase permanente) e 0,6·fck (frequente e rara).");

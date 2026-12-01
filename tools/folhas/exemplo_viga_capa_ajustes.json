@@ -1,0 +1,167 @@
+{
+  "titulo": "Capa do 2º estágio: a pela opção da viga, b2 por lado, seções poligonais com a capa e protendida com capa T (D63, ajustes de 01/12/2026)",
+  "folhas": [
+    {
+      "nome": "t_b2_lados",
+      "legenda": "Abas de laje dos dois lados, capa de 8 cm, a = 0,75ℓ (uma ponta contínua) e b2 diferente por lado: à esquerda a vizinha a 60 cm (b1 = 0,5·60 = 30), à direita sem limite (b1 = 0,10·0,75·577 = 43,3).",
+      "valores": {
+        "Nome": "VT3",
+        "B": "25",
+        "H": "60",
+        "L": "600",
+        "ExtE": "Reta",
+        "ExtD": "Reta",
+        "Aba": "Dois lados (T invertido)",
+        "AbaLargura": "15",
+        "AbaAltura": "20",
+        "SegEstagio": "Sim",
+        "SegEstagioCapa": "8",
+        "SegEstagioA": "Uma ponta contínua a = 0,75ℓ",
+        "SegEstagioB2E": "60",
+        "SegEstagioB2D": "0",
+        "Longitudinais": "Inferior|4|16|1|0|0||;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1000,
+            0,
+            2150,
+            420
+          ],
+          "legenda": "SEÇÃO A-A (forma, com a capa e as cotas b1 e bf) e SEÇÃO A-A - ARMADURA (transversal até o topo da capa)"
+        }
+      ]
+    },
+    {
+      "nome": "secao_I",
+      "legenda": "Seção I com capa de 10 cm: a mesa superior sai dos dois lados da alma → capa em T; b1 medido da face da alma (bw = 12; NBR 6118, 14.6.2.2): esquerda b2 = 120 → 60, direita 0,10·a = 147,7; bf = 12 + 60 + 147,7 = 219,7 (a capa nunca menor que a mesa de 40). As peças da I sobem até o topo da capa menos o cobrimento.",
+      "valores": {
+        "Nome": "V21",
+        "L": "1500",
+        "ExtE": "Reta",
+        "ExtD": "Reta",
+        "SecaoForma": "I com mísulas",
+        "SecaoParametros": "bw=12;h=140;bs=40;hs=12;ms=8;bi=40;hi=18;mi=8",
+        "EstBitola": "8",
+        "SegEstagio": "Sim",
+        "SegEstagioCapa": "10",
+        "SegEstagioB2E": "120",
+        "SegEstagioB2D": "0",
+        "Longitudinais": "Inferior|4|12.5|1|0|0||;Pele|5|8|1|0|0||"
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1120,
+            10,
+            1940,
+            270
+          ],
+          "legenda": "SEÇÃO A-A (forma, com a capa e as cotas b1 e bf) e SEÇÃO A-A - ARMADURA (transversal até o topo da capa)"
+        }
+      ]
+    },
+    {
+      "nome": "calha_U",
+      "legenda": "Calha U com o 2º estágio marcado (8 cm): a calha não leva capa (ajuste do engenheiro de 01/12/2026) — sem capa no desenho, sem seção composta e sem estribos subindo; aviso \"calha não leva capa do 2º estágio\" nos avisos do template.",
+      "valores": {
+        "Nome": "C2",
+        "L": "1197",
+        "ExtE": "Reta",
+        "ExtD": "Reta",
+        "SecaoForma": "Calha U",
+        "SecaoParametros": "b=40;hE=57;hD=40;hf=10;tTopo=5;tBase=8",
+        "CobFundo": "1.5",
+        "CobTopo": "1.5",
+        "CobLateral": "1.5",
+        "CobPontas": "1.5",
+        "EstBitola": "5",
+        "SegEstagio": "Sim",
+        "SegEstagioCapa": "8",
+        "Longitudinais": "Inferior|2|10|1|0|0||"
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1340,
+            20,
+            2090,
+            230
+          ],
+          "legenda": "SEÇÃO A-A (forma, sem capa) e SEÇÃO A-A - ARMADURA (transversal até o topo da calha)"
+        }
+      ]
+    },
+    {
+      "nome": "terca_T",
+      "legenda": "Terça T com capa de 5 cm: mesa bf = 21 dos dois lados → capa em T, b1 medido da face da alma; a perna única e o estribo das pontas sobem até a capa.",
+      "valores": {
+        "Nome": "T1",
+        "L": "1000",
+        "ExtE": "Reta",
+        "ExtD": "Reta",
+        "SecaoForma": "Terça T (pontas cheias)",
+        "SecaoParametros": "",
+        "CobFundo": "2.5",
+        "CobTopo": "2.5",
+        "CobLateral": "2.5",
+        "EstBitola": "5",
+        "SegEstagio": "Sim",
+        "SegEstagioCapa": "5",
+        "SegEstagioB2E": "100",
+        "SegEstagioB2D": "100",
+        "Longitudinais": "Inferior|1|12.5|1|0|0||"
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1000,
+            0,
+            2150,
+            420
+          ],
+          "legenda": "SEÇÃO A-A (forma, com a capa e as cotas b1 e bf) e SEÇÃO A-A - ARMADURA (transversal até o topo da capa)"
+        }
+      ]
+    },
+    {
+      "nome": "protendida_T",
+      "legenda": "Protendida com abas de laje dos dois lados e capa de 10 cm: a capa em T da folha é a mesma mesa colaborante que o cálculo da protensão usa na seção composta (a = ℓ, b2 = 0 → b1 = 0,10·ℓ de cada lado).",
+      "valores": {
+        "Nome": "VP2",
+        "B": "30",
+        "H": "70",
+        "L": "1000",
+        "ExtE": "Reta",
+        "ExtD": "Reta",
+        "Aba": "Dois lados (T invertido)",
+        "AbaLargura": "15",
+        "AbaAltura": "20",
+        "Fck": "40",
+        "FcjSaque": "25",
+        "Protendida": "Sim",
+        "Cordoalhas": "1|4|12.7|0|0|14;2|2|12.7|100|100|14",
+        "SegEstagio": "Sim",
+        "SegEstagioCapa": "10",
+        "Longitudinais": "Inferior|2|12.5|1|0|0||;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1000,
+            0,
+            2150,
+            420
+          ],
+          "legenda": "SEÇÃO A-A (forma, com a capa e as cotas b1 e bf) e SEÇÃO A-A - ARMADURA (transversal até o topo da capa)"
+        }
+      ]
+    }
+  ]
+}

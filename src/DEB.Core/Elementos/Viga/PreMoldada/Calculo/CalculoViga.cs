@@ -34,6 +34,10 @@ public sealed class ResultadoCalculoViga
     public double B { get; set; }
     public double H { get; set; }
     public double Capa { get; set; }
+    /// <summary>Capa do 2º estágio com a mesa colaborante (D63, item 11; NBR 6118 14.6.2.2): bf, a forma (T, L, retangular) e a conta.</summary>
+    public CapaViga CapaSecao { get; set; }
+    /// <summary>Largura da capa na seção composta (cm; 0 = sem capa): bf da mesa colaborante.</summary>
+    public double LarguraCapa { get; set; }
     /// <summary>Seção do concreto armado (D57): a descrição do polígono (ou "retangular b × h") e se o cálculo integrou o polígono.</summary>
     public string SecaoDescricao { get; set; } = "";
     public bool SecaoPoligonal { get; set; }
@@ -95,6 +99,9 @@ public sealed class ResultadoCalculoViga
     public double EspPonta { get; set; }
     public double EspVao { get; set; }
     public double ZonaPonta { get; set; }
+    /// <summary>Ramos dos estribos usados no cálculo (os escolhidos na viga, D63, item 5): pontas e vão.</summary>
+    public int RamosPonta { get; set; } = 2;
+    public int RamosVao { get; set; } = 2;
     public double VRd2 { get; set; }
     public double Vc { get; set; }
     public double VdSobreVRd2 => VRd2 > 0 ? Math.Max(VdE, VdD) / VRd2 : 0;
@@ -267,6 +274,9 @@ public static class CalculoViga
         var aba = TemplateVigaPreMoldada.LerAba(v, h, L, e, d, avisosLeitura);
         var ress = TemplateVigaPreMoldada.LerRessalto(v, b, h, avisosLeitura);
         double capa = TemplateVigaPreMoldada.Capa(v);
+        // a calha U não leva capa do 2º estágio (D63, 01/12/2026): também a seção digitada na janela reconhecida como calha
+        if (TemplateVigaPreMoldada.CapaIgnoradaNaCalha(v) || capa > 0 && secao?.Familia == FamiliaSecaoViga.U)
+        { capa = 0; r.Avisos.Add(TemplateVigaPreMoldada.AvisoCalhaSemCapa); }
         r.L = L; r.B = b; r.H = h; r.Capa = capa;
         // seção do concreto armado (D57): o polígono; sem ele, a alma b × h. Seção de gerador ou digitada: b e h do template são a alma e a
         // altura do polígono; a capa fica sobre a largura do topo dele
@@ -274,7 +284,6 @@ public static class CalculoViga
         bool doPoligono = secao != null && !ca.Retangular;
         bool deGerador = doPoligono && secao.Familia != FamiliaSecaoViga.T && secao.Familia != FamiliaSecaoViga.TInvertido && secao.Familia != FamiliaSecaoViga.L && secao.Familia != FamiliaSecaoViga.ComAba;
         double bTopo = deGerador ? ca.Largura(ca.H) : b;
-        var caC = capa > 0 ? new ConcretoArmadoSecao(ca.Secao, capa, bTopo) : ca;   // composta com a capa (2º estágio)
         r.SecaoDescricao = secao?.Descricao ?? $"retangular {N(b, "0.#")} × {N(h, "0.#")}";
         r.SecaoPoligonal = doPoligono;
 
@@ -291,6 +300,13 @@ public static class CalculoViga
         // ---------------- 1. geometria, apoios e cargas ----------------
         r.ApoioE = analise != null ? analise.ApoioE : cargas.ApoioE > 0 ? cargas.ApoioE : ApoioAutomatico(e);
         r.ApoioD = analise != null ? analise.ApoioD : cargas.ApoioD > 0 ? cargas.ApoioD : ApoioAutomatico(d);
+        // composta com a capa (2º estágio): a mesa colaborante da NBR 6118 (14.6.2.2, D63 item 11) — T com abas de laje dos dois lados,
+        // L com laje de um lado (aba ou ressalto), retangular sem laje lateral; a = o vão de cálculo (biapoiada)
+        // a = ℓ × o fator da opção da viga; seção poligonal (I, calha, terça, vértices): a capa no topo do polígono (ajuste de 01/12/2026)
+        var capaSec = deGerador ? TemplateVigaPreMoldada.CapaPoligono(v, secao, L, e, d, r.Vao) : TemplateVigaPreMoldada.LerCapa(v, b, L, e, d, aba, ress, r.Vao);
+        double bCapa = deGerador ? capaSec.Bf : bTopo + capaSec.B1E + capaSec.B1D;
+        var caC = capa > 0 ? new ConcretoArmadoSecao(ca.Secao, capa, bCapa) : ca;
+        r.CapaSecao = capaSec; r.LarguraCapa = capa > 0 ? bCapa : 0;
         double vol = TemplateVigaPreMoldada.Volume(b, h, L, e, d) + aba.VolumeCm3 / 1e6 + ress.VolumeCm3(L) / 1e6;   // m³
         // com a análise, o peso próprio é o dela (o mesmo volume; com a seção do vão poligonal, o do polígono — D56)
         r.G1 = analise != null ? analise.PPViga : vol * gc / (L / 100);
@@ -335,6 +351,7 @@ public static class CalculoViga
                       $" → vão de cálculo ℓ = {N(r.Vao, "0.#")} cm.");
         m1.Linhas.Add($"Peso próprio: volume {N(vol, "0.000")} m³ × {N(gc, "0.#")} kN/m³ / {N(L / 100, "0.00")} m = g1 = {N(r.G1, "0.00")} kN/m.");
         if (capa > 0) m1.Linhas.Add($"Capa sobre a viga: {N(b / 100, "0.00")} × {N(capa / 100, "0.00")} m × {N(gc, "0.#")} kN/m³ = {N(r.GCapa, "0.00")} kN/m.");
+        if (capa > 0) m1.Linhas.Add(capaSec.Memoria() + (capaSec.TemMesa ? " A capa fora da viga (sobre a laje) é carga da laje (g2), não entra no peso próprio." : ""));
         m1.Linhas.Add($"Permanente adicional (digitada): g2 = {N(cargas.G, "0.00")} kN/m; variável: q = {N(cargas.Q, "0.00")} kN/m.");
         if (cargas.GAba > 0 || cargas.QAba > 0)
             m1.Linhas.Add($"Na aba (por lado{(ladosAba == 2 ? ", dois lados" : "")}): g = {N(cargas.GAba, "0.00")} kN/m, q = {N(cargas.QAba, "0.00")} kN/m → " +
@@ -479,13 +496,16 @@ public static class CalculoViga
             var f = caC.Armadura(mat, r.MdMax * 100, dd + capa, cobT + phiTcm + 0.8);
             r.XLn = f.X;
             m3.Linhas.Add($"d = h − (cobrimento + estribo + CG das barras) = {N(dd, "0.0")} cm" + (capa > 0 ? $" (peça); com a capa, d = {N(dd + capa, "0.0")} cm" : "") + ".");
-            if (doPoligono)
-                m3.Linhas.Add($"Bloco comprimido integrado no polígono: αc·fcd{(caC.FatorBloco(f.X, true) < 1 ? "·0,9 (largura diminui para a borda comprimida, 17.2.2 e)" : "")}·∫b(z)dz em λx, " +
+            if (capaSec.TemMesa)
+                m3.Linhas.Add($"Momento positivo no 2º estágio: a mesa colaborante (bf = {N(bCapa, "0.#")} cm, hf = {N(capa, "0.#")} cm, seção {capaSec.Forma}) entra na compressão; " +
+                              (mat.Lambda * f.X <= capa + 1e-9 ? $"λx = {N(mat.Lambda * f.X, "0.0")} cm ≤ hf: o bloco comprimido fica na capa." : $"λx = {N(mat.Lambda * f.X, "0.0")} cm > hf: o bloco comprimido desce na alma."));
+            if (doPoligono || !caC.Retangular)
+                m3.Linhas.Add($"Bloco comprimido integrado {(doPoligono ? "no polígono" : "na seção composta")}: αc·fcd{(caC.FatorBloco(f.X, true) < 1 ? "·0,9 (largura diminui para a borda comprimida, 17.2.2 e)" : "")}·∫b(z)dz em λx, " +
                               $"momento em torno da armadura: x = {N(f.X, "0.0")} cm → x/d = {N(f.XsobreD, "0.000")}" + (f.AsCompr > 0 ? $" > {N(mat.XdLim)}: armadura dupla, As' = {N(f.AsCompr)} cm²" : "") + ".");
             else
             m3.Linhas.Add($"x = (d/λ)·[1 − √(1 − 2·Md/(αc·fcd·b·d²))] = {N(f.X, "0.0")} cm → x/d = {N(f.XsobreD, "0.000")}" +
                           (f.AsCompr > 0 ? $" > {N(mat.XdLim)}: armadura dupla, As' = {N(f.AsCompr)} cm²" : "") + ".");
-            m3.Linhas.Add($"As = {(doPoligono ? "Rcc/fyd" : "Md/(fyd·(d − λx/2))")} = {N(f.As)} cm²" + (capa > 0 ? $"; 1º estágio: {N(ca.Armadura(mat, MdG1 * 100, dd, cobT + phiTcm + 0.8).As)} cm²" : "") +
+            m3.Linhas.Add($"As = {(doPoligono || !caC.Retangular ? "Rcc/fyd" : "Md/(fyd·(d − λx/2))")} = {N(f.As)} cm²" + (capa > 0 ? $"; 1º estágio: {N(ca.Armadura(mat, MdG1 * 100, dd, cobT + phiTcm + 0.8).As)} cm²" : "") +
                           $" → As,nec = {N(Math.Max(asNecMelhor, r.AsMin))} cm².");
             m3.Linhas.Add($"Proposta: {melhor.Texto} = {N(melhor.Area)} cm² (espaçamento livre ≥ {N(ah, "0.0#")} cm, 18.3.2.2).");
             r.Verificacoes.Add(K("K1", "Flexão", "Armadura inferior de flexão (ELU)", $"{melhor.Texto} = {N(melhor.Area)} cm²",
@@ -671,7 +691,12 @@ public static class CalculoViga
         double rhoMin = 0.2 * fctm * 10 / fywk;   // ρsw,mín
         double aswMin = rhoMin * bw;              // cm²/cm
         double AswS(double vd) => Math.Max(aswMin, Math.Max(0, vd - r.Vc) / (0.9 * dV * fywd));
-        // cortante + torção (17.7.2.2): soma por ramo — os 2 ramos do cortante + 2 × o ramo da torção (um em cada parede)
+        // cortante + torção (17.7.2.2): soma por ramo — o cortante dividido pelos n ramos + o ramo da torção em cada ramo (estribos iguais:
+        // os de fora levam a torção, todos têm a mesma bitola) → total n·(Asw/n + A90) = Asw + n·A90. Ramos por zona (D63, item 5): os
+        // escolhidos para as pontas e para o vão (2, 4 ou 6; seção poligonal, 2); a proposta não muda o número de ramos.
+        bool poligonalTpl = TemplateVigaPreMoldada.SecaoPoligonalEm(v) != null;
+        int nRP = poligonalTpl ? 2 : TemplateVigaPreMoldada.RamosEstribo(v, true), nRV = poligonalTpl ? 2 : TemplateVigaPreMoldada.RamosEstribo(v, false);
+        r.RamosPonta = nRP; r.RamosVao = nRV;
         // aba de laje (consolo corrido): a carga da laje sobe pelos estribos da alma no trecho da aba (suspensão, NBR 6118 18.3.6)
         double fdAbaPorCm = 0;   // kN/cm, todos os lados
         if (aba.Existe && !aba.Consolo && (cargas.GAba > 0 || cargas.QAba > 0))
@@ -690,10 +715,10 @@ public static class CalculoViga
             r.AsSuspConsolo = r.FdConsolo / Math.Min(fywd, 43.5);
         }
         double SuspEm(double x) => fdAbaPorCm > 0 && aba.Em(x) ? fdAbaPorCm / fywd : 0;
-        double AswFinal(double vd, double x) => Math.Max(aswMin, Math.Max(0, vd - r.Vc) / (0.9 * dV * fywd) + 2 * As90Em(x)) + SuspEm(x);
-        double AswTrans(double x) => capa <= 0 ? 0 : Math.Max(aswMin, Math.Max(0, Vd1(x) - vcT) / (0.9 * dV1 * fywd) + 2 * As90Em(x)) + SuspEm(x);
-        double AswTot(double vd, double x) => Math.Max(AswFinal(vd, x), AswTrans(x));
-        double aswPonta = Math.Max(AswTot(r.VdE, xa + 1e-6), AswTot(r.VdD, xb - 1e-6));
+        double AswFinal(double vd, double x, int n) => Math.Max(aswMin, Math.Max(0, vd - r.Vc) / (0.9 * dV * fywd) + n * As90Em(x)) + SuspEm(x);
+        double AswTrans(double x, int n) => capa <= 0 ? 0 : Math.Max(aswMin, Math.Max(0, Vd1(x) - vcT) / (0.9 * dV1 * fywd) + n * As90Em(x)) + SuspEm(x);
+        double AswTot(double vd, double x, int n) => Math.Max(AswFinal(vd, x, n), AswTrans(x, n));
+        double aswPonta = Math.Max(AswTot(r.VdE, xa + 1e-6, nRP), AswTot(r.VdD, xb - 1e-6, nRP));
         bool rigoroso = vdMax > 0.67 * r.VRd2;
         double sMax = rigoroso ? Math.Min(0.3 * dV, 20) : Math.Min(0.6 * dV, 30);
         if (capa > 0) sMax = Math.Min(sMax, vd1Max > 0.67 * vrd2T ? Math.Min(0.3 * dV1, 20) : Math.Min(0.6 * dV1, 30));   // a peça sozinha
@@ -703,18 +728,18 @@ public static class CalculoViga
         foreach (double p in BitolasEst.Where(x => x >= phiT0 - 1e-6).DefaultIfEmpty(phiT0))
         {
             phiEst = p;
-            sP = Math.Min(Math.Min(Arred(2 * A(p) / aswPonta), sMax), espPadP);
+            sP = Math.Min(Math.Min(Arred(nRP * A(p) / aswPonta), sMax), espPadP);
             if (sP >= 7.5 - 1e-9) break;
         }
-        if (sP < 5) { r.Avisos.Add($"Estribos: com ø{N(phiEst, "0.#")} o espaçamento nas pontas fica {N(sP, "0.#")} cm — usar 4 ramos ou aumentar a seção."); sP = Math.Max(sP, 2.5); }
-        double sV = Math.Min(Math.Min(Arred(2 * A(phiEst) / aswMin), sMax), espPadV);
-        if (sV < sP) sV = sP;
+        if (sP < 5) { r.Avisos.Add($"Estribos: com ø{N(phiEst, "0.#")} o espaçamento nas pontas fica {N(sP, "0.#")} cm — " + (nRP < 6 ? $"usar {nRP + 2} ramos ou aumentar a seção." : "aumentar a seção.")); sP = Math.Max(sP, 2.5); }
+        double sV = Math.Min(Math.Min(Arred(nRV * A(phiEst) / aswMin), sMax), espPadV);
+        if (sV < sP && nRV == nRP) sV = sP;
         // zona das pontas: até onde a cortante pede mais que o espaçamento do vão (das duas pontas, a maior; o template é simétrico)
-        double capV = 2 * A(phiEst) / sV;
+        double capV = nRV * A(phiEst) / sV;
         double xFimE = xa, xIniD = xb;
         foreach (var p in r.Diagrama)
         {
-            if (AswTot(Math.Abs(p.Vd), p.X) <= capV + 1e-12) continue;
+            if (AswTot(Math.Abs(p.Vd), p.X, nRV) <= capV + 1e-12) continue;
             if (p.X <= (xa + xb) / 2) xFimE = Math.Max(xFimE, p.X); else xIniD = Math.Min(xIniD, p.X);
         }
         double x0E = (e.TemDente ? e.CompDente : 0) + cobP, x0D = (d.TemDente ? d.CompDente : 0) + cobP;
@@ -722,7 +747,7 @@ public static class CalculoViga
         zona = Math.Ceiling(zona / 10 - 1e-9) * 10;
         double zonaPad = Math.Max(0, v.Numero("EstZonaPonta"));
         if (zona > 0 || zonaPad > 0) zona = Math.Max(zona, zonaPad);
-        if (sV <= sP + 1e-9) zona = 0;   // um espaçamento só
+        if (sV <= sP + 1e-9 && nRV == nRP) zona = 0;   // um espaçamento só (com ramos diferentes a zona das pontas fica)
         r.EstBitola = phiEst; r.EspPonta = sP; r.EspVao = sV; r.ZonaPonta = zona;
         var m5 = new PassoMemoria { Titulo = "5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)" };
         if (doPoligono) m5.Linhas.Add($"bw = {N(bw, "0.0")} cm: a menor largura do polígono entre a linha neutra (x = {N(r.XLn, "0.0")} cm do topo) e a armadura tracionada (D57).");
@@ -731,20 +756,20 @@ public static class CalculoViga
         if (capa > 0)
             m5.Linhas.Add($"2º estágio (D62): d = d da peça {N(dV1, "0.0")} + capa {N(capa, "0.#")} = {N(dV, "0.0")} cm com todas as cargas. Fase transitória (capa fresca, peça sozinha): " +
                           $"g = PP {N(r.G1, "0.00")} + capa {N(r.GCapa, "0.00")} + laje {N(gTrans - r.G1 - r.GCapa, "0.00")} = {N(gTrans, "0.00")} kN/m → Vd = {N(vd1Max, "0.0")} kN; d = {N(dV1, "0.0")} cm, " +
-                          $"VRd2 = {N(vrd2T, "0.0")} kN, Vc = {N(vcT, "0.0")} kN, Asw/s = {N(AswTrans(xa + 1e-6) * 100, "0.00")} cm²/m na ponta. Os estribos atendem às duas fases.");
+                          $"VRd2 = {N(vrd2T, "0.0")} kN, Vc = {N(vcT, "0.0")} kN, Asw/s = {N(AswTrans(xa + 1e-6, nRP) * 100, "0.00")} cm²/m na ponta. Os estribos atendem às duas fases.");
         m5.Linhas.Add($"Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = {N(fywd * 10, "0")} MPa; mínimo ρsw = 0,2·fctm/fywk = {N(rhoMin * 100, "0.000")} % → {N(aswMin * 100, "0.00")} cm²/m.");
         if (fdAbaPorCm > 0)
             m5.Linhas.Add($"Suspensão da carga da aba no trecho dela (18.3.6): Fd = {N(fdAbaPorCm * 100, "0.0")} kN/m ÷ fywd = {N(r.AsSuspAba, "0.00")} cm²/m, somada aos estribos da alma (a favor da segurança: sem contar o ramo do estribo da aba na face oposta).");
-        m5.Linhas.Add($"Na ponta: Asw/s = {N(aswPonta * 100, "0.00")} cm²/m" + (st != null || fdAbaPorCm > 0 ? $" (cortante {N(AswS(vdMax) * 100, "0.00")}" + (st != null ? $" + torção 2 × {N(As90Em(xa + 1e-6) * 100, "0.00")}, passo 10" : "") +
+        m5.Linhas.Add($"Na ponta: Asw/s = {N(aswPonta * 100, "0.00")} cm²/m" + (st != null || fdAbaPorCm > 0 ? $" (cortante {N(AswS(vdMax) * 100, "0.00")}" + (st != null ? $" + torção {nRP} × {N(As90Em(xa + 1e-6) * 100, "0.00")}, passo 10" : "") +
                        (SuspEm(xa + 1e-6) > 0 ? $" + suspensão da aba {N(SuspEm(xa + 1e-6) * 100, "0.00")}" : "") + ")" : "") +
-                      $" → ø{N(phiEst, "0.#")} c/{N(sP, "0.#")} (2 ramos = {N(2 * A(phiEst) / sP * 100, "0.00")} cm²/m).");
-        m5.Linhas.Add($"No vão: ø{N(phiEst, "0.#")} c/{N(sV, "0.#")}; s,máx = {(rigoroso ? "0,3d ≤ 20 cm" : "0,6d ≤ 30 cm")} = {N(sMax, "0.#")} cm (18.3.3.2)" +
+                      $" → ø{N(phiEst, "0.#")} c/{N(sP, "0.#")} ({nRP} ramos: As,sw = {nRP}·A(ø)/s = {N(nRP * A(phiEst) / sP * 100, "0.00")} cm²/m).");
+        m5.Linhas.Add($"No vão: ø{N(phiEst, "0.#")} c/{N(sV, "0.#")} ({nRV} ramos = {N(nRV * A(phiEst) / sV * 100, "0.00")} cm²/m); s,máx = {(rigoroso ? "0,3d ≤ 20 cm" : "0,6d ≤ 30 cm")} = {N(sMax, "0.#")} cm (18.3.3.2)" +
                       (zona > 0 ? $"; zona das pontas: {N(zona, "0")} cm a partir da face do dente (ou da ponta)." : "."));
         m5.Linhas.Add($"O padrão do escritório é o mínimo: espaçamentos até {N(espPadP, "0.#")} (pontas) e {N(espPadV, "0.#")} cm (vão), bitola a partir de ø{N(phiT0, "0.#")}.");
         r.Memoria.Add(m5);
         // para a janela: VRd3 dos estribos propostos, zona das pontas e decalagem aℓ (modelo I)
-        r.VRd3Ponta = r.Vc + 2 * A(phiEst) / sP * 0.9 * dV * fywd;
-        r.VRd3Vao = r.Vc + 2 * A(phiEst) / sV * 0.9 * dV * fywd;
+        r.VRd3Ponta = r.Vc + nRP * A(phiEst) / sP * 0.9 * dV * fywd;
+        r.VRd3Vao = r.Vc + nRV * A(phiEst) / sV * 0.9 * dV * fywd;
         r.XZonaE = zona > 0 ? x0E + zona : L / 2; r.XZonaD = zona > 0 ? L - x0D - zona : L / 2;
         r.Al = vdMax > r.Vc + 1e-9 ? Math.Min(dV, Math.Max(0.5 * dV, dV * vdMax / (2 * (vdMax - r.Vc)))) : dV;
         m5.Linhas.Add($"VRd3 = Vc + Vsw: pontas {N(r.VRd3Ponta, "0.0")} kN, vão {N(r.VRd3Vao, "0.0")} kN. Decalagem do diagrama de Md: aℓ = {N(r.Al, "0.0")} cm (17.4.2.2 c).");
@@ -753,8 +778,8 @@ public static class CalculoViga
         if (capa > 0)
             r.Verificacoes.Add(K("K47", "Cisalhamento", "Compressão das bielas na fase transitória (peça sozinha, capa fresca)", $"Vd = {N(vd1Max, "0.0")} kN", $"≤ VRd2 = {N(vrd2T, "0.0")} kN",
                 vd1Max > vrd2T, "NBR 6118, 17.4.2.2; NBR 9062, 11.3", dica: "Aumente a largura da peça ou escore a viga até a capa endurecer."));
-        r.Verificacoes.Add(K("K6", "Cisalhamento", st != null ? "Estribos nas pontas (Asw/s, cortante + torção)" : "Estribos nas pontas (Asw/s)", $"{N(2 * A(phiEst) / sP * 100, "0.00")} cm²/m",
-            $"≥ {N(aswPonta * 100, "0.00")} cm²/m", 2 * A(phiEst) / sP < aswPonta - 1e-12, st != null ? "NBR 6118, 17.4.2.2 e 17.7.2.2" : "NBR 6118, 17.4.2.2"));
+        r.Verificacoes.Add(K("K6", "Cisalhamento", st != null ? "Estribos nas pontas (Asw/s, cortante + torção)" : "Estribos nas pontas (Asw/s)", $"{N(nRP * A(phiEst) / sP * 100, "0.00")} cm²/m" + (nRP != 2 ? $" ({nRP} ramos)" : ""),
+            $"≥ {N(aswPonta * 100, "0.00")} cm²/m", nRP * A(phiEst) / sP < aswPonta - 1e-12, st != null ? "NBR 6118, 17.4.2.2 e 17.7.2.2" : "NBR 6118, 17.4.2.2"));
         r.Verificacoes.Add(K("K7", "Cisalhamento", "Espaçamento máximo dos estribos com o Vd", $"{N(Math.Max(sP, sV), "0.#")} cm",
             $"≤ {N(sMax, "0.#")} cm ({(rigoroso ? "Vd > 0,67·VRd2" : "Vd ≤ 0,67·VRd2")})", Math.Max(sP, sV) > sMax + 1e-9, "NBR 6118, 18.3.3.2"));
         if (rp != null && rp.Modelos.Count > 0)
@@ -879,10 +904,10 @@ public static class CalculoViga
                 r.AbaEstBitola = arr.Phi; r.AbaEstEsp = arr.S;
             }
             else r.Avisos.Add("Consolo lateral: o tirante não cabe em estribos no comprimento do consolo — aumentar o consolo ou usar barras de tirante.");
-            int nSusC = Math.Max(2, (int)Math.Ceiling(r.AsSuspConsolo / (2 * A(r.EstBitola > 0 ? r.EstBitola : 8)) - 1e-9));
+            int nSusC = Math.Max(2, (int)Math.Ceiling(r.AsSuspConsolo / (r.RamosVao * A(r.EstBitola > 0 ? r.EstBitola : 8)) - 1e-9));
             r.ConsoloSuspQtd = nSusC;
             m5d.Linhas.Add($"Suspensão da carga indireta (7.3.8): As = Fd/fyd = {N(r.AsSuspConsolo)} cm² em estribos fechados PRÓPRIOS da alma, no trecho do consolo, " +
-                           $"além dos de cortante → {nSusC} estribos ø{N(r.EstBitola > 0 ? r.EstBitola : 8, "0.#")} (2 ramos).");
+                           $"além dos de cortante → {nSusC} estribos ø{N(r.EstBitola > 0 ? r.EstBitola : 8, "0.#")} ({r.RamosVao} ramos).");
             r.Verificacoes.Add(K("K31", "Consolo", "Estribos de suspensão próprios no trecho do consolo (além dos de cortante)", $"{nSusC} ø{N(r.EstBitola > 0 ? r.EstBitola : 8, "0.#")}",
                 $"≥ {N(r.AsSuspConsolo)} cm²", true, "NBR 9062, 7.3.8", SituacaoVerificacao.Conferir,
                 "Desenhados no trecho do consolo (faixa \"SUSPENSÃO DO CONSOLO\"): confira o alojamento entre os estribos da zona."));
@@ -1223,7 +1248,7 @@ public static class CalculoViga
                 double ma1 = q1.Pontos().Max(q1.M);
                 double rel1 = ma1 > 0 ? Math.Min(1, Math.Pow(mr / ma1, 3)) : 1, ie1 = Math.Min(ic, rel1 * ic + (1 - rel1) * i2);
                 var (icC, zgC) = caC.BrutaPerfil();
-                double mrC = (caC.Retangular ? 1.5 : FatorMr(secao)) * fctm * icC / zgC;
+                double mrC = (caC.Retangular ? 1.5 : secao == null ? 1.2 : FatorMr(secao)) * fctm * icC / zgC;   // capa em T/L sobre a retangular: 1,2
                 var (x2C, i2C) = caC.EstadioII(es / ecs, As, dd + capa);
                 double relC = ma > 0 ? Math.Min(1, Math.Pow(mrC / ma, 3)) : 1, ieC = Math.Min(icC, relC * icC + (1 - relC) * i2C);
                 double f1 = q1.FlechaMeio(ecKn * ie1), f2 = q2.FlechaMeio(ecKn * ieC);
@@ -1315,9 +1340,9 @@ public static class CalculoViga
 
             // estribos: por ramo, cortante + torção
             r.As90 = TorcaoViga.As90PorCm(st, tdMax, fywd) * 100;
-            double ramoNec = Math.Max(aswMin, Math.Max(0, vdCrit - r.Vc) / (0.9 * dV * fywd) + 2 * TorcaoViga.As90PorCm(st, tdMax, fywd)) / 2, ramoTem = A(phiEst) / sP;
+            double ramoNec = Math.Max(aswMin, Math.Max(0, vdCrit - r.Vc) / (0.9 * dV * fywd) + nRP * TorcaoViga.As90PorCm(st, tdMax, fywd)) / nRP, ramoTem = A(phiEst) / sP;
             m10.Linhas.Add($"Estribos (17.5.1.6): A90/s = Td/(2·Ae·fywd) = {N(r.As90, "0.00")} cm²/m por ramo; somado ao cortante (17.7.2.2): " +
-                           $"{N(ramoNec * 100, "0.00")} cm²/m por ramo; ø{N(phiEst, "0.#")} c/{N(sP, "0.#")} = {N(ramoTem * 100, "0.00")} cm²/m por ramo.");
+                           $"{N(ramoNec * 100, "0.00")} cm²/m por ramo ({nRP} ramos); ø{N(phiEst, "0.#")} c/{N(sP, "0.#")} = {N(ramoTem * 100, "0.00")} cm²/m por ramo.");
             r.Verificacoes.Add(K("K15", "Torção", "Estribo por ramo nas pontas (cortante + torção)", $"{N(ramoTem * 100, "0.00")} cm²/m", $"≥ {N(ramoNec * 100, "0.00")} cm²/m",
                 ramoTem < ramoNec - 1e-12, "NBR 6118, 17.5.1.6 e 17.7.2.2", dica: "Aumente a bitola do estribo ou use 4 ramos."));
 
@@ -1405,20 +1430,21 @@ public static class CalculoViga
             double fctdInt = 0.7 * TabelasNbr.Fctm(fckMin) / 10 / k.GamaC;                 // kN/cm²
             (double Bs, double Bc) Beta(double rhoPct) =>
                 rhoPct <= 0.2 ? (0, 0.3) : rhoPct >= 0.5 ? (0.9, 0.6) : (0.9 * (rhoPct - 0.2) / 0.3, 0.3 + 0.3 * (rhoPct - 0.2) / 0.3);
-            // os estribos sobem na capa: os 2 ramos atravessam a interface
+            // os estribos sobem na capa: os ramos do vão atravessam a interface (n ramos, D63, item 5)
             double phiI = r.EstBitola > 0 ? r.EstBitola : phiT0;
-            double TauRd(double s) { double rho = 2 * A(phiI) / (bInt * s) * 100; var (bs, bc) = Beta(rho); return bs * 2 * A(phiI) * fyd / (bInt * s) + bc * fctdInt; }
+            int nI = r.RamosVao > 0 ? r.RamosVao : 2;
+            double TauRd(double s) { double rho = nI * A(phiI) / (bInt * s) * 100; var (bs, bc) = Beta(rho); return bs * nI * A(phiI) * fyd / (bInt * s) + bc * fctdInt; }
             double sAtual = r.EspVao > 0 ? r.EspVao : espPadV;
             double sUsado = sAtual;
             while (TauRd(sUsado) < r.TauSd - 1e-12 && sUsado > 5 + 1e-9) sUsado -= 2.5;
             r.TauRd = TauRd(sUsado);
-            r.AsInterface = 2 * A(phiI) / sUsado * 100;
+            r.AsInterface = nI * A(phiI) / sUsado * 100;
             double limite = 0.25 * fcd;
             m11.Linhas.Add($"Md do 2º estágio (γg·CP + γq·SC) = {N(md2, "0.0")} kN·m em x = {N(xMd2, "0")} cm; z = 0,9·d = 0,9·{N(dCapa, "0.0")} = {N(z, "0.0")} cm → " +
                            $"Fmd = Md/z = {N(fmd, "0.0")} kN (compressão na capa).");
             m11.Linhas.Add($"av = {N(av, "0")} cm (do momento nulo ao máximo); b = {N(bInt, "0.#")} cm → τsd = Fmd/(av·b) = {N(r.TauSd * 10, "0.000")} MPa.");
             m11.Linhas.Add($"Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C{N(fckMin, "0")}) = {N(fctdInt * 10, "0.000")} MPa; " +
-                           $"estribos ø{N(phiI, "0.#")} c/{N(sUsado, "0.#")} atravessando (2 ramos, As/(b·s) = {N(2 * A(phiI) / (bInt * sUsado) * 100, "0.00")} %, βs e βc da Tabela 10) → " +
+                           $"estribos ø{N(phiI, "0.#")} c/{N(sUsado, "0.#")} atravessando ({nI} ramos, As/(b·s) = {N(nI * A(phiI) / (bInt * sUsado) * 100, "0.00")} %, βs e βc da Tabela 10) → " +
                            $"τRd = βs·As·fyd/(b·s) + βc·fctd = {N(r.TauRd * 10, "0.000")} MPa; limite 0,25·fcd = {N(limite * 10, "0.00")} MPa.");
             if (sUsado < sAtual - 1e-9)
             {
@@ -1589,6 +1615,7 @@ public static class CalculoViga
                     var nl = (string[])l.Clone();
                     if (nl.Length < 8) Array.Resize(ref nl, 8);
                     nl[1] = r.Superior.N.ToString(); nl[2] = Fmt.N(r.Superior.Bitola);
+                    if (nl.Length > 8) nl[8] = "1";   // a proposta é de barras soltas (D63, item 4)
                     linhas.Add(nl.Select(c => c ?? "").ToArray());
                     supTrocada = true;
                     continue;
@@ -1631,7 +1658,8 @@ public static class CalculoViga
         double phiI = inf.Select(l => l.Bitola).DefaultIfEmpty(12.5).Max(), phiS = sup.Select(l => l.Bitola).DefaultIfEmpty(10).Max();
         return new PassivaProtensao
         {
-            As = inf.Sum(l => l.Quantidade * A(l.Bitola)), YAs = cobF + phiT / 10 + phiI / 20,
+            // CG da 1ª camada nas posições reais (D63, item 4: bitolas compostas e feixes); a largura não muda o y
+            As = inf.Sum(l => l.Quantidade * A(l.Bitola)), YAs = TemplateVigaPreMoldada.CgInferior(padrao, h, cobF, cobT, 0, phiT) ?? cobF + phiT / 10 + phiI / 20,
             AsSup = sup.Sum(l => l.Quantidade * A(l.Bitola)), CsSup = cobT + phiT / 10 + phiS / 20, BitolaMm = phiI,
         };
     }

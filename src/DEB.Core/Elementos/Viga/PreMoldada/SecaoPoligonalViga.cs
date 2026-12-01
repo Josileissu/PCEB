@@ -136,27 +136,21 @@ public sealed partial class TemplateVigaPreMoldada
     }
 
     /// <summary>SEÇÃO X-X da forma do polígono, com as cotas da caixa (largura e altura) e a capa; devolve o y abaixo dela.</summary>
-    private static double SecaoFormaPoligono(Ctx c, string id, SecaoViga s, double x0, double yTopo, double capa, double f = 1)
+    private static double SecaoFormaPoligono(Ctx c, string id, SecaoViga s, double x0, double yTopo, CapaViga cp, double f = 1)
     {
         double hc = c.hC, esc = c.escC, y = yTopo;
         foreach (var t in c.Linhas($"SEÇÃO {id}-{id}", $"SECTION {id}-{id}")) { c.Texto(t, x0, y, 1.2 * hc); y -= 2 * hc; }
         c.Texto($"ESC 1:{esc:0}", x0, y, 0.8 * hc);
-        // f: ampliação da seção na folha (D57: a seção na escala dos cortes; as cotas levam o valor real)
-        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc, sy0 = sy1 - f * s.H;
+        // f: ampliação da seção na folha (D57: a seção na escala dos cortes; as cotas levam o valor real); a capa (e as cotas dela) em cima
+        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc - FolgaTopoPoligono(c, cp, f), sy0 = sy1 - f * s.H;
         var pts = s.Contorno.Contorno.Select(q => (sx0 + f * (q.Y - s.YMin), sy0 + f * q.Z)).ToList();
         c.R.Contornos.Add(new ContornoTemplate { Vertices = pts, Fechado = true, Layer = "ARM-PILAR-SECAO" });
         string Real(double x) => f == 1 ? "" : Num(x, "0.#");
         c.Cota(sx0, sy0, sx0 + f * s.B, sy0, sx0 + f * s.B / 2, sy0 - 3 * hc, 0, esc, Real(s.B));
         c.Cota(sx0 + f * s.B, sy0, sx0 + f * s.B, sy1, sx0 + f * s.B + 3 * hc, sy0 + f * s.H / 2, Math.PI / 2, esc, Real(s.H));
-        if (capa > 0)
-        {
-            var topo = s.Contorno.Contorno.Where(q => Math.Abs(q.Z - s.H) < 1e-6).Select(q => sx0 + f * (q.Y - s.YMin)).ToList();
-            if (topo.Count >= 2)
-            {
-                c.R.Contornos.Add(new ContornoTemplate { Vertices = { (topo.Min(), sy1), (topo.Min(), sy1 + f * capa), (topo.Max(), sy1 + f * capa), (topo.Max(), sy1) }, Layer = "ARM-FURO-OCULTO" });
-                c.Cota(topo.Min(), sy1, topo.Min(), sy1 + f * capa, topo.Min() - 3 * hc, sy1 + f * capa / 2, Math.PI / 2, esc, Real(capa));
-            }
-        }
+        // 2º estágio: a capa no topo do polígono, em T/L com a mesa colaborante (D63, item 4 do ajuste de 01/12/2026), e as cotas dela
+        CapaNaSecao(c, cp, sx0, sy1, f);
+        CotasCapaNaSecao(c, cp, null, sx0, sy1, f);
         return sy0 - 6 * hc;
     }
 
@@ -174,14 +168,17 @@ public sealed partial class TemplateVigaPreMoldada
     /// ponto com a indicação por grupo e as cordoalhas da tabela (centradas no eixo de simetria).
     /// </summary>
     private static void SecaoArmaduraPoligono(Ctx c, string id, SecaoViga s, ArranjoSecaoViga a, double x0, double yTopo, List<LinhaLongViga> longs,
-        List<GrupoCordoalhas> cords, double xCorte, double L, ExtremidadeViga e, ExtremidadeViga d, double f = 1)
+        List<GrupoCordoalhas> cords, double xCorte, double L, ExtremidadeViga e, ExtremidadeViga d, double f = 1, CapaViga cp = null)
     {
         double hc = c.hC, y = yTopo;
         foreach (var t in c.Linhas($"SEÇÃO {id}-{id} - ARMADURA", $"SECTION {id}-{id} - REINFORCEMENT")) { c.Texto(t, x0, y, 1.2 * hc); y -= 2 * hc; }
         c.Texto($"ESC 1:{c.escC:0}", x0, y, 0.8 * hc);
-        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc, sy0 = sy1 - f * s.H;
+        // a capa do 2º estágio fica acima do polígono (mesma folga da seção de forma, para as duas ficarem na mesma altura)
+        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc - FolgaTopoPoligono(c, cp, f), sy0 = sy1 - f * s.H;
         (double X, double Y) P((double Y, double Z) q) => (sx0 + f * (q.Y - s.YMin), sy0 + f * q.Z);
         c.R.Contornos.Add(new ContornoTemplate { Vertices = s.Contorno.Contorno.Select(P).ToList(), Fechado = true, Layer = "ARM-FORMA" });
+        // as peças do padrão sobem na capa (OpcoesPadraoSecao.Capa, D63 item 12)
+        CapaNaSecao(c, cp, sx0, sy1, f);
         // as peças pela face do lado do concreto (a cobrimento da face), não pelo eixo
         foreach (var p in a.Pecas)
             c.R.Contornos.Add(new ContornoTemplate { Vertices = (p.Face.Count >= 2 ? p.Face : p.Eixo).Select(P).ToList(), Fechado = p.Fechada, Layer = "ARM-BARRA-DETALHE" });
@@ -197,7 +194,7 @@ public sealed partial class TemplateVigaPreMoldada
             (double X, double Y) pos;
             List<(double X, double Y)> refs;
             if (fila && lista[0].Z < s.H / 2) { refs = lista.Select(b => P((b.Y, b.Z))).ToList(); pos = (sx0 + f * s.B / 2 + 2 * hc * kB, sy0 - (3 + 2 * kB++) * hc); }
-            else if (fila) { refs = lista.Select(b => P((b.Y, b.Z))).ToList(); pos = (sx0 + f * s.B / 2 + 2 * hc * kC, sy1 + (3 + 2 * kC++) * hc); }
+            else if (fila) { refs = lista.Select(b => P((b.Y, b.Z))).ToList(); pos = (sx0 + f * s.B / 2 + 2 * hc * kC, sy1 + (cp != null && cp.Existe ? f * cp.Altura : 0) + (3 + 2 * kC++) * hc); }
             else
             {
                 var dir = lista.Where(b => b.Y > yMeio + 1e-6).ToList();
@@ -315,7 +312,7 @@ public sealed partial class TemplateVigaPreMoldada
             {
                 double m = (cortes[i] + cortes[i + 1]) / 2, dx = Math.Min(m, L - m);
                 string nome = dx < cP ? "cheia" : dx < xa ? "transicao" : z.Nome;
-                r.Add(new ZonaEstriboViga { Nome = nome, X1 = cortes[i], X2 = cortes[i + 1], Esp = z.Esp, Contada = z.Contada });
+                r.Add(new ZonaEstriboViga { Nome = nome, X1 = cortes[i], X2 = cortes[i + 1], Esp = z.Esp, Contada = z.Contada, Ramos = z.Ramos, Barra = z.Barra });
             }
         }
         for (int i = 0; i < r.Count; i++) r[i].Posicionar(i == r.Count - 1, cfg);

@@ -34,9 +34,15 @@ public sealed class LinhaLongViga
     public List<double> DoTopo { get; set; }
     /// <summary>Sufixo do nome da barra quando a linha da tabela se divide (a, b…); vazio na linha inteira.</summary>
     public string Sufixo { get; set; } = "";
+    /// <summary>Barras por feixe (1, 2 ou 3; D63, item 4): cada feixe ocupa uma posição da fila, com as barras encostadas.</summary>
+    public int Feixe { get; set; } = 1;
     public string Nome => "long" + Linha + Sufixo;
     public bool Inferior => Funcao == TemplateVigaPreMoldada.FInferior;
     public bool Pele => Funcao == TemplateVigaPreMoldada.FPele;
+    /// <summary>Posições que a linha ocupa na fila: um por feixe (a sobra de barras vira um feixe a mais).</summary>
+    public int Posicoes => (Quantidade + Math.Max(1, Feixe) - 1) / Math.Max(1, Feixe);
+    /// <summary>Diâmetro equivalente do feixe, φn = φ·√n (NBR 6118, 9.4.3), mm: entra no espaçamento livre (18.3.2.2).</summary>
+    public double DiametroEquivalente => Bitola * Math.Sqrt(Math.Max(1, Feixe));
 }
 
 /// <summary>Zona de estribos ao longo da viga (cm a partir da ponta esquerda).</summary>
@@ -55,6 +61,12 @@ public sealed class ZonaEstriboViga
     /// zona seguinte (D30, <see cref="KitDesenho.FimSemRepetir"/>).
     /// </summary>
     public double? FimFaixa { get; set; }
+    /// <summary>Ramos dos estribos da zona (2, 4 ou 6; D63, item 5): estribos iguais sobrepostos, ramos/2 por posição.</summary>
+    public int Ramos { get; set; } = 2;
+    /// <summary>Barra dos estribos da zona: "estribo" (os ramos do vão) ou "estribo_4r"… (<see cref="TemplateVigaPreMoldada.NomeBarraEstribo"/>).</summary>
+    public string Barra { get; set; } = "estribo";
+    /// <summary>Estribos por posição (ramos/2): a faixa conta "2x21 N1".</summary>
+    public int PorPosicao => TemplateVigaPreMoldada.EstribosPorPosicao(Ramos);
 
     /// <summary>Posições pela regra de faixas, sem repetir o estribo na divisa com a zona seguinte (quando não é a última).</summary>
     public void Posicionar(bool ultima, ConfiguracaoArmadura cfg)
@@ -91,8 +103,9 @@ public sealed partial class TemplateVigaPreMoldada
             Grupo = G7, Nome = "Longitudinais", Rotulo = "Barras longitudinais", Tipo = TipoParametro.Tabela, NomeItem = "linha",
             Padrao = "Inferior|3|16|1|0|0||;Superior|2|10|1|0|0||;Pele|2|10|1|0|0||",
             Descricao = "Clique em … para a lista: função (inferior, superior, pele, construtiva, negativa), quantidade (pele: por face), bitola, " +
-                        "camada (2 = segunda camada), dobras nas pontas (0 = reta) e início/fim (cm da ponta esquerda; vazio = a viga toda; " +
-                        "a inferior para antes dos dentes).",
+                        "camada (2 = segunda camada), dobras nas pontas (0 = reta), início/fim (cm da ponta esquerda; vazio = a viga toda; " +
+                        "a inferior para antes dos dentes) e barras por feixe. Linhas da mesma face e camada dividem a fila, simétricas, " +
+                        "as bitolas maiores nos cantos (ex.: 2 ø16 + 1 ø12.5 = 16, 12.5, 16).",
             Colunas =
             {
                 new ColunaTabela { Nome = "Funcao", Rotulo = "Função", Tipo = TipoParametro.Opcao, Opcoes = FuncoesLong.ToList(), Padrao = FInferior, Largura = 100 },
@@ -107,6 +120,8 @@ public sealed partial class TemplateVigaPreMoldada
                 new ColunaTabela { Nome = "DobraD", Rotulo = "Dobra dir. (cm)", Tipo = TipoParametro.Numero, Padrao = "0", Largura = 90 },
                 new ColunaTabela { Nome = "Ini", Rotulo = "Início (cm)", Tipo = TipoParametro.Numero, Padrao = "", Largura = 75 },
                 new ColunaTabela { Nome = "Fim", Rotulo = "Fim (cm)", Tipo = TipoParametro.Numero, Padrao = "", Largura = 70 },
+                // D63, item 4: no fim da lista, para os valores antigos (sem a coluna) continuarem lidos com 1 barra por feixe
+                new ColunaTabela { Nome = "Feixe", Rotulo = "Barras por feixe", Tipo = TipoParametro.Opcao, Opcoes = { "1", "2", "3" }, Padrao = "1", Largura = 80 },
             },
         },
         P(G7, "InfSoldada", "Inferior com barra transversal soldada nas pontas", "Sim", tipo: TipoParametro.SimNao,
@@ -119,20 +134,71 @@ public sealed partial class TemplateVigaPreMoldada
         P(G8, "EstZonaPonta", "Zona das pontas: comprimento", "100", "cm", min: 0,
           descricao: "A partir da face do dente (ou da ponta reta), nas duas pontas. 0 = só o espaçamento do vão."),
         P(G8, "EstEspPonta", "Zona das pontas: espaçamento", "10", "cm", min: 2),
+        P(G8, ParRamosPonta, "Zona das pontas: ramos", "2", tipo: TipoParametro.Opcao, opcoes: OpcoesRamos,
+          descricao: "D63, item 5: 4 ramos = dois estribos fechados iguais sobrepostos no meio; 6 ramos = três, encadeados. Os ramos internos " +
+                     "encostam nas barras inferiores da 1ª camada."),
         P(G8, "EstEspVao", "Vão: espaçamento", "15", "cm", min: 2),
+        P(G8, ParRamosVao, "Vão: ramos", "2", tipo: TipoParametro.Opcao, opcoes: OpcoesRamos,
+          descricao: "Ramos dos estribos do vão (2, 4 ou 6), como os das pontas."),
         P(G14, "SegEstagio", "Viga com segundo estágio de concretagem", "Não", tipo: TipoParametro.SimNao,
           descricao: "Pedido do usuário (2026-11-11): a capa (2º estágio) é concretada na obra. A seção vira \"b x h+capa\", os estribos sobem " +
                      "na capa e a peça leva um porta-estribo só para segurar os estribos; nota na prancha. A armadura superior é suprimida: vai no detalhe " +
                      "do capeamento da laje (decisão do usuário, 2026-11-11)."),
         P(G14, "SegEstagioCapa", "Altura do 2º estágio (capa)", "10", "cm", min: 1),
+        // D63 (ajuste do engenheiro, 01/12/2026): "a" escolhido pelo engenheiro e b2 por lado
+        P(G14, ParCapaA, "Capa: distância a entre os momentos nulos", CapaAVao, tipo: TipoParametro.Opcao, opcoes: OpcoesCapaA,
+          descricao: "NBR 6118, 14.6.2.2: a = ℓ (vão biapoiado), 0,75ℓ (tramo com momento numa só ponta), 0,60ℓ (momento nas duas pontas) " +
+                     "ou 2ℓ (balanço); ℓ = vão de cálculo. Entra em b1 = mín(0,10·a; 0,5·b2) da mesa colaborante da capa."),
+        P(G14, "SegEstagioB2E", "Capa: distância livre até a viga vizinha, à esquerda (b2; 0 = sem limite)", "0", "cm", min: 0,
+          descricao: "D63, item 11: com aba de laje (ou ressalto), a capa avança sobre a laje com a largura colaborante da NBR 6118 (14.6.2.2): " +
+                     "b1 = mín(0,10·a; 0,5·b2) a partir da face da alma. Abas dos dois lados = seção T; um lado (aba ou ressalto) = L. " +
+                     "0 = sem esse limite (viga de borda ou central). Lado esquerdo = o de cima da planta."),
+        P(G14, "SegEstagioB2D", "Capa: distância livre até a viga vizinha, à direita (b2; 0 = sem limite)", "0", "cm", min: 0,
+          descricao: "Como a da esquerda, para o lado direito (o de baixo da planta). Desenho antigo com uma distância só: vale para os dois lados."),
         P(G14, "PortaEstriboQtd", "Porta-estribo: barras", "2", tipo: TipoParametro.Inteiro, min: 0, max: 4),
         P(G14, "PortaEstriboBitola", "Porta-estribo: bitola", "6.3", "mm", TipoParametro.Bitola, 5, 10),
     };
 
     private const string G14 = "14. Segundo estágio de concretagem";
 
-    /// <summary>Altura do 2º estágio (capa concretada na obra); 0 = viga sem 2º estágio.</summary>
-    public static double Capa(ValoresTemplate v) => v.SimNao("SegEstagio") ? Math.Max(0, v.Numero("SegEstagioCapa")) : 0;
+    /// <summary>Distância a entre os pontos de momento nulo da mesa colaborante (NBR 6118, 14.6.2.2): as opções e o fator sobre ℓ.</summary>
+    public const string ParCapaA = "SegEstagioA", CapaAVao = "Vão (biapoiada) a = ℓ", CapaAUma = "Uma ponta contínua a = 0,75ℓ",
+        CapaADuas = "Duas pontas contínuas a = 0,60ℓ", CapaABalanco = "Balanço a = 2ℓ";
+    public static readonly string[] OpcoesCapaA = { CapaAVao, CapaAUma, CapaADuas, CapaABalanco };
+
+    /// <summary>Fator de a sobre o vão de cálculo pela opção da viga (desenho antigo, sem a opção = vão biapoiado, a = ℓ).</summary>
+    public static double FatorCapaA(ValoresTemplate v) => v[ParCapaA] switch
+    {
+        CapaAUma => 0.75, CapaADuas => 0.60, CapaABalanco => 2.0, _ => 1.0,
+    };
+
+    /// <summary>A opção de a como aparece na memória ("vão (biapoiada) a = ℓ"); vazia ou desconhecida = a do vão.</summary>
+    public static string OpcaoCapaA(ValoresTemplate v) => OpcoesCapaA.Contains(v[ParCapaA]) ? v[ParCapaA] : CapaAVao;
+
+    /// <summary>
+    /// Altura do 2º estágio (capa concretada na obra); 0 = viga sem 2º estágio. A calha U não leva capa (D63, ajuste do engenheiro de
+    /// 01/12/2026): com a seção calha, 0 mesmo com o 2º estágio marcado (sem desenho, sem seção composta, estribos sem subir) — ver
+    /// <see cref="CapaIgnoradaNaCalha"/> para o aviso.
+    /// </summary>
+    public static double Capa(ValoresTemplate v) =>
+        v.SimNao("SegEstagio") && !SecaoCalha(v) ? Math.Max(0, v.Numero("SegEstagioCapa")) : 0;
+
+    /// <summary>Aviso do 2º estágio marcado numa calha U (ignorado).</summary>
+    public const string AvisoCalhaSemCapa = "Calha U: a calha não leva capa do 2º estágio — o 2º estágio marcado foi ignorado (sem capa, sem seção composta, estribos até o topo da calha).";
+
+    /// <summary>O 2º estágio está marcado, mas a seção é uma calha U (a capa é ignorada, com <see cref="AvisoCalhaSemCapa"/>).</summary>
+    public static bool CapaIgnoradaNaCalha(ValoresTemplate v) =>
+        v.SimNao("SegEstagio") && v.Numero("SegEstagioCapa") > 0 && SecaoCalha(v);
+
+    /// <summary>A seção da viga é a calha U: a do gerador ou a poligonal digitada reconhecida como calha.</summary>
+    private static bool SecaoCalha(ValoresTemplate v)
+    {
+        string forma = FormaDaSecao(v["SecaoForma"]);
+        if (forma == "U") return true;
+        if (forma != "P") return false;
+        try { return SecaoPoligonalEm(v)?.Familia == Secoes.FamiliaSecaoViga.U; }
+        catch (ArgumentException) { return false; }
+    }
 
     // ======================== leitura (testável) ========================
 
@@ -159,14 +225,24 @@ public sealed partial class TemplateVigaPreMoldada
             if (fim - ini < 10) { avisos.Add($"Longitudinal {k} ({f}): trecho de {Num(ini, "0.#")} a {Num(fim, "0.#")} cm curto demais."); continue; }
             // 2º estágio (decisão do usuário, 2026-11-11): a superior vai no detalhe do capeamento da laje, não na peça
             if ((f == FSuperior || f == FNegativa) && Capa(v) > 0) { avisos.Add($"Longitudinal {k} ({f}): viga com 2º estágio — a armadura de cima vai no detalhe do capeamento da laje e não entra na peça."); continue; }
+            // feixe (D63, item 4): a coluna 8 falta nos valores antigos = 1; a pele vai sempre em barras soltas; Qtd é o total de barras
+            int fx = Math.Max(1, Math.Min(3, (int)Math.Round(ValoresTemplate.NumeroCelula(l, 8, 1))));
+            if (fx > 1 && f == FPele) { avisos.Add($"Longitudinal {k} (pele): feixe não se aplica à pele — barras soltas."); fx = 1; }
+            if (q % fx != 0)
+            {
+                int nf = (q + fx - 1) / fx;
+                avisos.Add($"Longitudinal {k} ({f}): {q} barras não fecham feixes de {fx} — {nf} feixes = {nf * fx} barras.");
+                q = nf * fx;
+            }
             r.Add(new LinhaLongViga
             {
-                Linha = k, Funcao = f, Quantidade = q, Bitola = phi,
+                Linha = k, Funcao = f, Quantidade = q, Bitola = phi, Feixe = fx,
                 Camada = (int)Math.Round(ValoresTemplate.NumeroCelula(l, 3, 1)) >= 2 ? 2 : 1,
                 DobraE = Math.Max(0, ValoresTemplate.NumeroCelula(l, 4, 0)), DobraD = Math.Max(0, ValoresTemplate.NumeroCelula(l, 5, 0)),
                 Ini = ini, Fim = fim,
             });
         }
+        AvisarComposicao(r, avisos);
         // pele em viga com h > 60 cm: regra V3 das verificações (VerificacoesViga.Pele)
         return SepararPeloRecorte(v, r, L, cobPontas, e, d);
     }
@@ -195,7 +271,7 @@ public sealed partial class TemplateVigaPreMoldada
                 var g = grupos[k];
                 r.Add(new LinhaLongViga
                 {
-                    Linha = l.Linha, Funcao = l.Funcao, Bitola = l.Bitola, Camada = l.Camada,
+                    Linha = l.Linha, Funcao = l.Funcao, Bitola = l.Bitola, Camada = l.Camada, Feixe = l.Feixe,
                     Quantidade = l.Pele ? g.Count() : l.Quantidade,
                     Ini = g.Key.Ini, Fim = g.Key.Fim,
                     DobraE = g.Key.Ini == l.Ini ? l.DobraE : 0, DobraD = g.Key.Fim == l.Fim ? l.DobraD : 0,
@@ -254,6 +330,13 @@ public sealed partial class TemplateVigaPreMoldada
         }
         // sem estribo repetido na divisa entre as zonas (D30, mesma regra do pilar): a divisa fica com a zona seguinte
         for (int i = 0; i < r.Count; i++) r[i].Posicionar(i == r.Count - 1, cfg);
+        // ramos por zona (D63, item 5): "ponta…" com os das pontas, "vão" com os do vão; a barra "estribo" é a dos ramos do vão
+        int nP = RamosEstribo(v, true), nV = RamosEstribo(v, false);
+        foreach (var z in r)
+        {
+            z.Ramos = z.Nome.StartsWith("ponta", StringComparison.Ordinal) ? nP : nV;
+            z.Barra = NomeBarraEstribo(z.Ramos, nV);
+        }
         return r;
     }
 
@@ -268,6 +351,7 @@ public sealed partial class TemplateVigaPreMoldada
             FInferior => "BOTTOM REINFORCEMENT", FSuperior => "TOP REINFORCEMENT", FPele => "SKIN", FNegativa => "NEGATIVE REINFORCEMENT", _ => "CONSTRUCTION REINFORCEMENT",
         };
         if (l.Camada == 2) { pt += " - 2ª CAMADA"; en += " - 2ND LAYER"; }
+        if (l.Feixe > 1) { pt += $" (FEIXE DE {l.Feixe})"; en += $" (BUNDLE OF {l.Feixe})"; }   // D63, item 4
         return string.Join(" / ", c.Linhas(pt, en));
     }
 
@@ -295,6 +379,8 @@ public sealed partial class TemplateVigaPreMoldada
         if (cordSup.Count > 0) y = CordoalhasEmElevacao(c, cordSup, h, L, e, d, yTopo - 6 * hv, superiores: true) + 1 * hv;
         double capa = Capa(v);
         foreach (var l in cima) { BarraLongitudinal(c, l, aco, y, esc, L); y -= passo; }
+        // armadura da aba de laje em cima, com as de cima da viga (D63, item 17: antes ia no meio das de baixo)
+        if (aba.Existe && AbaLongitudinal(c, v, aba, y)) y -= passo;
         // 2º estágio: o porta-estribo (só segura os estribos que sobem na capa) numa linha própria
         int nPorta = capa > 0 ? Math.Max(0, v.Inteiro("PortaEstriboQtd")) : 0;
         if (nPorta > 0)
@@ -320,8 +406,8 @@ public sealed partial class TemplateVigaPreMoldada
         k.Vertices.AddRange(new[] { (L, yT), (0.0, yT) });
         r.Contornos.Add(k);
         double cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo");
-        // estribos: até o topo (ou a saliência do aberto, ou a capa do 2º estágio menos o cobrimento)
-        double topoEst = capa > 0 ? yT + capa - cobT : yT - cobT + sal + (sal > 0 ? cobT : 0);
+        // estribos: até o topo (ou a saliência do aberto, ou a capa do 2º estágio menos o cobrimento; D63, item 12)
+        double topoEst = yB + TopoEstribo(v, h);
         foreach (var x in zonas.SelectMany(z => z.Posicoes))
             c.Linha(x, yB + cobF, x, topoEst, "ARM-BARRA-DETALHE");
         // longitudinais também dentro da forma (pedido do usuário, 25/11/2026): cada linha na altura dela na seção (a mesma das
@@ -377,7 +463,11 @@ public sealed partial class TemplateVigaPreMoldada
                 var xs = nExtra == 1 ? new List<double> { (x0c + x1c) / 2 } : Enumerable.Range(0, nExtra).Select(i => x0c + i * (x1c - x0c) / (nExtra - 1)).ToList();
                 foreach (var xx in xs) c.Linha(xx, yB + cobF, xx, topoEst, "ARM-BARRA-DETALHE");
                 double yFc = yLinha - folga;
-                c.R.Faixas.Add(FaixaContada("estribo", x0c, x1c, yFc, nExtra, yFc + 0.8 * hv, c.escV, cfg));
+                // a barra e os ramos da zona do consolo (D63, item 5)
+                var zc = zonas.FirstOrDefault(q => (x0c + x1c) / 2 >= q.X1 - 1e-6 && (x0c + x1c) / 2 <= q.X2 + 1e-6) ?? zonas.FirstOrDefault();
+                var fc = FaixaContada(zc?.Barra ?? "estribo", x0c, x1c, yFc, nExtra, yFc + 0.8 * hv, c.escV, cfg);
+                fc.Repeticoes = zc?.PorPosicao ?? 1;
+                c.R.Faixas.Add(fc);
                 c.Texto(string.Join(" / ", c.Linhas("SUSPENSÃO DO CONSOLO", "CORBEL HANGER")), (x0c + x1c) / 2, yFc - 3.2 * hv, 0.6 * hv, 1);
                 Desce();
                 yLinha -= 1.5 * hv;
@@ -386,20 +476,29 @@ public sealed partial class TemplateVigaPreMoldada
         bool soldada = v.SimNao("InfSoldada");
         // a primeira barra de baixo: abaixo do comprimento da última faixa (e do rótulo em diagonal da barra soldada)
         y = yLinha - folga - (soldada ? 3.2 : 1.5) * hv;
+        // uma barra soldada só por ponta para a 1ª camada inferior inteira, na maior bitola dela, desenhada na linha dessa bitola
+        // (pedido do engenheiro, 01/12/2026: com 2ø16 + 1ø12,5 na camada, a soldada de ø16 solda todas e a de ø12,5 sai)
+        var camada1 = baixo.Where(o => o.Inferior && o.Camada == 1).ToList();
+        var lSolda = camada1.OrderByDescending(o => o.Bitola).FirstOrDefault();
         foreach (var l in baixo)
         {
             BarraLongitudinal(c, l, aco, y, esc, L);
-            if (soldada && l.Camada == 1)
+            if (soldada && l == lSolda)
             {
                 double w = b - 2 * v.Numero("CobLateral");
-                BarraSoldada(c, $"solda_inf{l.Linha}_E", l.Ini, y, l.Bitola, aco, w, true, esc);
-                BarraSoldada(c, $"solda_inf{l.Linha}_D", l.Fim, y, l.Bitola, aco, w, false, esc);
+                BarraSoldada(c, $"solda_inf{l.Linha}_E", camada1.Min(o => o.Ini), y, l.Bitola, aco, w, true, esc);
+                BarraSoldada(c, $"solda_inf{l.Linha}_D", camada1.Max(o => o.Fim), y, l.Bitola, aco, w, false, esc);
+            }
+            else if (soldada && lSolda != null && l.Inferior && l.Camada == 1)
+            {
+                // as outras linhas da camada: só o círculo da solda nas pontas (pedido do engenheiro, 01/12/2026)
+                double rS = Math.Max(1.2, 0.6 * hv);
+                foreach (double xs in new[] { l.Ini, l.Fim }) c.R.Circulos.Add(new CirculoTemplate { X = xs, Y = y, Raio = rS, Layer = "ARM-BARRA-DETALHE" });
             }
             y -= passo;
         }
         // ordem (pedido do usuário, 30/11/2026): as do fundo (inferiores e grampo do dente), depois as do nível do dente
         y = DenteBarras(c, v, b, L, e, d, y, grampos: true);
-        if (aba.Existe && AbaLongitudinal(c, v, aba, y)) y -= passo;
         if (RessaltoLongitudinal(c, v, ress, L, y)) y -= passo;
         y = DenteBarras(c, v, b, L, e, d, y, grampos: false);
         y = CantInfBarras(c, v, L, e, d, y);
@@ -451,17 +550,18 @@ public sealed partial class TemplateVigaPreMoldada
         }
     }
 
-    /// <summary>Barras da linha na seção (centros, coordenadas da seção com a origem no canto inferior esquerdo).</summary>
+    /// <summary>
+    /// Barras da linha na seção (centros, coordenadas da seção com a origem no canto inferior esquerdo), feixe a feixe (as barras de um
+    /// feixe seguidas). As linhas da mesma face e camada dividem uma fila só (<see cref="CentrosNaFila"/>, D63, item 4).
+    /// </summary>
     public static List<(double X, double Y)> PontosNaSecao(LinhaLongViga l, double b, double hSec, double cobF, double cobT, double cobL,
         double phiT, IReadOnlyList<LinhaLongViga> todas)
     {
         double t = phiT / 10, rr = l.Bitola / 20;
-        double xl = cobL + t + rr, xr = b - cobL - t - rr;
-        IEnumerable<double> Dividir(double a, double z, int n) => n == 1 ? new[] { (a + z) / 2 } : Enumerable.Range(0, n).Select(i => a + i * (z - a) / (n - 1));
-        double Folga(double phi) => Math.Max(2, phi / 10);
         if (l.Pele)
         {
             // por face, entre a 1ª camada inferior e a superior
+            double xl = cobL + t + rr, xr = b - cobL - t - rr;
             double y0 = cobF + t + rr, y1 = hSec - cobT - t - rr;
             var ys = l.DoTopo != null ? l.DoTopo.Select(dt => hSec - dt).Where(yy => yy > 0).ToList()   // alturas da seção cheia (viga com dente)
                 : Enumerable.Range(1, l.Quantidade).Select(i => y0 + i * (y1 - y0) / (l.Quantidade + 1)).ToList();
@@ -469,59 +569,55 @@ public sealed partial class TemplateVigaPreMoldada
         }
         bool inf = l.Inferior;
         var mesmo = todas.Where(o => o.Inferior == inf && !o.Pele).ToList();
-        double phi1 = mesmo.Where(o => o.Camada == 1).Select(o => o.Bitola).DefaultIfEmpty(l.Bitola).Max();
-        double r1 = l.Camada == 2 ? phi1 / 20 : rr;              // a 2ª camada parte do centro da 1ª
-        double yc = inf ? cobF + t + r1 : hSec - cobT - t - r1;
-        if (l.Camada == 2) yc += (inf ? 1 : -1) * (phi1 / 20 + Folga(Math.Max(phi1, l.Bitola)) + rr);
-        // 1ª camada de cima com negativas (D51): uma grade só para superiores e negativas — as superiores nos cantos (a posição delas
-        // é a mesma em toda a viga) e as negativas entre elas; as negativas de cada ponta ocupam os mesmos lugares
-        if (!inf && l.Camada == 1)
+        // centro da fila (a de baixo, no feixe em triângulo) a partir da face: as barras encostam no estribo; a 2ª camada parte do
+        // alto da 1ª (o feixe em triângulo é mais alto) com a folga de máx(2 cm; φ) — φ do feixe = φn
+        double dFace = t + rr;
+        if (l.Camada == 2)
         {
-            var sup = mesmo.Where(o => o.Camada == 1 && o.Funcao != FNegativa).GroupBy(o => o.Linha).Select(g => g.First()).ToList();
-            var neg = mesmo.Where(o => o.Camada == 1 && o.Funcao == FNegativa).ToList();
-            if (neg.Count > 0)
-            {
-                int nSup = sup.Sum(o => o.Quantidade), nNeg = neg.Max(o => o.Quantidade);
-                var grade = Dividir(xl, xr, Math.Max(1, nSup + nNeg)).ToList();
-                int ladoE = (nSup + 1) / 2;
-                var cantos = grade.Take(ladoE).Concat(grade.Skip(ladoE + nNeg)).ToList();
-                var meio = grade.Skip(ladoE).Take(nNeg).ToList();
-                if (l.Funcao == FNegativa) return meio.Take(l.Quantidade).Select(xx => (xx, yc)).ToList();
-                int antes = sup.TakeWhile(o => o.Linha != l.Linha).Sum(o => o.Quantidade);
-                return cantos.Skip(antes).Take(l.Quantidade).Select(xx => (xx, yc)).ToList();
-            }
+            var cam1 = mesmo.Where(o => o.Camada == 1).ToList();
+            double alt1 = cam1.Select(AlturaFeixe).DefaultIfEmpty(l.Bitola / 10).Max();
+            double phiEq1 = cam1.Select(o => o.DiametroEquivalente).DefaultIfEmpty(l.Bitola).Max();
+            dFace = t + alt1 + Math.Max(2, Math.Max(phiEq1, l.DiametroEquivalente) / 10) + rr;
         }
-        return Dividir(xl, xr, l.Quantidade).Select(xx => (xx, yc)).ToList();
+        double yc = inf ? cobF + dFace : hSec - cobT - dFace;
+        var fila = mesmo.Where(o => o.Camada == l.Camada).ToList();
+        if (!fila.Any(o => o.Linha == l.Linha)) fila.Add(l);   // a linha pedida fora da lista
+        return CentrosNaFila(l, b, cobL, t, fila).SelectMany(x => BarrasDoFeixe(l, x, yc)).ToList();
     }
 
     /// <summary>y do fundo da SEÇÃO X-X - ARMADURA desenhada com o topo em <paramref name="yTopo"/> (a mesma conta de <see cref="SecaoArmadura"/>).</summary>
-    private static double SecaoBase(Ctx c, double yTopo, ExtremidadeViga ext, double h) =>
-        yTopo - (c.Idioma == IdiomaDesenho.PTEN ? 4 : 2) * c.hC - 5 * c.hC - (ext?.TemDente == true ? ext.Dente.Altura : h);
+    /// <param name="folga">Espaço acima do topo da alma (<see cref="FolgaTopoSecao"/>: ressalto, capa em T/L).</param>
+    private static double SecaoBase(Ctx c, double yTopo, ExtremidadeViga ext, double h, double folga = 0) =>
+        yTopo - (c.Idioma == IdiomaDesenho.PTEN ? 4 : 2) * c.hC - 5 * c.hC - folga - (ext?.TemDente == true ? ext.Dente.Altura : h);
 
     /// <summary>SEÇÃO X-X - ARMADURA no x do corte, com o topo em <paramref name="yTopo"/> (mesma altura da seção de forma).</summary>
     private static void SecaoArmadura(Ctx c, ValoresTemplate v, string id, double xCorte, double b, double h, double L, ExtremidadeViga ext,
         List<LinhaLongViga> longs, List<ZonaEstriboViga> zonas, double x0, double yTopo, AbaViga aba = null, RessaltoViga ress = null,
-        AberturaViga ab = null)
+        AberturaViga ab = null, CapaViga cp = null)
     {
         double hc = c.hC, y = yTopo;
         foreach (var t in c.Linhas($"SEÇÃO {id}-{id} - ARMADURA", $"SECTION {id}-{id} - REINFORCEMENT")) { c.Texto(t, x0, y, 1.2 * hc); y -= 2 * hc; }
         c.Texto($"ESC 1:{c.escC:0}", x0, y, 0.8 * hc);
         bool comRess = ress != null && ress.Existe;
-        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc - (comRess ? ress.Altura + 3 * hc : 0);
+        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc - FolgaTopoSecao(c, comRess ? ress : null, cp);
         double hSec = ext?.TemDente == true ? ext.Dente.Altura : h, sy0 = sy1 - hSec;
         if (aba != null || comRess) c.R.Contornos.Add(new ContornoTemplate { Vertices = ContornoSecao(b, hSec, aba, comRess ? ress : null, sx0, sy0), Fechado = true, Layer = "ARM-FORMA" });
         else c.Retangulo(sx0, sy0, sx0 + b, sy1, "ARM-FORMA");
         double cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo"), cobL = v.Numero("CobLateral"), phiT = v.Numero("EstBitola");
         bool comEstribo = ext?.TemDente != true && zonas.Count > 0 && xCorte >= zonas[0].X1 - 1 && xCorte <= zonas[zonas.Count - 1].X2 + 1;
-        double capa = ext?.TemDente == true ? 0 : Capa(v);   // 2º estágio: a capa em tracejado, o estribo sobe nela
-        if (capa > 0) c.R.Contornos.Add(new ContornoTemplate { Vertices = { (sx0, sy1), (sx0, sy1 + capa), (sx0 + b, sy1 + capa), (sx0 + b, sy1) }, Layer = "ARM-FURO-OCULTO" });
+        // 2º estágio: a capa em tracejado — em T/L com a mesa colaborante (D63, item 11) — e os estribos sobem nela, também no dente (item 12)
+        double capa = cp != null && cp.Existe ? cp.Altura : 0;
+        CapaNaSecao(c, cp, sx0, sy1);
         if (ab != null) { comEstribo = false; AberturaNaSecaoArmadura(c, v, ab, b, hSec, sx0, sy0); }   // na abertura: estribos curtos
         if (comEstribo)
         {
             double t = phiT / 20;
             // a linha do estribo pela face (a cobrimento do concreto), não pelo eixo (pedido do engenheiro, 27/11/2026); a forma da
-            // relação (FormaEstribo) já tem essas medidas externas
-            c.Retangulo(sx0 + cobL, sy0 + cobF, sx0 + b - cobL, sy1 + capa - cobT, "ARM-BARRA-DETALHE");
+            // relação (FormaEstribo) já tem essas medidas externas. 4/6 ramos (D63, item 5): os estribos iguais sobrepostos da zona do corte
+            var zCorte = zonas.Where(z => z.Contada <= 0).FirstOrDefault(z => xCorte >= z.X1 - 1e-6 && xCorte <= z.X2 + 1e-6)
+                         ?? zonas.OrderBy(z => Math.Min(Math.Abs(xCorte - z.X1), Math.Abs(xCorte - z.X2))).First();
+            foreach (var (ex0, ew) in ArranjoEstribos(v, zCorte.Ramos, b, h, longs).Estribos)
+                c.Retangulo(sx0 + ex0, sy0 + cobF, sx0 + ex0 + ew, sy1 + capa - cobT, "ARM-BARRA-DETALHE");
             int nPorta = capa > 0 ? Math.Max(0, v.Inteiro("PortaEstriboQtd")) : 0;
             if (nPorta > 0)
             {
@@ -537,10 +633,19 @@ public sealed partial class TemplateVigaPreMoldada
         if (comRess) RessaltoNaSecaoArmadura(c, v, ress, b, hSec, sx0, sy0);
         // barras em ponto e uma indicação por linha (inferiores embaixo, superiores em cima, pele à direita)
         int kBaixo = 0, kCima = 0, kDir = 0;
-        foreach (var l in longs.Where(l => xCorte >= l.Ini - 1e-6 && xCorte <= l.Fim + 1e-6))
+        var noCorte = longs.Where(l => xCorte >= l.Ini - 1e-6 && xCorte <= l.Fim + 1e-6)
+            .Select(l => (l, pts: PontosNaSecao(l, b, hSec, cobF, cobT, cobL, comEstribo ? phiT : 0, longs).Select(p => (sx0 + p.X, sy0 + p.Y))
+                .Where(p => ab == null || p.Item2 < sy0 + ab.Z - 1e-6 || p.Item2 > sy0 + ab.Z1 + 1e-6).ToList()))   // a pele para na abertura
+            .ToList();
+        // fila composta (D63, item 4): as indicações das linhas da mesma fila vão de dentro (centro) para fora, as chamadas sem se
+        // cruzar; as outras (e as filas com negativas, D51) na ordem da lista
+        bool Junta(LinhaLongViga o, LinhaLongViga l) => !o.Pele && o.Inferior == l.Inferior && o.Camada == l.Camada;
+        int Grupo(LinhaLongViga l) => l.Pele || longs.Any(o => Junta(o, l) && o.Funcao == FNegativa) ? longs.IndexOf(l) : longs.FindIndex(o => Junta(o, l));
+        noCorte = noCorte.OrderBy(q => Grupo(q.l)).ThenBy(q => q.pts.Count == 0 ? 0 : q.pts.Average(p => Math.Abs(p.Item1 - sx0 - b / 2))).ToList();
+        var vistos = new HashSet<int>();
+        int kEsqB = 0, kEsqC = 0;
+        foreach (var (l, pts) in noCorte)
         {
-            var pts = PontosNaSecao(l, b, hSec, cobF, cobT, cobL, comEstribo ? phiT : 0, longs).Select(p => (sx0 + p.X, sy0 + p.Y))
-                .Where(p => ab == null || p.Item2 < sy0 + ab.Z - 1e-6 || p.Item2 > sy0 + ab.Z1 + 1e-6).ToList();   // a pele para na abertura
             if (pts.Count == 0) continue;
             foreach (var (px, py) in pts) c.R.Circulos.Add(new CirculoTemplate { X = px, Y = py, Raio = l.Bitola / 20, Layer = "ARM-BARRA-SECAO" });
             if (l.Pele)
@@ -554,12 +659,21 @@ public sealed partial class TemplateVigaPreMoldada
                     });
                 continue;
             }
-            (double X, double Y) pos = l.Pele ? (sx0 + b + 4 * hc, sy0 + hSec / 2 - 2 * hc * kDir++)
+            // fila composta (D63, item 4): a linha de dentro com a chamada de sempre, embaixo (ou em cima) da seção; as de fora à
+            // esquerda da seção, perto da face — as chamadas delas não passam pelo texto da de dentro
+            int grupo = Grupo(l);
+            bool deFora = !vistos.Add(grupo);
+            (double X, double Y) pos = deFora && l.Inferior ? (sx0 - 3 * hc, sy0 - (1.5 + 2 * kEsqB++) * hc)
+                : deFora ? (sx0 - 3 * hc, sy1 + (1.5 + 2 * kEsqC++) * hc)
+                : l.Pele ? (sx0 + b + 4 * hc, sy0 + hSec / 2 - 2 * hc * kDir++)
                 : l.Inferior ? (sx0 + b / 2 + 2 * hc * kBaixo, sy0 - (3 + 2 * kBaixo++) * hc)
                 : (sx0 + b / 2 + 2 * hc * kCima, sy1 + (3 + 2 * kCima++) * hc);
             c.R.Faixas.Add(new FaixaTemplate
             {
-                Barra = l.Nome, Tipo = TipoFaixa.Indicacao, Referencias = l.Pele ? pts.Where(p => p.Item1 > sx0 + b / 2).ToList() : pts,
+                // feixe: uma chamada por feixe, no centro dele (as barras vêm feixe a feixe)
+                Barra = l.Nome, Tipo = TipoFaixa.Indicacao,
+                Referencias = l.Feixe > 1 ? pts.Select((p, i) => (p, i)).GroupBy(q => q.i / l.Feixe)
+                                               .Select(g => (g.Average(q => q.p.Item1), g.Average(q => q.p.Item2))).ToList() : pts,
                 Posicao = pos, Escala = c.escC,
             });
         }
@@ -575,16 +689,19 @@ public sealed partial class TemplateVigaPreMoldada
             Math.Max(v.Numero("CobFundo"), Math.Max(v.Numero("CobTopo"), v.Numero("CobLateral"))));
 
     /// <summary>Forma do estribo (fechado com ganchos, ou U aberto com a saliência) para a relação e a descrição.</summary>
-    private static BarraTemplate FormaEstribo(ValoresTemplate v, ConfiguracaoArmadura cfg, double b, double h, double x, double y)
+    /// <param name="largura">Largura externa (4/6 ramos: a de cada estribo igual, <see cref="ArranjoEstribos"/>); null = b − 2·cobrimento.</param>
+    private static BarraTemplate FormaEstribo(ValoresTemplate v, ConfiguracaoArmadura cfg, double b, double h, double x, double y,
+        double? largura = null, string nome = "estribo")
     {
         double cobL = v.Numero("CobLateral"), cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo");
-        double w = b - 2 * cobL, hh = h + Capa(v) - cobF - cobT, phi = v.Numero("EstBitola");   // 2º estágio: sobe na capa
+        double w = largura ?? b - 2 * cobL, hh = h + Capa(v) - cobF - cobT, phi = v.Numero("EstBitola");   // 2º estágio: sobe na capa
         string aco = v["EstAco"];
-        var bt = new BarraTemplate { Nome = "estribo", Bitola = phi, Aco = aco, Estribo = true, Escala = 0, Quantidade = 1 };
+        var bt = new BarraTemplate { Nome = nome, Bitola = phi, Aco = aco, Estribo = true, Escala = 0, Quantidade = 1 };
         if (v["EstTipo"] == EstAberto)
         {
-            double sal = Math.Max(0, v.Numero("EstSaliencia"));
-            bt.Vertices.AddRange(new[] { (x, y + hh + sal + cobT), (x, y), (x + w, y), (x + w, y + hh + sal + cobT) });
+            // pernas até a saliência acima do topo; com 2º estágio, até o topo da capa menos o cobrimento (D63, item 12)
+            double hA = TopoEstribo(v, h) - cobF;
+            bt.Vertices.AddRange(new[] { (x, y + hA), (x, y), (x + w, y), (x + w, y + hA) });
             bt.Formatos.AddRange(new[] { FormatoSegmento.Linha, FormatoSegmento.Linha, FormatoSegmento.Linha });
         }
         else

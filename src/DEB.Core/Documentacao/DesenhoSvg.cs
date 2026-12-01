@@ -202,10 +202,14 @@ public sealed class DesenhoSvg
             if (c.Vertices.Count >= 3) s.Polilinha(c.Vertices, null, true, Classe(c.Layer) + " hach" + (string.Equals(c.Padrao, "SOLID", StringComparison.OrdinalIgnoreCase) ? " solida" : ""), true);
         foreach (var c in r.Contornos) s.Polilinha(c.Vertices, c.Bulges, c.Fechado, string.IsNullOrEmpty(c.TipoLinha) ? Classe(c.Layer) : "oc");   // tracejada da própria entidade: como oculto
         foreach (var c in r.Circulos) s.Circulo(c.X, c.Y, c.Raio, Classe(c.Layer));
-        foreach (var t in r.Textos) s.Texto(t.Texto, t.X, t.Y, t.Altura, t.Angulo, t.Alinhamento, ("tx " + ClasseTexto(t.Layer)).Trim());
+        // produção e notas (grupos lógicos) saem depois da relação do aço, abaixo dela — como o CAD faz depois de preencher a tabela
+        // (ComandosAnaliseViga.PosicionarNotasAbaixoRA; D63, item 15: na janela tudo ficava encavalado na coluna da direita)
+        bool Agrupado(string g) => g == ResultadoTemplate.GrupoProducao || g == ResultadoTemplate.GrupoNotas;
+        foreach (var t in r.Textos.Where(q => !Agrupado(q.Grupo))) s.Texto(t.Texto, t.X, t.Y, t.Altura, t.Angulo, t.Alinhamento, ("tx " + ClasseTexto(t.Layer)).Trim());
         foreach (var c in r.Cotas) s.Cota(c, HText(c.Escala), cfg);
-        foreach (var t in r.Tabelas) s.Tabela(t, HText(t.Escala));
+        foreach (var t in r.Tabelas.Where(q => !Agrupado(q.Grupo))) s.Tabela(t, HText(t.Escala));
         s.Barras(r, cfg, esc);
+        double? fundoRa = null;
         if (comRa && r.PosicaoRA.HasValue && s.Ra != null && s.Ra.Linhas.Count > 0)
         {
             var op = OpcoesTabelaRA.Padrao(cfg);
@@ -213,10 +217,27 @@ public sealed class DesenhoSvg
             op.NomeNoTitulo = !string.IsNullOrWhiteSpace(r.Detalhamento);
             if (op.NomeNoTitulo) op.Blocos.Add(r.Detalhamento);
             var cont = MontadorTabela.Montar(s.Ra, op, cfg);
-            s.TabelaRa(cont, r.PosicaoRA.Value.X, r.PosicaoRA.Value.Y, HText(esc));
+            fundoRa = s.TabelaRa(cont, r.PosicaoRA.Value.X, r.PosicaoRA.Value.Y, HText(esc));
+        }
+        double hRa = HText(esc), yLivre = fundoRa ?? double.NaN;
+        foreach (var g in new[] { ResultadoTemplate.GrupoProducao, ResultadoTemplate.GrupoNotas })
+        {
+            var tx = r.Textos.Where(q => q.Grupo == g).ToList();
+            var tb = r.Tabelas.Where(q => q.Grupo == g).ToList();
+            if (tx.Count == 0 && tb.Count == 0) continue;
+            double topo = tx.Select(q => q.Y + q.Altura).Concat(tb.Select(q => q.Y)).Max();
+            double fundo = tx.Select(q => q.Y - 0.4 * q.Altura).Concat(tb.Select(q => q.Y - AlturaTabela(q, HText(q.Escala)))).Min();
+            double dg = double.IsNaN(yLivre) ? 0 : (yLivre - 2 * hRa) - topo;
+            foreach (var t in tx) s.Texto(t.Texto, t.X, t.Y + dg, t.Altura, t.Angulo, t.Alinhamento, ("tx " + ClasseTexto(t.Layer)).Trim());
+            foreach (var t in tb) s.Tabela(t, HText(t.Escala), dg);
+            if (!double.IsNaN(yLivre)) yLivre = fundo + dg;
         }
         return s;
     }
+
+    /// <summary>Altura total (cm) de uma tabela do template, título incluído, como a <see cref="Tabela"/> desenha.</summary>
+    private static double AlturaTabela(TabelaTemplate t, double h) =>
+        new List<string[]> { new[] { t.Titulo } }.Concat(t.Linhas).Sum(l => TabelaTemplate.AlturaLinha(l.Max(c => (c ?? "").Split('\n').Length)) * h);
 
     private void Cota(CotaTemplate c, double h, ConfiguracaoArmadura cfg)
     {
@@ -245,11 +266,11 @@ public sealed class DesenhoSvg
         Texto(txt.Replace("\\X", "\n"), m.Item1 + tnx * 0.5 * h, m.Item2 + tny * 0.5 * h, h, ang, 1, "tc");
     }
 
-    private void Tabela(TabelaTemplate t, double h)
+    private void Tabela(TabelaTemplate t, double h, double dy = 0)
     {
         int cols = Math.Max(1, t.Linhas.Count == 0 ? 1 : t.Linhas.Max(l => l.Length));
         var larg = Enumerable.Range(0, cols).Select(i => (i < t.Larguras.Count ? t.Larguras[i] : 6) * h).ToList();
-        double w = larg.Sum(), y = t.Y, x0 = t.X;
+        double yTopo = t.Y + dy, w = larg.Sum(), y = yTopo, x0 = t.X;
         var linhas = new List<string[]> { new[] { t.Titulo } }.Concat(t.Linhas).ToList();
         for (int li = 0; li < linhas.Count; li++)
         {
@@ -276,14 +297,14 @@ public sealed class DesenhoSvg
             y -= alt;
         }
         Linha(x0, y, x0 + w, y, "tbl");
-        Linha(x0, t.Y, x0, y, "tbl"); Linha(x0 + w, t.Y, x0 + w, y, "tbl");
+        Linha(x0, yTopo, x0, y, "tbl"); Linha(x0 + w, yTopo, x0 + w, y, "tbl");
         double xc = x0;
-        double yCab = t.Y - TabelaTemplate.AlturaLinha(1) * h;
+        double yCab = yTopo - TabelaTemplate.AlturaLinha(1) * h;
         for (int ci = 0; ci < cols - 1; ci++) { xc += larg[ci]; Linha(xc, yCab, xc, y, "tbl"); }
     }
 
     /// <summary>Relação do aço como a tabela do CAD (conteúdo do <see cref="MontadorTabela"/>), canto superior esquerdo em (x, y).</summary>
-    private void TabelaRa(ConteudoTabela t, double x0, double y0, double h)
+    private double TabelaRa(ConteudoTabela t, double x0, double y0, double h)
     {
         int cols = t.Colunas;
         // larguras pelo maior texto de cada coluna (o CAD ajusta as colunas da RA ao conteúdo)
@@ -316,6 +337,7 @@ public sealed class DesenhoSvg
         }
         Linha(x0, y, x0 + w, y, "tbl");
         Linha(x0, y0, x0, y, "tbl"); Linha(x0 + w, y0, x0 + w, y, "tbl");
+        return y;
     }
 
     // ------------------------------------------------------------------ barras, faixas e relação do aço
@@ -369,7 +391,8 @@ public sealed class DesenhoSvg
             if (!string.IsNullOrEmpty(b.Nome)) l.Faixas.AddRange(r.Faixas.Where(f => f.Barra == b.Nome));
             // faixas de distribuição somam a quantidade (grupo VAR: a lista manda)
             var dist = l.Faixas.Where(f => f.Tipo != TipoFaixa.Indicacao).ToList();
-            if (dist.Count > 0 && !d.EhVarLista) d.Quantidade = dist.Sum(f => QuantidadeFaixa(f, cfg) * Math.Max(1, f.Repeticoes));
+            // faixa com as mesmas repetições da barra: o "nx" é o da barra, não multiplica de novo (DadosFaixa.RepeticoesQueSomam)
+            if (dist.Count > 0 && !d.EhVarLista) d.Quantidade = dist.Sum(f => QuantidadeFaixa(f, cfg) * DadosFaixa.RepeticoesQueSomam(f.Repeticoes, d.Repeticoes));
             if (d.Espacamento <= 0) { var fe = dist.FirstOrDefault(f => f.Espacamento > 0); if (fe != null) d.Espacamento = fe.Espacamento; }
             if (d.EhVarLista) d.Quantidade = d.ComprimentosVar.Count;
             l.Comprimento = geo.Count == 0 ? 0 : CalculoComprimento.ComprimentoUnitario(geo, cfg, d);
