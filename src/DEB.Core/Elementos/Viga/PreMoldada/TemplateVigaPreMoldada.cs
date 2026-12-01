@@ -428,7 +428,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
 
         // ---------------- detalhe da alça (embaixo das seções) e estabilidade lateral ----------------
         double yItens = alcas ? DetalheAlca(c, v, xS, yS - 4 * hc) : yS - 4 * hc;
-        NomenclaturaCordoalhas(c, cords, b, h, xS, yItens, sp);
+        NomenclaturaCordoalhas(c, cords, b, h, xS, yItens, sp, aba, ress);
         double lAlcas = alcas ? Math.Abs(PosicaoAlcas(v, b, L, e, d)[1] - PosicaoAlcas(v, b, L, e, d)[0]) : L;
         var (esb, ind) = EstabilidadeLateral(lAlcas, b, h);
         if (esb > 50 || ind > 500)

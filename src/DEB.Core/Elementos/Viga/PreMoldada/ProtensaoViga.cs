@@ -269,24 +269,36 @@ public sealed partial class TemplateVigaPreMoldada
     public const double EscalaNomenclatura = 15;
 
     /// <summary>
-    /// NOMENCLATURA E POSICIONAMENTO DAS CORDOALHAS EM SEÇÃO TRANSVERSAL (seção do vão, ampliada para 1:15): números das
-    /// cordoalhas (isoladas em vermelho) e a grade cotada; devolve o y abaixo.
+    /// NOMENCLATURA E POSICIONAMENTO DAS CORDOALHAS EM SEÇÃO TRANSVERSAL (seção do vão, 1:15): a seção REAL da peça (aba, ressalto,
+    /// polígono) nas medidas dela, com os textos e as cotas no tamanho da escala 1:15 (D63, item 7: antes a geometria era ampliada
+    /// e a vista mostrava só o retângulo da alma); números das cordoalhas (isoladas em vermelho) e a grade cotada; devolve o y abaixo.
     /// </summary>
-    private static double NomenclaturaCordoalhas(Ctx c, List<GrupoCordoalhas> gs, double b, double h, double x0, double yTopo, Secoes.SecaoViga sec = null)
+    private static double NomenclaturaCordoalhas(Ctx c, List<GrupoCordoalhas> gs, double b, double h, double x0, double yTopo, Secoes.SecaoViga sec = null,
+        AbaViga aba = null, RessaltoViga ress = null)
     {
         if (gs.Count == 0) return yTopo;
-        double hc = c.hC, esc = c.escC, y = yTopo, f = esc / EscalaNomenclatura;   // geometria ampliada; textos no tamanho das seções
+        // textos e cotas na escala da vista: a altura de texto das seções (1:escC) levada para 1:15; a geometria não muda
+        double esc = EscalaNomenclatura, hc = c.hC * esc / c.escC, y = yTopo, f = 1;
         foreach (var t in c.Linhas("NOMENCLATURA E POSICIONAMENTO DAS CORDOALHAS EM SEÇÃO TRANSVERSAL", "STRAND NUMBERING AND POSITIONING IN CROSS SECTION"))
         { c.Texto(t, x0, y, 1.2 * hc); y -= 2 * hc; }
         c.Texto($"ESC 1:{EscalaNomenclatura:0}", x0, y, 0.8 * hc);
-        double sx0 = x0 + 4 * hc, sy1 = y - 5 * hc, sy0 = sy1 - h * f, xe = sx0 + b * f / 2;
+        double esqAba = sec == null ? (aba?.LargE ?? 0) : 0;
+        double sx0 = x0 + 4 * hc + esqAba, sy1 = y - 5 * hc - (sec == null && ress != null && ress.Existe ? ress.Altura : 0), sy0 = sy1 - h * f, xe = sx0 + b * f / 2, xDir = sx0 + b * f;
         if (sec != null)
         {
             // seção poligonal (D57): o contorno do polígono, com o eixo de simetria no meio
             double cy = (sec.YMin + sec.YMax) / 2;
-            c.R.Contornos.Add(new ContornoTemplate { Vertices = sec.Contorno.Contorno.Select(q => (xe + (q.Y - cy) * f, sy0 + q.Z * f)).ToList(), Fechado = true, Layer = "ARM-FORMA" });
+            var pol = sec.Contorno.Contorno.Select(q => (X: xe + (q.Y - cy) * f, Y: sy0 + q.Z * f)).ToList();
+            c.R.Contornos.Add(new ContornoTemplate { Vertices = pol.Select(q => (q.X, q.Y)).ToList(), Fechado = true, Layer = "ARM-FORMA" });
+            xDir = pol.Max(q => q.X);
         }
-        else c.Retangulo(sx0, sy0, sx0 + b * f, sy1, "ARM-FORMA");
+        else
+        {
+            // a seção do vão como nas outras vistas: alma, aba(s) e ressalto
+            var pol = ContornoSecao(b, h, aba != null && aba.Existe ? aba : null, ress, sx0, sy0);
+            c.R.Contornos.Add(new ContornoTemplate { Vertices = pol, Fechado = true, Layer = "ARM-FORMA" });
+            xDir = pol.Max(q => q.X);
+        }
         foreach (var g in gs)
             foreach (var q in g.Cordoalhas)
             {
@@ -304,10 +316,11 @@ public sealed partial class TemplateVigaPreMoldada
             c.Cota(a, sy0, z, sy0, (a + z) / 2, sy0 - 3 * hc, 0, esc, Num(xs[i + 1] - xs[i], "0.#"));
         }
         var ys = new List<double> { 0 }.Concat(gs.Select(g => g.Y).Distinct().OrderBy(q => q)).ToList();
+        double xFace = sec != null ? xDir : sx0 + b * f;
         for (int i = 0; i + 1 < ys.Count; i++)
         {
             double a = sy0 + ys[i] * f, z = sy0 + ys[i + 1] * f;
-            c.Cota(sx0 + b * f, a, sx0 + b * f, z, sx0 + b * f + 3 * hc, (a + z) / 2, Math.PI / 2, esc, Num(ys[i + 1] - ys[i], "0.#"));
+            c.Cota(xFace, a, xFace, z, xDir + 3 * hc, (a + z) / 2, Math.PI / 2, esc, Num(ys[i + 1] - ys[i], "0.#"));   // na face da alma, a linha por fora da aba
         }
         y = sy0 - 7 * hc;
         if (gs.Any(g => g.Isolada))

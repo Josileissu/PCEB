@@ -4,23 +4,93 @@
     {
       "nome": "aba_laje_estribo",
       "legenda": "Aba de laje dos dois lados (fundo inclinado), modo padrão \"Estribo da aba\": barra única aberta, pernas cruzando a alma.",
-      "valores": { "Nome": "VT", "B": "25", "H": "60", "L": "500", "Aba": "Dois lados (T invertido)", "AbaLargura": "20", "AbaAltura": "18",
-                   "AbaAlturaPonta": "12", "AbaBase": "42", "AbaEstForma": "Estribo da aba (fechado, da face oposta da alma à ponta)" }
+      "valores": {
+        "Nome": "VT",
+        "B": "25",
+        "H": "60",
+        "L": "500",
+        "Aba": "Dois lados (T invertido)",
+        "AbaLargura": "20",
+        "AbaAltura": "18",
+        "AbaAlturaPonta": "12",
+        "AbaBase": "42",
+        "AbaEstForma": "Estribo da aba (fechado, da face oposta da alma à ponta)"
+      },
+      "recortes": [
+        {
+          "nome": "bb",
+          "caixa": [
+            1385,
+            270,
+            1600,
+            460
+          ],
+          "legenda": "SEÇÃO B-B - ARMADURA"
+        }
+      ]
     },
     {
-      "nome": "aba_laje_grampo", "base": "aba_laje_estribo",
+      "nome": "aba_laje_grampo",
+      "base": "aba_laje_estribo",
       "legenda": "A mesma viga no modo \"Grampo\": também a barra única.",
-      "valores": { "AbaEstForma": "Grampo (U aberto para a alma)" }
+      "valores": {
+        "AbaEstForma": "Grampo (U aberto para a alma)"
+      },
+      "recortes": [
+        {
+          "nome": "bb",
+          "caixa": [
+            1385,
+            270,
+            1600,
+            460
+          ],
+          "legenda": "SEÇÃO B-B - ARMADURA"
+        }
+      ]
     },
     {
-      "nome": "secao_t", "base": "aba_laje_estribo",
+      "nome": "secao_t",
+      "base": "aba_laje_estribo",
       "legenda": "Seção T de verdade (mesa retangular no topo): estribo fechado em volta da mesa, como o da alma.",
-      "valores": { "AbaAlturaPonta": "0" }
+      "valores": {
+        "AbaAlturaPonta": "0"
+      },
+      "recortes": [
+        {
+          "nome": "bb",
+          "caixa": [
+            1385,
+            270,
+            1600,
+            460
+          ],
+          "legenda": "SEÇÃO B-B - ARMADURA"
+        }
+      ]
     },
     {
-      "nome": "t_protendida", "base": "aba_laje_estribo",
+      "nome": "t_protendida",
+      "base": "aba_laje_estribo",
       "legenda": "Viga T protendida: seção NOMENCLATURA E POSICIONAMENTO DAS CORDOALHAS.",
-      "valores": { "ExtE": "Reta", "ExtD": "Reta", "Protendida": "Sim", "Cordoalhas": "1|3|12.7|0|0|14;2|2|12.7|100|100|14" }
+      "valores": {
+        "ExtE": "Reta",
+        "ExtD": "Reta",
+        "Protendida": "Sim",
+        "Cordoalhas": "1|3|12.7|0|0|14;2|2|12.7|100|100|14"
+      },
+      "recortes": [
+        {
+          "nome": "cordoalhas",
+          "caixa": [
+            1040,
+            440,
+            1400,
+            760
+          ],
+          "legenda": "NOMENCLATURA E POSICIONAMENTO DAS CORDOALHAS (1:15)"
+        }
+      ]
     }
   ]
 }
