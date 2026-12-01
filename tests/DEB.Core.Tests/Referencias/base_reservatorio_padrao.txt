@@ -32,10 +32,10 @@ BARRA b3 Malha superior (x) ø12.5 CA-50 q50 x1 e14 esc 30 [1540,136 1540,166 22
 BARRA b4 Malha superior (y) ø12.5 CA-50 q50 x1 e14 esc 30 [1540,64 1540,94 2231.86,94 2231.86,64] fmt 000 var 150.9 274.2 346.3 401.3 446.5 485.1 518.8 548.6 575.2 599 620.4 639.6 657 672.5 686.4 698.8 709.8 719.4 727.6 734.6 740.4 745 748.5 750.7 751.9 751.9 750.7 748.5 745 740.4 734.6 727.6 719.4 709.8 698.8 686.4 672.5 657 639.6 620.4 599 575.2 548.6 518.8 485.1 446.5 401.3 346.3 274.2 150.9
 BARRA U de borda ø10 CA-50 q121 x1 e18 esc 30 [1640,22 1540,22 1540,-54 1640,-54] fmt 000
 BARRA Anel de borda ø12.5 CA-50 q4 x1 e0 esc 30 fechada corrido [1289.38,0 600.62,0] bulges 1 1 fmt 44
-FAIXA b1 Malha inferior (x) Ortogonal 770,-346 770,346 pos 782,0 e14 esc 30 x1
-FAIXA b2 Malha inferior (y) Ortogonal 599,-175 1291,-175 pos 945,-163 e14 esc 30 x1
-FAIXA b3 Malha superior (x) Ortogonal 1120,-346 1120,346 pos 1132,0 e14 esc 30 x1
-FAIXA b4 Malha superior (y) Ortogonal 599,175 1291,175 pos 945,187 e14 esc 30 x1
+FAIXA b1 Malha inferior (x) Ortogonal 770,-346 770,346 pos 782,0 e14 esc 30 x1 chamada Direita
+FAIXA b2 Malha inferior (y) Ortogonal 599,-175 1291,-175 pos 945,-163 e14 esc 30 x1 chamada Direita
+FAIXA b3 Malha superior (x) Ortogonal 1120,-346 1120,346 pos 1132,0 e14 esc 30 x1 chamada Direita
+FAIXA b4 Malha superior (y) Ortogonal 599,175 1291,175 pos 945,187 e14 esc 30 x1 chamada Direita
 FAIXA b1 Malha inferior (x) Indicacao 0,0 0,0 pos 788,-812 e15 esc 30 x1 refs [770,-771]
 FAIXA b3 Malha superior (x) Indicacao 0,0 0,0 pos 1138,-661 e15 esc 30 x1 refs [1120,-695]
 FAIXA U de borda Indicacao 0,0 0,0 pos 535,-733.5 e15 esc 30 x1 refs [599,-733.5]

@@ -197,6 +197,8 @@ public sealed class DesenhoSvg
         var s = new DesenhoSvg(dx, dy);
         double esc = r.Escala > 0 ? r.Escala : 25;
         double HText(double e) => cfg.AlturaTexto(1, e > 0 ? e : esc);
+        // lado e nível da descrição das faixas em cota que não cabem (D63, item 14) — o mesmo que o ARMTEMPLATE grava
+        ArranjoFaixasTemplate.Resolver(r, cfg);
 
         foreach (var c in r.Hachuras)
             if (c.Vertices.Count >= 3) s.Polilinha(c.Vertices, null, true, Classe(c.Layer) + " hach" + (string.Equals(c.Padrao, "SOLID", StringComparison.OrdinalIgnoreCase) ? " solida" : ""), true);
@@ -352,7 +354,7 @@ public sealed class DesenhoSvg
     }
 
     /// <summary>Quantidade de uma faixa de distribuição (como o CAD: afastamento inicial 0 e o final do template).</summary>
-    private static int QuantidadeFaixa(FaixaTemplate f, ConfiguracaoArmadura cfg)
+    internal static int QuantidadeFaixa(FaixaTemplate f, ConfiguracaoArmadura cfg)
     {
         double comp = Math.Sqrt(Math.Pow(f.P2.X - f.P1.X, 2) + Math.Pow(f.P2.Y - f.P1.Y, 2));
         if (f.Tipo == TipoFaixa.Ortogonal || f.Tipo == TipoFaixa.CorteCotaOrtogonal)
@@ -365,7 +367,7 @@ public sealed class DesenhoSvg
     }
 
     /// <summary>Como o DIMLINEAR: horizontal ou vertical conforme o lado da posição (ServicoFaixa.Criar).</summary>
-    private static (bool Horizontal, double Comp) OrientacaoOrtogonal(FaixaTemplate f)
+    internal static (bool Horizontal, double Comp) OrientacaoOrtogonal(FaixaTemplate f)
     {
         double dx = Math.Abs(f.P2.X - f.P1.X), dy = Math.Abs(f.P2.Y - f.P1.Y);
         bool h = Math.Abs(f.Posicao.Y - (f.P1.Y + f.P2.Y) / 2) * Math.Max(dx, 1e-9) >= Math.Abs(f.Posicao.X - (f.P1.X + f.P2.X) / 2) * Math.Max(dy, 1e-9);
@@ -484,34 +486,15 @@ public sealed class DesenhoSvg
     {
         double esc = f.Escala > 0 ? f.Escala : l.D.Escala;
         double h = cfg.AlturaTexto(1, esc);
-        var dados = new DadosFaixa
-        {
-            Tipo = f.Tipo, Espacamento = f.Espacamento > 0 ? f.Espacamento : 15, Escala = esc, Repeticoes = Math.Max(1, f.Repeticoes),
-            MostrarDiametro = f.MostrarDiametro, MostrarComprimento = f.MostrarComprimento, Patamar = f.Patamar,
-            Quebras = new List<int>(f.Quebras), LadoTexto = f.LadoTexto, TextoCentrado = f.TextoCentrado, AfastamentoFinal = Math.Max(0, f.AfastamentoFinal),
-        };
-        if (!f.MostrarEspacamento) dados.EspacamentoNoTexto = false;
+        var dados = ArranjoFaixasTemplate.Dados(f, esc);
         if (f.Tipo != TipoFaixa.Indicacao) dados.Quantidade = QuantidadeFaixa(f, cfg);
         string texto = QuebrasTexto.Aplicar(TextoFaixa.Formatar(dados, l.D, cfg), dados.Quebras);
         string cls = "fx";
         if (dados.TemCota)
         {
-            double ux, uy;
-            if (f.Tipo == TipoFaixa.Ortogonal || f.Tipo == TipoFaixa.CorteCotaOrtogonal)
-            {
-                var (hz, _) = OrientacaoOrtogonal(f);
-                ux = hz ? 1 : 0; uy = hz ? 0 : 1;
-            }
-            else
-            {
-                double dx = f.P2.X - f.P1.X, dy = f.P2.Y - f.P1.Y, ll = Math.Max(1e-9, Math.Sqrt(dx * dx + dy * dy));
-                ux = dx / ll; uy = dy / ll;
-                if (ux < -1e-9 || (Math.Abs(ux) <= 1e-9 && uy < 0)) { ux = -ux; uy = -uy; }
-            }
-            double nx = -uy, ny = ux;
-            double t1 = f.P1.X * ux + f.P1.Y * uy, t2 = f.P2.X * ux + f.P2.Y * uy, sPos = f.Posicao.X * nx + f.Posicao.Y * ny;
-            (double X, double Y) Em(double t) => (t * ux + sPos * nx, t * uy + sPos * ny);
-            var a = Em(t1); var b = Em(t2);
+            var (a, b) = ArranjoFaixasTemplate.LinhaDeCota(f);
+            var u = TextoFaixaEmCota.Sentido(a, b);
+            double ux = u.X, uy = u.Y, nx = -uy, ny = ux;
             foreach (var (p, q) in new[] { (f.P1, a), (f.P2, b) })
             {
                 double ex = q.X - p.X, ey = q.Y - p.Y, le = Math.Sqrt(ex * ex + ey * ey);
@@ -520,23 +503,22 @@ public sealed class DesenhoSvg
             Linha(a.X, a.Y, b.X, b.Y, cls);
             double k = 0.45 * h;
             foreach (var p in new[] { a, b }) Linha(p.X - k * (ux - nx), p.Y - k * (uy - ny), p.X + k * (ux - nx), p.Y + k * (uy - ny), cls);
-            double comp = Math.Abs(t2 - t1);
-            string compTxt = CalculoComprimento.TextoCota(comp, false, cfg);
+            double comp = Math.Sqrt(Math.Pow(b.X - a.X, 2) + Math.Pow(b.Y - a.Y, 2));
             double ang = Math.Atan2(uy, ux), mx = (a.X + b.X) / 2, my = (a.Y + b.Y) / 2;
-            bool mostrarComp = f.MostrarComprimento;
-            switch (f.LadoTexto)
+            // comprimento: o texto da cota, abaixo da linha
+            if (f.MostrarComprimento) Texto(CalculoComprimento.TextoCota(comp, false, cfg), mx - nx * 1.4 * h, my - ny * 1.4 * h, h, ang, 1, "tx tfx");
+            // descrição: texto próprio pela regra do núcleo (quebra pela largura e sobe; abaixo do mínimo, sai com a chamada)
+            var arr = TextoFaixaEmCota.Calcular(new EntradaTextoFaixa
             {
-                case LadoTextoFaixa.Acima:
-                    Texto(texto + (mostrarComp ? "\n" + compTxt : ""), mx + nx * 0.5 * h, my + ny * 0.5 * h + (mostrarComp ? 1.6 * h : 0) * ny, h, ang, 1, "tx tfx");
-                    break;
-                case LadoTextoFaixa.Abaixo:
-                    Texto(texto + (mostrarComp ? "\n" + compTxt : ""), mx - nx * 1.4 * h, my - ny * 1.4 * h, h, ang, 1, "tx tfx");
-                    break;
-                default:
-                    Texto(texto, mx + nx * 0.5 * h, my + ny * 0.5 * h, h, ang, 1, "tx tfx");
-                    if (mostrarComp) Texto(compTxt, mx - nx * 1.4 * h, my - ny * 1.4 * h, h, ang, 1, "tx tfx");
-                    break;
-            }
+                A = a, B = b, Altura = h, Texto = texto, Lado = dados.LadoChamada, Nivel = dados.NivelChamada, Avanco = dados.AvancoChamada,
+            });
+            int al = arr.Ancoragem == AncoragemTextoFaixa.BaixoCentro ? 1 : arr.Ancoragem == AncoragemTextoFaixa.BaixoDireita ? 2 : 0;
+            // a última linha tem a base no pé da caixa (como o MText ancorado embaixo); as de cima sobem 1,6 h (Texto)
+            int nl = Math.Max(1, arr.Linhas.Count);
+            double bBase = arr.B0 + (nl - 1) * 1.6 * h;
+            var pb = (arr.Insercao.X + nx * (bBase - arr.B0), arr.Insercao.Y + ny * (bBase - arr.B0));
+            Texto(string.Join("\n", arr.Linhas), pb.Item1, pb.Item2, h, ang, al, "tx tfx");
+            if (arr.ComChamada) Linha(arr.InicioChamada.X, arr.InicioChamada.Y, arr.FimChamada.X, arr.FimChamada.Y, cls);
             if (dados.TemCorte && dados.Quantidade > 0)
             {
                 double r0 = l.D.Bitola / 20.0 * cfg.AmpliacaoCorte, afs = cfg.AfastamentoCorteMm / 10.0 * cfg.EscalaEfetiva(esc) + r0;

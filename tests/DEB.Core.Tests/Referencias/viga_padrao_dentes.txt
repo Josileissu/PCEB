@@ -161,11 +161,11 @@ BARRA estribo ø6.3 CA-50 q1 x1 e0 esc 25 estribo [841.58,-228.15 833,-228.15 83
 BARRA gerber_D ø8 CA-50 q4 x1 e0 esc 25 estribo [843,-419 833,-419 833,-415 848,-415 848,-455 833,-455 833,-415 837,-415 837,-425] fmt 20000002 sob 1,6 cot 2,5 desc 840.5,-470 rot 0
 BARRA suspensao_D ø10 CA-50 q5 x1 e0 esc 25 estribo [955.5,-419.5 943,-419.5 943,-415 958,-415 958,-485 943,-485 943,-415 947.5,-415 947.5,-427.5] fmt 20000002 sob 1,6 cot 2,5 desc 950.5,-500 rot 0
 BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [566,-709.5 586,-709.5 586,-627 596,-627 596,-709.5 616,-709.5] bulges 0 0 -1 0 0 0 fmt  desc 591,-721.5 rot 0
-FAIXA estribo Ortogonal 45,-1145 263,-1145 pos 154,-1137 e10 esc 50 x1 centrado
-FAIXA gerber_E Ortogonal 0,-1145 25,-1145 pos 12.5,-1137 e8.33 esc 50 x1 qbr 2 lado Acima centrado
-FAIXA suspensao_E Ortogonal 25,-1145 45,-1145 pos 35,-1137 e5 esc 50 x1 qbr 2 lado Abaixo centrado
-FAIXA gerber_D Ortogonal 283,-1145 308,-1145 pos 295.5,-1137 e8.33 esc 50 x1 qbr 2 lado Acima centrado
-FAIXA suspensao_D Ortogonal 263,-1145 283,-1145 pos 273,-1137 e5 esc 50 x1 qbr 2 lado Abaixo centrado
+FAIXA estribo Ortogonal 45,-1145 263,-1145 pos 154,-1137 e10 esc 50 x1 centrado chamada Direita
+FAIXA gerber_E Ortogonal 0,-1145 25,-1145 pos 12.5,-1137 e8.33 esc 50 x1 centrado chamada Esquerda
+FAIXA suspensao_E Ortogonal 25,-1145 45,-1145 pos 35,-1137 e5 esc 50 x1 centrado chamada Esquerda nivel 1 avanco 2.5
+FAIXA gerber_D Ortogonal 283,-1145 308,-1145 pos 295.5,-1137 e8.33 esc 50 x1 centrado chamada Direita
+FAIXA suspensao_D Ortogonal 263,-1145 283,-1145 pos 273,-1137 e5 esc 50 x1 centrado chamada Direita nivel 1 avanco 2.5
 FAIXA gerber_E Indicacao 0,0 0,0 pos 698,-67.5 e15 esc 25 x1 refs [725.5,-67.5]
 FAIXA tirante_E Indicacao 0,0 0,0 pos 733,-105 e15 esc 25 x1 refs [727.1,-85.9 733,-85.9 738.9,-85.9]
 FAIXA costura_E Indicacao 0,0 0,0 pos 768,-67.72 e15 esc 25 x1 refs [739.2,-76.81 739.2,-67.72 739.2,-58.63]

@@ -174,9 +174,9 @@ BARRA cord3 ø15.2 CP-190 q2 x1 e0 esc 50 layer ARM-CORDOALHA [0,-1671 1150,-167
 BARRA cord4 ø15.2 CP-190 q2 x1 e0 esc 50 layer ARM-CORDOALHA [0,-1766 1150,-1766] fmt 0 desc 575,-1792 rot 0
 BARRA estribo ø6.3 CA-50 q1 x1 e0 esc 25 estribo [1723.58,-38.15 1715,-38.15 1715,-35 1750,-35 1750,-125 1715,-125 1715,-35 1718.15,-35 1718.15,-43.58] fmt 20000002 sob 1,6 cot 2,5 desc 1732.5,-140 rot 0
 BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [1408,-369.5 1428,-369.5 1428,-267 1438,-267 1438,-369.5 1458,-369.5] bulges 0 0 -1 0 0 0 fmt  desc 1433,-381.5 rot 0
-FAIXA estribo Ortogonal 2.82,-1277 122.82,-1277 pos 62.82,-1269 e10 esc 50 x1 qbr 3 centrado aff 10
-FAIXA estribo Ortogonal 122.82,-1277 1017.18,-1277 pos 570,-1269 e15 esc 50 x1 centrado
-FAIXA estribo Ortogonal 1017.18,-1277 1147.18,-1277 pos 1082.18,-1269 e10 esc 50 x1 centrado
+FAIXA estribo Ortogonal 2.82,-1277 122.82,-1277 pos 62.82,-1269 e10 esc 50 x1 centrado chamada Esquerda aff 10
+FAIXA estribo Ortogonal 122.82,-1277 1017.18,-1277 pos 570,-1269 e15 esc 50 x1 centrado chamada Esquerda
+FAIXA estribo Ortogonal 1017.18,-1277 1147.18,-1277 pos 1082.18,-1269 e10 esc 50 x1 centrado chamada Direita
 FAIXA long1 Indicacao 0,0 0,0 pos 1605,-30 e15 esc 25 x1 refs [1588.76,-48.76 1621.24,-48.76]
 FAIXA long2 Indicacao 0,0 0,0 pos 1645,-114.44 e15 esc 25 x1 refs [1621.37,-114.44]
 FAIXA long2 Indicacao 0,0 0,0 pos 1645,-92.5 e15 esc 25 x1 refs [1621.37,-92.5]

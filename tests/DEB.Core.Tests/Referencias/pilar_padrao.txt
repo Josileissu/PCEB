@@ -482,11 +482,11 @@ BARRA cons1cost ø8 CA-50 q4 x1 e0 esc 25 estribo [294.95,-392.28 290,-387.33 29
 BARRA cons1pino ø20 CA-50 q2 x2 e0 esc 25 [470,-383.33 470,-448.33 490,-448.33] fmt 
 BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [826,-218.2 846,-218.2 846,-165 856,-165 856,-218.2 876,-218.2] bulges 0 0 -1 0 0 0 fmt 
 BARRA reforcofuro ø6.3 CA-50 q8 x1 e0 esc 25 [952,-174 1002,-174 1002,-190 952,-190] bulges 0 -1 0 0 fmt 
-FAIXA estribo0 Ortogonal 2300,3.5 2300,260 pos 2320,131.75 e10 esc 50 x1 semdiam
-FAIXA grampo0 Ortogonal 2330,3.5 2330,260 pos 2350,131.75 e10 esc 50 x2 semdiam semcomp
-FAIXA estribo1 Ortogonal 2300,260 2300,1290.5 pos 2320,775.25 e15 esc 50 x1 semdiam
-FAIXA estribo0 Ortogonal 2300,1290.5 2300,1387 pos 2320,1338.75 e5 esc 50 x1 semdiam
-FAIXA grampo0 Ortogonal 2330,1290.5 2330,1387 pos 2350,1338.75 e5 esc 50 x2 semdiam semcomp
+FAIXA estribo0 Ortogonal 2300,3.5 2300,260 pos 2320,131.75 e10 esc 50 x1 semdiam chamada Esquerda
+FAIXA grampo0 Ortogonal 2330,3.5 2330,260 pos 2355,131.75 e10 esc 50 x2 semdiam semcomp chamada Esquerda
+FAIXA estribo1 Ortogonal 2300,260 2300,1290.5 pos 2320,775.25 e15 esc 50 x1 semdiam chamada Direita
+FAIXA estribo0 Ortogonal 2300,1290.5 2300,1387 pos 2320,1338.75 e5 esc 50 x1 semdiam chamada Direita
+FAIXA grampo0 Ortogonal 2330,1290.5 2330,1387 pos 2355,1338.75 e5 esc 50 x2 semdiam semcomp chamada Direita
 FAIXA Utopo1 Indicacao 0,0 0,0 pos 2585,1445.5 e15 esc 25 x1 patamar refs [2580,1420.5 2585,1420.5 2590,1420.5]
 FAIXA long4 Indicacao 0,0 0,0 pos 2540,1432.46 e15 esc 25 x1 patamar refs [2565.55,1424.95]
 FAIXA long6 Indicacao 0,0 0,0 pos 2540,1413.01 e15 esc 25 x1 patamar refs [2570.55,1385.8 2570.55,1425.2]

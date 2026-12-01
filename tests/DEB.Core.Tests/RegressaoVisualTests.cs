@@ -123,7 +123,10 @@ public class RegressaoVisualTests
     [MemberData(nameof(Casos))]
     public void DesenhoIgualAReferencia(string caso)
     {
-        var atual = Canonico(Caso(caso));
+        var r = Caso(caso);
+        // lado e nível da descrição das faixas em cota que não cabem (D63, item 14): o que o CAD e a prévia desenham
+        Documentacao.ArranjoFaixasTemplate.Resolver(r, new ConfiguracaoArmadura());
+        var atual = Canonico(r);
         string arq = Path.Combine(PastaReferencias(), caso + ".txt");
         bool atualizar = Environment.GetEnvironmentVariable("ARM_ATUALIZAR_REFERENCIAS") == "1";
         if (atualizar || !File.Exists(arq))
@@ -199,7 +202,7 @@ public class RegressaoVisualTests
         foreach (var f in r.Faixas)
             l.Add($"FAIXA {f.Barra} {f.Tipo} {P(f.P1)} {P(f.P2)} pos {P(f.Posicao)} e{N(f.Espacamento)} esc {N(f.Escala)} x{f.Repeticoes}" +
                   (f.MostrarDiametro ? "" : " semdiam") + (f.MostrarComprimento ? "" : " semcomp") + (f.Patamar ? " patamar" : "") +
-                  (f.Quebras.Count > 0 ? " qbr " + string.Join(",", f.Quebras) : "") + (f.LadoTexto != 0 ? " lado " + f.LadoTexto : "") + (f.TextoCentrado ? " centrado" : "") + (f.AfastamentoFinal > 0 ? " aff " + N(f.AfastamentoFinal) : "") +
+                  (f.Quebras.Count > 0 ? " qbr " + string.Join(",", f.Quebras) : "") + (f.TextoCentrado ? " centrado" : "") + (f.LadoChamada != 0 ? " chamada " + f.LadoChamada : "") + (f.NivelChamada > 0 ? " nivel " + f.NivelChamada : "") + (f.AvancoChamada > 0 ? " avanco " + N(f.AvancoChamada) : "") + (f.AfastamentoFinal > 0 ? " aff " + N(f.AfastamentoFinal) : "") +
                   (f.Referencias.Count > 0 ? $" refs [{Ps(f.Referencias)}]" : ""));
         foreach (var t in r.Textos) l.Add($"TEXTO {t.Layer} {N(t.X)},{N(t.Y)} h {N(t.Altura)} ang {N(t.Angulo)} al {t.Alinhamento}" +
             (t.Grupo.Length > 0 ? $" grupo {t.Grupo}" : "") + $" «{T(t.Texto)}»");

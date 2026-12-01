@@ -256,6 +256,7 @@ internal sealed class Sincronizador
             case TipoParte.Faixa: return (TipoCopia.Faixa, ent);
             case TipoParte.Corte:
             case TipoParte.Chamada:
+            case TipoParte.TextoFaixa:
                 var f = ServicoFaixa.FaixaDaParte(tr, ent);
                 return f == null ? (TipoCopia.Nenhum, null) : (TipoCopia.Faixa, f);
             case TipoParte.Tabela when ent is Table: return (TipoCopia.Tabela, ent);
@@ -487,7 +488,8 @@ internal sealed class Sincronizador
                                 break;
                             case TipoParte.Corte:
                             case TipoParte.Chamada:
-                                // círculo/linha copiado sem a faixa: a faixa copiada recria os seus
+                            case TipoParte.TextoFaixa:
+                                // círculo/linha/descrição copiado sem a faixa: a faixa copiada recria os seus
                                 if (ServicoFaixa.FaixaDaParte(tr, ent) == null) Apagar(ent);
                                 break;
                             case TipoParte.Desenho:
@@ -538,9 +540,9 @@ internal sealed class Sincronizador
                         var bar = ServicoRebatida.BarraApontada(tr, obj);
                         if (bar != null) barras.Add(bar.ObjectId); // a barra deixa de listá-la
                     }
-                    else if (tipo == TipoParte.Corte || tipo == TipoParte.Chamada)
+                    else if (ServicoFaixa.EhParteDeFaixa(tipo))
                     {
-                        // círculo apagado sozinho: a faixa o recria na próxima atualização.
+                        // círculo (ou descrição da faixa em cota) apagado sozinho: a faixa o recria na próxima atualização.
                         // Linha de chamada apagada: a faixa a esquece até "Mostrar linha de chamada" = Sim
                         var v = XDataCad.LerVinculo(obj);
                         var fid = XDataCad.IdDoHandle(db, v.HandleBarra);
@@ -614,6 +616,8 @@ internal sealed class Sincronizador
                         ServicoBarra.RegistrarMovimentoCota(tr, cotaMovida, cfg);
                     // linha de chamada editada à mão: as pontas ficam onde o usuário pôs (antes voltavam ao lugar calculado)
                     if (ent is Line lnc && XDataCad.Tipo(ent) == TipoParte.Chamada) ServicoFaixa.RegistrarLinhaEditada(tr, lnc);
+                    // descrição da faixa em cota movida à mão (dentro ou fora da faixa): a posição fica guardada (D63, item 14)
+                    if (ent is MText mtf && XDataCad.Tipo(ent) == TipoParte.TextoFaixa) ServicoFaixa.RegistrarTextoMovido(tr, mtf);
                     // qualquer parte (descrição movida, faixa esticada, chamada movida…) atualiza a barra dona
                     var dona = ServicoBarra.BarraDe(tr, ent);
                     if (dona != null) barras.Add(dona.ObjectId);
@@ -771,11 +775,25 @@ internal sealed class Sincronizador
         {
             var f = ServicoFaixa.Ler(ent);
             if (f == null) return;
-            var q = Core.Descricao.QuebrasTexto.Ler(ent is MText m ? m.Contents : ((Dimension)ent).DimensionText);
+            // faixa em cota: a descrição é um MText próprio (D63, item 14) — a cota só tem o comprimento. Desenho antigo (ainda sem o
+            // MText): a descrição é a parte do texto da cota antes do comprimento
+            if (ent is Dimension && ServicoFaixa.DescricaoDaCota(tr, ent) != null) return;
+            var q = Core.Descricao.QuebrasTexto.Ler(ent is MText m ? m.Contents : Core.Modelo.TextoFaixa.DescricaoAntiga(((Dimension)ent).DimensionText));
             if (Core.Descricao.QuebrasTexto.Iguais(q, f.Quebras)) return;
             f.Quebras = q;
             if (!ent.IsWriteEnabled) ent.UpgradeOpen();
             XDataCad.Gravar(ent, f);
+        }
+        else if (tipo == TipoParte.TextoFaixa && ent is MText mtf && ServicoFaixa.FaixaDaParte(tr, ent) is Entity faixa)
+        {
+            // Enter na descrição da faixa em cota: as quebras do usuário (a quebra automática pela largura não entra no texto)
+            var f = ServicoFaixa.Ler(faixa);
+            if (f == null) return;
+            var q = Core.Descricao.QuebrasTexto.Ler(mtf.Contents);
+            if (Core.Descricao.QuebrasTexto.Iguais(q, f.Quebras)) return;
+            f.Quebras = q;
+            if (!faixa.IsWriteEnabled) faixa.UpgradeOpen();
+            XDataCad.Gravar(faixa, f);
         }
     }
 
