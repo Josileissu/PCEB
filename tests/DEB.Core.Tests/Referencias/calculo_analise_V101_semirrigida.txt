@@ -1,0 +1,1362 @@
+r.AbaEstBitola = 8
+r.AbaEstEsp = 15
+r.AdAba = 0.485436893
+r.AdConsolo = 0
+r.Ae = 1496.09783
+r.Al = 145.87
+r.ApoioD = 0
+r.ApoioE = 0
+r.AproveitamentoObliqua = 0
+r.As90 = 4.16413568
+r.AsComprNec = 0
+r.AsInterface = 0
+r.AsMin = 4.275
+r.AsNec = 8.61032342
+r.AsSupIcamento = 0.160548505
+r.AsSuspAba = 2.1239925
+r.AsSuspConsolo = 0
+r.AsTirAba = 1.5535488
+r.AsTirConsolo = 0
+r.AslPorM = 4.16413568
+r.Avisos.Count = 0
+r.B = 19
+r.Bw = 19
+r.Capa = 0
+r.CapaSecao.A = 0
+r.CapaSecao.Altura = 0
+r.CapaSecao.B1D = 0
+r.CapaSecao.B1E = 0
+r.CapaSecao.B1NormaD = 0
+r.CapaSecao.B1NormaE = 0
+r.CapaSecao.B2D = 0
+r.CapaSecao.B2E = 0
+r.CapaSecao.Bf = 0
+r.CapaSecao.Bw = 19
+r.CapaSecao.Existe = false
+r.CapaSecao.FatorA = 1
+r.CapaSecao.ForaD = 0
+r.CapaSecao.ForaE = 0
+r.CapaSecao.Forma = 
+r.CapaSecao.LajeDir = false
+r.CapaSecao.LajeEsq = false
+r.CapaSecao.LarguraSecao = 19
+r.CapaSecao.MesaD = 0
+r.CapaSecao.MesaE = 0
+r.CapaSecao.OpcaoA = Vão (biapoiada) a = ℓ
+r.CapaSecao.Poligonal = false
+r.CapaSecao.RessD = 0
+r.CapaSecao.RessE = 0
+r.CapaSecao.TemMesa = false
+r.CapaSecao.Vao = 0
+r.CapaSecao.XBase = 0
+r.CapaSecao.XFim = 19
+r.CapaSecao.XIni = 0
+r.Cargas.ApoioD = 0
+r.Cargas.ApoioE = 0
+r.Cargas.Concentradas.Count = 0
+r.Cargas.Estagios = false
+r.Cargas.ExcAba = 0
+r.Cargas.FckCapa = 25
+r.Cargas.FlexaoObliqua = false
+r.Cargas.G = 9.9
+r.Cargas.GAba = 35
+r.Cargas.GLaje = 25
+r.Cargas.LateralG = 0
+r.Cargas.LateralQ = 0
+r.Cargas.Q = 0
+r.Cargas.QAba = 30
+r.Cargas.Torcao = true
+r.Cargas.TorcaoSecao = false
+r.Cargas.Vazia = false
+r.Coef.AlfaE = 1
+r.Coef.CoefDinamico = 1.3
+r.Coef.FlechaLimite = 250
+r.Coef.GamaC = 1.4
+r.Coef.GamaG = 1.4
+r.Coef.GamaQ = 1.4
+r.Coef.GamaS = 1.15
+r.Coef.IdadeCarregamentoMeses = 1
+r.Coef.Psi1 = 0.4
+r.Coef.Psi2 = 0.3
+r.ConsoloSuspQtd = 0
+r.Contraflecha = 0
+r.DenteD = DG 75x25 – V101
+r.DenteE = DG 75x25 – V101
+r.DentesPropostos[0].Altura = 75
+r.DentesPropostos[0].Comprimento = 25
+r.DentesPropostos[0].CosturaBitola = 6.3
+r.DentesPropostos[0].CosturaPerna = 70
+r.DentesPropostos[0].CosturaQtd = 5
+r.DentesPropostos[0].Descricao = Calculado para a V101 (ponta esquerda), a partir do DG 75x25.
+r.DentesPropostos[0].EstGerberBitola = 6.3
+r.DentesPropostos[0].EstGerberQtd = 4
+r.DentesPropostos[0].GrampoBitola = 12.5
+r.DentesPropostos[0].GrampoPerna = 90
+r.DentesPropostos[0].GrampoQtd = 4
+r.DentesPropostos[0].Nome = DG 75x25 – V101
+r.DentesPropostos[0].Resumo = 75 x 25
+r.DentesPropostos[0].SuspBitola = 10
+r.DentesPropostos[0].SuspEsp = 5
+r.DentesPropostos[0].SuspQtd = 6
+r.DentesPropostos[0].TiranteBitola = 16
+r.DentesPropostos[0].TiranteComp = 175
+r.DentesPropostos[0].TiranteQtd = 3
+r.DentesPropostos.Count = 1
+r.Diagrama[0].Item1 = 0
+r.Diagrama[0].Item2 = -7.13043846E-13
+r.Diagrama[0].Item3 = 348.46245
+r.Diagrama[1].Item1 = 12.5
+r.Diagrama[1].Item2 = 42.6890953
+r.Diagrama[1].Item3 = 334.563075
+r.Diagrama[2].Item1 = 12.501
+r.Diagrama[2].Item2 = 42.6890953
+r.Diagrama[2].Item3 = 334.563075
+r.Diagrama[3].Item1 = 25
+r.Diagrama[3].Item2 = 83.6407688
+r.Diagrama[3].Item3 = 320.6637
+r.Diagrama[4].Item1 = 25.001
+r.Diagrama[4].Item2 = 83.6407688
+r.Diagrama[4].Item3 = 320.6637
+r.Diagrama[5].Item1 = 39.9189189
+r.Diagrama[5].Item2 = 130.187365
+r.Diagrama[5].Item3 = 303.330527
+r.Diagrama[6].Item1 = 39.9199189
+r.Diagrama[6].Item2 = 130.187365
+r.Diagrama[6].Item3 = 303.330527
+r.Diagrama[7].Item1 = 54.8378378
+r.Diagrama[7].Item2 = 174.14804
+r.Diagrama[7].Item3 = 285.997354
+r.Diagrama[8].Item1 = 54.8388378
+r.Diagrama[8].Item2 = 174.14804
+r.Diagrama[8].Item3 = 285.997354
+r.Diagrama[9].Item1 = 69.7567568
+r.Diagrama[9].Item2 = 215.522792
+r.Diagrama[9].Item3 = 268.664181
+r.Diagrama[10].Item1 = 69.7577568
+r.Diagrama[10].Item2 = 215.522792
+r.Diagrama[10].Item3 = 268.664181
+r.Diagrama[11].Item1 = 84.6756757
+r.Diagrama[11].Item2 = 254.311622
+r.Diagrama[11].Item3 = 251.331008
+r.Diagrama[12].Item1 = 84.6766757
+r.Diagrama[12].Item2 = 254.311622
+r.Diagrama[12].Item3 = 251.331008
+r.Diagrama[13].Item1 = 99.5945946
+r.Diagrama[13].Item2 = 290.514531
+r.Diagrama[13].Item3 = 233.997835
+r.Diagrama[14].Item1 = 99.5955946
+r.Diagrama[14].Item2 = 290.514531
+r.Diagrama[14].Item3 = 233.997835
+r.Diagrama[15].Item1 = 114.513514
+r.Diagrama[15].Item2 = 324.131517
+r.Diagrama[15].Item3 = 216.664662
+r.Diagrama[16].Item1 = 114.514514
+r.Diagrama[16].Item2 = 324.131517
+r.Diagrama[16].Item3 = 216.664662
+r.Diagrama[17].Item1 = 129.432432
+r.Diagrama[17].Item2 = 355.162581
+r.Diagrama[17].Item3 = 199.331489
+r.Diagrama[18].Item1 = 129.433432
+r.Diagrama[18].Item2 = 355.162581
+r.Diagrama[18].Item3 = 199.331489
+r.Diagrama[19].Item1 = 144.351351
+r.Diagrama[19].Item2 = 383.607723
+r.Diagrama[19].Item3 = 181.998316
+r.Diagrama[20].Item1 = 144.352351
+r.Diagrama[20].Item2 = 383.607723
+r.Diagrama[20].Item3 = 181.998316
+r.Diagrama[21].Item1 = 159.27027
+r.Diagrama[21].Item2 = 409.466944
+r.Diagrama[21].Item3 = 164.665143
+r.Diagrama[22].Item1 = 159.27127
+r.Diagrama[22].Item2 = 409.466944
+r.Diagrama[22].Item3 = 164.665143
+r.Diagrama[23].Item1 = 174.189189
+r.Diagrama[23].Item2 = 432.740242
+r.Diagrama[23].Item3 = 147.33197
+r.Diagrama[24].Item1 = 174.190189
+r.Diagrama[24].Item2 = 432.740242
+r.Diagrama[24].Item3 = 147.33197
+r.Diagrama[25].Item1 = 189.108108
+r.Diagrama[25].Item2 = 453.427618
+r.Diagrama[25].Item3 = 129.998797
+r.Diagrama[26].Item1 = 189.109108
+r.Diagrama[26].Item2 = 453.427618
+r.Diagrama[26].Item3 = 129.998797
+r.Diagrama[27].Item1 = 204.027027
+r.Diagrama[27].Item2 = 471.529072
+r.Diagrama[27].Item3 = 112.665624
+r.Diagrama[28].Item1 = 204.028027
+r.Diagrama[28].Item2 = 471.529072
+r.Diagrama[28].Item3 = 112.665624
+r.Diagrama[29].Item1 = 218.945946
+r.Diagrama[29].Item2 = 487.044604
+r.Diagrama[29].Item3 = 95.3324514
+r.Diagrama[30].Item1 = 218.946946
+r.Diagrama[30].Item2 = 487.044604
+r.Diagrama[30].Item3 = 95.3324514
+r.Diagrama[31].Item1 = 233.864865
+r.Diagrama[31].Item2 = 499.974214
+r.Diagrama[31].Item3 = 77.9992784
+r.Diagrama[32].Item1 = 233.865865
+r.Diagrama[32].Item2 = 499.974214
+r.Diagrama[32].Item3 = 77.9992784
+r.Diagrama[33].Item1 = 248.783784
+r.Diagrama[33].Item2 = 510.317902
+r.Diagrama[33].Item3 = 60.6661054
+r.Diagrama[34].Item1 = 248.784784
+r.Diagrama[34].Item2 = 510.317902
+r.Diagrama[34].Item3 = 60.6661054
+r.Diagrama[35].Item1 = 263.702703
+r.Diagrama[35].Item2 = 518.075668
+r.Diagrama[35].Item3 = 43.3329324
+r.Diagrama[36].Item1 = 263.703703
+r.Diagrama[36].Item2 = 518.075668
+r.Diagrama[36].Item3 = 43.3329324
+r.Diagrama[37].Item1 = 278.621622
+r.Diagrama[37].Item2 = 523.247512
+r.Diagrama[37].Item3 = 25.9997595
+r.Diagrama[38].Item1 = 278.622622
+r.Diagrama[38].Item2 = 523.247512
+r.Diagrama[38].Item3 = 25.9997595
+r.Diagrama[39].Item1 = 293.540541
+r.Diagrama[39].Item2 = 525.833435
+r.Diagrama[39].Item3 = 8.66658649
+r.Diagrama[40].Item1 = 293.541541
+r.Diagrama[40].Item2 = 525.833435
+r.Diagrama[40].Item3 = 8.66658649
+r.Diagrama[41].Item1 = 308.459459
+r.Diagrama[41].Item2 = 525.833435
+r.Diagrama[41].Item3 = -8.66658649
+r.Diagrama[42].Item1 = 308.460459
+r.Diagrama[42].Item2 = 525.833435
+r.Diagrama[42].Item3 = -8.66658649
+r.Diagrama[43].Item1 = 323.378378
+r.Diagrama[43].Item2 = 523.247512
+r.Diagrama[43].Item3 = -25.9997595
+r.Diagrama[44].Item1 = 323.379378
+r.Diagrama[44].Item2 = 523.247512
+r.Diagrama[44].Item3 = -25.9997595
+r.Diagrama[45].Item1 = 338.297297
+r.Diagrama[45].Item2 = 518.075668
+r.Diagrama[45].Item3 = -43.3329324
+r.Diagrama[46].Item1 = 338.298297
+r.Diagrama[46].Item2 = 518.075668
+r.Diagrama[46].Item3 = -43.3329324
+r.Diagrama[47].Item1 = 353.216216
+r.Diagrama[47].Item2 = 510.317902
+r.Diagrama[47].Item3 = -60.6661054
+r.Diagrama[48].Item1 = 353.217216
+r.Diagrama[48].Item2 = 510.317902
+r.Diagrama[48].Item3 = -60.6661054
+r.Diagrama[49].Item1 = 368.135135
+r.Diagrama[49].Item2 = 499.974214
+r.Diagrama[49].Item3 = -77.9992784
+r.Diagrama[50].Item1 = 368.136135
+r.Diagrama[50].Item2 = 499.974214
+r.Diagrama[50].Item3 = -77.9992784
+r.Diagrama[51].Item1 = 383.054054
+r.Diagrama[51].Item2 = 487.044604
+r.Diagrama[51].Item3 = -95.3324514
+r.Diagrama[52].Item1 = 383.055054
+r.Diagrama[52].Item2 = 487.044604
+r.Diagrama[52].Item3 = -95.3324514
+r.Diagrama[53].Item1 = 397.972973
+r.Diagrama[53].Item2 = 471.529072
+r.Diagrama[53].Item3 = -112.665624
+r.Diagrama[54].Item1 = 397.973973
+r.Diagrama[54].Item2 = 471.529072
+r.Diagrama[54].Item3 = -112.665624
+r.Diagrama[55].Item1 = 412.891892
+r.Diagrama[55].Item2 = 453.427618
+r.Diagrama[55].Item3 = -129.998797
+r.Diagrama[56].Item1 = 412.892892
+r.Diagrama[56].Item2 = 453.427618
+r.Diagrama[56].Item3 = -129.998797
+r.Diagrama[57].Item1 = 427.810811
+r.Diagrama[57].Item2 = 432.740242
+r.Diagrama[57].Item3 = -147.33197
+r.Diagrama[58].Item1 = 427.811811
+r.Diagrama[58].Item2 = 432.740242
+r.Diagrama[58].Item3 = -147.33197
+r.Diagrama[59].Item1 = 442.72973
+r.Diagrama[59].Item2 = 409.466944
+r.Diagrama[59].Item3 = -164.665143
+r.Diagrama[60].Item1 = 442.73073
+r.Diagrama[60].Item2 = 409.466944
+r.Diagrama[60].Item3 = -164.665143
+r.Diagrama[61].Item1 = 457.648649
+r.Diagrama[61].Item2 = 383.607723
+r.Diagrama[61].Item3 = -181.998316
+r.Diagrama[62].Item1 = 457.649649
+r.Diagrama[62].Item2 = 383.607723
+r.Diagrama[62].Item3 = -181.998316
+r.Diagrama[63].Item1 = 472.567568
+r.Diagrama[63].Item2 = 355.162581
+r.Diagrama[63].Item3 = -199.331489
+r.Diagrama[64].Item1 = 472.568568
+r.Diagrama[64].Item2 = 355.162581
+r.Diagrama[64].Item3 = -199.331489
+r.Diagrama[65].Item1 = 487.486486
+r.Diagrama[65].Item2 = 324.131517
+r.Diagrama[65].Item3 = -216.664662
+r.Diagrama[66].Item1 = 487.487486
+r.Diagrama[66].Item2 = 324.131517
+r.Diagrama[66].Item3 = -216.664662
+r.Diagrama[67].Item1 = 502.405405
+r.Diagrama[67].Item2 = 290.514531
+r.Diagrama[67].Item3 = -233.997835
+r.Diagrama[68].Item1 = 502.406405
+r.Diagrama[68].Item2 = 290.514531
+r.Diagrama[68].Item3 = -233.997835
+r.Diagrama[69].Item1 = 517.324324
+r.Diagrama[69].Item2 = 254.311622
+r.Diagrama[69].Item3 = -251.331008
+r.Diagrama[70].Item1 = 517.325324
+r.Diagrama[70].Item2 = 254.311622
+r.Diagrama[70].Item3 = -251.331008
+r.Diagrama[71].Item1 = 532.243243
+r.Diagrama[71].Item2 = 215.522792
+r.Diagrama[71].Item3 = -268.664181
+r.Diagrama[72].Item1 = 532.244243
+r.Diagrama[72].Item2 = 215.522792
+r.Diagrama[72].Item3 = -268.664181
+r.Diagrama[73].Item1 = 547.162162
+r.Diagrama[73].Item2 = 174.14804
+r.Diagrama[73].Item3 = -285.997354
+r.Diagrama[74].Item1 = 547.163162
+r.Diagrama[74].Item2 = 174.14804
+r.Diagrama[74].Item3 = -285.997354
+r.Diagrama[75].Item1 = 562.081081
+r.Diagrama[75].Item2 = 130.187365
+r.Diagrama[75].Item3 = -303.330527
+r.Diagrama[76].Item1 = 562.082081
+r.Diagrama[76].Item2 = 130.187365
+r.Diagrama[76].Item3 = -303.330527
+r.Diagrama[77].Item1 = 577
+r.Diagrama[77].Item2 = 83.6407688
+r.Diagrama[77].Item3 = -320.6637
+r.Diagrama[78].Item1 = 577.001
+r.Diagrama[78].Item2 = 83.6407688
+r.Diagrama[78].Item3 = -320.6637
+r.Diagrama[79].Item1 = 589.5
+r.Diagrama[79].Item2 = 42.6890953
+r.Diagrama[79].Item3 = -334.563075
+r.Diagrama[80].Item1 = 589.501
+r.Diagrama[80].Item2 = 42.6890953
+r.Diagrama[80].Item3 = -334.563075
+r.Diagrama[81].Item1 = 602
+r.Diagrama[81].Item2 = 1.78285831E-13
+r.Diagrama[81].Item3 = -348.46245
+r.Diagrama.Count = 82
+r.DiagramaNegativo[0].Item1 = 0
+r.DiagramaNegativo[0].Item2 = -87.7826011
+r.DiagramaNegativo[1].Item1 = 12.5
+r.DiagramaNegativo[1].Item2 = -45.0935057
+r.DiagramaNegativo[2].Item1 = 12.501
+r.DiagramaNegativo[2].Item2 = -45.0935057
+r.DiagramaNegativo[3].Item1 = 25
+r.DiagramaNegativo[3].Item2 = -4.14183231
+r.DiagramaNegativo[4].Item1 = 25.001
+r.DiagramaNegativo[4].Item2 = -4.14183231
+r.DiagramaNegativo[5].Item1 = 577
+r.DiagramaNegativo[5].Item2 = -4.14183231
+r.DiagramaNegativo[6].Item1 = 577.001
+r.DiagramaNegativo[6].Item2 = -4.14183231
+r.DiagramaNegativo[7].Item1 = 589.5
+r.DiagramaNegativo[7].Item2 = -45.0935057
+r.DiagramaNegativo[8].Item1 = 589.501
+r.DiagramaNegativo[8].Item2 = -45.0935057
+r.DiagramaNegativo[9].Item1 = 602
+r.DiagramaNegativo[9].Item2 = -87.7826011
+r.DiagramaNegativo.Count = 10
+r.DiagramaTorcao[0].Item1 = 0
+r.DiagramaTorcao[0].Item2 = 54.173516
+r.DiagramaTorcao[1].Item1 = 12.5
+r.DiagramaTorcao[1].Item2 = 51.9237852
+r.DiagramaTorcao[2].Item1 = 12.501
+r.DiagramaTorcao[2].Item2 = 51.9236053
+r.DiagramaTorcao[3].Item1 = 25
+r.DiagramaTorcao[3].Item2 = 49.6740545
+r.DiagramaTorcao[4].Item1 = 25.001
+r.DiagramaTorcao[4].Item2 = 49.6738745
+r.DiagramaTorcao[5].Item1 = 39.9189189
+r.DiagramaTorcao[5].Item2 = 46.9889705
+r.DiagramaTorcao[6].Item1 = 39.9199189
+r.DiagramaTorcao[6].Item2 = 46.9887905
+r.DiagramaTorcao[7].Item1 = 54.8378378
+r.DiagramaTorcao[7].Item2 = 44.3038864
+r.DiagramaTorcao[8].Item1 = 54.8388378
+r.DiagramaTorcao[8].Item2 = 44.3037065
+r.DiagramaTorcao[9].Item1 = 69.7567568
+r.DiagramaTorcao[9].Item2 = 41.6188024
+r.DiagramaTorcao[10].Item1 = 69.7577568
+r.DiagramaTorcao[10].Item2 = 41.6186224
+r.DiagramaTorcao[11].Item1 = 84.6756757
+r.DiagramaTorcao[11].Item2 = 38.9337184
+r.DiagramaTorcao[12].Item1 = 84.6766757
+r.DiagramaTorcao[12].Item2 = 38.9335384
+r.DiagramaTorcao[13].Item1 = 99.5945946
+r.DiagramaTorcao[13].Item2 = 36.2486344
+r.DiagramaTorcao[14].Item1 = 99.5955946
+r.DiagramaTorcao[14].Item2 = 36.2484544
+r.DiagramaTorcao[15].Item1 = 114.513514
+r.DiagramaTorcao[15].Item2 = 33.5635503
+r.DiagramaTorcao[16].Item1 = 114.514514
+r.DiagramaTorcao[16].Item2 = 33.5633704
+r.DiagramaTorcao[17].Item1 = 129.432432
+r.DiagramaTorcao[17].Item2 = 30.8784663
+r.DiagramaTorcao[18].Item1 = 129.433432
+r.DiagramaTorcao[18].Item2 = 30.8782863
+r.DiagramaTorcao[19].Item1 = 144.351351
+r.DiagramaTorcao[19].Item2 = 28.1933823
+r.DiagramaTorcao[20].Item1 = 144.352351
+r.DiagramaTorcao[20].Item2 = 28.1932023
+r.DiagramaTorcao[21].Item1 = 159.27027
+r.DiagramaTorcao[21].Item2 = 25.5082983
+r.DiagramaTorcao[22].Item1 = 159.27127
+r.DiagramaTorcao[22].Item2 = 25.5081183
+r.DiagramaTorcao[23].Item1 = 174.189189
+r.DiagramaTorcao[23].Item2 = 22.8232142
+r.DiagramaTorcao[24].Item1 = 174.190189
+r.DiagramaTorcao[24].Item2 = 22.8230343
+r.DiagramaTorcao[25].Item1 = 189.108108
+r.DiagramaTorcao[25].Item2 = 20.1381302
+r.DiagramaTorcao[26].Item1 = 189.109108
+r.DiagramaTorcao[26].Item2 = 20.1379502
+r.DiagramaTorcao[27].Item1 = 204.027027
+r.DiagramaTorcao[27].Item2 = 17.4530462
+r.DiagramaTorcao[28].Item1 = 204.028027
+r.DiagramaTorcao[28].Item2 = 17.4528662
+r.DiagramaTorcao[29].Item1 = 218.945946
+r.DiagramaTorcao[29].Item2 = 14.7679621
+r.DiagramaTorcao[30].Item1 = 218.946946
+r.DiagramaTorcao[30].Item2 = 14.7677822
+r.DiagramaTorcao[31].Item1 = 233.864865
+r.DiagramaTorcao[31].Item2 = 12.0828781
+r.DiagramaTorcao[32].Item1 = 233.865865
+r.DiagramaTorcao[32].Item2 = 12.0826981
+r.DiagramaTorcao[33].Item1 = 248.783784
+r.DiagramaTorcao[33].Item2 = 9.39779409
+r.DiagramaTorcao[34].Item1 = 248.784784
+r.DiagramaTorcao[34].Item2 = 9.39761412
+r.DiagramaTorcao[35].Item1 = 263.702703
+r.DiagramaTorcao[35].Item2 = 6.71271007
+r.DiagramaTorcao[36].Item1 = 263.703703
+r.DiagramaTorcao[36].Item2 = 6.71253009
+r.DiagramaTorcao[37].Item1 = 278.621622
+r.DiagramaTorcao[37].Item2 = 4.02762604
+r.DiagramaTorcao[38].Item1 = 278.622622
+r.DiagramaTorcao[38].Item2 = 4.02744606
+r.DiagramaTorcao[39].Item1 = 293.540541
+r.DiagramaTorcao[39].Item2 = 1.34254201
+r.DiagramaTorcao[40].Item1 = 293.541541
+r.DiagramaTorcao[40].Item2 = 1.34236204
+r.DiagramaTorcao[41].Item1 = 308.459459
+r.DiagramaTorcao[41].Item2 = -1.34254201
+r.DiagramaTorcao[42].Item1 = 308.460459
+r.DiagramaTorcao[42].Item2 = -1.34272199
+r.DiagramaTorcao[43].Item1 = 323.378378
+r.DiagramaTorcao[43].Item2 = -4.02762604
+r.DiagramaTorcao[44].Item1 = 323.379378
+r.DiagramaTorcao[44].Item2 = -4.02780602
+r.DiagramaTorcao[45].Item1 = 338.297297
+r.DiagramaTorcao[45].Item2 = -6.71271007
+r.DiagramaTorcao[46].Item1 = 338.298297
+r.DiagramaTorcao[46].Item2 = -6.71289005
+r.DiagramaTorcao[47].Item1 = 353.216216
+r.DiagramaTorcao[47].Item2 = -9.39779409
+r.DiagramaTorcao[48].Item1 = 353.217216
+r.DiagramaTorcao[48].Item2 = -9.39797407
+r.DiagramaTorcao[49].Item1 = 368.135135
+r.DiagramaTorcao[49].Item2 = -12.0828781
+r.DiagramaTorcao[50].Item1 = 368.136135
+r.DiagramaTorcao[50].Item2 = -12.0830581
+r.DiagramaTorcao[51].Item1 = 383.054054
+r.DiagramaTorcao[51].Item2 = -14.7679621
+r.DiagramaTorcao[52].Item1 = 383.055054
+r.DiagramaTorcao[52].Item2 = -14.7681421
+r.DiagramaTorcao[53].Item1 = 397.972973
+r.DiagramaTorcao[53].Item2 = -17.4530462
+r.DiagramaTorcao[54].Item1 = 397.973973
+r.DiagramaTorcao[54].Item2 = -17.4532262
+r.DiagramaTorcao[55].Item1 = 412.891892
+r.DiagramaTorcao[55].Item2 = -20.1381302
+r.DiagramaTorcao[56].Item1 = 412.892892
+r.DiagramaTorcao[56].Item2 = -20.1383102
+r.DiagramaTorcao[57].Item1 = 427.810811
+r.DiagramaTorcao[57].Item2 = -22.8232142
+r.DiagramaTorcao[58].Item1 = 427.811811
+r.DiagramaTorcao[58].Item2 = -22.8233942
+r.DiagramaTorcao[59].Item1 = 442.72973
+r.DiagramaTorcao[59].Item2 = -25.5082983
+r.DiagramaTorcao[60].Item1 = 442.73073
+r.DiagramaTorcao[60].Item2 = -25.5084782
+r.DiagramaTorcao[61].Item1 = 457.648649
+r.DiagramaTorcao[61].Item2 = -28.1933823
+r.DiagramaTorcao[62].Item1 = 457.649649
+r.DiagramaTorcao[62].Item2 = -28.1935623
+r.DiagramaTorcao[63].Item1 = 472.567568
+r.DiagramaTorcao[63].Item2 = -30.8784663
+r.DiagramaTorcao[64].Item1 = 472.568568
+r.DiagramaTorcao[64].Item2 = -30.8786463
+r.DiagramaTorcao[65].Item1 = 487.486486
+r.DiagramaTorcao[65].Item2 = -33.5635503
+r.DiagramaTorcao[66].Item1 = 487.487486
+r.DiagramaTorcao[66].Item2 = -33.5637303
+r.DiagramaTorcao[67].Item1 = 502.405405
+r.DiagramaTorcao[67].Item2 = -36.2486344
+r.DiagramaTorcao[68].Item1 = 502.406405
+r.DiagramaTorcao[68].Item2 = -36.2488143
+r.DiagramaTorcao[69].Item1 = 517.324324
+r.DiagramaTorcao[69].Item2 = -38.9337184
+r.DiagramaTorcao[70].Item1 = 517.325324
+r.DiagramaTorcao[70].Item2 = -38.9338984
+r.DiagramaTorcao[71].Item1 = 532.243243
+r.DiagramaTorcao[71].Item2 = -41.6188024
+r.DiagramaTorcao[72].Item1 = 532.244243
+r.DiagramaTorcao[72].Item2 = -41.6189824
+r.DiagramaTorcao[73].Item1 = 547.162162
+r.DiagramaTorcao[73].Item2 = -44.3038864
+r.DiagramaTorcao[74].Item1 = 547.163162
+r.DiagramaTorcao[74].Item2 = -44.3040664
+r.DiagramaTorcao[75].Item1 = 562.081081
+r.DiagramaTorcao[75].Item2 = -46.9889705
+r.DiagramaTorcao[76].Item1 = 562.082081
+r.DiagramaTorcao[76].Item2 = -46.9891505
+r.DiagramaTorcao[77].Item1 = 577
+r.DiagramaTorcao[77].Item2 = -49.6740545
+r.DiagramaTorcao[78].Item1 = 577.001
+r.DiagramaTorcao[78].Item2 = -49.6742345
+r.DiagramaTorcao[79].Item1 = 589.5
+r.DiagramaTorcao[79].Item2 = -51.9237852
+r.DiagramaTorcao[80].Item1 = 589.501
+r.DiagramaTorcao[80].Item2 = -51.9239652
+r.DiagramaTorcao[81].Item1 = 602
+r.DiagramaTorcao[81].Item2 = -54.173516
+r.DiagramaTorcao.Count = 82
+r.EspPonta = 7.5
+r.EspVao = 15
+r.EstBitola = 8
+r.FdAba = 92.3475
+r.FdConsolo = 0
+r.FlechaImediata = 0.0735614346
+r.FlechaMontagem = 0
+r.FlechaTotal = 0.168181272
+r.G1 = 7.7916113
+r.GCapa = 0
+r.H = 150
+r.He = 8.43195266
+r.Inferior.Area = 9.42477796
+r.Inferior.Bitola = 20
+r.Inferior.D = 145.87
+r.Inferior.N = 3
+r.Inferior.N1 = 3
+r.Inferior.N2 = 0
+r.Inferior.Texto = 3 ø20
+r.L = 602
+r.LarguraCapa = 0
+r.MRd = 573.475807
+r.MdMax = 525.833435
+r.MdMin = -87.7826011
+r.Memoria[0].Linhas[0] = Seção 19 × 150 cm; seção com aba: o cálculo usa a alma (b × h), a favor da segurança; comprimento L = 602 cm.
+r.Memoria[0].Linhas[1] = Apoios: 0 cm da ponta esquerda e 0 cm da direita (eixo do pino; sem pino, meio do dente; ponta reta, 10 cm) → vão de cálculo ℓ = 602 cm.
+r.Memoria[0].Linhas[2] = Peso próprio: volume 1,876 m³ × 25 kN/m³ / 6,02 m = g1 = 7,79 kN/m.
+r.Memoria[0].Linhas[3] = Permanente adicional (digitada): g2 = 9,90 kN/m; variável: q = 0,00 kN/m.
+r.Memoria[0].Linhas[4] = Na aba (por lado): g = 35,00 kN/m, q = 30,00 kN/m → somadas às verticais: g = 35,00 e q = 30,00 kN/m.
+r.Memoria[0].Linhas[5] = Reações características: esquerda G = 158,6 kN, Q = 90,3 kN; direita G = 158,6 kN, Q = 90,3 kN.
+r.Memoria[0].Linhas.Count = 6
+r.Memoria[0].Titulo = 1. Geometria, apoios e cargas (valores característicos)
+r.Memoria[1].Linhas[0] = γg = 1,4; γq = 1,4 (NBR 6118, Tabela 11.1).
+r.Memoria[1].Linhas[1] = Esforços da análise da viga (envoltória de: Rotulado + Semirrígido (αR = 0,2)); Md,mín = -87,8 kN·m (negativo das ligações).
+r.Memoria[1].Linhas[2] = Md,máx = 525,8 kN·m em x = 308 cm.
+r.Memoria[1].Linhas[3] = Vd junto aos apoios: esquerdo 348,5 kN; direito 348,5 kN (no eixo do apoio, sem a redução de 17.4.1.2.1, a favor da segurança).
+r.Memoria[1].Linhas.Count = 4
+r.Memoria[1].Titulo = 2. Esforços de cálculo (ELU, combinação normal: Fd = γg·G + γq·Q)
+r.Memoria[2].Linhas[0] = fcd = fck/γc = 30/1,4 = 21,43 MPa; fyd = 434,8 MPa; λ = 0,80; αc = 0,85; x/d ≤ 0,45 (14.6.4.3).
+r.Memoria[2].Linhas[1] = As,mín = ρmín·b·h = 0,150 % × 19 × 150 = 4,28 cm² (Tabela 17.3).
+r.Memoria[2].Linhas[2] = d = h − (cobrimento + estribo + CG das barras) = 145,9 cm.
+r.Memoria[2].Linhas[3] = x = (d/λ)·[1 − √(1 − 2·Md/(αc·fcd·b·d²))] = 13,5 cm → x/d = 0,093.
+r.Memoria[2].Linhas[4] = As = Md/(fyd·(d − λx/2)) = 8,61 cm² → As,nec = 8,61 cm².
+r.Memoria[2].Linhas[5] = Proposta: 3 ø20 = 9,42 cm² (espaçamento livre ≥ 2,28 cm, 18.3.2.2).
+r.Memoria[2].Linhas.Count = 6
+r.Memoria[2].Titulo = 3. Flexão no ELU — armadura inferior (NBR 6118, 17.2.2)
+r.Memoria[3].Linhas[0] = Alças a 120 e 482 cm da ponta esquerda; carga = γg·βdin·g1 = 1,4·1,3·7,79 kN/m; fcj = 30 MPa.
+r.Memoria[3].Linhas[1] = Momento negativo nas alças: Md− = 10,21 kN·m → As,sup = 0,16 cm² (d = 146,4 cm). Positivo entre as alças: 13,02 kN·m.
+r.Memoria[3].Linhas[2] = Superior do padrão: 1,57 cm² ≥ 0,16 cm² — mantida.
+r.Memoria[3].Linhas.Count = 3
+r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
+r.Memoria[4].Linhas[0] = d = 145,9 cm; αv2 = 1 − fck/250 = 0,880; VRd2 = 0,27·αv2·fcd·b·d = 1411,1 kN; Vd,máx = 348,5 kN (Vd/VRd2 = 0,25).
+r.Memoria[4].Linhas[1] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,448·19·145,9/10 = 240,8 kN (flexão simples, 17.4.2.2 b).
+r.Memoria[4].Linhas[2] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,116 % → 2,20 cm²/m.
+r.Memoria[4].Linhas[3] = Suspensão da carga da aba no trecho dela (18.3.6): Fd = 92,3 kN/m ÷ fywd = 2,12 cm²/m, somada aos estribos da alma (a favor da segurança: sem contar o ramo do estribo da aba na face oposta).
+r.Memoria[4].Linhas[4] = Na ponta: Asw/s = 12,34 cm²/m (cortante 2,20 + torção 2 × 4,16, passo 10 + suspensão da aba 2,12) → ø8 c/7,5 (2 ramos: As,sw = 2·A(ø)/s = 13,40 cm²/m).
+r.Memoria[4].Linhas[5] = No vão: ø8 c/15 (2 ramos = 6,70 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 110 cm a partir da face do dente (ou da ponta).
+r.Memoria[4].Linhas[6] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
+r.Memoria[4].Linhas[7] = VRd3 = Vc + Vsw: pontas 1005,9 kN, vão 623,4 kN. Decalagem do diagrama de Md: aℓ = 145,9 cm (17.4.2.2 c).
+r.Memoria[4].Linhas.Count = 8
+r.Memoria[4].Titulo = 5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)
+r.Memoria[5].Linhas[0] = Ponta esquerda: Md− = -87,8 kN·m em x = 0 cm (envoltória: Rotulado + Semirrígido (αR = 0,2)); As,nec = 3,04 cm² (d da seção em cada x; no dente, a altura do dente) → 4 ø10 = 3,14 cm², na 2ª camada de cima (entre as superiores não cabe).
+r.Memoria[5].Linhas[1] = Comprimento: o negativo acaba em x = 25 cm; + aℓ = 145,9 cm; + lb,nec = lb·As,nec/As,ef = 48·3,04/3,14 = 46 cm (má aderência, 9.3.1; mín. 0,3·lb, 10ø e 10 cm) → barra de 3 a 218 cm (215 cm). Não soma com a superior (decisão do usuário).
+r.Memoria[5].Linhas[2] = Ponta direita: Md− = -87,8 kN·m em x = 602 cm (envoltória: Rotulado + Semirrígido (αR = 0,2)); As,nec = 3,04 cm² (d da seção em cada x; no dente, a altura do dente) → 4 ø10 = 3,14 cm², na 2ª camada de cima (entre as superiores não cabe).
+r.Memoria[5].Linhas[3] = Comprimento: o negativo acaba em x = 577 cm; + aℓ = 145,9 cm; + lb,nec = lb·As,nec/As,ef = 48·3,04/3,14 = 46 cm (má aderência, 9.3.1; mín. 0,3·lb, 10ø e 10 cm) → barra de 385 a 600 cm (215 cm). Não soma com a superior (decisão do usuário).
+r.Memoria[5].Linhas.Count = 4
+r.Memoria[5].Titulo = 5b. Armadura negativa nas pontas — momento da ligação semirrígida (NBR 6118, 17.2, 17.4.2.2 c e 9.4)
+r.Memoria[6].Linhas[0] = Carga na aba (por lado): Fd = γg·(g,laje + peso da aba) + γq·q,laje = 92,3 kN/m, a 10,0 cm da face da alma; Hd = 0,16·Fd = 14,8 kN/m (elastômero).
+r.Memoria[6].Linhas[1] = d da aba na face da alma = 20,6 cm; a/d = 0,49 (consolo muito curto: atrito-cisalhamento, μ = 1,4).
+r.Memoria[6].Linhas[2] = Tirante (ramo de cima do estribo da aba): As = 0,8·Fd/(fyd·μ) + Hd/fyd = 1,55 cm²/m → ø8 c/15 = 3,35 cm²/m (padrão do escritório: ø8 c/15, o mínimo).
+r.Memoria[6].Linhas.Count = 3
+r.Memoria[6].Titulo = 5c. Aba de laje — consolo corrido (NBR 9062, 7.3) e suspensão na alma (NBR 6118, 18.3.6)
+r.Memoria[7].Linhas[0] = Ponta esquerda: dente Gerber — a força no apoio vai para o tirante e a suspensão (item 7).
+r.Memoria[7].Linhas[1] = Ponta direita: dente Gerber — a força no apoio vai para o tirante e a suspensão (item 7).
+r.Memoria[7].Linhas.Count = 2
+r.Memoria[7].Titulo = 6. Armadura inferior no apoio (NBR 6118, 18.3.2.4)
+r.Memoria[8].Linhas[0] = Dente da ponta esquerda, DG 75x25: Fd = Vd = 348,5 kN; Hd = 0,16·Fd = 55,8 kN (elastômero, 7.3.9); a = 27,5 cm (do eixo do apoio à face do recorte); d = 70,9 cm → a/d = 0,39 (muito curto: μ = 1,4).
+r.Memoria[8].Linhas[1] = Tirante: As = 0,8·Fd/(fyd·μ) + Hd/fyd = 5,86 cm² (ω ≥ 0,04 incluído) → 3 ø16 = 6,03 cm² (ø ≤ 25 mm, 7.3.3.7; junto da face de baixo do dente, sobre o apoio: 7.3.3.11 e Fig. 23). Comprimento: dente 25 + (dvig − d) = 75 + lb,nec = 74 cm (má aderência, 7.4.4.2) → C = 175 cm, ancorado na ponta pela barra transversal soldada (7.4.4.1).
+r.Memoria[8].Linhas[2] = Suspensão: As = Fd/fyd = 8,01 cm² em estribos fechados no trecho de 39 cm junto da face (≤ dvig/4, 7.4.6) → 6 ø10 (2 ramos) = 9,42 cm².
+r.Memoria[8].Linhas[3] = Costura: (As/s) ≥ 0,5·As,tir/d numa faixa de 2/3·d = 47 cm acima do eixo do tirante (Fig. 23), mínimo 0,15 %·b → 2,01 cm²; espaçamento ≤ 10 cm e ≤ a (5 níveis), ø ≤ 12,7 mm → 5 U ø6,3 (2 ramos) = 3,12 cm²; pernas = dente + 1,5·lb = 70 cm (7.4.5.1).
+r.Memoria[8].Linhas[4] = Estribos verticais do dente: Asv = 0,25·As,tir = 0,25·6,03 = 1,51 cm² (mínimo 0,15 %·b·h = 2,14 cm², 7.3.7.2) → 2,14 cm² → 4 ø6,3 (2 ramos) = 2,49 cm². Grampo no canto do recorte (opção conservadora): As ≥ ((aℓ/d)·Vd + Hd)/fyd = (146/146·348,5 + 55,8)/435 = 9,3 cm² (NBR 6118 18.3.2.4), sem contar a barra soldada da inferior → 4 U ø12,5 (2 ramos) = 9,82 cm²; pernas = traspasse com a inferior = 90 cm.
+r.Memoria[8].Linhas[5] = Bielas e tirantes do dente (D61; NBR 6118, 22.3.2): Fd = 348,5 kN; A = apoio (5,0 cm da ponta, comprimento 10 cm, no eixo do tirante, 3,9 cm acima do fundo do dente); B = topo do dente na linha da suspensão (x = 43,0 cm), banzo c = 7,6 cm; braço z = 67,3 cm, a = 38,0 cm → θ = 60,5°. Forças: biela AB = Fd/sen θ = 400,2 kN; tirante T = Fd·cot θ + Hd = 252,6 kN (As = 5,81 cm², adotado 6,03 cm²); suspensão S = Fd = 348,5 kN (As = 8,01 cm², adotado 9,42 cm²); C = fundo da viga na suspensão: biela CE a 45° = 492,8 kN e inferior + grampo = 348,5 kN.
+r.Memoria[8].Linhas[6] = Resistências (αv2 = 0,880): fcd2 = 0,60·αv2·fcd = 11,31 MPa; fcd3 = 0,72·αv2·fcd = 13,58 MPa. Apoio (nó A, CCT): Fd na área do aparelho de apoio: 348,5 kN / (10,0 × 19) = 18,34 MPa > 13,58 MPa; Biela AB no nó A (CCT): 400,2 kN / (12,6 × 19) = 16,75 MPa > 13,58 MPa; Biela AB atravessada pela costura (região com tração transversal): 400,2 kN / (12,6 × 19) = 16,75 MPa > 11,31 MPa; Nó B (CCT): banzo comprimido no topo do dente: 196,9 kN / (7,6 × 19) = 13,58 MPa ≤ 13,58 MPa; Biela CE no nó C (CTT: suspensão + inferior): 492,8 kN / (26,8 × 19) = 9,69 MPa ≤ 11,31 MPa.
+r.Memoria[8].Linhas[7] = Dente da ponta direita, DG 75x25: Fd = Vd = 348,5 kN; Hd = 0,16·Fd = 55,8 kN (elastômero, 7.3.9); a = 27,5 cm (do eixo do apoio à face do recorte); d = 70,9 cm → a/d = 0,39 (muito curto: μ = 1,4).
+r.Memoria[8].Linhas[8] = Tirante: As = 0,8·Fd/(fyd·μ) + Hd/fyd = 5,86 cm² (ω ≥ 0,04 incluído) → 3 ø16 = 6,03 cm² (ø ≤ 25 mm, 7.3.3.7; junto da face de baixo do dente, sobre o apoio: 7.3.3.11 e Fig. 23). Comprimento: dente 25 + (dvig − d) = 75 + lb,nec = 74 cm (má aderência, 7.4.4.2) → C = 175 cm, ancorado na ponta pela barra transversal soldada (7.4.4.1).
+r.Memoria[8].Linhas[9] = Suspensão: As = Fd/fyd = 8,01 cm² em estribos fechados no trecho de 39 cm junto da face (≤ dvig/4, 7.4.6) → 6 ø10 (2 ramos) = 9,42 cm².
+r.Memoria[8].Linhas[10] = Costura: (As/s) ≥ 0,5·As,tir/d numa faixa de 2/3·d = 47 cm acima do eixo do tirante (Fig. 23), mínimo 0,15 %·b → 2,01 cm²; espaçamento ≤ 10 cm e ≤ a (5 níveis), ø ≤ 12,7 mm → 5 U ø6,3 (2 ramos) = 3,12 cm²; pernas = dente + 1,5·lb = 70 cm (7.4.5.1).
+r.Memoria[8].Linhas[11] = Estribos verticais do dente: Asv = 0,25·As,tir = 0,25·6,03 = 1,51 cm² (mínimo 0,15 %·b·h = 2,14 cm², 7.3.7.2) → 2,14 cm² → 4 ø6,3 (2 ramos) = 2,49 cm². Grampo no canto do recorte (opção conservadora): As ≥ ((aℓ/d)·Vd + Hd)/fyd = (146/146·348,5 + 55,8)/435 = 9,3 cm² (NBR 6118 18.3.2.4), sem contar a barra soldada da inferior → 4 U ø12,5 (2 ramos) = 9,82 cm²; pernas = traspasse com a inferior = 90 cm.
+r.Memoria[8].Linhas[12] = Bielas e tirantes do dente (D61; NBR 6118, 22.3.2): Fd = 348,5 kN; A = apoio (5,0 cm da ponta, comprimento 10 cm, no eixo do tirante, 3,9 cm acima do fundo do dente); B = topo do dente na linha da suspensão (x = 43,0 cm), banzo c = 7,6 cm; braço z = 67,3 cm, a = 38,0 cm → θ = 60,5°. Forças: biela AB = Fd/sen θ = 400,2 kN; tirante T = Fd·cot θ + Hd = 252,6 kN (As = 5,81 cm², adotado 6,03 cm²); suspensão S = Fd = 348,5 kN (As = 8,01 cm², adotado 9,42 cm²); C = fundo da viga na suspensão: biela CE a 45° = 492,8 kN e inferior + grampo = 348,5 kN.
+r.Memoria[8].Linhas[13] = Resistências (αv2 = 0,880): fcd2 = 0,60·αv2·fcd = 11,31 MPa; fcd3 = 0,72·αv2·fcd = 13,58 MPa. Apoio (nó A, CCT): Fd na área do aparelho de apoio: 348,5 kN / (10,0 × 19) = 18,34 MPa > 13,58 MPa; Biela AB no nó A (CCT): 400,2 kN / (12,6 × 19) = 16,75 MPa > 13,58 MPa; Biela AB atravessada pela costura (região com tração transversal): 400,2 kN / (12,6 × 19) = 16,75 MPa > 11,31 MPa; Nó B (CCT): banzo comprimido no topo do dente: 196,9 kN / (7,6 × 19) = 13,58 MPa ≤ 13,58 MPa; Biela CE no nó C (CTT: suspensão + inferior): 492,8 kN / (26,8 × 19) = 9,69 MPa ≤ 11,31 MPa.
+r.Memoria[8].Linhas.Count = 14
+r.Memoria[8].Titulo = 7. Dentes Gerber (NBR 9062, 7.4: consolo, 7.3; suspensão, 7.4.6)
+r.Memoria[9].Linhas[0] = h = 150 cm > 60 cm: 0,10 %·b·h = 2,85 cm² por face, espaçamento ≤ d/3 e ≤ 20 cm → 7 ø8 por face.
+r.Memoria[9].Linhas.Count = 1
+r.Memoria[9].Titulo = 8. Armadura de pele (NBR 6118, 17.3.5.2.3)
+r.Memoria[10].Linhas[0] = Ecs = αi·Eci = 26838 MPa; Ic = 5343750 cm⁴; Mr = 1,5·fctm·Ic/yt = 309,6 kN·m (17.3.1).
+r.Memoria[10].Linhas[1] = Quase permanente (ψ2 = 0,3): Ma = 279,5 kN·m; estádio II: x = 30,0 cm, III = 1161092 cm⁴; Branson: Ie = 5343750 cm⁴.
+r.Memoria[10].Linhas[2] = Flecha imediata = 0,07 cm; fluência: αf = Δξ/(1 + 50ρ') = 1,29 (t0 = 1 mês) → total = 0,17 cm; limite ℓ/250 = 2,41 cm.
+r.Memoria[10].Linhas[3] = Frequente (ψ1 = 0,4): Md,ser = 293,1 kN·m ≤ Mr: a seção não fissura.
+r.Memoria[10].Linhas.Count = 4
+r.Memoria[10].Titulo = 9. Estados-limite de serviço (NBR 6118, 17.3)
+r.Memoria[11].Linhas[0] = Excentricidade da carga da aba: e = 19,5 cm do eixo da alma (b/2 + meio do balanço da aba); peso da aba 0,96 kN/m com o CG a 18,8 cm.
+r.Memoria[11].Linhas[1] = Seção L: mt = γg·(g·e + g,aba·e,aba) + γq·q·e = 1,4·7,01 + 1,4·5,85 = 18,00 kN·m/m.
+r.Memoria[11].Linhas[2] = Torção presa nos dois apoios (a ligação resiste a ela): Td = 54,17 kN·m no apoio esquerdo e 54,17 kN·m no direito, diminuindo até o meio do trecho com aba.
+r.Memoria[11].Linhas[3] = Seção vazada equivalente da alma (17.5.1.4.1): A/u = 19·150/(2·(19 + 150)) = 8,4 cm; 2c1 = 8,3 cm: he = A/u = 8,4 cm → Ae = 10,6 × 141,6 = 1496,1 cm²; ue = 304,3 cm.
+r.Memoria[11].Linhas[4] = Bielas (θ = 45°, o mesmo do modelo I): TRd,2 = 0,5·αv2·fcd·Ae·he = 118,94 kN·m (17.5.1.5).
+r.Memoria[11].Linhas[5] = Cortante com torção (17.7.2.2): Vd/VRd2 + Td/TRd2 = 348,5/1411,1 + 54,17/118,94 = 0,70 ≤ 1.
+r.Memoria[11].Linhas[6] = Estribos (17.5.1.6): A90/s = Td/(2·Ae·fywd) = 4,16 cm²/m por ramo; somado ao cortante (17.7.2.2): 5,11 cm²/m por ramo (2 ramos); ø8 c/7,5 = 6,70 cm²/m por ramo.
+r.Memoria[11].Linhas[7] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 4,16 cm²/m; mínima 0,2·fctm/fywk·he = 0,10 cm²/m → por face: topo e fundo 0,44 cm², laterais 5,9 cm² cada; total 12,67 cm².
+r.Memoria[11].Linhas[8] = Faces laterais: 12 ø8 por face = 6,03 cm² ≥ 5,9 cm² (barras a até 35 cm, 18.3.4; entram como pele).
+r.Memoria[11].Linhas[9] = No meio do Md máximo a torção vale 1,34 kN·m. A ligação no apoio deve resistir a Td = 54,17 kN·m (NBR 9062).
+r.Memoria[11].Linhas.Count = 10
+r.Memoria[11].Titulo = 10. Torção de equilíbrio — laje apoiada na aba (NBR 6118, 17.5.1, 17.7.2 e 18.3.4)
+r.Memoria.Count = 12
+r.ModelosAnalise = Rotulado + Semirrígido (αR = 0,2)
+r.Negativas[0].Item1 = esquerda
+r.Negativas[0].Item2 = 4
+r.Negativas[0].Item3 = 10
+r.Negativas[0].Item4 = 2.5
+r.Negativas[0].Item5 = 217.5
+r.Negativas[0].Item6 = 3.03783846
+r.Negativas[0].Item7 = 2
+r.Negativas[1].Item1 = direita
+r.Negativas[1].Item2 = 4
+r.Negativas[1].Item3 = 10
+r.Negativas[1].Item4 = 384.5
+r.Negativas[1].Item5 = 599.5
+r.Negativas[1].Item6 = 3.03783846
+r.Negativas[1].Item7 = 2
+r.Negativas.Count = 2
+r.Pele.Item1 = 12
+r.Pele.Item2 = 8
+r.Proposta[Aba] = Esquerda (L)
+r.Proposta[AbaAltura] = 23.5
+r.Proposta[AbaAlturaPonta] = 15
+r.Proposta[AbaBase] = 106.5
+r.Proposta[AbaDentes] = Automático
+r.Proposta[AbaEstBitola] = 8
+r.Proposta[AbaEstEsp] = 15
+r.Proposta[AbaEstForma] = Estribo da aba (fechado, da face oposta da alma à ponta)
+r.Proposta[AbaFim] = 0
+r.Proposta[AbaIni] = 0
+r.Proposta[AbaLargura] = 20
+r.Proposta[AbaLongBitola] = 10
+r.Proposta[AbaLongQtd] = 2
+r.Proposta[AbertAncoragem] = 40
+r.Proposta[AbertBarrasBitola] = 10
+r.Proposta[AbertBarrasQtd] = 2
+r.Proposta[AbertCurtoBitola] = 6.3
+r.Proposta[AbertCurtoEsp] = 5
+r.Proposta[AbertEstFaixa] = 10
+r.Proposta[AbertEstQtd] = 3
+r.Proposta[AbertSemReforco] = 15
+r.Proposta[Aberturas] = 
+r.Proposta[AguaCimento045] = Não
+r.Proposta[AlcaAcima] = 15
+r.Proposta[AlcaBitola] = 12.7
+r.Proposta[AlcaEmb] = 0
+r.Proposta[AlcaEntre] = 10
+r.Proposta[AlcaPct] = 20
+r.Proposta[AlcaPe] = 20
+r.Proposta[AlcaPernas] = 2
+r.Proposta[AlcaX1] = 0
+r.Proposta[AlcaX2] = 0
+r.Proposta[Alcas] = Sim
+r.Proposta[ApoioComp] = 10
+r.Proposta[B] = 19
+r.Proposta[CalcVdD] = 348.46
+r.Proposta[CalcVdE] = 348.46
+r.Proposta[CalcVdVRd2] = 0.2469
+r.Proposta[CantAba] = 5
+r.Proposta[CantAlt] = 12
+r.Proposta[CantD] = Não
+r.Proposta[CantE] = Não
+r.Proposta[CantInfAco] = ASTM A572 Gr50
+r.Proposta[CantInfComp] = 14
+r.Proposta[CantInfD] = Não
+r.Proposta[CantInfE] = Não
+r.Proposta[CantInfGrampoBitola] = 12.5
+r.Proposta[CantInfGrampoPerna] = 45
+r.Proposta[CantInfGrampoQtd] = 2
+r.Proposta[CantInfNome] = CANT-1
+r.Proposta[CantInfPerfil] = L 2 1/2 x 1/4
+r.Proposta[CantNome] = CAN-03
+r.Proposta[CantTopo] = 5
+r.Proposta[ClasseAgressividade] = II
+r.Proposta[CobAlternativa] = Não
+r.Proposta[CobFundo] = 2.5
+r.Proposta[CobLateral] = 2.5
+r.Proposta[CobPontas] = 2.5
+r.Proposta[CobTopo] = 2.5
+r.Proposta[ConsoloSuspQtd] = 0
+r.Proposta[Contraflecha] = 0
+r.Proposta[Cordoalhas] = 1|3|12.7|0|0|14;2|2|12.7|100|100|14
+r.Proposta[DiamAgregado] = 19
+r.Proposta[EscalaCortes] = 25
+r.Proposta[EscalaVistas] = 50
+r.Proposta[EstAco] = CA-50
+r.Proposta[EstBitola] = 8
+r.Proposta[EstEspPonta] = 7.5
+r.Proposta[EstEspVao] = 15
+r.Proposta[EstRamosPonta] = 2
+r.Proposta[EstRamosVao] = 2
+r.Proposta[EstSaliencia] = 15
+r.Proposta[EstTipo] = Fechado
+r.Proposta[EstZonaPonta] = 110
+r.Proposta[Estocagem] = 0
+r.Proposta[ExtD] = DG 75x25 – V101
+r.Proposta[ExtE] = DG 75x25 – V101
+r.Proposta[FcjMontagem] = 35
+r.Proposta[FcjSaque] = 30
+r.Proposta[Fck] = 30
+r.Proposta[FuroDiam] = 32
+r.Proposta[FuroDistD] = 11.5
+r.Proposta[FuroDistE] = 11.5
+r.Proposta[FurosD] = 1
+r.Proposta[FurosE] = 1
+r.Proposta[FurosModo] = Pela largura (até 25 cm: 1; 30 cm ou mais: 2)
+r.Proposta[H] = 150
+r.Proposta[Idioma] = PT/EN
+r.Proposta[InfSoldada] = Sim
+r.Proposta[L] = 602
+r.Proposta[LiberacaoGradual] = Sim
+r.Proposta[LigCapaAncoragem] = 40
+r.Proposta[LigCapaBitola] = 8
+r.Proposta[LigCapaEsp] = 20
+r.Proposta[LigCapaSaida] = 70
+r.Proposta[LongAco] = CA-50
+r.Proposta[Longitudinais] = Inferior|3|20|1|0|0||;Superior|2|10|1|0|0||;Negativa|4|10|2|0|0|2.5|217.5;Negativa|4|10|2|0|0|384.5|599.5;Pele|12|8|1|0|0||
+r.Proposta[ModuloE] = 0
+r.Proposta[Neoprene] = 15
+r.Proposta[NivelProtensao] = Pela CAA
+r.Proposta[Nome] = V101
+r.Proposta[PesoEspecifico] = 2500
+r.Proposta[PortaEstriboBitola] = 6.3
+r.Proposta[PortaEstriboQtd] = 2
+r.Proposta[Protendida] = Não
+r.Proposta[Quantidade] = 1
+r.Proposta[RessEstBitola] = 6.3
+r.Proposta[RessEstEsp] = 15
+r.Proposta[RessLongBitola] = 8
+r.Proposta[RessLongQtd] = 4
+r.Proposta[Ressalto] = Sem ressalto
+r.Proposta[RessaltoAltura] = 27.5
+r.Proposta[RessaltoLargura] = 13
+r.Proposta[SecaoForma] = Do template (alma b × h, aba, ressalto)
+r.Proposta[SecaoParametros] = 
+r.Proposta[SecaoVertices] = 
+r.Proposta[SegEstagio] = Não
+r.Proposta[SegEstagioA] = Vão (biapoiada) a = ℓ
+r.Proposta[SegEstagioB2D] = 0
+r.Proposta[SegEstagioB2E] = 0
+r.Proposta[SegEstagioCapa] = 10
+r.Protensao = (null)
+r.RamosPonta = 2
+r.RamosVao = 2
+r.RkD_G = 158.60175
+r.RkD_Q = 90.3
+r.RkE_G = 158.60175
+r.RkE_Q = 90.3
+r.SecaoDescricao = retangular 19 × 150
+r.SecaoPoligonal = false
+r.Superior.Item1 = 2
+r.Superior.Item2 = 10
+r.TRd2 = 118.941674
+r.TauRd = 0
+r.TauSd = 0
+r.TdD = 54.173516
+r.TdE = 54.173516
+r.TdMax = 54.173516
+r.Ue = 304.272189
+r.VRd2 = 1411.1047
+r.VRd3Ponta = 1005.93129
+r.VRd3Vao = 623.380369
+r.Vao = 602
+r.Vc = 240.829451
+r.VdD = 348.46245
+r.VdE = 348.46245
+r.VdSobreVRd2 = 0.246943015
+r.VdTransD = 0
+r.VdTransE = 0
+r.Verificacoes[0].Codigo = K1
+r.Verificacoes[0].Descricao = Armadura inferior de flexão (ELU)
+r.Verificacoes[0].Dica = 
+r.Verificacoes[0].Grupo = Cálculo — Flexão
+r.Verificacoes[0].Limite = ≥ As,nec = 8,61 cm²
+r.Verificacoes[0].Mensagem = OK (K1): Armadura inferior de flexão (ELU): 3 ø20 = 9,42 cm² (limite ≥ As,nec = 8,61 cm²) (NBR 6118, 17.2.2).
+r.Verificacoes[0].Referencia = NBR 6118, 17.2.2
+r.Verificacoes[0].Ressalva = 
+r.Verificacoes[0].Selo = OK
+r.Verificacoes[0].Situacao = Ok
+r.Verificacoes[0].Solicitacao = Md = 525,8 kN·m (x = 308 cm)
+r.Verificacoes[0].Valor = 3 ø20 = 9,42 cm²
+r.Verificacoes[1].Codigo = K2
+r.Verificacoes[1].Descricao = Armadura mínima de flexão
+r.Verificacoes[1].Dica = 
+r.Verificacoes[1].Grupo = Cálculo — Flexão
+r.Verificacoes[1].Limite = ≥ As,mín = 4,28 cm²
+r.Verificacoes[1].Mensagem = OK (K2): Armadura mínima de flexão: 9,42 cm² (limite ≥ As,mín = 4,28 cm²) (NBR 6118, 17.3.5.2.1).
+r.Verificacoes[1].Referencia = NBR 6118, 17.3.5.2.1
+r.Verificacoes[1].Ressalva = 
+r.Verificacoes[1].Selo = OK
+r.Verificacoes[1].Situacao = Ok
+r.Verificacoes[1].Solicitacao = Md = 525,8 kN·m (x = 308 cm)
+r.Verificacoes[1].Valor = 9,42 cm²
+r.Verificacoes[2].Codigo = K3
+r.Verificacoes[2].Descricao = Ductilidade: posição da linha neutra
+r.Verificacoes[2].Dica = 
+r.Verificacoes[2].Grupo = Cálculo — Flexão
+r.Verificacoes[2].Limite = ≤ 0,45
+r.Verificacoes[2].Mensagem = OK (K3): Ductilidade: posição da linha neutra: x/d = 0,093 (limite ≤ 0,45) (NBR 6118, 14.6.4.3).
+r.Verificacoes[2].Referencia = NBR 6118, 14.6.4.3
+r.Verificacoes[2].Ressalva = 
+r.Verificacoes[2].Selo = OK
+r.Verificacoes[2].Situacao = Ok
+r.Verificacoes[2].Solicitacao = Md = 525,8 kN·m (x = 308 cm)
+r.Verificacoes[2].Valor = x/d = 0,093
+r.Verificacoes[3].Codigo = K4
+r.Verificacoes[3].Descricao = Armadura superior (içamento e compressão)
+r.Verificacoes[3].Dica = 
+r.Verificacoes[3].Grupo = Cálculo — Içamento
+r.Verificacoes[3].Limite = ≥ 0,16 cm²
+r.Verificacoes[3].Mensagem = OK (K4): Armadura superior (içamento e compressão): 1,57 cm² (limite ≥ 0,16 cm²) (NBR 9062, 5.3).
+r.Verificacoes[3].Referencia = NBR 9062, 5.3
+r.Verificacoes[3].Ressalva = 
+r.Verificacoes[3].Selo = OK
+r.Verificacoes[3].Situacao = Ok
+r.Verificacoes[3].Solicitacao = peso próprio g1 = 7,79 kN/m (içamento, γ = 1,4)
+r.Verificacoes[3].Valor = 1,57 cm²
+r.Verificacoes[4].Codigo = K5
+r.Verificacoes[4].Descricao = Compressão das bielas (VRd2)
+r.Verificacoes[4].Dica = 
+r.Verificacoes[4].Grupo = Cálculo — Cisalhamento
+r.Verificacoes[4].Limite = ≤ VRd2 = 1411,1 kN
+r.Verificacoes[4].Mensagem = OK (K5): Compressão das bielas (VRd2): Vd = 348,5 kN (limite ≤ VRd2 = 1411,1 kN) (NBR 6118, 17.4.2.2).
+r.Verificacoes[4].Referencia = NBR 6118, 17.4.2.2
+r.Verificacoes[4].Ressalva = 
+r.Verificacoes[4].Selo = OK
+r.Verificacoes[4].Situacao = Ok
+r.Verificacoes[4].Solicitacao = Vd = 348,5 kN
+r.Verificacoes[4].Valor = Vd = 348,5 kN
+r.Verificacoes[5].Codigo = K6
+r.Verificacoes[5].Descricao = Estribos nas pontas (Asw/s, cortante + torção)
+r.Verificacoes[5].Dica = 
+r.Verificacoes[5].Grupo = Cálculo — Cisalhamento
+r.Verificacoes[5].Limite = ≥ 12,34 cm²/m
+r.Verificacoes[5].Mensagem = OK (K6): Estribos nas pontas (Asw/s, cortante + torção): 13,40 cm²/m (limite ≥ 12,34 cm²/m) (NBR 6118, 17.4.2.2 e 17.7.2.2).
+r.Verificacoes[5].Referencia = NBR 6118, 17.4.2.2 e 17.7.2.2
+r.Verificacoes[5].Ressalva = 
+r.Verificacoes[5].Selo = OK
+r.Verificacoes[5].Situacao = Ok
+r.Verificacoes[5].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
+r.Verificacoes[5].Valor = 13,40 cm²/m
+r.Verificacoes[6].Codigo = K7
+r.Verificacoes[6].Descricao = Espaçamento máximo dos estribos com o Vd
+r.Verificacoes[6].Dica = 
+r.Verificacoes[6].Grupo = Cálculo — Cisalhamento
+r.Verificacoes[6].Limite = ≤ 30 cm (Vd ≤ 0,67·VRd2)
+r.Verificacoes[6].Mensagem = OK (K7): Espaçamento máximo dos estribos com o Vd: 15 cm (limite ≤ 30 cm (Vd ≤ 0,67·VRd2)) (NBR 6118, 18.3.3.2).
+r.Verificacoes[6].Referencia = NBR 6118, 18.3.3.2
+r.Verificacoes[6].Ressalva = 
+r.Verificacoes[6].Selo = OK
+r.Verificacoes[6].Situacao = Ok
+r.Verificacoes[6].Solicitacao = Vd = 348,5 kN
+r.Verificacoes[6].Valor = 15 cm
+r.Verificacoes[7].Codigo = K22
+r.Verificacoes[7].Descricao = Armadura negativa da ponta esquerda
+r.Verificacoes[7].Dica = 
+r.Verificacoes[7].Grupo = Cálculo — Negativa
+r.Verificacoes[7].Limite = ≥ 3,04 cm²
+r.Verificacoes[7].Mensagem = OK (K22): Armadura negativa da ponta esquerda: 4 ø10 = 3,14 cm² (limite ≥ 3,04 cm²) (NBR 6118, 17.2.2).
+r.Verificacoes[7].Referencia = NBR 6118, 17.2.2
+r.Verificacoes[7].Ressalva = 
+r.Verificacoes[7].Selo = OK
+r.Verificacoes[7].Situacao = Ok
+r.Verificacoes[7].Solicitacao = Md− = -87,8 kN·m (esq.)
+r.Verificacoes[7].Valor = 4 ø10 = 3,14 cm²
+r.Verificacoes[8].Codigo = K23
+r.Verificacoes[8].Descricao = Ancoragem da negativa na ligação (ponta esquerda)
+r.Verificacoes[8].Dica = Na ponta a negativa entrega o momento à ligação (solda, chumbador, graute): confira a ancoragem nela.
+r.Verificacoes[8].Grupo = Cálculo — Negativa
+r.Verificacoes[8].Limite = dimensionar a ligação
+r.Verificacoes[8].Mensagem = Conferir (K23): Ancoragem da negativa na ligação (ponta esquerda): barra até a ponta (limite dimensionar a ligação) (NBR 9062, 7). Na ponta a negativa entrega o momento à ligação (solda, chumbador, graute): confira a ancoragem nela.
+r.Verificacoes[8].Referencia = NBR 9062, 7
+r.Verificacoes[8].Ressalva = 
+r.Verificacoes[8].Selo = CONFERIR
+r.Verificacoes[8].Situacao = Conferir
+r.Verificacoes[8].Solicitacao = Md− = -87,8 kN·m (esq.)
+r.Verificacoes[8].Valor = barra até a ponta
+r.Verificacoes[9].Codigo = K22
+r.Verificacoes[9].Descricao = Armadura negativa da ponta direita
+r.Verificacoes[9].Dica = 
+r.Verificacoes[9].Grupo = Cálculo — Negativa
+r.Verificacoes[9].Limite = ≥ 3,04 cm²
+r.Verificacoes[9].Mensagem = OK (K22): Armadura negativa da ponta direita: 4 ø10 = 3,14 cm² (limite ≥ 3,04 cm²) (NBR 6118, 17.2.2).
+r.Verificacoes[9].Referencia = NBR 6118, 17.2.2
+r.Verificacoes[9].Ressalva = 
+r.Verificacoes[9].Selo = OK
+r.Verificacoes[9].Situacao = Ok
+r.Verificacoes[9].Solicitacao = Md− = -87,8 kN·m (dir.)
+r.Verificacoes[9].Valor = 4 ø10 = 3,14 cm²
+r.Verificacoes[10].Codigo = K23
+r.Verificacoes[10].Descricao = Ancoragem da negativa na ligação (ponta direita)
+r.Verificacoes[10].Dica = Na ponta a negativa entrega o momento à ligação (solda, chumbador, graute): confira a ancoragem nela.
+r.Verificacoes[10].Grupo = Cálculo — Negativa
+r.Verificacoes[10].Limite = dimensionar a ligação
+r.Verificacoes[10].Mensagem = Conferir (K23): Ancoragem da negativa na ligação (ponta direita): barra até a ponta (limite dimensionar a ligação) (NBR 9062, 7). Na ponta a negativa entrega o momento à ligação (solda, chumbador, graute): confira a ancoragem nela.
+r.Verificacoes[10].Referencia = NBR 9062, 7
+r.Verificacoes[10].Ressalva = 
+r.Verificacoes[10].Selo = CONFERIR
+r.Verificacoes[10].Situacao = Conferir
+r.Verificacoes[10].Solicitacao = Md− = -87,8 kN·m (dir.)
+r.Verificacoes[10].Valor = barra até a ponta
+r.Verificacoes[11].Codigo = K24
+r.Verificacoes[11].Descricao = Tirante da aba de laje (estribo da aba, por metro)
+r.Verificacoes[11].Dica = 
+r.Verificacoes[11].Grupo = Cálculo — Aba
+r.Verificacoes[11].Limite = ≥ 1,55 cm²/m
+r.Verificacoes[11].Mensagem = OK (K24): Tirante da aba de laje (estribo da aba, por metro): 3,35 cm²/m (limite ≥ 1,55 cm²/m) (NBR 9062, 7.3).
+r.Verificacoes[11].Referencia = NBR 9062, 7.3
+r.Verificacoes[11].Ressalva = 
+r.Verificacoes[11].Selo = OK
+r.Verificacoes[11].Situacao = Ok
+r.Verificacoes[11].Solicitacao = Fd = 92,3 kN/m por lado (carga na aba: g = 35 kN/m, q = 30 kN/m)
+r.Verificacoes[11].Valor = 3,35 cm²/m
+r.Verificacoes[12].Codigo = K25
+r.Verificacoes[12].Descricao = Biela da aba (estimativa: VRd2 por metro com o d da aba)
+r.Verificacoes[12].Dica = 
+r.Verificacoes[12].Grupo = Cálculo — Aba
+r.Verificacoes[12].Limite = ≤ 1048,8 kN/m
+r.Verificacoes[12].Mensagem = OK (K25): Biela da aba (estimativa: VRd2 por metro com o d da aba): Fd = 92,3 kN/m (limite ≤ 1048,8 kN/m) (NBR 9062, 7.3).
+r.Verificacoes[12].Referencia = NBR 9062, 7.3
+r.Verificacoes[12].Ressalva = 
+r.Verificacoes[12].Selo = OK
+r.Verificacoes[12].Situacao = Ok
+r.Verificacoes[12].Solicitacao = Fd = 92,3 kN/m por lado (carga na aba: g = 35 kN/m, q = 30 kN/m)
+r.Verificacoes[12].Valor = Fd = 92,3 kN/m
+r.Verificacoes[13].Codigo = K26
+r.Verificacoes[13].Descricao = Suspensão da carga da aba pelos estribos da alma (somada ao cortante)
+r.Verificacoes[13].Dica = 
+r.Verificacoes[13].Grupo = Cálculo — Aba
+r.Verificacoes[13].Limite = nos estribos da alma (passo 5)
+r.Verificacoes[13].Mensagem = OK (K26): Suspensão da carga da aba pelos estribos da alma (somada ao cortante): 2,12 cm²/m (limite nos estribos da alma (passo 5)) (NBR 6118, 18.3.6).
+r.Verificacoes[13].Referencia = NBR 6118, 18.3.6
+r.Verificacoes[13].Ressalva = 
+r.Verificacoes[13].Selo = OK
+r.Verificacoes[13].Situacao = Ok
+r.Verificacoes[13].Solicitacao = Fd = 92,3 kN/m por lado (carga na aba: g = 35 kN/m, q = 30 kN/m)
+r.Verificacoes[13].Valor = 2,12 cm²/m
+r.Verificacoes[14].Codigo = K9
+r.Verificacoes[14].Descricao = Tirante do dente da ponta esquerda
+r.Verificacoes[14].Dica = 
+r.Verificacoes[14].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
+r.Verificacoes[14].Limite = ≥ 5,86 cm²
+r.Verificacoes[14].Mensagem = OK (K9): Tirante do dente da ponta esquerda: 3 ø16 = 6,03 cm² (limite ≥ 5,86 cm²) (NBR 9062, 7.3.5 e 7.4.4).
+r.Verificacoes[14].Referencia = NBR 9062, 7.3.5 e 7.4.4
+r.Verificacoes[14].Ressalva = 
+r.Verificacoes[14].Selo = OK
+r.Verificacoes[14].Situacao = Ok
+r.Verificacoes[14].Solicitacao = Fd = Vd = 348,5 kN (esq.)
+r.Verificacoes[14].Valor = 3 ø16 = 6,03 cm²
+r.Verificacoes[15].Codigo = K10
+r.Verificacoes[15].Descricao = Armadura de suspensão do dente da ponta esquerda
+r.Verificacoes[15].Dica = 
+r.Verificacoes[15].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
+r.Verificacoes[15].Limite = ≥ 8,01 cm²
+r.Verificacoes[15].Mensagem = OK (K10): Armadura de suspensão do dente da ponta esquerda: 9,42 cm² (limite ≥ 8,01 cm²) (NBR 9062, 7.4.6).
+r.Verificacoes[15].Referencia = NBR 9062, 7.4.6
+r.Verificacoes[15].Ressalva = 
+r.Verificacoes[15].Selo = OK
+r.Verificacoes[15].Situacao = Ok
+r.Verificacoes[15].Solicitacao = Fd = Vd = 348,5 kN (esq.)
+r.Verificacoes[15].Valor = 9,42 cm²
+r.Verificacoes[16].Codigo = K11
+r.Verificacoes[16].Descricao = Biela do dente da ponta esquerda (bielas e tirantes: biela AB atravessada pela costura)
+r.Verificacoes[16].Dica = Aumente a altura ou a largura do dente.
+r.Verificacoes[16].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
+r.Verificacoes[16].Limite = ≤ fcd2 = 11,31 MPa
+r.Verificacoes[16].Mensagem = Não atende (K11): Biela do dente da ponta esquerda (bielas e tirantes: biela AB atravessada pela costura): σ = 16,75 MPa (limite ≤ fcd2 = 11,31 MPa) (NBR 6118, 22.3.2; NBR 9062, 7.4). Aumente a altura ou a largura do dente.
+r.Verificacoes[16].Referencia = NBR 6118, 22.3.2; NBR 9062, 7.4
+r.Verificacoes[16].Ressalva = 
+r.Verificacoes[16].Selo = NÃO ATENDE
+r.Verificacoes[16].Situacao = NaoAtende
+r.Verificacoes[16].Solicitacao = Fd = Vd = 348,5 kN (esq.)
+r.Verificacoes[16].Valor = σ = 16,75 MPa
+r.Verificacoes[17].Codigo = K43
+r.Verificacoes[17].Descricao = Nó do apoio do dente da ponta esquerda (CCT: aparelho de apoio e biela)
+r.Verificacoes[17].Dica = Aumente o comprimento do apoio (neoprene) ou a largura da viga.
+r.Verificacoes[17].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
+r.Verificacoes[17].Limite = ≤ fcd3 = 13,58 MPa
+r.Verificacoes[17].Mensagem = Não atende (K43): Nó do apoio do dente da ponta esquerda (CCT: aparelho de apoio e biela): σ = 18,34 MPa (limite ≤ fcd3 = 13,58 MPa) (NBR 6118, 22.3.2). Aumente o comprimento do apoio (neoprene) ou a largura da viga.
+r.Verificacoes[17].Referencia = NBR 6118, 22.3.2
+r.Verificacoes[17].Ressalva = 
+r.Verificacoes[17].Selo = NÃO ATENDE
+r.Verificacoes[17].Situacao = NaoAtende
+r.Verificacoes[17].Solicitacao = Fd = Vd = 348,5 kN (esq.)
+r.Verificacoes[17].Valor = σ = 18,34 MPa
+r.Verificacoes[18].Codigo = K44
+r.Verificacoes[18].Descricao = Nó do topo do dente da ponta esquerda (CCT: banzo comprimido junto da suspensão)
+r.Verificacoes[18].Dica = 
+r.Verificacoes[18].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
+r.Verificacoes[18].Limite = ≤ 67,1 cm
+r.Verificacoes[18].Mensagem = OK (K44): Nó do topo do dente da ponta esquerda (CCT: banzo comprimido junto da suspensão): c = 7,6 cm (limite ≤ 67,1 cm) (NBR 6118, 22.3.2).
+r.Verificacoes[18].Referencia = NBR 6118, 22.3.2
+r.Verificacoes[18].Ressalva = 
+r.Verificacoes[18].Selo = OK
+r.Verificacoes[18].Situacao = Ok
+r.Verificacoes[18].Solicitacao = Fd = Vd = 348,5 kN (esq.)
+r.Verificacoes[18].Valor = c = 7,6 cm
+r.Verificacoes[19].Codigo = K45
+r.Verificacoes[19].Descricao = Biela que leva a reação da ponta esquerda para a viga (nó C, CTT)
+r.Verificacoes[19].Dica = 
+r.Verificacoes[19].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
+r.Verificacoes[19].Limite = ≤ fcd2 = 11,31 MPa
+r.Verificacoes[19].Mensagem = OK (K45): Biela que leva a reação da ponta esquerda para a viga (nó C, CTT): σ = 9,69 MPa (limite ≤ fcd2 = 11,31 MPa) (NBR 6118, 22.3.2).
+r.Verificacoes[19].Referencia = NBR 6118, 22.3.2
+r.Verificacoes[19].Ressalva = 
+r.Verificacoes[19].Selo = OK
+r.Verificacoes[19].Situacao = Ok
+r.Verificacoes[19].Solicitacao = Fd = Vd = 348,5 kN (esq.)
+r.Verificacoes[19].Valor = σ = 9,69 MPa
+r.Verificacoes[20].Codigo = K46
+r.Verificacoes[20].Descricao = Tirante do dente da ponta esquerda pelo modelo de bielas e tirantes
+r.Verificacoes[20].Dica = 
+r.Verificacoes[20].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
+r.Verificacoes[20].Limite = ≥ T/fyd = 5,81 cm²
+r.Verificacoes[20].Mensagem = OK (K46): Tirante do dente da ponta esquerda pelo modelo de bielas e tirantes: 6,03 cm² (limite ≥ T/fyd = 5,81 cm²) (NBR 6118, 22.3.1).
+r.Verificacoes[20].Referencia = NBR 6118, 22.3.1
+r.Verificacoes[20].Ressalva = 
+r.Verificacoes[20].Selo = OK
+r.Verificacoes[20].Situacao = Ok
+r.Verificacoes[20].Solicitacao = Fd = Vd = 348,5 kN (esq.)
+r.Verificacoes[20].Valor = 6,03 cm²
+r.Verificacoes[21].Codigo = K27
+r.Verificacoes[21].Descricao = Costura do dente da ponta esquerda
+r.Verificacoes[21].Dica = 
+r.Verificacoes[21].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
+r.Verificacoes[21].Limite = ≥ 2,01 cm²
+r.Verificacoes[21].Mensagem = OK (K27): Costura do dente da ponta esquerda: 3,12 cm² (limite ≥ 2,01 cm²) (NBR 9062, 7.3.6 e 7.4.5).
+r.Verificacoes[21].Referencia = NBR 9062, 7.3.6 e 7.4.5
+r.Verificacoes[21].Ressalva = 
+r.Verificacoes[21].Selo = OK
+r.Verificacoes[21].Situacao = Ok
+r.Verificacoes[21].Solicitacao = Fd = Vd = 348,5 kN (esq.)
+r.Verificacoes[21].Valor = 3,12 cm²
+r.Verificacoes[22].Codigo = K42
+r.Verificacoes[22].Descricao = Estribos verticais do dente da ponta esquerda (Asv = 0,25·As,tir)
+r.Verificacoes[22].Dica = 
+r.Verificacoes[22].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
+r.Verificacoes[22].Limite = ≥ 2,14 cm²
+r.Verificacoes[22].Mensagem = OK (K42): Estribos verticais do dente da ponta esquerda (Asv = 0,25·As,tir): 4 ø6,3 = 2,49 cm² (limite ≥ 2,14 cm²) (NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)).
+r.Verificacoes[22].Referencia = NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)
+r.Verificacoes[22].Ressalva = 
+r.Verificacoes[22].Selo = OK
+r.Verificacoes[22].Situacao = Ok
+r.Verificacoes[22].Solicitacao = Fd = Vd = 348,5 kN (esq.)
+r.Verificacoes[22].Valor = 4 ø6,3 = 2,49 cm²
+r.Verificacoes[23].Codigo = K28
+r.Verificacoes[23].Descricao = Grampo no canto do recorte (ponta esquerda), ancorando sozinho a força do canto
+r.Verificacoes[23].Dica = 
+r.Verificacoes[23].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
+r.Verificacoes[23].Limite = ≥ 9,3 cm²
+r.Verificacoes[23].Mensagem = OK (K28): Grampo no canto do recorte (ponta esquerda), ancorando sozinho a força do canto: 9,82 cm² (limite ≥ 9,3 cm²) (NBR 6118, 18.3.2.4).
+r.Verificacoes[23].Referencia = NBR 6118, 18.3.2.4
+r.Verificacoes[23].Ressalva = 
+r.Verificacoes[23].Selo = OK
+r.Verificacoes[23].Situacao = Ok
+r.Verificacoes[23].Solicitacao = Fd = Vd = 348,5 kN (esq.)
+r.Verificacoes[23].Valor = 9,82 cm²
+r.Verificacoes[24].Codigo = K9
+r.Verificacoes[24].Descricao = Tirante do dente da ponta direita
+r.Verificacoes[24].Dica = 
+r.Verificacoes[24].Grupo = Cálculo — Dente ponta direita, DG 75x25
+r.Verificacoes[24].Limite = ≥ 5,86 cm²
+r.Verificacoes[24].Mensagem = OK (K9): Tirante do dente da ponta direita: 3 ø16 = 6,03 cm² (limite ≥ 5,86 cm²) (NBR 9062, 7.3.5 e 7.4.4).
+r.Verificacoes[24].Referencia = NBR 9062, 7.3.5 e 7.4.4
+r.Verificacoes[24].Ressalva = 
+r.Verificacoes[24].Selo = OK
+r.Verificacoes[24].Situacao = Ok
+r.Verificacoes[24].Solicitacao = Fd = Vd = 348,5 kN (dir.)
+r.Verificacoes[24].Valor = 3 ø16 = 6,03 cm²
+r.Verificacoes[25].Codigo = K10
+r.Verificacoes[25].Descricao = Armadura de suspensão do dente da ponta direita
+r.Verificacoes[25].Dica = 
+r.Verificacoes[25].Grupo = Cálculo — Dente ponta direita, DG 75x25
+r.Verificacoes[25].Limite = ≥ 8,01 cm²
+r.Verificacoes[25].Mensagem = OK (K10): Armadura de suspensão do dente da ponta direita: 9,42 cm² (limite ≥ 8,01 cm²) (NBR 9062, 7.4.6).
+r.Verificacoes[25].Referencia = NBR 9062, 7.4.6
+r.Verificacoes[25].Ressalva = 
+r.Verificacoes[25].Selo = OK
+r.Verificacoes[25].Situacao = Ok
+r.Verificacoes[25].Solicitacao = Fd = Vd = 348,5 kN (dir.)
+r.Verificacoes[25].Valor = 9,42 cm²
+r.Verificacoes[26].Codigo = K11
+r.Verificacoes[26].Descricao = Biela do dente da ponta direita (bielas e tirantes: biela AB atravessada pela costura)
+r.Verificacoes[26].Dica = Aumente a altura ou a largura do dente.
+r.Verificacoes[26].Grupo = Cálculo — Dente ponta direita, DG 75x25
+r.Verificacoes[26].Limite = ≤ fcd2 = 11,31 MPa
+r.Verificacoes[26].Mensagem = Não atende (K11): Biela do dente da ponta direita (bielas e tirantes: biela AB atravessada pela costura): σ = 16,75 MPa (limite ≤ fcd2 = 11,31 MPa) (NBR 6118, 22.3.2; NBR 9062, 7.4). Aumente a altura ou a largura do dente.
+r.Verificacoes[26].Referencia = NBR 6118, 22.3.2; NBR 9062, 7.4
+r.Verificacoes[26].Ressalva = 
+r.Verificacoes[26].Selo = NÃO ATENDE
+r.Verificacoes[26].Situacao = NaoAtende
+r.Verificacoes[26].Solicitacao = Fd = Vd = 348,5 kN (dir.)
+r.Verificacoes[26].Valor = σ = 16,75 MPa
+r.Verificacoes[27].Codigo = K43
+r.Verificacoes[27].Descricao = Nó do apoio do dente da ponta direita (CCT: aparelho de apoio e biela)
+r.Verificacoes[27].Dica = Aumente o comprimento do apoio (neoprene) ou a largura da viga.
+r.Verificacoes[27].Grupo = Cálculo — Dente ponta direita, DG 75x25
+r.Verificacoes[27].Limite = ≤ fcd3 = 13,58 MPa
+r.Verificacoes[27].Mensagem = Não atende (K43): Nó do apoio do dente da ponta direita (CCT: aparelho de apoio e biela): σ = 18,34 MPa (limite ≤ fcd3 = 13,58 MPa) (NBR 6118, 22.3.2). Aumente o comprimento do apoio (neoprene) ou a largura da viga.
+r.Verificacoes[27].Referencia = NBR 6118, 22.3.2
+r.Verificacoes[27].Ressalva = 
+r.Verificacoes[27].Selo = NÃO ATENDE
+r.Verificacoes[27].Situacao = NaoAtende
+r.Verificacoes[27].Solicitacao = Fd = Vd = 348,5 kN (dir.)
+r.Verificacoes[27].Valor = σ = 18,34 MPa
+r.Verificacoes[28].Codigo = K44
+r.Verificacoes[28].Descricao = Nó do topo do dente da ponta direita (CCT: banzo comprimido junto da suspensão)
+r.Verificacoes[28].Dica = 
+r.Verificacoes[28].Grupo = Cálculo — Dente ponta direita, DG 75x25
+r.Verificacoes[28].Limite = ≤ 67,1 cm
+r.Verificacoes[28].Mensagem = OK (K44): Nó do topo do dente da ponta direita (CCT: banzo comprimido junto da suspensão): c = 7,6 cm (limite ≤ 67,1 cm) (NBR 6118, 22.3.2).
+r.Verificacoes[28].Referencia = NBR 6118, 22.3.2
+r.Verificacoes[28].Ressalva = 
+r.Verificacoes[28].Selo = OK
+r.Verificacoes[28].Situacao = Ok
+r.Verificacoes[28].Solicitacao = Fd = Vd = 348,5 kN (dir.)
+r.Verificacoes[28].Valor = c = 7,6 cm
+r.Verificacoes[29].Codigo = K45
+r.Verificacoes[29].Descricao = Biela que leva a reação da ponta direita para a viga (nó C, CTT)
+r.Verificacoes[29].Dica = 
+r.Verificacoes[29].Grupo = Cálculo — Dente ponta direita, DG 75x25
+r.Verificacoes[29].Limite = ≤ fcd2 = 11,31 MPa
+r.Verificacoes[29].Mensagem = OK (K45): Biela que leva a reação da ponta direita para a viga (nó C, CTT): σ = 9,69 MPa (limite ≤ fcd2 = 11,31 MPa) (NBR 6118, 22.3.2).
+r.Verificacoes[29].Referencia = NBR 6118, 22.3.2
+r.Verificacoes[29].Ressalva = 
+r.Verificacoes[29].Selo = OK
+r.Verificacoes[29].Situacao = Ok
+r.Verificacoes[29].Solicitacao = Fd = Vd = 348,5 kN (dir.)
+r.Verificacoes[29].Valor = σ = 9,69 MPa
+r.Verificacoes[30].Codigo = K46
+r.Verificacoes[30].Descricao = Tirante do dente da ponta direita pelo modelo de bielas e tirantes
+r.Verificacoes[30].Dica = 
+r.Verificacoes[30].Grupo = Cálculo — Dente ponta direita, DG 75x25
+r.Verificacoes[30].Limite = ≥ T/fyd = 5,81 cm²
+r.Verificacoes[30].Mensagem = OK (K46): Tirante do dente da ponta direita pelo modelo de bielas e tirantes: 6,03 cm² (limite ≥ T/fyd = 5,81 cm²) (NBR 6118, 22.3.1).
+r.Verificacoes[30].Referencia = NBR 6118, 22.3.1
+r.Verificacoes[30].Ressalva = 
+r.Verificacoes[30].Selo = OK
+r.Verificacoes[30].Situacao = Ok
+r.Verificacoes[30].Solicitacao = Fd = Vd = 348,5 kN (dir.)
+r.Verificacoes[30].Valor = 6,03 cm²
+r.Verificacoes[31].Codigo = K27
+r.Verificacoes[31].Descricao = Costura do dente da ponta direita
+r.Verificacoes[31].Dica = 
+r.Verificacoes[31].Grupo = Cálculo — Dente ponta direita, DG 75x25
+r.Verificacoes[31].Limite = ≥ 2,01 cm²
+r.Verificacoes[31].Mensagem = OK (K27): Costura do dente da ponta direita: 3,12 cm² (limite ≥ 2,01 cm²) (NBR 9062, 7.3.6 e 7.4.5).
+r.Verificacoes[31].Referencia = NBR 9062, 7.3.6 e 7.4.5
+r.Verificacoes[31].Ressalva = 
+r.Verificacoes[31].Selo = OK
+r.Verificacoes[31].Situacao = Ok
+r.Verificacoes[31].Solicitacao = Fd = Vd = 348,5 kN (dir.)
+r.Verificacoes[31].Valor = 3,12 cm²
+r.Verificacoes[32].Codigo = K42
+r.Verificacoes[32].Descricao = Estribos verticais do dente da ponta direita (Asv = 0,25·As,tir)
+r.Verificacoes[32].Dica = 
+r.Verificacoes[32].Grupo = Cálculo — Dente ponta direita, DG 75x25
+r.Verificacoes[32].Limite = ≥ 2,14 cm²
+r.Verificacoes[32].Mensagem = OK (K42): Estribos verticais do dente da ponta direita (Asv = 0,25·As,tir): 4 ø6,3 = 2,49 cm² (limite ≥ 2,14 cm²) (NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)).
+r.Verificacoes[32].Referencia = NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)
+r.Verificacoes[32].Ressalva = 
+r.Verificacoes[32].Selo = OK
+r.Verificacoes[32].Situacao = Ok
+r.Verificacoes[32].Solicitacao = Fd = Vd = 348,5 kN (dir.)
+r.Verificacoes[32].Valor = 4 ø6,3 = 2,49 cm²
+r.Verificacoes[33].Codigo = K28
+r.Verificacoes[33].Descricao = Grampo no canto do recorte (ponta direita), ancorando sozinho a força do canto
+r.Verificacoes[33].Dica = 
+r.Verificacoes[33].Grupo = Cálculo — Dente ponta direita, DG 75x25
+r.Verificacoes[33].Limite = ≥ 9,3 cm²
+r.Verificacoes[33].Mensagem = OK (K28): Grampo no canto do recorte (ponta direita), ancorando sozinho a força do canto: 9,82 cm² (limite ≥ 9,3 cm²) (NBR 6118, 18.3.2.4).
+r.Verificacoes[33].Referencia = NBR 6118, 18.3.2.4
+r.Verificacoes[33].Ressalva = 
+r.Verificacoes[33].Selo = OK
+r.Verificacoes[33].Situacao = Ok
+r.Verificacoes[33].Solicitacao = Fd = Vd = 348,5 kN (dir.)
+r.Verificacoes[33].Valor = 9,82 cm²
+r.Verificacoes[34].Codigo = K12
+r.Verificacoes[34].Descricao = Flecha total (imediata + diferida)
+r.Verificacoes[34].Dica = 
+r.Verificacoes[34].Grupo = Cálculo — Serviço
+r.Verificacoes[34].Limite = ≤ ℓ/250 = 2,41 cm
+r.Verificacoes[34].Mensagem = OK (K12): Flecha total (imediata + diferida): 0,17 cm (limite ≤ ℓ/250 = 2,41 cm) (NBR 6118, 17.3.2.1 e 13.3).
+r.Verificacoes[34].Referencia = NBR 6118, 17.3.2.1 e 13.3
+r.Verificacoes[34].Ressalva = 
+r.Verificacoes[34].Selo = OK
+r.Verificacoes[34].Situacao = Ok
+r.Verificacoes[34].Solicitacao = g = 52,69 kN/m (peso próprio 7,79 + permanentes 44,9); q = 30 kN/m — quase permanente (ψ2 = 0,3)
+r.Verificacoes[34].Valor = 0,17 cm
+r.Verificacoes[35].Codigo = K13
+r.Verificacoes[35].Descricao = Abertura de fissuras (combinação frequente)
+r.Verificacoes[35].Dica = 
+r.Verificacoes[35].Grupo = Cálculo — Serviço
+r.Verificacoes[35].Limite = ≤ 0,3 mm (Tabela 13.4)
+r.Verificacoes[35].Mensagem = OK (K13): Abertura de fissuras (combinação frequente): wk = 0,00 mm (limite ≤ 0,3 mm (Tabela 13.4)) (NBR 6118, 17.3.3.2).
+r.Verificacoes[35].Referencia = NBR 6118, 17.3.3.2
+r.Verificacoes[35].Ressalva = 
+r.Verificacoes[35].Selo = OK
+r.Verificacoes[35].Situacao = Ok
+r.Verificacoes[35].Solicitacao = g = 52,69 kN/m (peso próprio 7,79 + permanentes 44,9); q = 30 kN/m — frequente (ψ1 = 0,4)
+r.Verificacoes[35].Valor = wk = 0,00 mm
+r.Verificacoes[36].Codigo = K14
+r.Verificacoes[36].Descricao = Bielas com cortante e torção (Vd/VRd2 + Td/TRd2)
+r.Verificacoes[36].Dica = 
+r.Verificacoes[36].Grupo = Cálculo — Torção
+r.Verificacoes[36].Limite = ≤ 1
+r.Verificacoes[36].Mensagem = OK (K14): Bielas com cortante e torção (Vd/VRd2 + Td/TRd2): 0,70 (limite ≤ 1) (NBR 6118, 17.7.2.2).
+r.Verificacoes[36].Referencia = NBR 6118, 17.7.2.2
+r.Verificacoes[36].Ressalva = 
+r.Verificacoes[36].Selo = OK
+r.Verificacoes[36].Situacao = Ok
+r.Verificacoes[36].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
+r.Verificacoes[36].Valor = 0,70
+r.Verificacoes[37].Codigo = K15
+r.Verificacoes[37].Descricao = Estribo por ramo nas pontas (cortante + torção)
+r.Verificacoes[37].Dica = 
+r.Verificacoes[37].Grupo = Cálculo — Torção
+r.Verificacoes[37].Limite = ≥ 5,11 cm²/m
+r.Verificacoes[37].Mensagem = OK (K15): Estribo por ramo nas pontas (cortante + torção): 6,70 cm²/m (limite ≥ 5,11 cm²/m) (NBR 6118, 17.5.1.6 e 17.7.2.2).
+r.Verificacoes[37].Referencia = NBR 6118, 17.5.1.6 e 17.7.2.2
+r.Verificacoes[37].Ressalva = 
+r.Verificacoes[37].Selo = OK
+r.Verificacoes[37].Situacao = Ok
+r.Verificacoes[37].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
+r.Verificacoes[37].Valor = 6,70 cm²/m
+r.Verificacoes[38].Codigo = K16
+r.Verificacoes[38].Descricao = Longitudinal do fundo no apoio (ancoragem + torção)
+r.Verificacoes[38].Dica = 
+r.Verificacoes[38].Grupo = Cálculo — Torção
+r.Verificacoes[38].Limite = ≥ 8,45 cm²
+r.Verificacoes[38].Mensagem = OK (K16): Longitudinal do fundo no apoio (ancoragem + torção): 9,42 cm² (limite ≥ 8,45 cm²) (NBR 6118, 17.7.1.2).
+r.Verificacoes[38].Referencia = NBR 6118, 17.7.1.2
+r.Verificacoes[38].Ressalva = 
+r.Verificacoes[38].Selo = OK
+r.Verificacoes[38].Situacao = Ok
+r.Verificacoes[38].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
+r.Verificacoes[38].Valor = 9,42 cm²
+r.Verificacoes[39].Codigo = K21
+r.Verificacoes[39].Descricao = Longitudinal do fundo no Md máximo (flexão + torção)
+r.Verificacoes[39].Dica = 
+r.Verificacoes[39].Grupo = Cálculo — Torção
+r.Verificacoes[39].Limite = ≥ 8,62 cm²
+r.Verificacoes[39].Mensagem = OK (K21): Longitudinal do fundo no Md máximo (flexão + torção): 9,42 cm² (limite ≥ 8,62 cm²) (NBR 6118, 17.7.1.2).
+r.Verificacoes[39].Referencia = NBR 6118, 17.7.1.2
+r.Verificacoes[39].Ressalva = 
+r.Verificacoes[39].Selo = OK
+r.Verificacoes[39].Situacao = Ok
+r.Verificacoes[39].Solicitacao = Md = 525,8 kN·m (x = 308 cm); Td = 54,17 kN·m
+r.Verificacoes[39].Valor = 9,42 cm²
+r.Verificacoes[40].Codigo = K17
+r.Verificacoes[40].Descricao = Longitudinal do topo no apoio (torção)
+r.Verificacoes[40].Dica = 
+r.Verificacoes[40].Grupo = Cálculo — Torção
+r.Verificacoes[40].Limite = ≥ 0,44 cm²
+r.Verificacoes[40].Mensagem = OK (K17): Longitudinal do topo no apoio (torção): 1,57 cm² (limite ≥ 0,44 cm²) (NBR 6118, 17.5.1.6).
+r.Verificacoes[40].Referencia = NBR 6118, 17.5.1.6
+r.Verificacoes[40].Ressalva = 
+r.Verificacoes[40].Selo = OK
+r.Verificacoes[40].Situacao = Ok
+r.Verificacoes[40].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
+r.Verificacoes[40].Valor = 1,57 cm²
+r.Verificacoes[41].Codigo = K18
+r.Verificacoes[41].Descricao = Longitudinal das faces laterais (por face)
+r.Verificacoes[41].Dica = 
+r.Verificacoes[41].Grupo = Cálculo — Torção
+r.Verificacoes[41].Limite = ≥ 5,9 cm²
+r.Verificacoes[41].Mensagem = OK (K18): Longitudinal das faces laterais (por face): 6,03 cm² (limite ≥ 5,9 cm²) (NBR 6118, 17.5.1.6 e 18.3.4).
+r.Verificacoes[41].Referencia = NBR 6118, 17.5.1.6 e 18.3.4
+r.Verificacoes[41].Ressalva = 
+r.Verificacoes[41].Selo = OK
+r.Verificacoes[41].Situacao = Ok
+r.Verificacoes[41].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
+r.Verificacoes[41].Valor = 6,03 cm²
+r.Verificacoes[42].Codigo = K19
+r.Verificacoes[42].Descricao = Ligação no apoio resiste à torção (pino, chumbador, consolo)
+r.Verificacoes[42].Dica = A torção de equilíbrio precisa de vínculo no apoio: confira a ligação e a estabilidade na montagem.
+r.Verificacoes[42].Grupo = Cálculo — Torção
+r.Verificacoes[42].Limite = dimensionar a ligação
+r.Verificacoes[42].Mensagem = Conferir (K19): Ligação no apoio resiste à torção (pino, chumbador, consolo): Td = 54,17 kN·m (limite dimensionar a ligação) (NBR 9062, 7). A torção de equilíbrio precisa de vínculo no apoio: confira a ligação e a estabilidade na montagem.
+r.Verificacoes[42].Referencia = NBR 9062, 7
+r.Verificacoes[42].Ressalva = 
+r.Verificacoes[42].Selo = CONFERIR
+r.Verificacoes[42].Situacao = Conferir
+r.Verificacoes[42].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
+r.Verificacoes[42].Valor = Td = 54,17 kN·m
+r.Verificacoes[43].Codigo = K20
+r.Verificacoes[43].Descricao = Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto
+r.Verificacoes[43].Dica = Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho).
+r.Verificacoes[43].Grupo = Cálculo — Torção
+r.Verificacoes[43].Limite = 18.3.4
+r.Verificacoes[43].Mensagem = Conferir (K20): Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto: detalhe da armação (limite 18.3.4) (NBR 6118, 18.3.4). Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho).
+r.Verificacoes[43].Referencia = NBR 6118, 18.3.4
+r.Verificacoes[43].Ressalva = 
+r.Verificacoes[43].Selo = CONFERIR
+r.Verificacoes[43].Situacao = Conferir
+r.Verificacoes[43].Solicitacao = 
+r.Verificacoes[43].Valor = detalhe da armação
+r.Verificacoes.Count = 44
+r.Wk = 0
+r.XLn = 13.5218432
+r.XMdMax = 308.460459
+r.XZonaD = 464.5
+r.XZonaE = 137.5
+r.ZonaPonta = 110
+ResumoProposta:
+  Inferior: 3 ø20 (9,42 cm² ≥ 8,61 cm²)
+  Superior: 2 ø10
+  Negativa (esquerda): 4 ø10, de 3 a 218 cm
+  Negativa (direita): 4 ø10, de 385 a 600 cm
+  Pele: 12 ø8 por face
+  Estribos: ø8 c/7,5 nas pontas (110 cm) e c/15 no vão
+  Estribo da aba: ø8 c/15
+  Dente DG 75x25 – V101: tirante 3 ø16 C=175; suspensão 6 ø10; costura 5 ø6,3 (pernas 70); estribos do dente 4 ø6,3; grampo 4 ø12,5 (pernas 90)
