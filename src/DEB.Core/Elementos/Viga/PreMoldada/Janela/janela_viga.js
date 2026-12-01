@@ -173,6 +173,7 @@
       <p class="nota">Valores característicos. O peso próprio da viga e da capa é calculado pelo núcleo.</p>`;
     const par = `<div class="grid2">
       ${F('entrada.apoioE', 'Apoio esq. (da ponta)', 'cm', { tip: '0 = na ponta da viga (a favor da segurança)' })}${F('entrada.apoioD', 'Apoio dir. (da ponta)', 'cm')}
+      ${F('valores.ApoioComp', 'Comprimento do apoio (neoprene)', 'cm', { wide: true, tip: 'Na direção da viga: área do nó do apoio no modelo de bielas e tirantes do dente Gerber (D61)' })}
       ${C('entrada.rotulado', 'Modelo rotulado')}${C('entrada.semirrigido', 'Modelo semirrígido')}
       ${F('entrada.alfaRE', 'αR esquerdo', '', { iff: 'semi', tip: 'Fator de restrição à rotação (NBR 9062 5.1.2.3); 1 = engaste' })}${F('entrada.alfaRD', 'αR direito', '', { iff: 'semi' })}
       ${F('entrada.rigidezSecante', 'Rigidez secante', '× Eci·Ic', { iff: 'semi', wide: true, tip: 'NBR 6118 15.7.3: 0,4 (As′ ≠ As) ou 0,5 (As′ = As)' })}

@@ -1066,9 +1066,37 @@ public static class CalculoViga
                 faltaTir ? "Troque o dente no catálogo (ARMDENTES) por um com mais tirante." : adTir > 1 ? "a/d > 1: calcular o dente como viga (7.3.7.1)." : ""));
             r.Verificacoes.Add(K("K10", "Dente " + id, $"Armadura de suspensão do dente da ponta {lado}", $"{N(asSusTem)} cm²", $"≥ {N(asSusp)} cm²",
                 asSusTem < asSusp - 1e-9, "NBR 9062, 7.4.6", dica: proporDente ? "Use 4 ramos ou aumente a altura da viga." : "Troque o dente no catálogo (ARMDENTES) por um com mais suspensão."));
-            double vrd2d = 0.27 * av2 * fcd * b * dd0;
-            r.Verificacoes.Add(K("K11", "Dente " + id, $"Compressão da biela do dente da ponta {lado} (estimativa: VRd2 com o d do dente)", $"Vd = {N(vd, "0.0")} kN", $"≤ {N(vrd2d, "0.0")} kN",
-                true, "NBR 9062, 7.4.7", SituacaoVerificacao.Conferir, vd <= vrd2d ? "Atende a estimativa; confirme a biela pelo modelo do dente." : "Não atende a estimativa: aumente a altura do dente ou a largura."));
+            // --- concreto do dente pelo modelo de bielas e tirantes (D61, 30/11/2026): biela do apoio, nós A, B e C e a biela que
+            //     leva a reação para dentro da viga; o tirante e a suspensão do modelo são comparados com os adotados
+            var susp = TemplateVigaPreMoldada.PosicoesSuspensao(tem, cobP, true, L, x.TrechoSuspensao);
+            double xS0 = susp.Count > 0 ? susp[0] : tem.Comprimento + cobP, xS1 = susp.Count > 0 ? susp[susp.Count - 1] : xS0;
+            var bt = BielasTirantesDente.Calcular(new BielasTirantesDente.Entrada
+            {
+                Fd = vd, Hd = Hd, B = b, AlturaDente = tem.Altura, CompDente = tem.Comprimento, AlturaViga = h, DVig = dVig,
+                XApoio = apoio, CompApoio = Math.Max(1, v.Numero("ApoioComp")), YTirante = TemplateVigaPreMoldada.AlturaTirante(tem, cobF),
+                XSuspIni = xS0, XSuspFim = xS1, Fcd = fcd, Fck = fck, Fyd = fyd, AsTirante = asTirTem, AsSuspensao = asSusTem,
+            });
+            string MPa(double kNcm2) => N(kNcm2 * 10, "0.00") + " MPa";
+            m7.Linhas.Add($"Bielas e tirantes do dente (D61; NBR 6118, 22.3.2): A = apoio ({N(bt.NoA.X, "0.0")} cm da ponta, comprimento {N(Math.Max(1, v.Numero("ApoioComp")), "0")} cm, no eixo do tirante, {N(bt.NoA.Y, "0.0")} cm acima do fundo do dente); " +
+                          $"B = topo do dente na linha da suspensão (x = {N(bt.NoB.X, "0.0")} cm), banzo c = {N(bt.C, "0.0")} cm; braço z = {N(bt.Z, "0.0")} cm, a = {N(bt.A, "0.0")} cm → θ = {N(bt.Theta1 * 180 / Math.PI, "0.0")}°. " +
+                          $"Forças: biela AB = Fd/sen θ = {N(bt.Biela, "0.0")} kN; tirante T = Fd·cot θ + Hd = {N(bt.Tirante, "0.0")} kN (As = {N(bt.Tirante / fyd)} cm², adotado {N(asTirTem)} cm²); " +
+                          $"suspensão S = Fd = {N(bt.Suspensao, "0.0")} kN (As = {N(bt.Suspensao / Math.Min(fywd, 43.5))} cm², adotado {N(asSusTem)} cm²); C = fundo da viga na suspensão: biela CE a 45° = {N(bt.BielaCE, "0.0")} kN e inferior + grampo = {N(bt.Inferior, "0.0")} kN.");
+            m7.Linhas.Add($"Resistências (αv2 = {N(1 - fck / 250, "0.000")}): fcd2 = 0,60·αv2·fcd = {MPa(bt.Fcd2)}; fcd3 = 0,72·αv2·fcd = {MPa(bt.Fcd3)}. " +
+                          string.Join("; ", bt.Concreto.Select(q => $"{q.Nome}: {N(q.Forca, "0.0")} kN / ({N(q.Largura, "0.0")} × {N(b, "0")}) = {MPa(q.Tensao)} {(q.Atende ? "≤" : ">")} {MPa(q.Limite)}")) +
+                          (bt.CabeBanzo ? "." : $". O banzo comprimido (c = {N(bt.C, "0.0")} cm) invade a zona do tirante: o dente não tem altura para a reação."));
+            var bAB = bt.Concreto[2]; var nA = bt.Concreto[0].Tensao / bt.Concreto[0].Limite >= bt.Concreto[1].Tensao / bt.Concreto[1].Limite ? bt.Concreto[0] : bt.Concreto[1];
+            var nB = bt.Concreto[3]; var nC = bt.Concreto[4];
+            r.Verificacoes.Add(K("K11", "Dente " + id, $"Biela do dente da ponta {lado} (bielas e tirantes: biela AB atravessada pela costura)", $"σ = {MPa(bAB.Tensao)}", $"≤ fcd2 = {MPa(bAB.Limite)}",
+                !bAB.Atende, "NBR 6118, 22.3.2; NBR 9062, 7.4", dica: "Aumente a altura ou a largura do dente."));
+            r.Verificacoes.Add(K("K43", "Dente " + id, $"Nó do apoio do dente da ponta {lado} (CCT: aparelho de apoio e biela)", $"σ = {MPa(nA.Tensao)}", $"≤ fcd3 = {MPa(nA.Limite)}",
+                !nA.Atende, "NBR 6118, 22.3.2", dica: "Aumente o comprimento do apoio (neoprene) ou a largura da viga."));
+            r.Verificacoes.Add(K("K44", "Dente " + id, $"Nó do topo do dente da ponta {lado} (CCT: banzo comprimido junto da suspensão)", bt.CabeBanzo ? $"c = {N(bt.C, "0.0")} cm" : $"c = {N(bt.C, "0.0")} cm (invade o tirante)",
+                $"≤ {N(tem.Altura - 2 * bt.NoA.Y, "0.0")} cm", !bt.CabeBanzo || !nB.Atende, "NBR 6118, 22.3.2", dica: "Aumente a altura do dente."));
+            r.Verificacoes.Add(K("K45", "Dente " + id, $"Biela que leva a reação da ponta {lado} para a viga (nó C, CTT)", $"σ = {MPa(nC.Tensao)}", $"≤ fcd2 = {MPa(nC.Limite)}",
+                !nC.Atende, "NBR 6118, 22.3.2", dica: "Distribua a suspensão num trecho maior ou aumente a largura da viga."));
+            bool tirBT = asTirTem * fyd < bt.Tirante - 1e-9;
+            r.Verificacoes.Add(K("K46", "Dente " + id, $"Tirante do dente da ponta {lado} pelo modelo de bielas e tirantes", $"{N(asTirTem)} cm²", $"≥ T/fyd = {N(bt.Tirante / fyd)} cm²",
+                tirBT, "NBR 6118, 22.3.1", SituacaoVerificacao.Conferir, "O modelo pede mais tirante que a fórmula do consolo (7.3.5): confira a posição do apoio e a altura do dente."));
             r.Verificacoes.Add(K("K27", "Dente " + id, $"Costura do dente da ponta {lado}", $"{N(asCosTem)} cm²", $"≥ {N(asCost)} cm²", asCosTem < asCost - 1e-9, "NBR 9062, 7.3.6 e 7.4.5"));
             // Asv do dente adotado contra 0,25·As,tir do tirante dele (no catálogo, o tirante do próprio tipo)
             double asVertTem = tem.EstGerberQtd * 2 * A(tem.EstGerberBitola), asVertNecTem = Math.Max(0.25 * asTirTem, asVertMin);
@@ -1412,7 +1440,7 @@ public static class CalculoViga
                 case "K5": case "K7": x.Solicitacao = vd; break;
                 case "K6": x.Solicitacao = Junta(vd, td); break;
                 case "K8": x.Solicitacao = $"Vd = {N(vdLado, "0.0")} kN{doLado}"; break;
-                case "K9": case "K10": case "K11": case "K27": case "K28": case "K29": case "K42":
+                case "K9": case "K10": case "K11": case "K27": case "K28": case "K29": case "K42": case "K43": case "K44": case "K45": case "K46":
                     x.Solicitacao = $"Fd = Vd = {N(vdLado, "0.0")} kN{doLado}"; break;
                 case "K12": x.Solicitacao = servico + $" — quase permanente (ψ2 = {N(k.Psi2)})"; break;
                 case "K13": x.Solicitacao = servico + $" — frequente (ψ1 = {N(k.Psi1)})"; break;

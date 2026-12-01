@@ -289,6 +289,32 @@ public class AnaliseVigaTests
     }
 
     [Fact]
+    public void DenteTemBielasETirantesNoConcreto()
+    {
+        // D61 (30/11/2026): o concreto do dente pelo modelo de bielas e tirantes (biela AB, nós A, B e C), na memória e nas verificações
+        var (v, cat) = V101();
+        var ent = CargasV101();
+        var an = AnaliseViga.Rodar(v, ent, null, cat);
+        var r = CalculoViga.Calcular(v, AnaliseViga.CargasParaCalculo(ent, v, cat), null, cat, an);
+        foreach (var k in new[] { "K11", "K43", "K44", "K45", "K46" }) Assert.Contains(r.Verificacoes, x => x.Codigo == k);
+        Assert.Contains(r.Memoria, m => m.Linhas.Any(l => l.StartsWith("Bielas e tirantes do dente")));
+        var dump = Environment.GetEnvironmentVariable("ARM_DUMP_DENTE");
+        if (!string.IsNullOrEmpty(dump))
+            System.IO.File.WriteAllLines(dump, r.Memoria.SelectMany(m => m.Linhas).Where(l => l.Contains("ente") || l.StartsWith("Resist"))
+                .Concat(r.Verificacoes.Where(x => x.Grupo.Contains("Dente")).Select(x => $"{x.Codigo} {x.Descricao}: {x.Valor} {x.Limite} {x.Situacao}")));
+        // equilíbrio do nó A: T = Fd·cot θ + Hd e biela = Fd/sen θ; o banzo no limite do nó B
+        var bt = BielasTirantesDente.Calcular(new BielasTirantesDente.Entrada
+        {
+            Fd = 300, Hd = 48, B = 19, AlturaDente = 75, CompDente = 25, AlturaViga = 150, DVig = 143, XApoio = 11.5, CompApoio = 10,
+            YTirante = 5, XSuspIni = 28, XSuspFim = 60, Fcd = 3.0 / 1.4, Fck = 30, Fyd = 43.48,
+        });
+        Assert.Equal(300 / Math.Tan(bt.Theta1) + 48, bt.Tirante, 6);
+        Assert.Equal(300 / Math.Sin(bt.Theta1), bt.Biela, 6);
+        Assert.Equal(bt.Banzo, bt.C * 19 * bt.Fcd3, 3);
+        Assert.True(bt.CabeBanzo);
+    }
+
+    [Fact]
     public void SoRotuladoNaoTemNegativaENemSomaComASuperior()
     {
         var (v, cat) = V101();
