@@ -1,7 +1,7 @@
 ﻿; Instalador único do Detalhador Estrutural Brasileiro (Inno Setup 6): GstarCAD 2021 a 2027, AutoCAD 2021 a 2027 e ZWCAD 2024 a 2026.
 ; Procura os programas no registro e já deixa marcados os que encontrou; o usuário pode desmarcar.
-; Gerar: instalador\gerar.bat (compila tudo e roda o ISCC) → saida\DEB_Setup_<versão>.exe
-; Demonstração (1 hora de uso): instalador\gerar_demo.bat (ISCC /DDemo) → saida\demo_<versão>.exe
+; Gerar: instalador\gerar.bat (compila tudo e roda o ISCC) → <raiz do PCEB>\instalador\DEB_Setup_<versão>.exe
+; Demonstração (1 hora de uso): instalador\gerar_demo.bat (ISCC /DDemo) → <raiz do PCEB>\instalador\demo_<versão>.exe
 #define Raiz ".."
 #ifdef Demo
   #define Bin Raiz + "\bin\demo"
@@ -29,7 +29,7 @@ UsePreviousSetupType=no
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-OutputDir=saida
+OutputDir=..\..\..\instalador
 #ifdef Demo
 OutputBaseFilename=demo_{#Versao}
 #else

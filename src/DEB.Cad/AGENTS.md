@@ -134,7 +134,7 @@ XData `ARMADURA_BR`), e não entidade C++ (GRX). O DWG tem de abrir legível sem
   MANAGED=1, LOADER=<dll>). Eu não posso gravar essa chave diretamente; quem grava é o instalador.
 - **Instalador ÚNICO** (2026-11-03, pedido do usuário; Inno Setup 6 em `%LocalAppData%\Programs\Inno Setup 6`):
   `instalador\DEB.iss` via `instalador\gerar.bat` (compila GstarCAD 2021-2027, AutoCAD 2021-2027 e ZWCAD 2024-2026) →
-  `instalador\saida\DEB_Setup_<ver>.exe`. Página de componentes GstarCAD / AutoCAD / ZWCAD: procura no registro
+  `<raiz do PCEB>\instalador\DEB_Setup_<ver>.exe` (pasta única dos instaladores, pedido de 30/11/2026). Página de componentes GstarCAD / AutoCAD / ZWCAD: procura no registro
   (`Gstarsoft\GstarCAD\R21…R27`, `Autodesk\AutoCAD\R24.0…R26.0`, `ZWSOFT\ZWCAD\<ano>`, HKLM ou HKCU), marca os encontrados e mostra
   "(encontrado: …)"; o usuário pode desmarcar — desmarcado tira o carregamento de uma instalação anterior. Mesmo AppId do antigo
   instalador do GstarCAD; o antigo só-AutoCAD (AppId 6B7A0FEC…) é desinstalado em silêncio antes. Pede para fechar
@@ -146,13 +146,13 @@ XData `ARMADURA_BR`), e não entidade C++ (GRX). O DWG tem de abrir legível sem
   /SUPPRESSMSGBOXES` o aviso "feche o GstarCAD" vira laço infinito (atualize copiando as DLLs para a pasta instalada).
 - **Release no GitHub** (pedido do usuário, 2026-11-06; 1ª = v0.1.27): os instaladores vão para as Releases do repositório
   (não para o Git). Fluxo quando ele pedir o instalador: subir a versão → `gerar.bat` → commit → merge na `main` → push →
-  `gh release create v<ver> src/DEB.Cad/instalador/saida/DEB_Setup_<ver>.exe -R Josileissu/PCEB --target main
+  `gh release create v<ver> instalador/DEB_Setup_<ver>.exe -R Josileissu/PCEB --target main
   --title "DEB <ver>" --notes-file <notas.md>` (notas em PT: novidades e "feche os CADs e execute o Setup"); confira com
   `gh release view v<ver> --json assets`. O gh precisa estar logado na conta Josileissu (`gh auth status`); o login é do
   usuário (`gh auth login -w`, em janela NÃO administradora) — não use a credencial guardada do Git.
   PC2: gh portátil em `%LocalAppData%\Programs\gh\bin\gh.exe` (o winget de lá está quebrado) e o firewall bloqueia toda
   saída por padrão; o gh tem a regra "GitHub CLI (gh)". Programa novo que precise de rede no PC2 precisa de regra igual (UAC).
-- **Demonstração** (pedido do usuário, 2026-10-30): `instalador\gerar_demo.bat` → `instalador\saida\demo_<versão>.exe` (numerada pela versão do plugin, pedido de 2026-10-30) (build com
+- **Demonstração** (pedido do usuário, 2026-10-30): `instalador\gerar_demo.bat` → `<raiz do PCEB>\instalador\demo_<versão>.exe` (numerada pela versão do plugin, pedido de 2026-10-30) (build com
   `-p:Demo=true` → constante DEMO, saída `bin\demo\GstarCAD2021`; ISCC `/DDemo`). `Infra/Demo.cs`: 1 hora a partir da 1ª carga
   no computador (início em `HKCU\Software\ArmaduraBR\Demo` e `%AppData%\PCEB\DEB.Cad\demo.dat`, vale o mais antigo); depois,
   `Comandos.Executar` e a paleta não alteram nada (log "demonstração expirada"). Testar sem deixar rastro: apague a chave e o

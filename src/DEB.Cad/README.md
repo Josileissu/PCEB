@@ -90,7 +90,7 @@ como referência de compilação (não são copiadas para a saída).
 
 ## Instalar
 
-A forma recomendada é o instalador único (`instalador\saida\DEB_Setup_<versão>.exe`),
+A forma recomendada é o instalador único (`instalador\DEB_Setup_<versão>.exe`, na raiz do PCEB),
 que detecta GstarCAD, AutoCAD e ZWCAD instalados e registra o autoload de cada um.
 Para gerar um novo instalador:
 

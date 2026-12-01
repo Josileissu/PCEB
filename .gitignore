@@ -17,6 +17,7 @@ programas/*/download/
 Thumbs.db
 
 # Saídas de compilação (todos os projetos)
+instalador/
 bin/
 obj/
 

@@ -2,7 +2,7 @@
 ; Instala por usuário (sem administrador) em %AppData%\Autodesk\Revit\Addins\<ano>\ (DEB.Revit.addin + pasta DEB.Revit).
 ; Procura os Revit instalados e já deixa marcados os que encontrou; desmarcar tira o plugin daquela versão.
 ; Gerar: instalador\gerar.bat (compila 2025 e 2026, assina se houver o certificado "CN=PCEB DEB" e roda o ISCC)
-;        → instalador\saida\DEB_Revit_Setup_<versão>.exe
+;        → <raiz do PCEB>\instalador\DEB_Revit_Setup_<versão>.exe
 #define Raiz ".."
 #define Bin Raiz + "\bin\Release"
 #define Versao GetStringFileInfo(Bin + "\R2026\DEB.Revit.dll", "ProductVersion")
@@ -20,7 +20,7 @@ UsePreviousSetupType=no
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-OutputDir=saida
+OutputDir=..\..\..\instalador
 OutputBaseFilename=DEB_Revit_Setup_{#Versao}
 Compression=lzma2
 SolidCompression=yes
