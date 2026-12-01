@@ -195,7 +195,7 @@ BARRA estribo ø6.3 CA-50 q1 x1 e0 esc 25 estribo [867.08,-223.15 858.5,-223.15 
 BARRA abaestribo ø8 CA-50 q1 x1 e0 esc 25 estribo [978.5,-223.4 968.5,-223.4 968.5,-220 1001.87,-220 1001.87,-226.31 968.5,-231.32 968.5,-220 971.9,-220 971.9,-230] fmt 20000002 sob 1,6 cot 2,3,4,5 desc 985.18,-246.32 rot 0
 BARRA gerber_D ø8 CA-50 q4 x1 e0 esc 25 estribo [868.5,-409 858.5,-409 858.5,-405 872.5,-405 872.5,-445 858.5,-445 858.5,-405 862.5,-405 862.5,-415] fmt 20000002 sob 1,6 cot 2,5 desc 865.5,-460 rot 0
 BARRA suspensao_D ø10 CA-50 q5 x1 e0 esc 25 estribo [981,-409.2 968.5,-409.2 968.5,-405 982.5,-405 982.5,-470 968.5,-470 968.5,-405 972.7,-405 972.7,-417.5] fmt 20000002 sob 1,6 cot 2,5 desc 975.5,-485 rot 0
-BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [553.5,-689.5 573.5,-689.5 573.5,-612 583.5,-612 583.5,-689.5 603.5,-689.5] bulges 0 0 -1 0 0 0 fmt 
+BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [553.5,-689.5 573.5,-689.5 573.5,-612 583.5,-612 583.5,-689.5 603.5,-689.5] bulges 0 0 -1 0 0 0 fmt  desc 578.5,-701.5 rot 0
 FAIXA estribo Ortogonal 44,-1154 251.5,-1154 pos 147.75,-1146 e10 esc 50 x1 centrado
 FAIXA gerber_E Ortogonal 0,-1154 25,-1154 pos 12.5,-1146 e8.33 esc 50 x1 qbr 2 lado Acima centrado
 FAIXA suspensao_E Ortogonal 25,-1154 44,-1154 pos 34.5,-1146 e4.75 esc 50 x1 qbr 2 lado Abaixo centrado
@@ -299,7 +299,7 @@ TEXTO ARM-TEXTO-FORMA 565.5,-390 h 4 ang 0 al 0 «ESC 1:25»
 TEXTO ARM-TEXTO-FORMA 545.5,-575 h 4.8 ang 0 al 0 «ALÇA DE IÇAMENTO»
 TEXTO ARM-TEXTO-FORMA 545.5,-583 h 4.8 ang 0 al 0 «(LIFTING HANDLE)»
 TEXTO ARM-TEXTO-FORMA 545.5,-591 h 3.2 ang 0 al 0 «ESC. 1:20»
-TEXTO ARM-TEXTO-FORMA 578.5,-713.5 h 3.2 ang 0 al 1 «(cordoalha CP-190)»
+TEXTO ARM-TEXTO-FORMA 578.5,-717.5 h 3.2 ang 0 al 1 «(cordoalha CP-190)»
 TEXTO ARM-TEXTO-FORMA 1128.5,0 h 9 ang 0 al 0 grupo NOTAS «NOTAS:»
 TEXTO ARM-TEXTO-FORMA 1128.5,-14.4 h 9 ang 0 al 0 grupo NOTAS «1) DIMENSÕES EM cm;»
 TEXTO ARM-TEXTO-FORMA 1128.5,-28.8 h 9 ang 0 al 0 grupo NOTAS «2) COBRIMENTOS: FUNDO = 2,5; TOPO = 2,5; LATERAIS = 2,5; PONTAS = 2,5 cm;»

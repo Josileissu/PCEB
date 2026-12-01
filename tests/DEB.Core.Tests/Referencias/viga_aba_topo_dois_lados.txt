@@ -231,7 +231,7 @@ BARRA estribo ø6.3 CA-50 q1 x1 e0 esc 25 estribo [1070.58,-223.15 1062,-223.15 
 BARRA abaestribo ø8 CA-50 q1 x1 e0 esc 25 estribo [1182,-224 1172,-224 1172,-220 1211.37,-220 1211.37,-226.3 1172,-234.17 1172,-220 1176,-220 1176,-230] fmt 20000002 sob 1,6 cot 2,3,4,5 desc 1191.68,-249.17 rot 0
 BARRA gerber_D ø8 CA-50 q4 x1 e0 esc 25 estribo [1072,-409 1062,-409 1062,-405 1087,-405 1087,-445 1062,-445 1062,-405 1066,-405 1066,-415] fmt 20000002 sob 1,6 cot 2,5 desc 1074.5,-460 rot 0
 BARRA suspensao_D ø10 CA-50 q5 x1 e0 esc 25 estribo [1184.5,-410 1172,-410 1172,-405 1197,-405 1197,-470 1172,-470 1172,-405 1177,-405 1177,-417.5] fmt 20000002 sob 1,6 cot 2,5 desc 1184.5,-485 rot 0
-BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [715,-689.5 735,-689.5 735,-612 745,-612 745,-689.5 765,-689.5] bulges 0 0 -1 0 0 0 fmt 
+BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [715,-689.5 735,-689.5 735,-612 745,-612 745,-689.5 765,-689.5] bulges 0 0 -1 0 0 0 fmt  desc 740,-701.5 rot 0
 FAIXA estribo Ortogonal 44,-1175 144,-1175 pos 94,-1167 e10 esc 50 x1 qbr 3 centrado aff 10
 FAIXA estribo Ortogonal 144,-1175 303,-1175 pos 223.5,-1167 e15 esc 50 x1 centrado
 FAIXA estribo Ortogonal 303,-1175 413,-1175 pos 358,-1167 e10 esc 50 x1 qbr 3 centrado
@@ -337,7 +337,7 @@ TEXTO ARM-TEXTO-FORMA 722,-390 h 4 ang 0 al 0 «ESC 1:25»
 TEXTO ARM-TEXTO-FORMA 707,-575 h 4.8 ang 0 al 0 «ALÇA DE IÇAMENTO»
 TEXTO ARM-TEXTO-FORMA 707,-583 h 4.8 ang 0 al 0 «(LIFTING HANDLE)»
 TEXTO ARM-TEXTO-FORMA 707,-591 h 3.2 ang 0 al 0 «ESC. 1:20»
-TEXTO ARM-TEXTO-FORMA 740,-713.5 h 3.2 ang 0 al 1 «(cordoalha CP-190)»
+TEXTO ARM-TEXTO-FORMA 740,-717.5 h 3.2 ang 0 al 1 «(cordoalha CP-190)»
 TEXTO ARM-TEXTO-FORMA 1332,0 h 9 ang 0 al 0 grupo NOTAS «NOTAS:»
 TEXTO ARM-TEXTO-FORMA 1332,-14.4 h 9 ang 0 al 0 grupo NOTAS «1) DIMENSÕES EM cm;»
 TEXTO ARM-TEXTO-FORMA 1332,-28.8 h 9 ang 0 al 0 grupo NOTAS «2) COBRIMENTOS: FUNDO = 2,5; TOPO = 2,5; LATERAIS = 2,5; PONTAS = 2,5 cm;»
