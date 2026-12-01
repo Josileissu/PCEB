@@ -187,9 +187,9 @@ BARRA solda_inf1_D ø12.5 CA-50 q1 x1 e0 esc 50 [1504.5,-1265.25 1529.25,-1290] 
 BARRA longsec ø8 CA-50 q10 x1 e0 esc 50 [2.5,-1467 1497.5,-1467] fmt 0 semcot desc 750,-1455 rot 0
 BARRA estribo ø8 CA-50 q1 x2 e0 esc 25 estribo [2884.2,-64.71 2863.8,-53.05 2863.8,-35 2884.8,-35 2884.8,-180 2863.8,-180 2863.8,-165.95 2884.2,-154.29] fmt 0000000 desc 2874.3,-195 rot 0
 BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [1758,-634.5 1778,-634.5 1778,-487 1788,-487 1788,-634.5 1808,-634.5] bulges 0 0 -1 0 0 0 fmt  desc 1783,-646.5 rot 0
-FAIXA estribo Ortogonal 2.9,-1220 102.9,-1220 pos 52.9,-1212 e10 esc 50 x1 qbr 3 centrado aff 10
-FAIXA estribo Ortogonal 102.9,-1220 1387.1,-1220 pos 745,-1212 e15 esc 50 x1 centrado
-FAIXA estribo Ortogonal 1387.1,-1220 1497.1,-1220 pos 1442.1,-1212 e10 esc 50 x1 qbr 3 centrado
+FAIXA estribo Ortogonal 2.9,-1220 102.9,-1220 pos 52.9,-1212 e10 esc 50 x1 centrado chamada Esquerda aff 10
+FAIXA estribo Ortogonal 102.9,-1220 1387.1,-1220 pos 745,-1212 e15 esc 50 x1 centrado chamada Esquerda
+FAIXA estribo Ortogonal 1387.1,-1220 1497.1,-1220 pos 1442.1,-1212 e10 esc 50 x1 centrado chamada Direita
 FAIXA longsec Indicacao 0,0 0,0 pos 2526.4,-171.87 e15 esc 25 x1 refs [2477.2,-87.6 2498.8,-87.6 2499,-96.6 2499,-331.4 2471,-115.71 2471,-312.29]
 FAIXA long1 Indicacao 0,0 0,0 pos 2466.4,-375 e15 esc 25 x1 refs [2434.25,-352.15 2455.68,-352.15 2477.12,-352.15 2498.55,-352.15]
 FAIXA long2 Indicacao 0,0 0,0 pos 2526.4,-224 e15 esc 25 x1 refs [2471,-276.67 2471,-245.33 2471,-214 2471,-182.67 2471,-151.33]
