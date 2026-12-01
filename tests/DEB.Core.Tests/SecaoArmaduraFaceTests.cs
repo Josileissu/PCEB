@@ -297,4 +297,30 @@ public class SecaoArmaduraFaceTests
         Assert.Equal(6, fa.Vertices.Count);
         Assert.False(fa.Fechada);
     }
+
+    /// <summary>D63: abas de laje dos dois lados no modo padrão também viram a barra única; a seção T de verdade leva estribo fechado na mesa.</summary>
+    [Theory]
+    [InlineData("12", true)]   // aba de laje (fundo inclinado): barra única aberta
+    [InlineData("0", false)]   // seção T (mesa retangular no topo): estribo fechado em volta da mesa
+    public void AbasDosDoisLadosNoModoPadrao(string alturaPonta, bool barraUnica)
+    {
+        var t = new TemplateVigaPreMoldada();
+        var v = new ValoresTemplate(t.Parametros);
+        v["B"] = "25"; v["H"] = "60"; v["L"] = "500"; v["Aba"] = TemplateVigaPreMoldada.AbaDois; v["AbaLargura"] = "20"; v["AbaAltura"] = "18";
+        v["AbaAlturaPonta"] = alturaPonta; v["AbaBase"] = "42"; v["AbaEstForma"] = TemplateVigaPreMoldada.AbaEstribo;
+        var e = TemplateVigaPreMoldada.LerExtremidade(v, true, TemplateVigaPreMoldada.CatalogoDentes, new List<string>());
+        var d = TemplateVigaPreMoldada.LerExtremidade(v, false, TemplateVigaPreMoldada.CatalogoDentes, new List<string>());
+        var aba = TemplateVigaPreMoldada.LerAba(v, 60, 500, e, d, new List<string>());
+        Assert.Equal(!barraUnica, aba.MesaT);
+        Assert.Equal(barraUnica, TemplateVigaPreMoldada.GrampoUnicoNaAba(v, aba));
+        var fa = new TemplateVigaPreMoldada().Gerar(v, new ConfiguracaoArmadura()).Barras.Single(x => x.Nome == "abaestribo");
+        if (barraUnica) Assert.Equal(6, fa.Vertices.Count);
+        else
+        {
+            // estribo fechado da mesa: largura total da mesa menos os cobrimentos (medida externa)
+            Assert.True(fa.Estribo);
+            double largura = fa.Vertices.Max(q => q.X) - fa.Vertices.Min(q => q.X);
+            Assert.InRange(largura, 25 + 40 - 2 * 3.5, 25 + 40);
+        }
+    }
 }

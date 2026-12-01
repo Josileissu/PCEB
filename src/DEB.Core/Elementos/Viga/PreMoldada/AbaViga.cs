@@ -40,6 +40,11 @@ public sealed class AbaViga
     /// <summary>Altura na ponta já resolvida (a da face quando a aba é retangular).</summary>
     public double AltPonta => AlturaPonta > 0 && AlturaPonta < Altura ? AlturaPonta : Altura;
     public bool Inclinada => AltPonta < Altura - 1e-6;
+    /// <summary>
+    /// Seção T de verdade (D63, 01/12/2026): abas dos dois lados, retangulares, com o topo no topo da viga — é a mesa da T, não aba de
+    /// laje; a armadura dela é um estribo fechado em volta da mesa, como o da alma.
+    /// </summary>
+    public bool MesaT { get; set; }
     public double VolumeCm3 => Lados * Largura * (Altura + AltPonta) / 2 * Comprimento;
     /// <summary>O corte em x passa pela aba?</summary>
     public bool Em(double x) => Existe && x >= Ini - 1e-6 && x <= Fim + 1e-6;
@@ -55,7 +60,7 @@ public sealed class AbaViga
     /// </summary>
     public AbaViga NoDente(double recorte) => !Existe || Base + Altura <= recorte + 1e-6 ? null : new AbaViga
     {
-        Esquerda = Esquerda, Direita = Direita, Largura = Largura, Altura = Altura, AlturaPonta = AlturaPonta, Base = Base - recorte, Ini = Ini, Fim = Fim,
+        Esquerda = Esquerda, Direita = Direita, Largura = Largura, Altura = Altura, AlturaPonta = AlturaPonta, Base = Base - recorte, Ini = Ini, Fim = Fim, MesaT = MesaT,
     };
 }
 
@@ -92,7 +97,8 @@ public sealed partial class TemplateVigaPreMoldada
           descricao: "Estribo da aba (sugestão do usuário, 2026-11-23: a seção em L fica com dois estribos, o da alma e o da aba): fechado, " +
                      "da face oposta da alma à ponta da aba, com o ramo de baixo acompanhando a inclinação. Grampo (padrão do escritório, " +
                      "2026-11-11): a mesma forma aberta para a alma. Fechado (abraça a alma e a aba): um estribo só, em volta de tudo. " +
-                     "O consolo curto (até 60 cm) usa sempre o fechado."),
+                     "O consolo curto (até 60 cm) usa sempre o fechado. Abas de laje dos dois lados (grampo ou estribo da aba): uma barra só, aberta, " +
+                     "com as pernas cruzando a alma (D63). Seção T (abas retangulares no topo): estribo fechado em volta da mesa."),
         P(G10, "AbaEstBitola", "Estribo da aba: bitola", "8", "mm", TipoParametro.Bitola, 5, 16,
           descricao: "Grampo ou estribo da aba; o ramo de cima é o tirante da aba (consolo corrido)."),
         P(G10, "AbaEstEsp", "Estribo da aba: espaçamento", "15", "cm", min: 2),
@@ -140,6 +146,7 @@ public sealed partial class TemplateVigaPreMoldada
             avisos?.Add("Aba: passa pelo dente Gerber descendo abaixo do recorte (fica pendurada abaixo do dente) — conferir.");
         if (a.Consolo)
             avisos?.Add($"Aba curta ({Num(a.Comprimento, "0.#")} cm): consolo lateral de apoio de outra viga, armado como a aba (estribos fechados = tirante) — conferir a armadura do consolo.");
+        a.MesaT = a.Lados == 2 && Math.Abs(a.Base + a.Altura - h) < 1e-6 && !a.Inclinada;
         if (a.Lados == 1)
             avisos?.Add("Aba de um lado só: o CG fica fora do eixo da alma — conferir o içamento (giro da peça) e a torção.");
         avisos?.Add("Aba: a carga apoiada na aba é suspensa pelos estribos da alma — conferir a armadura de suspensão no trecho da aba.");
@@ -200,7 +207,7 @@ public sealed partial class TemplateVigaPreMoldada
                         AbaEstribo = "Estribo da aba (fechado, da face oposta da alma à ponta)";
 
     /// <summary>Estribo próprio da aba: a forma do grampo fechada na face oposta da alma (dois estribos na seção em L).</summary>
-    public static bool EstriboNaAba(ValoresTemplate v, AbaViga a) => GrampoNaAba(v, a) && v["AbaEstForma"] == AbaEstribo;
+    public static bool EstriboNaAba(ValoresTemplate v, AbaViga a) => GrampoNaAba(v, a) && v["AbaEstForma"] == AbaEstribo && a.Lados == 1;
 
     /// <summary>O estribo da aba fechado, anti-horário a partir do canto de baixo junto da alma (a partir do polígono do grampo).</summary>
     public static List<(double X, double Y)> PoligonoEstriboProprioAba(ValoresTemplate v, AbaViga a, double b, double sx0, double sy0, bool direita)
@@ -212,14 +219,14 @@ public sealed partial class TemplateVigaPreMoldada
     }
 
     /// <summary>A aba de laje leva a forma de grampo (U aberto, ou fechado como estribo da aba) em vez do estribo que abraça tudo; nunca no consolo curto.</summary>
-    public static bool GrampoNaAba(ValoresTemplate v, AbaViga a) => a != null && a.Existe && !a.Consolo && v["AbaEstForma"] != AbaFechado;
+    public static bool GrampoNaAba(ValoresTemplate v, AbaViga a) => a != null && a.Existe && !a.Consolo && !a.MesaT && v["AbaEstForma"] != AbaFechado;
 
     /// <summary>
     /// D63, item 9 (01/12/2026, croqui do engenheiro): na seção com abas dos dois lados, o grampo é UMA barra aberta — da face direita
     /// da alma, pelo fundo da aba esquerda até a ponta, sobe, passa por cima de ponta a ponta, desce a ponta direita e volta pelo fundo
     /// da aba direita até a face esquerda; as duas pernas se cruzam na alma. Antes eram dois grampos com os ramos de cima sobrepostos.
     /// </summary>
-    public static bool GrampoUnicoNaAba(ValoresTemplate v, AbaViga a) => GrampoNaAba(v, a) && !EstriboNaAba(v, a) && a.Esquerda && a.Direita;
+    public static bool GrampoUnicoNaAba(ValoresTemplate v, AbaViga a) => GrampoNaAba(v, a) && a.Esquerda && a.Direita;   // grampo ou estribo da aba (D63)
 
     /// <summary>O grampo único das duas abas (eixo), aberto: perna da aba esquerda, ponta esquerda, topo, ponta direita, perna da direita.</summary>
     public static List<(double X, double Y)> PoligonoGrampoUnicoAba(ValoresTemplate v, AbaViga a, double b, double sx0, double sy0)
