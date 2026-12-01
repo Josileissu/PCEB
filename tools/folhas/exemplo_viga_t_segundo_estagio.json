@@ -59,7 +59,8 @@
         "RessaltoAltura": "20",
         "SegEstagio": "Sim",
         "SegEstagioCapa": "10",
-        "SegEstagioB2": "90",
+        "SegEstagioB2E": "90",
+        "SegEstagioB2D": "90",
         "Longitudinais": "Inferior|3|16|1|0|0||"
       },
       "recortes": [

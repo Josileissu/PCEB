@@ -355,11 +355,12 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
 
         // ---------------- seções de forma e de armadura (coluna à direita das vistas) ----------------
         // a capa do 2º estágio em T/L (D63, item 11) sai para fora da alma como a aba: a coluna das seções abre espaço para o maior
-        var capaSec = LerCapa(v, b, L, e, d, aba, ress);
-        double foraE = Math.Max(aba.LargE, capaSec.ForaE), foraD = Math.Max(aba.LargD, capaSec.ForaD);
-        double wAba = foraE + foraD;
         // seção poligonal (D57): ampliada na folha para a escala dos cortes (as vistas ficam na das vistas); a retangular não muda
         double fSec = sp != null ? Math.Max(1, escV / escC) : 1, bSec = fSec * b;
+        // na poligonal, a capa assenta no topo do polígono (D63, ajuste de 01/12/2026, item 4); o que ela passa da caixa vai na escala da seção
+        var capaSec = sp != null ? CapaPoligono(v, sp, L, e, d) : LerCapa(v, b, L, e, d, aba, ress);
+        double foraE = Math.Max(aba.LargE, fSec * capaSec.ForaE), foraD = Math.Max(aba.LargD, fSec * capaSec.ForaD);
+        double wAba = foraE + foraD;
         double xS = L + 25 * hv, yS = 0, xSA = xS + bSec + wAba + 25 * hc;
         // formas das barras AO LADO da seção onde aparecem, numa fileira à direita dela (pedido do usuário, 30/11/2026: antes iam
         // todas numa coluna só, ao lado da seção do vão, e era preciso arrastar cada uma para perto da sua seção). Cada forma
@@ -456,8 +457,8 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
                 var sx = SecaoPoligonalEm(v, xc);
                 var arr = PadroesArmaduraSecao.Montar(sx, OpcoesPadraoSecao.DoTemplate(v, false, cfg));
                 foreach (var a0 in arr.Avisos) if (!r.Avisos.Contains(a0)) r.Avisos.Add(a0);
-                SecaoArmaduraPoligono(c, id, sx, arr, xSA, yS, longs, cords, xc, L, e, d, fSec);
-                yS = Math.Min(SecaoFormaPoligono(c, id, sx, xS, yS, capa, fSec), yFormas) - 8 * hc;
+                SecaoArmaduraPoligono(c, id, sx, arr, xSA + foraE, yS, longs, cords, xc, L, e, d, fSec, capaSec);
+                yS = Math.Min(SecaoFormaPoligono(c, id, sx, xS + foraE, yS, capaSec, fSec), yFormas) - 8 * hc;
                 continue;
             }
             SecaoArmadura(c, v, id, xc, b, h, L, ext, longs, zonas, xSA + foraE, yS, abaSec, ress, abCorte, sp != null ? null : capaSec);

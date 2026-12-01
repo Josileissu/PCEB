@@ -101,23 +101,62 @@ public class VigaProtensaoCalculoTests
     [Fact]
     public void ReferenciaJs_SecaoCompostaComCapa()
     {
+        // D63 (ajuste do engenheiro, 01/12/2026): a mesa colaborante da protensão passou a ser a do desenho (CapaViga). A viga 30 × 70 sem aba
+        // de laje nem ressalto não recebe laje lateral: a capa fica retangular, bf = bw = 30 cm. O motor de referência (e este teste até
+        // então) usava uma mesa própria pela largura de influência dos dois lados, bf = 30 + 2·mín(0,1·1000; 0,5·(500 − 30)) = 230 cm.
+        // Os valores da seção composta abaixo foram regravados do núcleo com bf = 30 (o que depende só da peça sozinha — a concretagem
+        // da capa, KP10 e KP13 — continua igual ao motor). Antes (bf = 230): σ freq. topo −5,615 / base 1,697; QP base 1,288 / topo da
+        // capa −1,038; rara base 4,150 MPa; MRd 708,82 kN·m; x/d 0,0843; Md,mín 167,38 kN·m; Vc 464,11 kN; flechas 0,874 e 0,247 cm;
+        // As,nec 0,454 cm².
         var ent = Rotulada(5, 0);
         ent.LajePP = new CargaLaje { Valor = 2.5, VaoInfluencia = 5 };   // capa de 10 cm × 25 kN/m³ na largura de influência (como o motor)
         ent.LajeSC = new CargaLaje { Valor = 3, VaoInfluencia = 5 };
         ent.FckCapa = 30;
         var r = Rodar(Viga(DuasFiadas, v => { v["SegEstagio"] = "Sim"; v["SegEstagioCapa"] = "10"; }), ent);
         var m = r.Modelos.Single(); int i = m.IMeio; int i50 = Array.FindIndex(m.X, x => Math.Abs(x - 50) < 1e-6);
-        Perto(230, m.LarguraColaborante);
-        Tensao(-5.615369, m.Tensoes[CombinacaoProtensao.Frequente].Topo[i]); Tensao(1.697028, m.Tensoes[CombinacaoProtensao.Frequente].Base[i]);
-        Tensao(1.288249, m.Tensoes[CombinacaoProtensao.QuasePermanente].Base[i]); Tensao(-1.038211, m.Tensoes[CombinacaoProtensao.QuasePermanente].TopoCapa[i]);
-        Tensao(4.149707, m.Tensoes[CombinacaoProtensao.Rara].Base[i]);
-        Perto(660.625009, m.MSd[i]); Perto(708.817879, m.MRdMeio); Perto(0.084339, m.XdMeio, 0.01); Perto(167.381156, m.MdMin);
-        Perto(237.825002, m.VSd[i50]); Perto(464.110471, m.Vc[i50]); Perto(1428.511936, m.VRd2[i50]); Perto(73.483124, m.AlturaUtil[i50]);
-        Perto(0.873983, m.FlechaInfinita[i]); Perto(0.246510, m.FlechaVariavel[i]); Perto(0.454258, r.AsPassivaNec, 0.01);
-        // construção: concretagem da capa (motor: tração na base 1,2503 MPa; ELU 363,44 ≤ 561,05 kN·m)
+        Perto(30, m.LarguraColaborante);
+        Assert.Equal("retangular", m.Capa.Forma);
+        Tensao(-8.205354, m.Tensoes[CombinacaoProtensao.Frequente].Topo[i]); Tensao(3.131527, m.Tensoes[CombinacaoProtensao.Frequente].Base[i]);
+        Tensao(2.527790, m.Tensoes[CombinacaoProtensao.QuasePermanente].Base[i]); Tensao(-3.334983, m.Tensoes[CombinacaoProtensao.QuasePermanente].TopoCapa[i]);
+        Tensao(6.753948, m.Tensoes[CombinacaoProtensao.Rara].Base[i]);
+        Perto(660.625009, m.MSd[i]); Perto(641.186331, m.MRdMeio); Perto(0.270786, m.XdMeio, 0.01); Perto(113.330849, m.MdMin);
+        Perto(237.825002, m.VSd[i50]); Perto(413.566083, m.Vc[i50]); Perto(1428.511936, m.VRd2[i50]); Perto(73.483124, m.AlturaUtil[i50]);
+        Perto(1.531560, m.FlechaInfinita[i]); Perto(0.501837, m.FlechaVariavel[i]); Perto(2.801129, r.AsPassivaNec, 0.01);
+        // construção: concretagem da capa (motor: tração na base 1,2503 MPa; ELU 363,44 ≤ 561,05 kN·m) — a peça sozinha, sem a mesa
         Tensao(1.250318, double.Parse(r.Verificacoes.First(x => x.Codigo == "KP10").Valor.Split(' ')[0].Replace(',', '.'), CultureInfo.InvariantCulture));
         Assert.Contains(r.Verificacoes, x => x.Codigo == "KP13" && x.Valor.StartsWith("363,4") && x.Limite.Contains("561,0"));
         Assert.Equal(SituacaoVerificacao.NaoAtende, Sit(r, "KP17"));
+    }
+
+    [Fact]
+    public void MesaColaboranteDaProtensaoEADoDesenho()
+    {
+        // D63 (ajuste de 01/12/2026): abas de laje dos dois lados = capa em T; a da protensão é a mesma da folha e do concreto armado, com a
+        // pela opção da viga (aqui 0,60ℓ) e b2 por lado; o mesmo para os dois modelos (rotulado e semirrígido)
+        void Ajustar(ValoresTemplate v)
+        {
+            v["SegEstagio"] = "Sim"; v["SegEstagioCapa"] = "10"; v["Aba"] = TemplateVigaPreMoldada.AbaDois; v["AbaLargura"] = "15"; v["AbaAltura"] = "20";
+            v[TemplateVigaPreMoldada.ParCapaA] = TemplateVigaPreMoldada.CapaADuas; v["SegEstagioB2E"] = "80"; v["SegEstagioB2D"] = "0";
+        }
+        var vv = Viga(UmaFiada, Ajustar);
+        var ent = new EntradaAnaliseViga { Rotulado = true, Semirrigido = true, ApoioE = 0, ApoioD = 0, VigaCP = 10, VigaSC = 8, FckCapa = 30 };
+        var r = Rodar(vv, ent);
+        Assert.Equal(2, r.Modelos.Count);
+        double b1E = Math.Min(0.1 * 0.6 * 1000, 0.5 * 80), b1D = 0.1 * 0.6 * 1000;   // 40 (b2 manda) e 60
+        foreach (var m in r.Modelos)
+        {
+            Assert.Equal("T", m.Capa.Forma);
+            Perto(30 + b1E + b1D, m.LarguraColaborante);
+            Perto(600, m.Capa.A);
+        }
+        // a mesma capa do desenho (LerCapa com o vão de cálculo) e do concreto armado
+        var avisos = new System.Collections.Generic.List<string>();
+        var e = TemplateVigaPreMoldada.LerExtremidade(vv, true, TemplateVigaPreMoldada.CatalogoDentes, avisos);
+        var d = TemplateVigaPreMoldada.LerExtremidade(vv, false, TemplateVigaPreMoldada.CatalogoDentes, avisos);
+        var cp = TemplateVigaPreMoldada.LerCapa(vv, 30, 1000, e, d, TemplateVigaPreMoldada.LerAba(vv, 70, 1000, e, d, avisos), TemplateVigaPreMoldada.LerRessalto(vv, 30, 70, avisos), 1000);
+        Perto(cp.Bf, r.Modelos[0].LarguraColaborante);
+        var mem = r.Memoria.SelectMany(p => p.Linhas).ToList();
+        Assert.Contains(mem, l => l.Contains("mesa colaborante do desenho") && l.Contains(TemplateVigaPreMoldada.CapaADuas) && l.Contains("0,5·b2"));
     }
 
     private static SituacaoVerificacao Sit(ResultadoProtensao r, string cod) => r.Verificacoes.Where(x => x.Codigo == cod).Max(x => x.Situacao);

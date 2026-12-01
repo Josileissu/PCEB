@@ -299,8 +299,9 @@ public static class CalculoViga
         r.ApoioD = analise != null ? analise.ApoioD : cargas.ApoioD > 0 ? cargas.ApoioD : ApoioAutomatico(d);
         // composta com a capa (2º estágio): a mesa colaborante da NBR 6118 (14.6.2.2, D63 item 11) — T com abas de laje dos dois lados,
         // L com laje de um lado (aba ou ressalto), retangular sem laje lateral; a = o vão de cálculo (biapoiada)
-        var capaSec = TemplateVigaPreMoldada.LerCapa(v, b, L, e, d, aba, ress, r.Vao);
-        double bCapa = bTopo + capaSec.B1E + capaSec.B1D;
+        // a = ℓ × o fator da opção da viga; seção poligonal (I, calha, terça, vértices): a capa no topo do polígono (ajuste de 01/12/2026)
+        var capaSec = deGerador ? TemplateVigaPreMoldada.CapaPoligono(v, secao, L, e, d, r.Vao) : TemplateVigaPreMoldada.LerCapa(v, b, L, e, d, aba, ress, r.Vao);
+        double bCapa = deGerador ? capaSec.Bf : bTopo + capaSec.B1E + capaSec.B1D;
         var caC = capa > 0 ? new ConcretoArmadoSecao(ca.Secao, capa, bCapa) : ca;
         r.CapaSecao = capaSec; r.LarguraCapa = capa > 0 ? bCapa : 0;
         double vol = TemplateVigaPreMoldada.Volume(b, h, L, e, d) + aba.VolumeCm3 / 1e6 + ress.VolumeCm3(L) / 1e6;   // m³

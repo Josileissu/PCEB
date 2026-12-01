@@ -133,6 +133,8 @@ public sealed class ProtensaoModelo
     public double[] Wk { get; set; }
     /// <summary>Largura colaborante da capa neste modelo (cm; 0 = sem capa).</summary>
     public double LarguraColaborante { get; set; }
+    /// <summary>A capa deste modelo (mesa colaborante do desenho: lados, b1, a e a conta; null = sem capa).</summary>
+    public CapaViga Capa { get; set; }
     /// <summary>No meio do vão: MRd (kN·m), x/d, σpd da camada mais baixa (MPa) e o Md,mín (kN·m).</summary>
     public double MRdMeio { get; set; }
     public double XdMeio { get; set; }

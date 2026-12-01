@@ -145,14 +145,35 @@ public sealed partial class TemplateVigaPreMoldada
                      "na capa e a peça leva um porta-estribo só para segurar os estribos; nota na prancha. A armadura superior é suprimida: vai no detalhe " +
                      "do capeamento da laje (decisão do usuário, 2026-11-11)."),
         P(G14, "SegEstagioCapa", "Altura do 2º estágio (capa)", "10", "cm", min: 1),
-        P(G14, "SegEstagioB2", "Capa: distância livre até a viga vizinha (b2; 0 = sem limite)", "0", "cm", min: 0,
+        // D63 (ajuste do engenheiro, 01/12/2026): "a" escolhido pelo engenheiro e b2 por lado
+        P(G14, ParCapaA, "Capa: distância a entre os momentos nulos", CapaAVao, tipo: TipoParametro.Opcao, opcoes: OpcoesCapaA,
+          descricao: "NBR 6118, 14.6.2.2: a = ℓ (vão biapoiado), 0,75ℓ (tramo com momento numa só ponta), 0,60ℓ (momento nas duas pontas) " +
+                     "ou 2ℓ (balanço); ℓ = vão de cálculo. Entra em b1 = mín(0,10·a; 0,5·b2) da mesa colaborante da capa."),
+        P(G14, "SegEstagioB2E", "Capa: distância livre até a viga vizinha, à esquerda (b2; 0 = sem limite)", "0", "cm", min: 0,
           descricao: "D63, item 11: com aba de laje (ou ressalto), a capa avança sobre a laje com a largura colaborante da NBR 6118 (14.6.2.2): " +
-                     "b1 = mín(0,10·a; 0,5·b2) a partir da face da alma, a = vão de cálculo. Abas dos dois lados = seção T; um lado (aba ou ressalto) = L."),
+                     "b1 = mín(0,10·a; 0,5·b2) a partir da face da alma. Abas dos dois lados = seção T; um lado (aba ou ressalto) = L. " +
+                     "0 = sem esse limite (viga de borda ou central). Lado esquerdo = o de cima da planta."),
+        P(G14, "SegEstagioB2D", "Capa: distância livre até a viga vizinha, à direita (b2; 0 = sem limite)", "0", "cm", min: 0,
+          descricao: "Como a da esquerda, para o lado direito (o de baixo da planta). Desenho antigo com uma distância só: vale para os dois lados."),
         P(G14, "PortaEstriboQtd", "Porta-estribo: barras", "2", tipo: TipoParametro.Inteiro, min: 0, max: 4),
         P(G14, "PortaEstriboBitola", "Porta-estribo: bitola", "6.3", "mm", TipoParametro.Bitola, 5, 10),
     };
 
     private const string G14 = "14. Segundo estágio de concretagem";
+
+    /// <summary>Distância a entre os pontos de momento nulo da mesa colaborante (NBR 6118, 14.6.2.2): as opções e o fator sobre ℓ.</summary>
+    public const string ParCapaA = "SegEstagioA", CapaAVao = "Vão (biapoiada) a = ℓ", CapaAUma = "Uma ponta contínua a = 0,75ℓ",
+        CapaADuas = "Duas pontas contínuas a = 0,60ℓ", CapaABalanco = "Balanço a = 2ℓ";
+    public static readonly string[] OpcoesCapaA = { CapaAVao, CapaAUma, CapaADuas, CapaABalanco };
+
+    /// <summary>Fator de a sobre o vão de cálculo pela opção da viga (desenho antigo, sem a opção = vão biapoiado, a = ℓ).</summary>
+    public static double FatorCapaA(ValoresTemplate v) => v[ParCapaA] switch
+    {
+        CapaAUma => 0.75, CapaADuas => 0.60, CapaABalanco => 2.0, _ => 1.0,
+    };
+
+    /// <summary>A opção de a como aparece na memória ("vão (biapoiada) a = ℓ"); vazia ou desconhecida = a do vão.</summary>
+    public static string OpcaoCapaA(ValoresTemplate v) => OpcoesCapaA.Contains(v[ParCapaA]) ? v[ParCapaA] : CapaAVao;
 
     /// <summary>Altura do 2º estágio (capa concretada na obra); 0 = viga sem 2º estágio.</summary>
     public static double Capa(ValoresTemplate v) => v.SimNao("SegEstagio") ? Math.Max(0, v.Numero("SegEstagioCapa")) : 0;

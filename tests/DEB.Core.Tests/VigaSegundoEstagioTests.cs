@@ -6,6 +6,7 @@ using DEB.Core.Documentacao;
 using DEB.Core.Elementos.Pilar.PreMoldado.Modelo3D;
 using DEB.Core.Elementos.Viga.PreMoldada;
 using DEB.Core.Elementos.Viga.PreMoldada.Calculo;
+using DEB.Core.Elementos.Viga.PreMoldada.Secoes;
 using DEB.Core.Elementos.Viga.PreMoldada.Modelo3D;
 using DEB.Core.Modelo;
 using DEB.Core.Motor;
@@ -65,12 +66,151 @@ public class VigaSegundoEstagioTests
         Assert.Equal(-57.7, c.XIni, 9);
         Assert.Equal(77.7, c.XFim, 9);
         Assert.Contains("14.6.2.2", c.Memoria());
-        Assert.Contains("bf = bw + 2·b1", c.Memoria());
-        // distância livre até a vizinha: b1 ≤ 0,5·b2
-        var c2 = Capa(Valores(v => { DuasAbas(v); v["SegEstagioB2"] = "80"; }));
+        Assert.Contains("bf = bw + b1,esq + b1,dir", c.Memoria());
+        Assert.Contains(TemplateVigaPreMoldada.CapaAVao, c.Memoria());
+        // distância livre até a vizinha: b1 ≤ 0,5·b2 (os dois lados com o mesmo b2)
+        var c2 = Capa(Valores(v => { DuasAbas(v); v["SegEstagioB2E"] = "80"; v["SegEstagioB2D"] = "80"; }));
         Assert.Equal(40, c2.B1E, 9);
         Assert.Equal(100, c2.Bf, 9);
         Assert.Contains("0,5·b2", c2.Memoria());
+    }
+
+    [Theory]
+    [InlineData(TemplateVigaPreMoldada.CapaAVao, 1.0)]
+    [InlineData(TemplateVigaPreMoldada.CapaAUma, 0.75)]
+    [InlineData(TemplateVigaPreMoldada.CapaADuas, 0.60)]
+    [InlineData(TemplateVigaPreMoldada.CapaABalanco, 2.0)]
+    [InlineData("", 1.0)]   // desenho antigo, sem a opção: vão biapoiado
+    public void DistanciaAPelaOpcaoDaViga(string opcao, double fator)
+    {
+        // ajuste do engenheiro (01/12/2026): a = ℓ, 0,75ℓ, 0,60ℓ ou 2ℓ (NBR 6118, 14.6.2.2), ℓ = vão de cálculo (577 cm)
+        var c = Capa(Valores(v => { DuasAbas(v); v[TemplateVigaPreMoldada.ParCapaA] = opcao; }));
+        Assert.Equal(577, c.Vao, 9);
+        Assert.Equal(fator * 577, c.A, 9);
+        Assert.Equal(0.1 * fator * 577, c.B1E, 9);
+        Assert.Contains(opcao.Length > 0 ? opcao : TemplateVigaPreMoldada.CapaAVao, c.Memoria());
+        // o cálculo usa a mesma opção (a sobre o vão de cálculo dele)
+        var r = CalculoViga.Calcular(Valores(v => { DuasAbas(v); v[TemplateVigaPreMoldada.ParCapaA] = opcao; }), new CargasViga { G = 15, Q = 8 });
+        Assert.Equal(fator * r.Vao, r.CapaSecao.A, 9);
+        Assert.Equal(20 + 2 * 0.1 * fator * r.Vao, r.LarguraCapa, 6);
+    }
+
+    [Fact]
+    public void B2PorLado()
+    {
+        // esquerda com a vizinha a 80 cm (b1 = 40), direita sem limite (b1 = 0,10·a = 57,7): T assimétrico
+        var c = Capa(Valores(v => { DuasAbas(v); v["SegEstagioB2E"] = "80"; v["SegEstagioB2D"] = "0"; }));
+        Assert.Equal(40, c.B1E, 9);
+        Assert.Equal(57.7, c.B1D, 9);
+        Assert.Equal(20 + 40 + 57.7, c.Bf, 9);
+        Assert.Equal(-40, c.XIni, 9);
+        Assert.Equal(77.7, c.XFim, 9);
+        string m = c.Memoria();
+        Assert.Contains("esquerda: b1 ≤ 0,10·a", m);
+        Assert.Contains("0,5·b2 = 0,5·80 = 40", m);
+        Assert.Contains("direita: b1 ≤ 0,10·a = 57,7 cm (b2 = 0: sem o limite 0,5·b2)", m);
+        // a folha cota cada balanço e o bf
+        var r = Gerar(Valores(v => { DuasAbas(v); v["SegEstagioB2E"] = "80"; v["SegEstagioB2D"] = "0"; }));
+        Assert.Contains(r.Cotas, q => q.Texto == "bf = " + KitDesenho.Num(117.7, "0.#"));
+    }
+
+    [Fact]
+    public void B2AntigoVaiParaOsDoisLados()
+    {
+        // desenho/projeto antigo (D63, itens 11 e 12) com o parâmetro único SegEstagioB2: o valor vale para os dois lados e o nome antigo
+        // não volta a ser gravado (o bloco do CAD, a janela e o Revit leem tudo pelo indexador dos valores)
+        var v = Valores(DuasAbas);
+        v["SegEstagioB2"] = "80";
+        Assert.Equal("80", v["SegEstagioB2E"]);
+        Assert.Equal("80", v["SegEstagioB2D"]);
+        Assert.Equal("80", v["SegEstagioB2"]);
+        Assert.DoesNotContain("SegEstagioB2", v.Todos.Keys);
+        var c = Capa(v);
+        Assert.Equal(40, c.B1E, 9);
+        Assert.Equal(40, c.B1D, 9);
+        Assert.Contains(new TemplateVigaPreMoldada().Parametros, p => p.Nome == "SegEstagioB2E");
+        Assert.DoesNotContain(new TemplateVigaPreMoldada().Parametros, p => p.Nome == "SegEstagioB2");
+    }
+
+    // ------------------------------------------------------------------ seções poligonais (ajuste de 01/12/2026, item 4)
+    private static ValoresTemplate Poligonal(string forma, string pars = "")
+    {
+        var v = Valores();
+        v["SecaoForma"] = forma; v["SecaoParametros"] = pars; v["L"] = "1000";
+        return v;
+    }
+
+    private static CapaViga CapaPol(ValoresTemplate v)
+    {
+        var avisos = new List<string>();
+        var s = TemplateVigaPreMoldada.SecaoPoligonalEm(v);
+        var e = TemplateVigaPreMoldada.LerExtremidade(v, true, TemplateVigaPreMoldada.CatalogoDentes, avisos);
+        var d = TemplateVigaPreMoldada.LerExtremidade(v, false, TemplateVigaPreMoldada.CatalogoDentes, avisos);
+        return TemplateVigaPreMoldada.CapaPoligono(v, s, v.Numero("L"), e, d);
+    }
+
+    [Fact]
+    public void SecaoIComCapaFormaT()
+    {
+        // I padrão (bs = 40): a mesa superior sai dos dois lados da alma → T, base da capa = topo da peça (bs), b1 da borda dela
+        var c = CapaPol(Poligonal(TemplateVigaPreMoldada.SecaoI));
+        Assert.True(c.Poligonal);
+        Assert.Equal("T", c.Forma);
+        Assert.Equal(40, c.Bw, 9);
+        Assert.Equal(977, c.A, 9);
+        Assert.Equal(97.7, c.B1E, 9);
+        Assert.Equal(40 + 2 * 97.7, c.Bf, 9);
+        Assert.Contains("topo da peça bt = 40", c.Memoria());
+        // terça T: idem (mesa bf = 21)
+        var ct = CapaPol(Poligonal(TemplateVigaPreMoldada.SecaoTerca));
+        Assert.Equal("T", ct.Forma);
+        Assert.Equal(21, ct.Bw, 9);
+        // calha U: não recebe laje lateral — a capa cobre a largura toda (b = 40), retangular
+        var cu = CapaPol(Poligonal(TemplateVigaPreMoldada.SecaoU));
+        Assert.Equal("retangular", cu.Forma);
+        Assert.Equal(40, cu.Bf, 9);
+        Assert.Equal(0, cu.XIni, 9);
+    }
+
+    [Fact]
+    public void SecaoIComCapaNoCalculoENaFolha()
+    {
+        var v = Poligonal(TemplateVigaPreMoldada.SecaoI);
+        var r = CalculoViga.Calcular(v, new CargasViga { G = 15, Q = 8 }, secao: TemplateVigaPreMoldada.SecaoDaViga(v));
+        Assert.True(r.CapaSecao.Poligonal);
+        Assert.Equal("T", r.CapaSecao.Forma);
+        Assert.Equal(40 + 2 * 0.1 * r.Vao, r.LarguraCapa, 6);
+        Assert.Contains(r.Memoria.SelectMany(m => m.Linhas), l => l.Contains("Mesa colaborante da capa") && l.Contains("bt = 40"));
+        // folha: a capa em T tracejada nas seções (forma e armadura) e a cota de bf
+        var gc = Gerar(Poligonal(TemplateVigaPreMoldada.SecaoI));
+        Assert.Contains(gc.Cotas, q => q.Texto == "bf = " + KitDesenho.Num(40 + 2 * 97.7, "0.#"));
+        Assert.True(gc.Contornos.Count(k => k.Layer == "ARM-FURO-OCULTO" && k.Vertices.Count == 6) >= 2, "capa em T nas seções do polígono");
+    }
+
+    [Fact]
+    public void PecasDasSecoesPoligonaisSobemNaCapa()
+    {
+        // item 12 nas poligonais: as peças que chegam ao topo sobem a altura da capa (I, terça, calha com a parede alta); as longitudinais ficam
+        foreach (var forma in new[] { TemplateVigaPreMoldada.SecaoI, TemplateVigaPreMoldada.SecaoTerca, TemplateVigaPreMoldada.SecaoU })
+        {
+            var com = Poligonal(forma);
+            var sem = Poligonal(forma); sem["SegEstagio"] = "Não";
+            var s = TemplateVigaPreMoldada.SecaoPoligonalEm(com);
+            var aC = PadroesArmaduraSecao.Montar(s, OpcoesPadraoSecao.DoTemplate(com));
+            var aS = PadroesArmaduraSecao.Montar(s, OpcoesPadraoSecao.DoTemplate(sem));
+            double topoC = aC.Pecas.SelectMany(p => p.Eixo).Max(q => q.Z), topoS = aS.Pecas.SelectMany(p => p.Eixo).Max(q => q.Z);
+            Assert.Equal(topoS + 10, topoC, 6);
+            Assert.True(aC.Pecas.Sum(p => p.Comprimento) > aS.Pecas.Sum(p => p.Comprimento), forma);
+            Assert.Equal(aS.Barras.Select(b => (b.Y, b.Z)).Where(q => q.Z < s.H - 15), aC.Barras.Select(b => (b.Y, b.Z)).Where(q => q.Z < s.H - 15));
+        }
+        // calha U: só a parede que chega ao topo (a esquerda, 57) sobe; a baixa (40) fica
+        var vu = Poligonal(TemplateVigaPreMoldada.SecaoU);
+        var su = TemplateVigaPreMoldada.SecaoPoligonalEm(vu);
+        var au = PadroesArmaduraSecao.Montar(su, OpcoesPadraoSecao.DoTemplate(vu));
+        vu["SegEstagio"] = "Não";
+        var au0 = PadroesArmaduraSecao.Montar(su, OpcoesPadraoSecao.DoTemplate(vu));
+        Assert.Equal(au0.Pecas.Single(p => p.Id == "parede_dir").Eixo.Max(q => q.Z), au.Pecas.Single(p => p.Id == "parede_dir").Eixo.Max(q => q.Z), 6);
+        Assert.Equal(au0.Pecas.Single(p => p.Id == "parede_esq").Eixo.Max(q => q.Z) + 10, au.Pecas.Single(p => p.Id == "parede_esq").Eixo.Max(q => q.Z), 6);
     }
 
     [Fact]
@@ -134,7 +274,7 @@ public class VigaSegundoEstagioTests
         Assert.Equal(20, rR.LarguraCapa, 6);
         Assert.Equal("T", rT.CapaSecao.Forma);
         var mem = rT.Memoria.SelectMany(m => m.Linhas).ToList();
-        Assert.Contains(mem, l => l.Contains("Mesa colaborante da capa (NBR 6118, 14.6.2.2)") && l.Contains("bf = bw + 2·b1"));
+        Assert.Contains(mem, l => l.Contains("Mesa colaborante da capa (NBR 6118, 14.6.2.2)") && l.Contains("bf = bw + b1,esq + b1,dir"));
         Assert.Contains(mem, l => l.Contains("a mesa colaborante (bf = 135,4 cm"));
         // a mesa larga sobe a linha neutra
         Assert.True(rT.XLn > 0 && rT.XLn < rR.XLn, $"x T = {rT.XLn}, x retangular = {rR.XLn}");

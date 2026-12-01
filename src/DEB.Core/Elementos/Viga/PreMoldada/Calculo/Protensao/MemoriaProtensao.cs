@@ -30,8 +30,10 @@ internal static class MemoriaProtensao
                       $"perímetro u = {N(S.U, "0")} cm → espessura fictícia 2A/u = {N(r.EspessuraFicticia, "0.0")} cm.");
         if (c.Capa > 0)
             foreach (var m in r.Modelos)
-                p2.Linhas.Add($"{m.Nome}: capa de {N(c.Capa, "0.#")} cm (fck = {N(c.FckL, "0.#")} MPa) com largura colaborante bf = {N(m.LarguraColaborante, "0")} cm (14.6.2.2: b1 ≤ 0,1·a e ≤ metade da distância " +
-                              $"à viga vizinha; a = ℓ, 0,75ℓ ou 0,6ℓ pelas pontas com momento), homogeneizada por Ecs,capa/Ecs = {N(c.NL, "0.000")}.");
+                // a mesa colaborante é a do desenho (CapaViga; D63, ajuste do engenheiro de 01/12/2026), com o ℓ deste modelo
+                p2.Linhas.Add($"{m.Nome}: capa de {N(c.Capa, "0.#")} cm (fck = {N(c.FckL, "0.#")} MPa) com a mesa colaborante do desenho, bf = {N(m.LarguraColaborante, "0.#")} cm" +
+                              (m.Capa != null && m.Capa.Existe ? $" (seção {m.Capa.Forma}). {m.Capa.Memoria()}" : ".") +
+                              $" Seção composta homogeneizada por Ecs,capa/Ecs = {N(c.NL, "0.000")}.");
         r.Memoria.Add(p2);
 
         var p3 = new PassoMemoria { Titulo = "P3. Transferência e ancoragem da protensão (NBR 6118, 9.4.5)" };

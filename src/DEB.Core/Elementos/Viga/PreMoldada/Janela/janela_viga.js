@@ -156,6 +156,8 @@
       ${S('valores.ExtE', 'Ponta esquerda', ops(o.opExtE))}${S('valores.ExtD', 'Ponta direita', ops(o.opExtE))}
       ${C('valores.SegEstagio', 'Capa de 2º estágio', { wide: true, simnao: true })}
       ${F('valores.SegEstagioCapa', 'espessura da capa', 'cm', { iff: 'capa' })}${F('entrada.fckCapa', 'fck da capa', 'MPa', { iff: 'capa' })}
+      ${S('valores.SegEstagioA', 'Capa: a (momentos nulos)', ops(o.opSegEstagioA), { iff: 'capa', wide: true, tip: 'NBR 6118, 14.6.2.2: distância entre os pontos de momento nulo da mesa colaborante (ℓ = vão de cálculo)' })}
+      ${F('valores.SegEstagioB2E', 'b2 esquerda', 'cm', { iff: 'capa', tip: 'Distância livre até a viga vizinha à esquerda (0 = sem limite: viga de borda ou central); b1 ≤ 0,5·b2' })}${F('valores.SegEstagioB2D', 'b2 direita', 'cm', { iff: 'capa', tip: 'Distância livre até a viga vizinha à direita (0 = sem limite)' })}
     </div>`;
     const lj = (k, n) => `<tr><td>${n}</td><td><input type="text" inputmode="decimal" data-p="entrada.${k}.valor" data-u="superficie" value="${esc(valorTela('entrada.' + k + '.valor', 'superficie'))}"></td><td>${U('superficie').s}</td><td><input type="text" inputmode="decimal" data-p="entrada.${k}.vao" value="${esc(valorTela('entrada.' + k + '.vao'))}"></td><td>m</td><td class="n calc" data-out="lin-${k}"></td></tr>`;
     const vg = (k, n) => `<tr><td>${n}</td><td><input type="text" inputmode="decimal" data-p="entrada.${k}" data-u="linear" value="${esc(valorTela('entrada.' + k, 'linear'))}"></td><td>${U('linear').s}</td></tr>`;

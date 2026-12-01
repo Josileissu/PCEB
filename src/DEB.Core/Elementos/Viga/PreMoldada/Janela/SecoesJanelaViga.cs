@@ -103,7 +103,7 @@ public static class SecoesJanelaViga
     /// eixo de simetria.
     /// </summary>
     public static (string Svg, List<string> Legenda) SvgPadrao(SecaoViga s, ArranjoSecaoViga a, double capa = 0,
-        IEnumerable<(double Y, double Z, double Raio, bool Isolada, int Numero)> cordoalhas = null)
+        IEnumerable<(double Y, double Z, double Raio, bool Isolada, int Numero)> cordoalhas = null, CapaViga cp = null)
     {
         var sb = new StringBuilder();
         double yc = (s.YMin + s.YMax) / 2, topo = s.H + capa;
@@ -129,7 +129,13 @@ public static class SecoesJanelaViga
         }
         var cont = s.Contorno.Contorno;
         Pol(cont, "cc", true);
-        if (capa > 0)
+        if (cp != null && cp.Existe)
+        {
+            // a capa no topo do polígono em T/L com a mesa colaborante (D63, ajuste de 01/12/2026), a mesma da folha e do cálculo
+            Pol(cp.Contorno(s.YMin, s.H).Select(q => (q.X, q.Y)), "oc", false);
+            Txt(s.YMin + cp.XFim - 0.5, s.H + cp.Altura + 1, cp.TemMesa ? $"CAPA bf = {N(cp.Bf)}" : "CAPA", 2.0, "tx2", 2);
+        }
+        else if (capa > 0)
         {
             var topoPts = cont.Where(p => Math.Abs(p.Z - s.H) < 1e-6).Select(p => p.Y).ToList();
             if (topoPts.Count >= 2) Pol(new[] { (topoPts.Min(), s.H), (topoPts.Min(), s.H + capa), (topoPts.Max(), s.H + capa), (topoPts.Max(), s.H) }, "oc", false);
@@ -200,7 +206,8 @@ public static class SecoesJanelaViga
                         bool iso = x < g.Ini + g.IsolE - 1e-6 || x > g.Fim - g.IsolD + 1e-6;
                         for (int i = 0; i < g.PosicoesX.Count; i++) cds.Add((yc + g.PosicoesX[i], g.Y, g.Bitola / 20, iso, i < g.Numeros.Count ? g.Numeros[i] : 0));
                     }
-                return SvgPadrao(sx, arr, TemplateVigaPreMoldada.Capa(v0), cds);
+                var cpP = c.Calculo.CapaSecao is { Poligonal: true } cq ? cq : TemplateVigaPreMoldada.CapaPoligono(v0, c.Secao, L0, e0, d0);
+                return SvgPadrao(sx, arr, TemplateVigaPreMoldada.Capa(v0), cds, cpP);
             }
         }
         var v = c.Calculo.Proposta; var rp = c.Calculo.Protensao;

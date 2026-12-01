@@ -42,7 +42,7 @@ public class RegressaoVisualTests
     public static IEnumerable<object[]> Casos() => new[]
     {
         "pilar_padrao", "viga_padrao_dentes", "viga_reta_protendida", "viga_aba_topo_dois_lados", "viga_aba_elevada_um_lado", "viga_L_aba_no_fundo",
-        "viga_consolo_lateral", "viga_aba_e_ressalto", "viga_cantoneira_inferior", "viga_t_segundo_estagio", "viga_secao_I", "viga_calha_U", "viga_terca_T", "analise_secao_I_protendida", "bloco_motor_padrao", "bloco_motor_b28", "base_reservatorio_padrao", "reservatorio_padrao",
+        "viga_consolo_lateral", "viga_aba_e_ressalto", "viga_cantoneira_inferior", "viga_t_segundo_estagio", "viga_secao_I", "viga_secao_I_segundo_estagio", "viga_calha_U", "viga_terca_T", "analise_secao_I_protendida", "bloco_motor_padrao", "bloco_motor_b28", "base_reservatorio_padrao", "reservatorio_padrao",
     }.Select(c => new object[] { c });
 
     private static ResultadoTemplate Caso(string nome)
@@ -79,6 +79,11 @@ public class RegressaoVisualTests
                 return Gerar(viga, ("Nome", "V20"), ("L", "1500"), ("ExtE", TemplateVigaPreMoldada.Reta), ("ExtD", TemplateVigaPreMoldada.Reta), ("SecaoForma", TemplateVigaPreMoldada.SecaoI),
                     ("SecaoParametros", "bw=12;h=140;bs=40;hs=12;ms=8;bi=40;hi=18;mi=8"), ("EstBitola", "8"), ("Protendida", "Sim"),
                     ("Longitudinais", "Inferior|4|12.5|1|0|0||;Superior|5|10|1|0|0||;Pele|5|8|1|0|0||"), ("Cordoalhas", "2|4|12.7|0|0|14;3|4|12.7|200|200|14"));
+            // D63, ajuste de 01/12/2026 (item 4): I com capa = T no topo do polígono, as peças sobem na capa; b2 diferente por lado
+            case "viga_secao_I_segundo_estagio":
+                return Gerar(viga, ("Nome", "V21"), ("L", "1500"), ("ExtE", TemplateVigaPreMoldada.Reta), ("ExtD", TemplateVigaPreMoldada.Reta), ("SecaoForma", TemplateVigaPreMoldada.SecaoI),
+                    ("SecaoParametros", "bw=12;h=140;bs=40;hs=12;ms=8;bi=40;hi=18;mi=8"), ("EstBitola", "8"), ("SegEstagio", "Sim"), ("SegEstagioCapa", "10"),
+                    ("SegEstagioB2E", "120"), ("SegEstagioB2D", "0"), ("Longitudinais", "Inferior|4|12.5|1|0|0||;Pele|5|8|1|0|0||"));
             case "viga_calha_U":
                 return Gerar(viga, ("Nome", "C1"), ("L", "1197"), ("ExtE", TemplateVigaPreMoldada.Reta), ("ExtD", TemplateVigaPreMoldada.Reta), ("SecaoForma", TemplateVigaPreMoldada.SecaoU),
                     ("SecaoParametros", "b=40;hE=57;hD=40;hf=10;tTopo=5;tBase=8"), ("CobFundo", "1.5"), ("CobTopo", "1.5"), ("CobLateral", "1.5"), ("CobPontas", "1.5"),
