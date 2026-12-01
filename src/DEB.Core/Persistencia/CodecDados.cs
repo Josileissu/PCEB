@@ -17,7 +17,8 @@ public readonly struct CampoXData
     public override string ToString() => $"{Codigo}:{Valor}";
 }
 
-public enum TipoParte { Nenhum, Barra, Descricao, Cota, Tabela, Faixa, Corte, Chamada, Rebatida, Detalhamento, Desenho }
+/// <remarks>TextoFaixa (D63, item 14): a descrição da faixa em cota, texto próprio ligado à faixa (gravado como "FXTXT").</remarks>
+public enum TipoParte { Nenhum, Barra, Descricao, Cota, Tabela, Faixa, Corte, Chamada, Rebatida, Detalhamento, Desenho, TextoFaixa }
 
 /// <summary>Vínculo gravado nas partes: textos da barra, partes da faixa (corte/chamada), rebatidas.</summary>
 public sealed class Vinculo
@@ -53,6 +54,7 @@ public static class CodecDados
         TipoParte.Rebatida => "REBATIDA",
         TipoParte.Detalhamento => "DET",
         TipoParte.Desenho => "DESENHO",
+        TipoParte.TextoFaixa => "FXTXT",
         _ => "",
     };
 
@@ -68,6 +70,7 @@ public static class CodecDados
         "REBATIDA" => TipoParte.Rebatida,
         "DET" => TipoParte.Detalhamento,
         "DESENHO" => TipoParte.Desenho,
+        "FXTXT" => TipoParte.TextoFaixa,
         _ => TipoParte.Nenhum,
     };
 
@@ -271,6 +274,12 @@ public static class CodecDados
         if (!f.MostrarComprimento) I("MCMP", 0);
         if (f.LadoTexto != LadoTextoFaixa.Padrao) I("LTX", (int)f.LadoTexto);
         if (f.TextoCentrado) I("TXC", 1);
+        // descrição da faixa em cota em texto próprio (D63, item 14): lado da chamada, nível e posições postas à mão
+        if (f.LadoChamada != LadoChamadaFaixa.Auto) I("LCH", (int)f.LadoChamada);
+        if (f.NivelChamada > 0) I("NCH", f.NivelChamada);
+        if (f.AvancoChamada > 0) R("AVC", f.AvancoChamada);
+        if (f.TextoMovido) { R("TDX", f.TextoDx); R("TDY", f.TextoDy); }
+        if (f.TemInicioChamada) { R("ICX", f.InicioChamadaDx); R("ICY", f.InicioChamadaDy); }
         return l;
     }
 
@@ -329,6 +338,13 @@ public static class CodecDados
                 case "MCMP": f.MostrarComprimento = Int(v) != 0; break;
                 case "LTX": f.LadoTexto = Int(v) == 1 ? LadoTextoFaixa.Acima : Int(v) == 2 ? LadoTextoFaixa.Abaixo : LadoTextoFaixa.Padrao; break;
                 case "TXC": f.TextoCentrado = Int(v) != 0; break;
+                case "LCH": f.LadoChamada = Int(v) == 1 ? LadoChamadaFaixa.Esquerda : Int(v) == 2 ? LadoChamadaFaixa.Direita : LadoChamadaFaixa.Auto; break;
+                case "NCH": f.NivelChamada = Math.Max(0, Int(v)); break;
+                case "AVC": f.AvancoChamada = Math.Max(0, Real(v)); break;
+                case "TDX": f.TextoMovido = true; f.TextoDx = Real(v); break;
+                case "TDY": f.TextoDy = Real(v); break;
+                case "ICX": f.TemInicioChamada = true; f.InicioChamadaDx = Real(v); break;
+                case "ICY": f.InicioChamadaDy = Real(v); break;
             }
         }
         return f;

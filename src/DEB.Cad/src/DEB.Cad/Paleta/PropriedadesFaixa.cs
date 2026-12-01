@@ -12,6 +12,7 @@ internal sealed class PropriedadesFaixa : IPropriedadesCondicionais
     public bool Mostrar(string condicao) => condicao switch
     {
         "Chamada" => F.TemLinhasDeChamada,
+        "LinhaChamada" => F.TemLinhasDeChamada || F.TemCota,   // faixa em cota: a chamada da descrição que sai da faixa
         "Quantidade" => F.TextoTemQuantidade,
         "DiametroEspacamento" => F.TextoTemDiametroEspacamento,
         "Cota" => F.TemCota,
@@ -72,9 +73,9 @@ internal sealed class PropriedadesFaixa : IPropriedadesCondicionais
         }
     }
 
-    [Category(G), DisplayName("Mostrar linha de chamada"), TypeConverter(typeof(SimNaoConverter)), SoQuando("Chamada"),
+    [Category(G), DisplayName("Mostrar linha de chamada"), TypeConverter(typeof(SimNaoConverter)), SoQuando("LinhaChamada"),
      Description("Não: apaga as linhas de chamada e deixa só o texto (os pontos ficam guardados para voltar a mostrar). " +
-                 "Linha apagada à mão não volta sozinha; Sim recria todas.")]
+                 "Linha apagada à mão não volta sozinha; Sim recria todas. Na faixa em cota: a chamada da descrição que não cabe na faixa.")]
     public bool MostrarLinhas
     {
         get => !F.OcultarLinhas && F.LinhasApagadas.Count == 0;
@@ -152,6 +153,15 @@ internal sealed class PropriedadesFaixa : IPropriedadesCondicionais
         set => Campo(f => f.MostrarComprimento = value);
     }
 
+    [Category(GT), DisplayName("Lado da chamada"), TypeConverter(typeof(LadoChamadaConverter)), SoQuando("Cota"),
+     Description("Para onde a descrição vai quando não cabe na largura da faixa (sai com linha de chamada). Automático = direita " +
+                 "(nos templates, o lado vem pela posição da faixa na peça).")]
+    public LadoChamadaFaixa LadoChamada
+    {
+        get => F.LadoChamada;
+        set => Campo(f => { f.LadoChamada = value; f.RestaurarPosicaoTexto(); });
+    }
+
     [Category(GT), DisplayName("Mostrar espaçamento"), TypeConverter(typeof(SimNaoConverter)), SoQuando("DiametroEspacamento"),
      Description("Na indicação, o espaçamento da barra (\"c/15\"), se ela tiver.")]
     public bool MostrarEspacamento
@@ -216,4 +226,12 @@ internal sealed class PropriedadesFaixa : IPropriedadesCondicionais
             Pendentes.Add(f => f.Quantidade = value);
         }
     }
+}
+
+internal sealed class LadoChamadaConverter : NomesEnumConverter<LadoChamadaFaixa>
+{
+    public LadoChamadaConverter() : base(
+        (LadoChamadaFaixa.Auto, "Automático"),
+        (LadoChamadaFaixa.Esquerda, "Esquerda"),
+        (LadoChamadaFaixa.Direita, "Direita")) { }
 }

@@ -1,0 +1,71 @@
+{
+  "titulo": "Faixa de armadura em cota: descrição em texto próprio, comprimento na cota (D63, item 14)",
+  "folhas": [
+    {
+      "nome": "viga_dentes_4r",
+      "legenda": "Viga pré-moldada com dentes Gerber e 4 ramos nas pontas (B=30, H=60, L=500, EstRamosPonta=4). A descrição quebra pela largura da faixa e sobe; dente e suspensão, estreitos, saem para o lado da ponta da viga com linha de chamada, a suspensão um nível acima para não encostar no dente.",
+      "valores": {
+        "Nome": "V1",
+        "B": "30",
+        "H": "60",
+        "L": "500",
+        "EstRamosPonta": "4"
+      },
+      "recortes": [
+        {
+          "nome": "faixas",
+          "caixa": [
+            0,
+            1400,
+            920,
+            1540
+          ],
+          "legenda": "Faixas das ARMADURAS EM ELEVAÇÃO: zonas quebram em 2 linhas; dente e suspensão fora, com chamada, para o lado da ponta (a suspensão um nível acima e além do dente)."
+        }
+      ]
+    },
+    {
+      "nome": "viga_curta_estreitas",
+      "legenda": "Viga curta com zonas de estribos estreitas (L=180, zona da ponta 25 cm c/5): as zonas que ainda cabem quebram em linhas; as que não cabem saem para o lado.",
+      "valores": {
+        "Nome": "V2",
+        "B": "20",
+        "H": "40",
+        "L": "180",
+        "EstZonaPonta": "25",
+        "EstEspPonta": "5",
+        "EstRamosPonta": "4"
+      },
+      "recortes": [
+        {
+          "nome": "faixas",
+          "caixa": [
+            20,
+            1600,
+            700,
+            1750
+          ],
+          "legenda": "Zonas estreitas: a de 58 quebra em 3 linhas; as de 25/11/25 saem para o lado, empilhadas além da ponta da cadeia."
+        }
+      ]
+    },
+    {
+      "nome": "pilar_padrao",
+      "template": "pilar-premoldado",
+      "legenda": "Pilar pré-moldado padrão: faixas verticais dos estribos e dos grampos (texto girado, lê de baixo para cima).",
+      "valores": {},
+      "recortes": [
+        {
+          "nome": "faixas",
+          "caixa": [
+            1400,
+            150,
+            1540,
+            1050
+          ],
+          "legenda": "Faixas verticais (texto girado): descrição acima da linha, comprimento abaixo; grampos sem comprimento."
+        }
+      ]
+    }
+  ]
+}

@@ -195,14 +195,14 @@ BARRA abaestribo ø8 CA-50 q1 x1 e0 esc 25 estribo [1193,-224 1183,-224 1183,-22
 BARRA gerber_D ø8 CA-50 q4 x1 e0 esc 25 estribo [1083,-409 1073,-409 1073,-405 1087,-405 1087,-445 1073,-445 1073,-405 1077,-405 1077,-415] fmt 20000002 sob 1,6 cot 2,5 desc 1080,-460 rot 0
 BARRA suspensao_D ø10 CA-50 q5 x1 e0 esc 25 estribo [1195.5,-409.2 1183,-409.2 1183,-405 1197,-405 1197,-470 1183,-470 1183,-405 1187.2,-405 1187.2,-417.5] fmt 20000002 sob 1,6 cot 2,5 desc 1190,-485 rot 0
 BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [758,-689.5 778,-689.5 778,-612 788,-612 788,-689.5 808,-689.5] bulges 0 0 -1 0 0 0 fmt  desc 783,-701.5 rot 0
-FAIXA estribo Ortogonal 44,-1249 144,-1249 pos 94,-1241 e10 esc 50 x1 qbr 3 centrado aff 10
-FAIXA estribo Ortogonal 144,-1249 346,-1249 pos 245,-1241 e15 esc 50 x1 centrado
-FAIXA estribo Ortogonal 346,-1249 456,-1249 pos 401,-1241 e10 esc 50 x1 qbr 3 centrado
-FAIXA gerber_E Ortogonal 0,-1249 25,-1249 pos 12.5,-1241 e8.33 esc 50 x1 qbr 2 lado Acima centrado
-FAIXA suspensao_E Ortogonal 25,-1249 44,-1249 pos 34.5,-1241 e4.75 esc 50 x1 qbr 2 lado Abaixo centrado
-FAIXA gerber_D Ortogonal 475,-1249 500,-1249 pos 487.5,-1241 e8.33 esc 50 x1 qbr 2 lado Acima centrado
-FAIXA suspensao_D Ortogonal 456,-1249 475,-1249 pos 465.5,-1241 e4.75 esc 50 x1 qbr 2 lado Abaixo centrado
-FAIXA abaestribo Ortogonal 145.4,-1319 158.6,-1319 pos 152,-1311 e15 esc 50 x1
+FAIXA estribo Ortogonal 44,-1249 144,-1249 pos 94,-1241 e10 esc 50 x1 centrado chamada Esquerda aff 10
+FAIXA estribo Ortogonal 144,-1249 346,-1249 pos 245,-1241 e15 esc 50 x1 centrado chamada Esquerda
+FAIXA estribo Ortogonal 346,-1249 456,-1249 pos 401,-1241 e10 esc 50 x1 centrado chamada Direita
+FAIXA gerber_E Ortogonal 0,-1249 25,-1249 pos 12.5,-1241 e8.33 esc 50 x1 centrado chamada Esquerda
+FAIXA suspensao_E Ortogonal 25,-1249 44,-1249 pos 34.5,-1241 e4.75 esc 50 x1 centrado chamada Esquerda nivel 1 avanco 2.5
+FAIXA gerber_D Ortogonal 475,-1249 500,-1249 pos 487.5,-1241 e8.33 esc 50 x1 centrado chamada Direita
+FAIXA suspensao_D Ortogonal 456,-1249 475,-1249 pos 465.5,-1241 e4.75 esc 50 x1 centrado chamada Direita nivel 1 avanco 2.5
+FAIXA abaestribo Ortogonal 145.4,-1319 158.6,-1319 pos 152,-1311 e15 esc 50 x1 chamada Esquerda
 FAIXA gerber_E Indicacao 0,0 0,0 pos 914,-67.5 e15 esc 25 x1 refs [941.5,-67.5]
 FAIXA tirante_E Indicacao 0,0 0,0 pos 948.5,-105 e15 esc 25 x1 refs [943.1,-85.9 948.5,-85.9 953.9,-85.9]
 FAIXA costura_E Indicacao 0,0 0,0 pos 983,-67.72 e15 esc 25 x1 refs [954.2,-76.81 954.2,-67.72 954.2,-58.63]

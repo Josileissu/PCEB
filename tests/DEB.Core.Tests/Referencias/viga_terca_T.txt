@@ -136,13 +136,13 @@ BARRA estribo ø5 CA-60 q1 x1 e0 esc 25 estribo [1587.42,-39.42 1583,-35 1608,-3
 BARRA estribo_estribo_ponta ø5 CA-60 q4 x1 e0 esc 25 estribo [1697.76,-41.69 1693.12,-37.5 1693,-35 1708.74,-35 1707.49,-60 1694.25,-60 1693,-35 1695.5,-35 1699.92,-39.42] fmt 10000001 sob 1,6 cot 2,3,4,5 desc 1700.87,-75 rot 0
 BARRA estribo_transicao ø5 CA-60 q2 x1 e0 esc 25 estribo [1807.53,-39.53 1803.01,-35.23 1803,-35 1818.87,-35 1818.85,-35.75 1814.59,-60 1807.29,-60 1803.02,-35.75 1803,-35 1803.23,-35 1807.64,-39.42] fmt 1000000001 sob 1,8 cot 2,3,4,5,6,7 var 96.5 86.9 desc 1810.94,-75 rot 0
 BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [1272,-444.5 1292,-444.5 1292,-407 1302,-407 1302,-444.5 1322,-444.5] bulges 0 0 -1 0 0 0 fmt  desc 1297,-456.5 rot 0
-FAIXA estribo_estribo_ponta Ortogonal 2.75,-901 20,-901 pos 11.38,-893 e10 esc 50 x1 qbr 2,3 centrado
-FAIXA estribo_transicao Ortogonal 20,-901 30,-901 pos 25,-893 e10 esc 50 x1 qbr 2,3 centrado aff 10
-FAIXA estribo Ortogonal 30,-901 102.75,-901 pos 66.38,-893 e10 esc 50 x1 qbr 3 centrado
-FAIXA estribo Ortogonal 102.75,-901 911.25,-901 pos 507,-893 e15 esc 50 x1 centrado
-FAIXA estribo Ortogonal 911.25,-901 984,-901 pos 947.62,-893 e10 esc 50 x1 qbr 3 centrado
-FAIXA estribo_transicao Ortogonal 984,-901 994,-901 pos 989,-893 e10 esc 50 x1 qbr 2,3 centrado aff 10
-FAIXA estribo_estribo_ponta Ortogonal 994,-901 1011.25,-901 pos 1002.62,-893 e10 esc 50 x1 qbr 2,3 centrado
+FAIXA estribo_estribo_ponta Ortogonal 2.75,-901 20,-901 pos 11.38,-893 e10 esc 50 x1 centrado chamada Esquerda
+FAIXA estribo_transicao Ortogonal 20,-901 30,-901 pos 25,-893 e10 esc 50 x1 centrado chamada Esquerda nivel 1 avanco 1.72 aff 10
+FAIXA estribo Ortogonal 30,-901 102.75,-901 pos 66.38,-893 e10 esc 50 x1 centrado chamada Esquerda
+FAIXA estribo Ortogonal 102.75,-901 911.25,-901 pos 507,-893 e15 esc 50 x1 centrado chamada Direita
+FAIXA estribo Ortogonal 911.25,-901 984,-901 pos 947.62,-893 e10 esc 50 x1 centrado chamada Direita
+FAIXA estribo_transicao Ortogonal 984,-901 994,-901 pos 989,-893 e10 esc 50 x1 centrado chamada Direita nivel 1 avanco 1.72 aff 10
+FAIXA estribo_estribo_ponta Ortogonal 994,-901 1011.25,-901 pos 1002.62,-893 e10 esc 50 x1 centrado chamada Direita
 FAIXA longsec Indicacao 0,0 0,0 pos 1472,-120 e15 esc 25 x1 refs [1460.9,-97.75 1483.1,-97.75]
 FAIXA long1 Indicacao 0,0 0,0 pos 1472,-30 e15 esc 25 x1 refs [1457.83,-51.5 1486.17,-51.5]
 FAIXA longsec Indicacao 0,0 0,0 pos 1472,-205 e15 esc 25 x1 refs [1461.5,-225.8 1482.5,-225.8]

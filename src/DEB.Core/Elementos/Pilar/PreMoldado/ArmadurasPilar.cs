@@ -277,7 +277,8 @@ public sealed partial class TemplatePilarPreMoldado
                 r.Faixas.Add(new FaixaTemplate
                 {
                     Barra = grampos[d], Tipo = TipoFaixa.Ortogonal, P1 = (xFx + (3 + 2 * d) * hv, z.Y1), P2 = (xFx + (3 + 2 * d) * hv, y2),
-                    Posicao = (xFx + (5 + 2 * d) * hv, (z.Y1 + y2) / 2), Espacamento = z.Esp, Escala = c.escV, MostrarDiametro = false,
+                    // 3,5 alturas da faixa do estribo: o comprimento dela (à direita da linha) e a descrição desta (à esquerda) não se tocam
+                    Posicao = (xFx + (5.5 + 2 * d) * hv, (z.Y1 + y2) / 2), Espacamento = z.Esp, Escala = c.escV, MostrarDiametro = false,
                     MostrarComprimento = false, // o comprimento já está na faixa do estribo, ao lado
                     Repeticoes = quadrado ? dirsGr : 1,
                 });

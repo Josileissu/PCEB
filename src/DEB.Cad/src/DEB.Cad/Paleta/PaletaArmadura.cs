@@ -266,7 +266,7 @@ internal static class PaletaArmadura
             if (id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity ent)) { soFaixas = false; continue; }
             var tipo = XDataCad.Tipo(ent);
             Entity faixa = tipo == TipoParte.Faixa ? ent
-                : tipo == TipoParte.Corte || tipo == TipoParte.Chamada ? ServicoFaixa.FaixaDaParte(tr, ent) : null;
+                : ServicoFaixa.EhParteDeFaixa(tipo) ? ServicoFaixa.FaixaDaParte(tr, ent) : null;
             if (faixa == null) { soFaixas = false; continue; }
             if (!vistas.Add(faixa.ObjectId)) continue;
             var f = ServicoFaixa.Ler(faixa);

@@ -407,6 +407,75 @@ public sealed class AutoTeste
         doc.SendStringToExecute("ARMTESTE3\n", true, false, true);
     }, suspender: false);
 
+    /// <summary>
+    /// Descrição da faixa em cota em texto próprio (D63, item 14): larga = MText com a largura da faixa, comprimento sozinho na cota;
+    /// estreita = fora, para o lado, com chamada do meio da faixa; texto e chamada movidos à mão ficam; ARMTEXTOPADRAO volta; lado
+    /// forçado; desenho antigo ("descrição\Xcomprimento") vira o formato novo na atualização. Pela API, no mesmo comando.
+    /// </summary>
+    private static void TestarDescricaoDaFaixaEmCota(Transaction tr, Database db, Core.Configuracao.ConfiguracaoArmadura cfg, double y0,
+        Func<bool, (double x, double y)[], Polyline> poli)
+    {
+        double yb = y0 - 400;
+        var bn = poli(false, new[] { (15000.0, yb), (15300.0, yb) });
+        ServicoBarra.Criar(tr, bn, new DadosArmadura { Bitola = 6.3, Quantidade = 1, Escala = 25 }, cfg);
+        // larga: dentro, com a largura da faixa
+        var idL = ServicoFaixa.Criar(tr, bn, new DadosFaixa { Tipo = TipoFaixa.Ortogonal, Espacamento = 10, P1X = 15000, P1Y = yb - 50, P2X = 15300, P2Y = yb - 50 },
+            new Point3d(15150, yb - 70, 0), cfg);
+        var dimL = (Dimension)tr.GetObject(idL, OpenMode.ForRead);
+        var dL = ServicoFaixa.DescricaoDaCota(tr, dimL);
+        double hT = dL?.TextHeight ?? 1;
+        Rel.AppendLine($"        faixa larga: \"{dL?.Contents}\" largura {dL?.Width:0.##} ({dL?.Attachment}); cota \"{dimL.DimensionText}\"");
+        Checar(dL != null && dimL.DimensionText == "\\X300" && dL.Attachment == AttachmentPoint.BottomCenter && Math.Abs(dL.Width - (300 - 0.5 * hT)) < 1e-6
+               && dL.Location.Y > yb - 70 && ServicoFaixa.Ler(dimL).Partes.All(h => Ent<Line>(tr, db, h) == null),
+            "faixa larga: descrição num MText com a largura da faixa, acima da linha; o comprimento sozinho na cota");
+        // estreita (8): fora, à direita (Auto), com chamada do meio da faixa
+        var idE = ServicoFaixa.Criar(tr, bn, new DadosFaixa { Tipo = TipoFaixa.Ortogonal, Espacamento = 5, P1X = 15000, P1Y = yb - 150, P2X = 15008, P2Y = yb - 150 },
+            new Point3d(15004, yb - 170, 0), cfg);
+        var dimE = (Dimension)tr.GetObject(idE, OpenMode.ForRead);
+        MText dE() => ServicoFaixa.DescricaoDaCota(tr, dimE);
+        Line lE() => ServicoFaixa.Ler(dimE).Partes.Select(h => Ent<Line>(tr, db, h)).FirstOrDefault(l => l != null);
+        var meio = new Point3d(15004, yb - 170, 0);
+        Rel.AppendLine($"        faixa estreita: \"{dE()?.Contents}\" em {dE()?.Location} ({dE()?.Attachment}, largura {dE()?.Width:0.##}); chamada {lE()?.StartPoint} → {lE()?.EndPoint}");
+        Checar(dE() != null && dE().Width == 0 && dE().Attachment == AttachmentPoint.BottomLeft && dE().Location.X > 15008
+               && lE() != null && lE().StartPoint.DistanceTo(meio) < 1e-6 && lE().EndPoint.X > 15008 && lE().EndPoint.X < dE().GeometricExtents.MinPoint.X,
+            "faixa estreita: descrição fora, à direita, com linha de chamada do meio da faixa até o texto");
+        // texto movido à mão (como o Sincronizador registra): fica onde o usuário pôs, e a chamada vai junto
+        var t = dE(); t.UpgradeOpen();
+        var onde = t.Location + new Vector3d(20, 15, 0);
+        t.Location = onde;
+        bool reg = ServicoFaixa.RegistrarTextoMovido(tr, t);
+        ServicoBarra.Atualizar(tr, bn, cfg);
+        Checar(reg && dE().Location.DistanceTo(onde) < 1e-6 && lE().StartPoint.DistanceTo(meio) < 1e-6 && lE().EndPoint.X < dE().GeometricExtents.MinPoint.X
+               && lE().EndPoint.Y > yb - 170 + 10, $"descrição movida à mão continua no lugar e a chamada a acompanha ({dE().Location})");
+        // ponta da chamada arrastada (do lado da faixa): continua lá
+        var ln = lE(); ln.UpgradeOpen();
+        var ponta = new Point3d(15002, yb - 170, 0);
+        ln.StartPoint = ponta;
+        bool regL = ServicoFaixa.RegistrarLinhaEditada(tr, ln);
+        ServicoBarra.Atualizar(tr, bn, cfg);
+        Checar(regL && lE().StartPoint.DistanceTo(ponta) < 1e-6, $"ponta da chamada arrastada fica onde o usuário pôs ({lE().StartPoint})");
+        // ARMTEXTOPADRAO: volta à posição da regra
+        ServicoBarra.RestaurarPosicoes(tr, bn, cfg);
+        var fE = ServicoFaixa.Ler(dimE);
+        Checar(!fE.TextoMovido && !fE.TemInicioChamada && lE().StartPoint.DistanceTo(meio) < 1e-6 && dE().Location.Y < onde.Y - 10,
+            "ARMTEXTOPADRAO: descrição e chamada da faixa em cota de volta à posição da regra");
+        // lado forçado (paleta "Lado da chamada" = Esquerda)
+        fE.LadoChamada = LadoChamadaFaixa.Esquerda;
+        dimE.UpgradeOpen();
+        XDataCad.Gravar(dimE, fE);
+        ServicoBarra.Atualizar(tr, bn, cfg);
+        Checar(dE().Attachment == AttachmentPoint.BottomRight && dE().GeometricExtents.MaxPoint.X < 15000 && lE().EndPoint.X < 15000,
+            "lado da chamada = Esquerda: descrição à esquerda da faixa");
+        // desenho antigo: descrição no texto da cota e sem o MText próprio → a atualização passa ao formato novo
+        var velho = dL; velho.UpgradeOpen(); velho.Erase();
+        dimL.UpgradeOpen();
+        dimL.DimensionText = "31 N1 c/10\\X300";
+        ServicoBarra.Atualizar(tr, bn, cfg);
+        var dNovo = ServicoFaixa.DescricaoDaCota(tr, dimL);
+        Checar(dNovo != null && dNovo.Contents.Contains(" N") && dNovo.Contents.EndsWith("c/10") && dimL.DimensionText == "\\X300",
+            $"desenho antigo (\"descrição\\Xcomprimento\" na cota) vira o formato novo na atualização (\"{dNovo?.Contents}\" / \"{dimL.DimensionText}\")");
+    }
+
     private static List<(Entity ent, DadosFaixa f)> Faixas(Transaction tr, Database db, string barra) =>
         Barra(tr, db, barra).Faixas
             .Select(h => Ent<Entity>(tr, db, h)).Where(e => e != null)
@@ -424,12 +493,13 @@ public sealed class AutoTeste
             // G: faixa ortogonal esticada para 300 cm c/15 → 21
             var fg = Faixas(tr, db, "G");
             var dimG = fg.Count == 1 ? fg[0].ent as Dimension : null;
-            Rel.AppendLine($"        faixa de G: {dimG?.DimensionText} (medida {dimG?.Measurement:0.##})");
-            // o comprimento da faixa vem abaixo da linha (\X300), ligado por padrão
-            Checar(dimG != null && dimG.DimensionText.StartsWith("21 N") && dimG.DimensionText.EndsWith("c/15\\X300"),
-                "ARMFAIXAORT + STRETCH: faixa recalculada (300 cm c/15 = 21) com o comprimento");
+            string descG = dimG == null ? "" : ServicoFaixa.TextoDaFaixa(tr, dimG) ?? "";
+            Rel.AppendLine($"        faixa de G: \"{descG}\" / cota \"{dimG?.DimensionText}\" (medida {dimG?.Measurement:0.##})");
+            // D63, item 14: a descrição num texto próprio e o comprimento sozinho na cota, abaixo da linha (\X300)
+            Checar(dimG != null && descG.StartsWith("21 N") && descG.EndsWith("c/15") && dimG.DimensionText == "\\X300",
+                "ARMFAIXAORT + STRETCH: faixa recalculada (300 cm c/15 = 21), descrição em texto próprio e o comprimento na cota");
             // faixa ortogonal nova nasce sem o diâmetro no texto (pedido do usuário, 2026-11-05)
-            Checar(dimG != null && !dimG.DimensionText.Contains("%%c"), $"ARMFAIXAORT: faixa nova sem o diâmetro ({dimG?.DimensionText})");
+            Checar(dimG != null && !descG.Contains("%%c"), $"ARMFAIXAORT: faixa nova sem o diâmetro ({descG})");
             Checar(Barra(tr, db, "G").Quantidade == 21, $"quantidade do estribo = soma das faixas ({Barra(tr, db, "G").Quantidade})");
             Checar(dimG != null && Math.Abs(dimG.Dimtxt - 2) < 1e-9, $"texto da faixa na escala da barra (2 un; {dimG?.Dimtxt})");
 
@@ -438,8 +508,10 @@ public sealed class AutoTeste
             Rel.AppendLine("        faixas de H: " + string.Join("; ", fh.Select(x => $"{x.f.Tipo} q={x.f.Quantidade} partes={x.f.Partes.Count}")));
             var cortes = fh.Where(x => x.f.Tipo == TipoFaixa.CorteCotaOrtogonal).ToList();
             Checar(fh.Count == 4 && cortes.Count == 2, $"H tem 4 faixas, 2 de corte (a copiada entrou) ({fh.Count})");
-            Checar(cortes.All(c => c.f.Quantidade == 6 && c.f.Partes.Count == 6), "corte: 6 barras e 6 círculos em cada faixa");
-            var circulos = cortes.SelectMany(c => c.f.Partes).Distinct().Count();
+            bool EhCirculo(string hp) => Ent<Entity>(tr, db, hp) is Entity ep && (ep is Circle || ep is Polyline);
+            Checar(cortes.All(c => c.f.Quantidade == 6 && c.f.Partes.Count(EhCirculo) == 6), "corte: 6 barras e 6 círculos em cada faixa");
+            Checar(cortes.All(c => c.ent is Dimension dc && ServicoFaixa.DescricaoDaCota(tr, dc) != null), "corte + cota: descrição em texto próprio");
+            var circulos = cortes.SelectMany(c => c.f.Partes).Where(EhCirculo).Distinct().Count();
             Checar(circulos == 12, $"a faixa copiada tem os próprios círculos ({circulos} distintos)");
             var circ = Ent<Entity>(tr, db, cortes[0].f.Partes[0]);
             Checar(circ is Polyline && ((Polyline)circ).Closed && circ.Layer == cfg.LayerCorte, "círculo do corte preenchido no layer de corte");
@@ -530,12 +602,13 @@ public sealed class AutoTeste
                 descH.Contents = string.Join(" ", pal.Take(2)) + "\\P" + string.Join(" ", pal.Skip(2));
             }
             var fCota = Faixas(tr, db, "H").FirstOrDefault(x => x.f.TemCota);
-            if (fCota.ent is Dimension dimQ)
+            if (fCota.ent is Dimension dimQ && ServicoFaixa.DescricaoDaCota(tr, dimQ) is MText mq)
             {
+                // Enter na descrição (texto próprio da faixa em cota, D63 item 14)
                 H["faixaQuebra"] = XDataCad.Hex(dimQ.ObjectId);
-                dimQ.UpgradeOpen();
-                var pal = dimQ.DimensionText.Split(' ');
-                dimQ.DimensionText = pal[0] + "\\P" + string.Join(" ", pal.Skip(1));
+                mq.UpgradeOpen();
+                var pal = mq.Contents.Split(' ');
+                mq.Contents = pal[0] + "\\P" + string.Join(" ", pal.Skip(1));
             }
             tr.Commit();
         }
@@ -565,8 +638,9 @@ public sealed class AutoTeste
                 if (H.ContainsKey("faixaQuebra"))
                 {
                     var dq = (Dimension)tr.GetObject(Id(db, H["faixaQuebra"]), OpenMode.ForRead);
-                    Checar(ServicoFaixa.Ler(dq).Quebras.SequenceEqual(new[] { 1 }) && dq.DimensionText.Contains("\\P"),
-                        $"texto da faixa editado com Enter fica em 2 linhas (\"{dq.DimensionText}\")");
+                    string tq = ServicoFaixa.TextoDaFaixa(tr, dq) ?? "";
+                    Checar(ServicoFaixa.Ler(dq).Quebras.SequenceEqual(new[] { 1 }) && tq.Contains("\\P") && !dq.DimensionText.Contains("\\P"),
+                        $"descrição da faixa editada com Enter fica em 2 linhas (\"{tq}\"; cota \"{dq.DimensionText}\")");
                 }
             }
             if (H.ContainsKey("indicacao"))
@@ -594,7 +668,7 @@ public sealed class AutoTeste
                 fo.ent.UpgradeOpen();
                 XDataCad.Gravar(fo.ent, fod);
                 using (Sincronizador.Suspender(doc)) ServicoBarra.Atualizar(tr, barH, cfg);
-                string txt = ((Dimension)tr.GetObject(fo.ent.ObjectId, OpenMode.ForRead)).DimensionText;
+                string txt = ServicoFaixa.TextoDaFaixa(tr, (Dimension)tr.GetObject(fo.ent.ObjectId, OpenMode.ForRead));
                 Checar(txt.StartsWith("N") && !txt.Contains("c/"), $"faixa sem quantidade e sem espaçamento: \"{txt}\"");
                 fod.MostrarQuantidade = true; fod.MostrarEspacamento = true;
                 // repetições da faixa: a barra soma 2× a quantidade dela; o texto fica "2x6 N…" (sem parênteses)
@@ -602,7 +676,7 @@ public sealed class AutoTeste
                 fod.Repeticoes = 2;
                 XDataCad.Gravar(fo.ent, fod);
                 using (Sincronizador.Suspender(doc)) ServicoBarra.Atualizar(tr, barH, cfg);
-                string txtRep = ((Dimension)tr.GetObject(fo.ent.ObjectId, OpenMode.ForRead)).DimensionText;
+                string txtRep = ServicoFaixa.TextoDaFaixa(tr, (Dimension)tr.GetObject(fo.ent.ObjectId, OpenMode.ForRead));
                 int depoisRep = XDataCad.LerBarra(barH).Quantidade;
                 Checar(depoisRep == antesRep + fod.Quantidade && txtRep.Replace("\\P", " ").StartsWith("2x" + fod.Quantidade + " "),
                     $"faixa com 2 repetições: barra {antesRep} → {depoisRep}, texto \"{txtRep}\"");
@@ -999,6 +1073,8 @@ public sealed class AutoTeste
                     $"faixa 1:25 (texto {dim.Dimtxt:0.##}) numa barra 1:50 (texto {descF.TextHeight:0.##})");
                 H["faixaEscala"] = XDataCad.Hex(fid);
                 H["barraEscala"] = XDataCad.Hex(bf.ObjectId);
+
+                TestarDescricaoDaFaixaEmCota(tr, db, cfg, Y0, (fch, vv) => Poli(fch, vv));
 
                 // chamada sem linha de chamada (opção do ARMCHAMADA e da paleta)
                 var ch = new DadosFaixa { Tipo = TipoFaixa.Chamada, Quantidade = 2, OcultarLinhas = true, Referencias = { (12500, Y0), (12600, Y0) } };
@@ -1721,6 +1797,9 @@ public sealed class AutoTeste
                 Rel.AppendLine($"        faixas em cota: {faixasCota.Count}, com comprimento: {comComp}; ex.: " +
                                faixasCota.Select(d => d.DimensionText).FirstOrDefault(s => s.Contains("\\X")));
                 Checar(comComp >= 3 && comComp < faixasCota.Count, "pilar: comprimento nas faixas dos estribos (e não nas dos grampos ao lado)");
+                int descricoes = ents.OfType<MText>().Count(m => XDataCad.Tipo(m) == TipoParte.TextoFaixa);
+                Checar(descricoes == faixasCota.Count && faixasCota.All(d => !d.DimensionText.Contains(" N")),
+                    $"pilar: descrição de cada faixa em cota num texto próprio ({descricoes} de {faixasCota.Count}); a cota só com o comprimento");
                 // cotas do template nos estilos do escritório (ESTRUT50 nas vistas, ESTRUT25 nos cortes)
                 var estilos = ents.OfType<RotatedDimension>().Where(d => XDataCad.Tipo(d) != TipoParte.Faixa)
                     .Select(d => ((DimStyleTableRecord)tr.GetObject(d.DimensionStyle, OpenMode.ForRead)).Name).Distinct().ToList();
@@ -2338,8 +2417,8 @@ public sealed class AutoTeste
             var fe = Bar("E").Faixas.Select(h => tr.GetObject(Id(db, h), OpenMode.ForRead) as Dimension).Where(x => x != null).ToList();
             var tipos = fe.Select(x => ServicoFaixa.Ler(x).Tipo).OrderBy(t => t).ToList();
             Checar(fe.Count == 2 && tipos[0] == TipoFaixa.Ortogonal && tipos[1] == TipoFaixa.Alinhada
-                   && fe.All(x => !x.DimensionText.Contains("%%c") && x.DimensionText.Contains("c/15")),
-                $"ARMFAIXAORT/ARMFAIXAALI: faixas novas sem o diâmetro ({string.Join(" | ", fe.Select(x => x.DimensionText))})");
+                   && fe.All(x => !ServicoFaixa.TextoDaFaixa(tr, x).Contains("%%c") && ServicoFaixa.TextoDaFaixa(tr, x).Contains("c/15")),
+                $"ARMFAIXAORT/ARMFAIXAALI: faixas novas sem o diâmetro ({string.Join(" | ", fe.Select(x => ServicoFaixa.TextoDaFaixa(tr, x)))})");
             tr.Commit();
         }
         Gravar();
@@ -3239,8 +3318,9 @@ public sealed class AutoTeste
                 Checar(xs.Count == f.Quantidade && xs.Count > 1 && Math.Abs(xs[0] - ini) < 1e-6 && Math.Abs(xs[1] - xs[0] - 20) < 1e-6
                        && xs[xs.Count - 1] <= 100 - fim + 1e-6, $"{nf}: barras do corte em {lista}");
                 var dim = ent as Dimension;
-                Checar(dim != null && Math.Abs(dim.Measurement * cpu - 100) < 1e-6 && dim.DimensionText.StartsWith(f.Quantidade + " N"),
-                    $"{nf}: a cota mede a peça inteira ({dim?.Measurement * cpu:0.#} cm) e o texto é \"{dim?.DimensionText}\"");
+                string td = dim == null ? "" : ServicoFaixa.TextoDaFaixa(tr, dim) ?? "";
+                Checar(dim != null && Math.Abs(dim.Measurement * cpu - 100) < 1e-6 && td.StartsWith(f.Quantidade + " N"),
+                    $"{nf}: a cota mede a peça inteira ({dim?.Measurement * cpu:0.#} cm) e o texto é \"{td}\"");
                 var b = XDataCad.LerBarra(tr.GetObject(Id(db, H[nb]), OpenMode.ForRead));
                 Checar(b.Quantidade == f.Quantidade, $"{nf}: a barra soma a faixa ({b.Quantidade})");
             }

@@ -442,6 +442,8 @@ public sealed class ComandosTemplate
         }
 
         // ---- faixas e indicações ----
+        // lado e nível da descrição das faixas em cota que não cabem (D63, item 14): a mesma decisão da prévia
+        Core.Documentacao.ArranjoFaixasTemplate.Resolver(r, cfg);
         foreach (var f in r.Faixas)
         {
             if (!porNome.TryGetValue(f.Barra ?? "", out var bid)) continue;
@@ -453,7 +455,8 @@ public sealed class ComandosTemplate
                 P1X = a.X, P1Y = a.Y, P2X = b.X, P2Y = b.Y,
                 Referencias = f.Referencias.Select(x => { var q = P(x.X, x.Y); return (q.X, q.Y); }).ToList(),
                 Repeticoes = Math.Max(1, f.Repeticoes), MostrarDiametro = f.MostrarDiametro, MostrarComprimento = f.MostrarComprimento, Patamar = f.Patamar,
-                Quebras = new List<int>(f.Quebras), LadoTexto = f.LadoTexto, TextoCentrado = f.TextoCentrado, AfastamentoFinal = Math.Max(0, f.AfastamentoFinal),
+                Quebras = new List<int>(f.Quebras), TextoCentrado = f.TextoCentrado, AfastamentoFinal = Math.Max(0, f.AfastamentoFinal),
+                LadoChamada = f.LadoChamada, NivelChamada = Math.Max(0, f.NivelChamada), AvancoChamada = Math.Max(0, f.AvancoChamada),
             };
             if (!f.MostrarEspacamento) dados.EspacamentoNoTexto = false;
             ServicoFaixa.Criar(tr, (Polyline)tr.GetObject(bid, OpenMode.ForWrite), dados, P3(f.Posicao.X, f.Posicao.Y), cfg);

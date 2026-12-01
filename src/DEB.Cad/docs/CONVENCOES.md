@@ -39,9 +39,21 @@ Consulte quando for mexer na funcionalidade. O que vale em toda sessão (compila
   [SemLinha] no ARMCHAMADA, "Mostrar linha de chamada" na paleta); os pontos de referência ficam guardados.
   Linha apagada à mão NÃO é recriada: o Sincronizador grava o índice dela (vínculo "IDX") em `LinhasApagadas`
   (XData "LAP"); só "Mostrar linha de chamada" = Sim limpa a lista.
-- Faixa em cota (TemCota) mostra o comprimento abaixo da linha: `DimensionText` = texto + "\X" + comprimento
-  (`DadosFaixa.MostrarComprimento`, XData "MCMP" só quando desligado; paleta "Mostrar comprimento"; pedido de 2026-10-30).
-  Templates: `FaixaTemplate.MostrarComprimento` (grampos ao lado do estribo: desligado).
+- Faixa em cota (TemCota) mostra o comprimento abaixo da linha (`DadosFaixa.MostrarComprimento`, XData "MCMP" só quando desligado;
+  paleta "Mostrar comprimento"; pedido de 2026-10-30). Templates: `FaixaTemplate.MostrarComprimento` (grampos ao lado do estribo: desligado).
+- **Descrição da faixa em cota em texto próprio** (D63, item 14, 01/12/2026): `DimensionText` = "\X" + comprimento (sem comprimento, " ";
+  `TextoFaixa.NaCota`); a descrição é um MText parte da faixa (vínculo `TipoParte.TextoFaixa`, gravado "FXTXT"; na lista "PT" da faixa). Regra
+  no núcleo, `Core/Modelo/TextoFaixaEmCota` (CAD e prévia): dentro = largura da faixa − 0,25 h de cada lado, BottomCenter 0,5 h acima da linha
+  de cota (o MText quebra e cresce para cima); largura mínima = maior palavra e ≥ 4 caracteres a 0,75 h; abaixo dela, fora (Width 0,
+  BottomLeft/BottomRight, 0,5 h + `AvancoChamada`·h além da ponta, `NivelChamada` linhas acima) com linha de chamada (índice 0) do meio da
+  LINHA DE COTA (`ServicoFaixa.LinhaDeCota`) até o lado da caixa real do texto. Lado: `DadosFaixa.LadoChamada` (XData "LCH"; Auto = direita;
+  paleta "Lado da chamada"); templates: `ArranjoFaixasTemplate.Resolver` (pela peça e pela cadeia; XData "NCH"/"AVC"). Editável: o
+  Sincronizador registra o texto movido (`RegistrarTextoMovido` → "TDX/TDY", relativo ao meio da linha de cota; MOVE de tudo não conta) e a
+  chamada arrastada (`RegistrarLinhaEditada` → "ICX/ICY" na ponta da faixa, "PFI/PFX/PFY" na do texto); ARMTEXTOPADRAO e trocar o lado
+  zeram. Enter no MText → quebras ("QBR"). Cópia/apagar/MATCHPROP/paleta tratam a descrição como as outras partes da faixa (apagada sozinha,
+  volta). Desenho antigo ("descrição\Xcomprimento" na cota, `LadoTexto` "LTX") continua lido (`TextoFaixa.DescricaoAntiga` para as quebras)
+  e vira o formato novo na primeira atualização; `LadoTexto` fica sem efeito. Testes: `TextoFaixaEmCotaTests`; autoteste
+  `TestarDescricaoDaFaixaEmCota`.
 - Texto da faixa com campos opcionais (quantidade, N, diâmetro, espaçamento; XData MQTD/MPOS/MDIA/MESP só
   quando desligados), em `TextoFaixa.Formatar`; nunca fica vazio (sobra o N). Repetições da faixa (XData "REP")
   multiplicam o que ela soma na barra (`QuantidadeTotal`) e o texto vira "2x11 N1 …" (repetição colada na quantidade, SEM parênteses — pedido de 2026-10-28; vale também para a descrição da barra).

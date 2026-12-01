@@ -11,7 +11,8 @@ namespace DEB.Cad.Barra;
 
 /// <summary>
 /// Faixas de armadura (seção 2.3). A entidade principal é uma cota nativa (faixas com comprimento)
-/// ou um MText (chamadas); as partes são os círculos do corte e as linhas de chamada.
+/// ou um MText (chamadas); as partes são os círculos do corte, as linhas de chamada e, nas faixas em cota, a descrição
+/// (MText próprio, D63 item 14: o texto da cota fica só com o comprimento).
 /// Tudo é regenerado a partir dos dados da faixa, de forma idempotente.
 /// </summary>
 internal static class ServicoFaixa
@@ -134,15 +135,16 @@ internal static class ServicoFaixa
         string texto = Core.Descricao.QuebrasTexto.Aplicar(TextoFaixa.Formatar(f, barra, cfg), f.Quebras); // Enter do usuário
         if (ent is Dimension d2)
         {
-            // comprimento da faixa abaixo da linha de cota (\X do texto da cota), se ligado; nas cadeias de faixas estreitas, tudo de um lado
-            texto = TextoFaixa.NaCota(texto, CalculoComprimento.TextoCota(comprimentoCm, false, cfg), f.MostrarComprimento, f.LadoTexto);
-            bool mudou = d2.DimensionText != texto || Math.Abs(d2.Dimtxt - h) > 1e-9 || d2.Dimtix != f.TextoCentrado;
+            // formato novo (D63, item 14): a cota mostra só o comprimento, abaixo da linha; a descrição é um MText próprio (abaixo).
+            // Faixa de desenho antigo ("descrição\Xcomprimento" na cota) vira este formato na primeira atualização.
+            string textoCota = TextoFaixa.NaCota(CalculoComprimento.TextoCota(comprimentoCm, false, cfg), f.MostrarComprimento);
+            bool mudou = d2.DimensionText != textoCota || Math.Abs(d2.Dimtxt - h) > 1e-9 || d2.Dimtix != f.TextoCentrado;
             if (mudou)
             {
                 if (!d2.IsWriteEnabled) d2.UpgradeOpen();
-                d2.DimensionText = texto;
+                d2.DimensionText = textoCota;
                 AplicarEstiloCota(d2, h);
-                d2.Dimtix = f.TextoCentrado;   // cadeia de faixas estreitas: o texto fica entre as linhas de chamada mesmo sem caber
+                d2.Dimtix = f.TextoCentrado;   // cadeia de faixas estreitas: o comprimento fica entre as linhas de chamada mesmo sem caber
                 // o desenho guardado da cota (bloco anônimo) não acompanha o texto sozinho: dentro de um detalhamento
                 // (bloco) a faixa ficava "N0" no plot até um REGEN (2026-11-05, template de reservatório)
                 try { d2.RecomputeDimensionBlock(true); } catch (Rt.Exception) { }
@@ -197,6 +199,34 @@ internal static class ServicoFaixa
             }
         }
 
+        // descrição da faixa em cota: MText próprio com a largura da faixa (quebra sozinho e cresce para cima); abaixo da largura
+        // mínima, sai para o lado com linha de chamada (regra do núcleo, TextoFaixaEmCota — a mesma da prévia)
+        MText descricao = null;
+        ArranjoTextoFaixa arranjo = null;
+        if (ent is Dimension dimT)
+        {
+            var (la, lb) = LinhaDeCota(dimT);
+            arranjo = TextoFaixaEmCota.Calcular(new EntradaTextoFaixa
+            {
+                A = (la.X, la.Y), B = (lb.X, lb.Y), Altura = h, Texto = texto, Lado = f.LadoChamada, Nivel = f.NivelChamada, Avanco = f.AvancoChamada,
+                Deslocamento = f.TextoMovido ? (f.TextoDx, f.TextoDy) : ((double, double)?)null,
+                InicioChamada = f.TemInicioChamada ? (f.InicioChamadaDx, f.InicioChamadaDy) : ((double, double)?)null,
+            });
+            descricao = (MText)Reaproveitar(existentes, usadas, typeof(MText));
+            if (descricao == null)
+            {
+                descricao = new MText();
+                descricao.SetDatabaseDefaults(db);
+                AplicarDescricao(descricao, arranjo, texto, h, elevacao, ent.LayerId);
+                if (!owner.IsWriteEnabled) owner.UpgradeOpen();
+                owner.AppendEntity(descricao);
+                tr.AddNewlyCreatedDBObject(descricao, true);
+                XDataCad.Gravar(descricao, new Vinculo { Tipo = TipoParte.TextoFaixa, HandleBarra = hFaixa });
+            }
+            else AplicarDescricao(descricao, arranjo, texto, h, elevacao, ent.LayerId);
+            novas.Add(descricao);
+        }
+
         // linhas de chamada
         // linhas de chamada: a opção "ocultar" apaga as existentes; as apagadas pelo usuário não voltam
         var linhas = new List<(Point2d de, Point2d para, int indice)>();
@@ -219,6 +249,12 @@ internal static class ServicoFaixa
                 linhas.Add((alvo, Fim(texto2, f, 0, alvo), 0));
             }
             linhas.RemoveAll(l => !f.MostraLinha(l.indice));
+        }
+        else if (descricao != null && arranjo.ComChamada && f.MostraLinha(0))
+        {
+            // descrição fora da faixa: chamada do meio da faixa (ou da ponta posta à mão) até o lado do texto
+            var de = new Point2d(arranjo.InicioChamada.X, arranjo.InicioChamada.Y);
+            linhas.Add((de, FimNaCota(descricao, f, arranjo, de, h), 0));
         }
         // índice da referência de cada parte nova (alinhado com "novas"; os círculos ficam com 0).
         // Lista e não dicionário: entidades ainda não gravadas têm ObjectId nulo e se confundiriam
@@ -256,7 +292,7 @@ internal static class ServicoFaixa
             if (!e.IsWriteEnabled) e.UpgradeOpen();
             XDataCad.Gravar(e, new Vinculo
             {
-                Tipo = e is Line ? TipoParte.Chamada : TipoParte.Corte, HandleBarra = hFaixa, Indice = idx,
+                Tipo = e is Line ? TipoParte.Chamada : e is MText ? TipoParte.TextoFaixa : TipoParte.Corte, HandleBarra = hFaixa, Indice = idx,
             });
         }
         foreach (var e in existentes.Where(e => !usadas.Contains(e.ObjectId)))
@@ -265,7 +301,8 @@ internal static class ServicoFaixa
             e.Erase();
         }
         f.Partes = novas.Select(e => XDataCad.Hex(e.ObjectId)).ToList();
-        if (ent is MText mtA) { f.TemAncora = true; f.AncoraX = mtA.Location.X; f.AncoraY = mtA.Location.Y; }
+        // âncora = posição do texto na última atualização (o da chamada ou a descrição da faixa em cota)
+        if ((ent as MText ?? descricao) is MText mtA) { f.TemAncora = true; f.AncoraX = mtA.Location.X; f.AncoraY = mtA.Location.Y; }
         if (centros.Count > 0) { f.TemCirculo0 = true; f.Circulo0X = centros[0].X; f.Circulo0Y = centros[0].Y; }
         else f.TemCirculo0 = false;
         XDataCad.GravarSeMudou(ent, f);
@@ -299,7 +336,9 @@ internal static class ServicoFaixa
     {
         var v = XDataCad.LerVinculo(ln);
         if (v == null || v.Tipo != TipoParte.Chamada || v.Indice >= IndicePatamar) return false;
-        if (!(FaixaDaParte(tr, ln) is MText mt)) return false;
+        var faixa = FaixaDaParte(tr, ln);
+        if (faixa is Dimension dimL) return RegistrarLinhaDaCota(tr, ln, dimL);   // chamada da descrição da faixa em cota
+        if (!(faixa is MText mt)) return false;
         var f = Ler(mt);
         if (f == null || f.OcultarLinhas) return false;
         var loc = new Point2d(mt.Location.X, mt.Location.Y);
@@ -315,6 +354,116 @@ internal static class ServicoFaixa
         if (!mt.IsWriteEnabled) mt.UpgradeOpen();
         XDataCad.Gravar(mt, f);
         return true;
+    }
+
+    /// <summary>Linha de chamada da descrição de uma faixa em cota editada à mão (ver <see cref="RegistrarLinhaEditada"/>).</summary>
+    private static bool RegistrarLinhaDaCota(Transaction tr, Line ln, Dimension dim)
+    {
+        var f = Ler(dim);
+        var mt = DescricaoDaCota(tr, dim);
+        if (f == null || mt == null || f.OcultarLinhas) return false;
+        var loc = new Point2d(mt.Location.X, mt.Location.Y);
+        double h = mt.TextHeight, tol = Math.Max(1e-6, 1e-4 * h);
+        if (f.TemAncora && loc.GetDistanceTo(new Point2d(f.AncoraX, f.AncoraY)) > tol) return false; // o texto andou junto
+        var (la, lb) = LinhaDeCota(dim);
+        var meio = new Point2d((la.X + lb.X) / 2, (la.Y + lb.Y) / 2);
+        // a ponta do lado da faixa: posta à mão = guardada em relação ao meio da linha de cota
+        var inicioAntes = f.TemInicioChamada ? meio + new Vector2d(f.InicioChamadaDx, f.InicioChamadaDy) : meio;
+        var ini = new Point2d(ln.StartPoint.X, ln.StartPoint.Y);
+        bool mudou = false;
+        // a ponta do lado do texto: como nas chamadas (relativa ao ponto de inserção do texto); esperada com a ponta ANTIGA da faixa
+        var arr = TextoFaixaEmCota.Calcular(new EntradaTextoFaixa { A = (la.X, la.Y), B = (lb.X, lb.Y), Altura = h, Texto = "N" });
+        var esperado = FimNaCota(mt, f, arr, inicioAntes, h);
+        if (ini.GetDistanceTo(inicioAntes) > tol)
+        {
+            f.TemInicioChamada = true; f.InicioChamadaDx = ini.X - meio.X; f.InicioChamadaDy = ini.Y - meio.Y;
+            mudou = true;
+        }
+        mudou |= f.RegistrarLinhaEditada(0, (ln.StartPoint.X, ln.StartPoint.Y), (ln.EndPoint.X, ln.EndPoint.Y), (esperado.X, esperado.Y), (loc.X, loc.Y), tol);
+        if (!mudou) return false;
+        if (!dim.IsWriteEnabled) dim.UpgradeOpen();
+        XDataCad.Gravar(dim, f);
+        return true;
+    }
+
+    /// <summary>
+    /// Descrição de uma faixa em cota movida pelo usuário (MOVE/grip só do texto): guarda o ponto de inserção em relação ao meio da
+    /// linha de cota, e as atualizações seguintes o respeitam (dentro ou fora da faixa). O conjunto movido junto (MOVE de tudo, cópia,
+    /// bloco) não conta: a linha da cota andou o mesmo tanto. Retorna se a faixa mudou.
+    /// </summary>
+    public static bool RegistrarTextoMovido(Transaction tr, MText mt)
+    {
+        var v = XDataCad.LerVinculo(mt);
+        if (v == null || v.Tipo != TipoParte.TextoFaixa || !(FaixaDaParte(tr, mt) is Dimension dim)) return false;
+        var f = Ler(dim);
+        if (f == null || !f.TemAncora) return false;
+        double tol = Math.Max(1e-6, 1e-4 * mt.TextHeight);
+        var loc = new Point2d(mt.Location.X, mt.Location.Y);
+        var dTexto = loc - new Point2d(f.AncoraX, f.AncoraY);
+        if (dTexto.Length <= tol) return false;   // só o conteúdo (ou nada) mudou
+        var (a, b) = LinhaBase(dim);
+        var dCota = new Point2d((a.X + b.X) / 2, (a.Y + b.Y) / 2) - new Point2d((f.P1X + f.P2X) / 2, (f.P1Y + f.P2Y) / 2);
+        if ((dTexto - dCota).Length <= tol) return false;   // andou com a cota
+        var (la, lb) = LinhaDeCota(dim);
+        f.TextoMovido = true;
+        f.TextoDx = loc.X - (la.X + lb.X) / 2;
+        f.TextoDy = loc.Y - (la.Y + lb.Y) / 2;
+        if (!dim.IsWriteEnabled) dim.UpgradeOpen();
+        XDataCad.Gravar(dim, f);
+        return true;
+    }
+
+    /// <summary>Descrição (MText próprio) de uma faixa em cota, se ela já tiver (desenho antigo: null até a 1ª atualização).</summary>
+    public static MText DescricaoDaCota(Transaction tr, Entity faixa)
+    {
+        if (!(faixa is Dimension)) return null;
+        var f = Ler(faixa);
+        if (f == null) return null;
+        string hFaixa = XDataCad.Hex(faixa.ObjectId);
+        return f.Partes.Select(p => Parte(tr, faixa.Database, p, hFaixa)).OfType<MText>().FirstOrDefault();
+    }
+
+    /// <summary>Texto da faixa como o usuário lê: a descrição (MText próprio ou o texto da chamada) — para testes e relatórios.</summary>
+    public static string TextoDaFaixa(Transaction tr, Entity faixa) =>
+        faixa is MText m ? m.Contents : DescricaoDaCota(tr, faixa)?.Contents ?? TextoFaixa.DescricaoAntiga((faixa as Dimension)?.DimensionText);
+
+    /// <summary>Aplica o arranjo à descrição da faixa em cota (só o que mudou: cada escrita é uma modificação para o desfazer).</summary>
+    private static void AplicarDescricao(MText mt, ArranjoTextoFaixa a, string texto, double h, double z, ObjectId layer)
+    {
+        var anc = a.Ancoragem == AncoragemTextoFaixa.BaixoCentro ? AttachmentPoint.BottomCenter
+            : a.Ancoragem == AncoragemTextoFaixa.BaixoDireita ? AttachmentPoint.BottomRight : AttachmentPoint.BottomLeft;
+        var loc = new Point3d(a.Insercao.X, a.Insercao.Y, z);
+        bool nova = mt.ObjectId.IsNull;
+        bool mudou = nova || mt.Contents != texto || Math.Abs(mt.TextHeight - h) > 1e-9 || mt.Attachment != anc || mt.Location.DistanceTo(loc) > 1e-9
+                     || Math.Abs(mt.Rotation - a.Rotacao) > 1e-9 || Math.Abs(mt.Width - a.Largura) > 1e-9 || mt.LayerId != layer;
+        if (!mudou) return;
+        if (!nova && !mt.IsWriteEnabled) mt.UpgradeOpen();
+        mt.Contents = texto;
+        mt.TextHeight = h;
+        mt.Attachment = anc;
+        mt.Location = loc;
+        mt.Rotation = a.Rotacao;
+        mt.Width = a.Largura;   // dentro: a largura da faixa (quebra automática); fora: 0 = sem largura forçada
+        mt.LayerId = layer;
+    }
+
+    /// <summary>
+    /// Ponta da chamada da faixa em cota junto à descrição: a posta à mão (relativa ao texto) ou ao lado da caixa REAL do texto, no
+    /// sistema da linha de cota (vale para a cota vertical, com o texto girado).
+    /// </summary>
+    private static Point2d FimNaCota(MText texto, DadosFaixa f, ArranjoTextoFaixa a, Point2d de, double h)
+    {
+        if (f.PontaNoTexto(0) is { } o) return new Point2d(texto.Location.X + o.Dx, texto.Location.Y + o.Dy);
+        try
+        {
+            var ext = texto.GeometricExtents;
+            var cantos = new[] { (ext.MinPoint.X, ext.MinPoint.Y), (ext.MaxPoint.X, ext.MinPoint.Y), (ext.MinPoint.X, ext.MaxPoint.Y), (ext.MaxPoint.X, ext.MaxPoint.Y) };
+            var pa = cantos.Select(c => (c.Item1 - a.Meio.X) * a.U.X + (c.Item2 - a.Meio.Y) * a.U.Y).ToList();
+            var pb = cantos.Select(c => (c.Item1 - a.Meio.X) * a.N.X + (c.Item2 - a.Meio.Y) * a.N.Y).ToList();
+            var p = TextoFaixaEmCota.PontaJuntoAoTexto(a, (de.X, de.Y), pa.Min(), pa.Max(), pb.Min(), pb.Max(), h);
+            return new Point2d(p.X, p.Y);
+        }
+        catch (Exception) { return new Point2d(a.FimChamada.X, a.FimChamada.Y); }
     }
 
     /// <summary>
@@ -406,6 +555,30 @@ internal static class ServicoFaixa
         return (Point2d.Origin, Point2d.Origin);
     }
 
+    /// <summary>Pontas da LINHA DE COTA (onde ficam os traços), não das linhas de chamada: é sobre ela que a descrição se arruma.</summary>
+    internal static (Point2d, Point2d) LinhaDeCota(Dimension dim)
+    {
+        Point2d P(Point3d p) => new Point2d(p.X, p.Y);
+        if (dim is RotatedDimension rd)
+        {
+            var u = new Vector2d(Math.Cos(rd.Rotation), Math.Sin(rd.Rotation));
+            var n = u.GetPerpendicularVector();
+            var x1 = P(rd.XLine1Point); var x2 = P(rd.XLine2Point); var d = P(rd.DimLinePoint);
+            double s = (d - Point2d.Origin).DotProduct(n);
+            Point2d Em(Point2d x) => Point2d.Origin + u * (x - Point2d.Origin).DotProduct(u) + n * s;
+            return (Em(x1), Em(x2));
+        }
+        if (dim is AlignedDimension ad)
+        {
+            var x1 = P(ad.XLine1Point); var x2 = P(ad.XLine2Point);
+            if (x1.GetDistanceTo(x2) < 1e-12) return (x1, x2);
+            var n = (x2 - x1).GetNormal().GetPerpendicularVector();
+            double s = (P(ad.DimLinePoint) - x1).DotProduct(n);
+            return (x1 + n * s, x2 + n * s);
+        }
+        return LinhaBase(dim);
+    }
+
     /// <summary>Tamanhos da cota proporcionais ao texto da escala da barra (traço oblíquo de estrutura).</summary>
     private static void AplicarEstiloCota(Dimension d, double h)
     {
@@ -482,6 +655,9 @@ internal static class ServicoFaixa
         f.Referencias = f.Referencias.Select(r => { var q = T(r.X, r.Y); return (q.X, q.Y); }).ToList();
         // pontas postas à mão: deslocamentos em relação ao texto (vetores: giram e mudam de escala, não andam)
         f.PontasNoTexto = f.PontasNoTexto.Select(pf => { var w = new Vector3d(pf.Dx, pf.Dy, 0).TransformBy(m); return (pf.Indice, w.X, w.Y); }).ToList();
+        // descrição e chamada da faixa em cota postas à mão: também relativas (ao meio da linha de cota)
+        if (f.TextoMovido) { var w = new Vector3d(f.TextoDx, f.TextoDy, 0).TransformBy(m); f.TextoDx = w.X; f.TextoDy = w.Y; }
+        if (f.TemInicioChamada) { var w = new Vector3d(f.InicioChamadaDx, f.InicioChamadaDy, 0).TransformBy(m); f.InicioChamadaDx = w.X; f.InicioChamadaDy = w.Y; }
         if (f.TemAncora) { var q = T(f.AncoraX, f.AncoraY); f.AncoraX = q.X; f.AncoraY = q.Y; }
         if (f.TemCirculo0) { var q = T(f.Circulo0X, f.Circulo0Y); f.Circulo0X = q.X; f.Circulo0Y = q.Y; }
         XDataCad.Gravar(faixa, f);
@@ -500,7 +676,7 @@ internal static class ServicoFaixa
         if (id.IsNull || id.IsErased) return null;
         if (!(tr.GetObject(id, OpenMode.ForRead) is Entity e)) return null;
         var v = XDataCad.LerVinculo(e);
-        return v != null && (v.Tipo == TipoParte.Corte || v.Tipo == TipoParte.Chamada)
+        return v != null && EhParteDeFaixa(v.Tipo)
                && string.Equals(v.HandleBarra, hFaixa, StringComparison.OrdinalIgnoreCase) ? e : null;
     }
 
@@ -518,11 +694,14 @@ internal static class ServicoFaixa
         return f == null ? null : XDataCad.BarraDoHandle(tr, faixa.Database, f.HandleBarra);
     }
 
-    /// <summary>Faixa dona de uma parte (círculo/linha), se ela listar a parte.</summary>
+    /// <summary>Tipos de parte de uma faixa: círculo do corte, linha de chamada, descrição da faixa em cota.</summary>
+    public static bool EhParteDeFaixa(TipoParte t) => t == TipoParte.Corte || t == TipoParte.Chamada || t == TipoParte.TextoFaixa;
+
+    /// <summary>Faixa dona de uma parte (círculo/linha/descrição), se ela listar a parte.</summary>
     public static Entity FaixaDaParte(Transaction tr, Entity parte)
     {
         var v = XDataCad.LerVinculo(parte);
-        if (v == null || (v.Tipo != TipoParte.Corte && v.Tipo != TipoParte.Chamada)) return null;
+        if (v == null || !EhParteDeFaixa(v.Tipo)) return null;
         var id = XDataCad.IdDoHandle(parte.Database, v.HandleBarra);
         if (id.IsNull || id.IsErased || !(tr.GetObject(id, OpenMode.ForRead) is Entity faixa)) return null;
         var f = Ler(faixa);

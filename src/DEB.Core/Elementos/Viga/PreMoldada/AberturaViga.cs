@@ -255,7 +255,6 @@ public sealed partial class TemplateVigaPreMoldada
             }
             f.TextoCentrado = true;
             f.Repeticoes = z.PorPosicao;   // 4 ramos = 2 estribos iguais por posição: "2x21 N1" (D63, item 5)
-            f.Quebras = QuebrasDaFaixa(z.X2 - z.X1, hv, z.Posicoes.Count * (z.PorPosicao > 1 ? 100 : 1), f.MostrarEspacamento);   // "2x" = 2 caracteres a mais
             c.R.Faixas.Add(f);
         }
         double esp = Math.Max(2, v.Numero("AbertCurtoEsp"));
@@ -267,31 +266,11 @@ public sealed partial class TemplateVigaPreMoldada
             {
                 double yy = yCurtos - i * 4.5 * hv;
                 c.R.Faixas.Add(new FaixaTemplate { Barra = curtos[i].Nome, Tipo = TipoFaixa.Ortogonal, P1 = (a.X0, yy), P2 = (a.X1, yy), Posicao = (a.X, yy + 0.8 * hv),
-                    Espacamento = esp, Repeticoes = curtos[i].Rep, Escala = esc, TextoCentrado = true,
-                    Quebras = QuebrasDaFaixa(a.X1 - a.X0, hv, 10, true) });
+                    Espacamento = esp, Repeticoes = curtos[i].Rep, Escala = esc, TextoCentrado = true });
             }
             linhas = Math.Max(linhas, curtos.Count);
         }
         return linhas;
-    }
-
-    /// <summary>
-    /// Quebras de linha do texto de uma faixa em cota para caber na largura dela ("10 N1 ø6.3 c/10"): inteiro; com o espaçamento na
-    /// linha de baixo ("10 N1 ø6.3" / "c/10"); ou, nas muito estreitas, também o diâmetro ("4 N2" / "ø8.0"). Largura do texto
-    /// estimada em 0,72·h por caractere.
-    /// </summary>
-    public static List<int> QuebrasDaFaixa(double largura, double h, int quantidade, bool comEspacamento)
-    {
-        const double porCaractere = 0.72, ocupa = 0.9;
-        int qtd = Math.Max(1, quantidade).ToString(System.Globalization.CultureInfo.InvariantCulture).Length;
-        int semEsp = qtd + 1 + 2 + 1 + 4, inteiro = semEsp + (comEspacamento ? 6 : 0);   // "10 N1 ø6.3" e " c/7.5"
-        double cabe = ocupa * largura / (porCaractere * h);
-        var r = new List<int>();
-        if (inteiro <= cabe) return r;
-        if (comEspacamento && semEsp <= cabe) { r.Add(3); return r; }
-        r.Add(2);
-        if (comEspacamento) r.Add(3);
-        return r;
     }
 
     /// <summary>As barras horizontais de cada abertura numa linha fora da forma ("REFORÇO ABERTURA"); devolve o y abaixo delas.</summary>

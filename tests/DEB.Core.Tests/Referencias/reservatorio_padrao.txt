@@ -495,10 +495,10 @@ BARRA r41 borda (y) ø6.3 CA-50 q2 x1 e0 esc 50 [-24.5,-758.5 -24.5,-303.5] fmt 
 BARRA r42 borda (y) ø6.3 CA-50 q2 x1 e0 esc 50 [420.5,-758.5 420.5,-303.5] fmt 0 desc 388.5,-623.4 rot 1.57
 BARRA r43 fundo negativa (x) ø6.3 CA-50 q23 x1 e20 esc 50 [879.5,-614 879.5,-622 1328.5,-622 1328.5,-614] fmt 000 desc 1104,-606 rot 0
 BARRA r44 fundo negativa (y) ø6.3 CA-50 q23 x1 e20 esc 50 [1201.8,-758.5 1193.8,-758.5 1193.8,-303.5 1201.8,-303.5] fmt 000 desc 1209.8,-531 rot 1.57
-FAIXA r37 fundo positiva (x) Ortogonal 85.75,-758.5 85.75,-303.5 pos 65.75,-531 e20 esc 50 x1 semdiam
-FAIXA r38 fundo positiva (y) Ortogonal -26.5,-417.25 422.5,-417.25 pos 198,-397.25 e20 esc 50 x1 semdiam
-FAIXA r43 fundo negativa (x) Ortogonal 991.75,-758.5 991.75,-303.5 pos 971.75,-531 e20 esc 50 x1 semdiam
-FAIXA r44 fundo negativa (y) Ortogonal 879.5,-417.25 1328.5,-417.25 pos 1104,-397.25 e20 esc 50 x1 semdiam
+FAIXA r37 fundo positiva (x) Ortogonal 85.75,-758.5 85.75,-303.5 pos 65.75,-531 e20 esc 50 x1 semdiam chamada Direita
+FAIXA r38 fundo positiva (y) Ortogonal -26.5,-417.25 422.5,-417.25 pos 198,-397.25 e20 esc 50 x1 semdiam chamada Direita
+FAIXA r43 fundo negativa (x) Ortogonal 991.75,-758.5 991.75,-303.5 pos 971.75,-531 e20 esc 50 x1 semdiam chamada Direita
+FAIXA r44 fundo negativa (y) Ortogonal 879.5,-417.25 1328.5,-417.25 pos 1104,-397.25 e20 esc 50 x1 semdiam chamada Direita
 TEXTO Cortes -20,88.75 h 10 ang 0 al 1 «A»
 TEXTO Cortes 416,88.75 h 10 ang 0 al 1 «A»
 TEXTO Cortes 203,-20 h 10 ang 0 al 0 «B»

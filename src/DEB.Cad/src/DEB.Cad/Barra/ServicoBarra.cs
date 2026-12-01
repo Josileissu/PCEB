@@ -285,6 +285,17 @@ internal static class ServicoBarra
         var d = XDataCad.LerBarra(pl);
         if (d == null) return;
         foreach (var s in d.Segmentos) { s.CotaMovida = false; s.CotaDx = 0; s.CotaDy = 0; }
+        // faixas em cota: a descrição e a chamada dela voltam à posição da regra (D63, item 14)
+        foreach (var hf in d.Faixas)
+        {
+            var fid = XDataCad.IdDoHandle(pl.Database, hf);
+            if (fid.IsNull || fid.IsErased || !(tr.GetObject(fid, OpenMode.ForRead) is Dimension fe)) continue;
+            var fd = ServicoFaixa.Ler(fe);
+            if (fd == null || !(fd.TextoMovido || fd.TemInicioChamada || fd.PontasNoTexto.Count > 0)) continue;
+            fd.RestaurarPosicaoTexto();
+            fe.UpgradeOpen();
+            XDataCad.Gravar(fe, fd);
+        }
         double cpu = Desenho.CmPorUnidade(pl.Database, cfg);
         var desc = Parte<MText>(tr, pl.Database, d.HandleDescricao, TipoParte.Descricao, XDataCad.Hex(pl.ObjectId));
         if (desc != null)
@@ -420,6 +431,7 @@ internal static class ServicoBarra
             case TipoParte.Faixa: return ServicoFaixa.BarraDaFaixa(tr, ent);
             case TipoParte.Corte:
             case TipoParte.Chamada:
+            case TipoParte.TextoFaixa:
                 var faixa = ServicoFaixa.FaixaDaParte(tr, ent);
                 return faixa == null ? null : ServicoFaixa.BarraDaFaixa(tr, faixa);
             case TipoParte.Rebatida: return ServicoRebatida.BarraDaRebatida(tr, ent);

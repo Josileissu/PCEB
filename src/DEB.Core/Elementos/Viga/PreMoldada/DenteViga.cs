@@ -103,9 +103,10 @@ public sealed partial class TemplateVigaPreMoldada
         foreach (var xx in g) c.Linha(xx, yT - t.Altura + cobF, xx, yTopoT, "ARM-BARRA-DETALHE");
         if (g.Count > 0)
         {
-            // dente: texto e comprimento acima da linha ("4 N2" / "ø8.0" / "25"); a suspensão, vizinha e estreita como ele, abaixo
+            // dente: a descrição quebra pela largura e, se não couber, sai para o lado da ponta da viga com linha de chamada (D63, item 14:
+            // ArranjoFaixasTemplate decide o lado e sobe a da suspensão vizinha); o comprimento fica centrado na cota estreita
             var fg = FaixaContada("gerber" + suf, X(0), X(x.CompDente), yF, g.Count, yF + 0.8 * hv, c.escV, cfg);
-            fg.TextoCentrado = true; fg.LadoTexto = LadoTextoFaixa.Acima; fg.Quebras = QuebrasDaFaixa(x.CompDente, hv, g.Count, false);
+            fg.TextoCentrado = true;
             c.R.Faixas.Add(fg);
         }
         var s = PosicoesSuspensao(t, cob, esquerda, L, x.TrechoSuspensao);
@@ -127,7 +128,7 @@ public sealed partial class TemplateVigaPreMoldada
             // até onde começa a faixa dos estribos da alma (ZonasEstribos), para a cadeia de cotas não ter folga
             double fim = x.CompDente + ExtensaoSuspensao(x, cob, v.Numero("EstBitola") / 10) + cob + v.Numero("EstBitola") / 20;
             var fs = FaixaContada("suspensao" + suf, X(x.CompDente), X(fim), yF, s.Count, yF + 0.8 * hv, c.escV, cfg);
-            fs.TextoCentrado = true; fs.LadoTexto = LadoTextoFaixa.Abaixo; fs.Quebras = QuebrasDaFaixa(fim - x.CompDente, hv, s.Count, false);
+            fs.TextoCentrado = true;
             c.R.Faixas.Add(fs);
         }
     }

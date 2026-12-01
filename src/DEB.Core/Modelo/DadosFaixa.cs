@@ -183,7 +183,7 @@ public sealed class DadosFaixa
             DiametroNoTexto = o.DiametroNoTexto;
             EspacamentoNoTexto = o.EspacamentoNoTexto;
         }
-        if (o.TemCota && TemCota) MostrarComprimento = o.MostrarComprimento;
+        if (o.TemCota && TemCota) { MostrarComprimento = o.MostrarComprimento; LadoChamada = o.LadoChamada; }
         if (o.TemLinhasDeChamada && TemLinhasDeChamada)
         {
             OcultarLinhas = o.OcultarLinhas;
@@ -219,10 +219,42 @@ public sealed class DadosFaixa
     public bool MostrarEspacamento { get; set; } = true;
     /// <summary>Faixa em cota: o comprimento da faixa abaixo da linha de cota (pedido do usuário, 2026-10-30; liga/desliga na paleta).</summary>
     public bool MostrarComprimento { get; set; } = true;
-    /// <summary>Faixa em cota: de que lado da linha ficam o texto e o comprimento (cadeia de faixas estreitas vizinhas).</summary>
+    /// <summary>
+    /// Faixa em cota, formato ANTIGO (descrição no texto da cota): de que lado da linha ficavam o texto e o comprimento. Lido e gravado
+    /// só para não perder o valor de desenhos antigos; sem efeito desde a descrição em texto próprio (D63, item 14).
+    /// </summary>
     public LadoTextoFaixa LadoTexto { get; set; }
-    /// <summary>Faixa em cota: o texto fica centrado entre as linhas de chamada mesmo sem caber (o CAD não o joga para o lado).</summary>
+    /// <summary>Faixa em cota: o comprimento (texto da cota) fica centrado entre as linhas de chamada mesmo sem caber (o CAD não o joga para o lado).</summary>
     public bool TextoCentrado { get; set; }
+
+    /// <summary>
+    /// Faixa em cota: para que lado a descrição sai quando não cabe na largura da faixa (XData "LCH" só quando não é Auto). Auto = à
+    /// direita (os templates gravam o lado pela posição da faixa na peça).
+    /// </summary>
+    public LadoChamadaFaixa LadoChamada { get; set; }
+    /// <summary>Faixa em cota, descrição fora da faixa: linhas de texto acima da posição normal (cadeias dos templates; XData "NCH").</summary>
+    public int NivelChamada { get; set; }
+    /// <summary>Faixa em cota, descrição fora: avanço além da ponta da faixa, em alturas de texto (cadeias dos templates; XData "AVC").</summary>
+    public double AvancoChamada { get; set; }
+    /// <summary>
+    /// Faixa em cota: descrição movida à mão — o ponto de inserção dela em relação ao meio da linha de cota (XData "TDX/TDY"). Sem
+    /// registro, a posição é a da regra (<see cref="TextoFaixaEmCota"/>).
+    /// </summary>
+    public bool TextoMovido { get; set; }
+    public double TextoDx { get; set; }
+    public double TextoDy { get; set; }
+    /// <summary>Faixa em cota: ponta da linha de chamada do lado da faixa posta à mão, em relação ao meio da linha de cota (XData "ICX/ICY").</summary>
+    public bool TemInicioChamada { get; set; }
+    public double InicioChamadaDx { get; set; }
+    public double InicioChamadaDy { get; set; }
+
+    /// <summary>Esquece as posições postas à mão da descrição e da chamada da faixa em cota (ARMTEXTOPADRAO).</summary>
+    public void RestaurarPosicaoTexto()
+    {
+        TextoMovido = false; TextoDx = TextoDy = 0;
+        TemInicioChamada = false; InicioChamadaDx = InicioChamadaDy = 0;
+        if (TemCota) PontasNoTexto.Clear();
+    }
 
     /// <summary>
     /// Indicação com mais dados no texto (pedido do usuário, 2026-11-03): quantidade (a digitada; 0 = a da barra), diâmetro e
@@ -367,18 +399,23 @@ public enum LadoTextoFaixa
 public static class TextoFaixa
 {
     /// <summary>
-    /// Texto da cota da faixa: o texto (já com as quebras) e, se ligado, o comprimento — abaixo da linha ("\X" do texto de cota)
-    /// ou, nas faixas estreitas de uma cadeia, tudo acima ou tudo abaixo dela.
+    /// Texto da cota da faixa no formato novo (D63, item 14): só o comprimento, abaixo da linha ("\X" no começo: nada acima, o
+    /// comprimento embaixo); a descrição é um texto próprio, parte da faixa. Sem o comprimento, um espaço (texto vazio na cota = a
+    /// medida do CAD).
     /// </summary>
-    public static string NaCota(string texto, string comprimento, bool mostrarComprimento, LadoTextoFaixa lado)
+    public static string NaCota(string comprimento, bool mostrarComprimento) =>
+        mostrarComprimento && !string.IsNullOrEmpty(comprimento) ? "\\X" + comprimento : " ";
+
+    /// <summary>
+    /// Descrição de uma faixa em cota no formato ANTIGO (texto da cota "descrição\Xcomprimento", "\Xdescrição\Pcomprimento" ou
+    /// "descrição\Pcomprimento"): a parte antes do comprimento, para ler as quebras do usuário de desenhos antigos.
+    /// </summary>
+    public static string DescricaoAntiga(string textoDaCota)
     {
-        bool comp = mostrarComprimento && !string.IsNullOrEmpty(comprimento);
-        switch (lado)
-        {
-            case LadoTextoFaixa.Acima: return comp ? texto + "\\P" + comprimento : texto;
-            case LadoTextoFaixa.Abaixo: return "\\X" + texto + (comp ? "\\P" + comprimento : "");
-            default: return comp ? texto + "\\X" + comprimento : texto;
-        }
+        string t = textoDaCota ?? "";
+        if (t.StartsWith("\\X", StringComparison.Ordinal)) t = t.Substring(2);
+        int i = t.IndexOf("\\X", StringComparison.Ordinal);
+        return i >= 0 ? t.Substring(0, i) : t;
     }
 
     public static string Formatar(DadosFaixa f, DadosArmadura barra, Configuracao.ConfiguracaoArmadura cfg)

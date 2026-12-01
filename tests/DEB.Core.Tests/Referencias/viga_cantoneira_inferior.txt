@@ -218,13 +218,13 @@ BARRA estribo ø6.3 CA-50 q1 x1 e0 esc 25 estribo [1280.58,-203.15 1272,-203.15 
 BARRA gerber_D ø8 CA-50 q4 x1 e0 esc 25 estribo [1282,-369 1272,-369 1272,-365 1292,-365 1292,-405 1272,-405 1272,-365 1276,-365 1276,-375] fmt 20000002 sob 1,6 cot 2,5 desc 1282,-420 rot 0
 BARRA suspensao_D ø10 CA-50 q5 x1 e0 esc 25 estribo [1394.5,-370 1382,-370 1382,-365 1402,-365 1402,-420 1382,-420 1382,-365 1387,-365 1387,-377.5] fmt 20000002 sob 1,6 cot 2,5 desc 1392,-435 rot 0
 BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [995,-611.5 1015,-611.5 1015,-544 1025,-544 1025,-611.5 1045,-611.5] bulges 0 0 -1 0 0 0 fmt  desc 1020,-623.5 rot 0
-FAIXA estribo Ortogonal 41,-1060 141,-1060 pos 91,-1052 e10 esc 50 x1 qbr 3 centrado aff 10
-FAIXA estribo Ortogonal 141,-1060 596,-1060 pos 368.5,-1052 e15 esc 50 x1 centrado
-FAIXA estribo Ortogonal 596,-1060 696,-1060 pos 646,-1052 e10 esc 50 x1 qbr 3 centrado
-FAIXA gerber_E Ortogonal 0,-1060 25,-1060 pos 12.5,-1052 e8.33 esc 50 x1 qbr 2 lado Acima centrado
-FAIXA suspensao_E Ortogonal 25,-1060 41,-1060 pos 33,-1052 e4 esc 50 x1 qbr 2 lado Abaixo centrado
-FAIXA gerber_D Ortogonal 712,-1060 737,-1060 pos 724.5,-1052 e8.33 esc 50 x1 qbr 2 lado Acima centrado
-FAIXA suspensao_D Ortogonal 696,-1060 712,-1060 pos 704,-1052 e4 esc 50 x1 qbr 2 lado Abaixo centrado
+FAIXA estribo Ortogonal 41,-1060 141,-1060 pos 91,-1052 e10 esc 50 x1 centrado chamada Esquerda aff 10
+FAIXA estribo Ortogonal 141,-1060 596,-1060 pos 368.5,-1052 e15 esc 50 x1 centrado chamada Direita
+FAIXA estribo Ortogonal 596,-1060 696,-1060 pos 646,-1052 e10 esc 50 x1 centrado chamada Direita
+FAIXA gerber_E Ortogonal 0,-1060 25,-1060 pos 12.5,-1052 e8.33 esc 50 x1 centrado chamada Esquerda
+FAIXA suspensao_E Ortogonal 25,-1060 41,-1060 pos 33,-1052 e4 esc 50 x1 centrado chamada Esquerda nivel 1 avanco 2.5
+FAIXA gerber_D Ortogonal 712,-1060 737,-1060 pos 724.5,-1052 e8.33 esc 50 x1 centrado chamada Direita
+FAIXA suspensao_D Ortogonal 696,-1060 712,-1060 pos 704,-1052 e4 esc 50 x1 centrado chamada Direita nivel 1 avanco 2.5
 FAIXA gerber_E Indicacao 0,0 0,0 pos 1132,-57.5 e15 esc 25 x1 refs [1159.5,-57.5]
 FAIXA tirante_E Indicacao 0,0 0,0 pos 1169.5,-95 e15 esc 25 x1 refs [1161.1,-75.9 1169.5,-75.9 1177.9,-75.9]
 FAIXA costura_E Indicacao 0,0 0,0 pos 1207,-57.72 e15 esc 25 x1 refs [1178.2,-66.81 1178.2,-57.72 1178.2,-48.63]

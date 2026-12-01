@@ -181,12 +181,22 @@ public sealed class FaixaTemplate
     public bool MostrarEspacamento { get; set; } = true;
     /// <summary>Comprimento da faixa abaixo da linha de cota (faixas lado a lado: só a primeira mostra).</summary>
     public bool MostrarComprimento { get; set; } = true;
-    /// <summary>Quebras de linha do texto (depois da palavra k; ver <c>QuebrasTexto</c>): "10 N1 ø6.3" / "c/10" nas faixas estreitas.</summary>
+    /// <summary>
+    /// Quebras de linha FIXAS do texto (depois da palavra k; ver <c>QuebrasTexto</c>). Nas faixas em cota a descrição já quebra sozinha
+    /// pela largura da faixa (D63, item 14): use só quando a quebra tem de existir mesmo com a faixa larga.
+    /// </summary>
     public List<int> Quebras { get; set; } = new List<int>();
-    /// <summary>Lado do texto na faixa em cota (ver <see cref="Modelo.LadoTextoFaixa"/>).</summary>
-    public Modelo.LadoTextoFaixa LadoTexto { get; set; }
-    /// <summary>Texto sempre centrado entre as linhas de chamada, mesmo sem caber (cadeia de faixas estreitas).</summary>
+    /// <summary>Comprimento (texto da cota) sempre centrado entre as linhas de chamada, mesmo sem caber (cadeia de faixas estreitas).</summary>
     public bool TextoCentrado { get; set; }
+    /// <summary>
+    /// Faixa em cota: lado para onde a descrição sai quando não cabe na faixa. Auto = pela posição da faixa na peça
+    /// (<see cref="Documentacao.ArranjoFaixasTemplate"/>: metade esquerda → esquerda, metade direita → direita).
+    /// </summary>
+    public Modelo.LadoChamadaFaixa LadoChamada { get; set; }
+    /// <summary>Faixa em cota com a descrição fora: linhas acima da posição normal (calculado na cadeia, para não encavalar).</summary>
+    public int NivelChamada { get; set; }
+    /// <summary>Faixa em cota com a descrição fora: avanço além da ponta da faixa, em alturas de texto (até o fim da cadeia).</summary>
+    public double AvancoChamada { get; set; }
     /// <summary>Trecho sem barra no fim da faixa (cm; 0 = regra da configuração): a cota vai até a divisa e o último estribo fica com a zona seguinte.</summary>
     public double AfastamentoFinal { get; set; }
     /// <summary>Indicação com patamar (linhas que se encontram e um trecho horizontal até o texto, como no P56).</summary>
