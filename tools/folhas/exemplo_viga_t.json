@@ -1,0 +1,26 @@
+{
+  "titulo": "Viga T: armadura da aba e seção das cordoalhas (D63, 01/12/2026)",
+  "folhas": [
+    {
+      "nome": "aba_laje_estribo",
+      "legenda": "Aba de laje dos dois lados (fundo inclinado), modo padrão \"Estribo da aba\": barra única aberta, pernas cruzando a alma.",
+      "valores": { "Nome": "VT", "B": "25", "H": "60", "L": "500", "Aba": "Dois lados (T invertido)", "AbaLargura": "20", "AbaAltura": "18",
+                   "AbaAlturaPonta": "12", "AbaBase": "42", "AbaEstForma": "Estribo da aba (fechado, da face oposta da alma à ponta)" }
+    },
+    {
+      "nome": "aba_laje_grampo", "base": "aba_laje_estribo",
+      "legenda": "A mesma viga no modo \"Grampo\": também a barra única.",
+      "valores": { "AbaEstForma": "Grampo (U aberto para a alma)" }
+    },
+    {
+      "nome": "secao_t", "base": "aba_laje_estribo",
+      "legenda": "Seção T de verdade (mesa retangular no topo): estribo fechado em volta da mesa, como o da alma.",
+      "valores": { "AbaAlturaPonta": "0" }
+    },
+    {
+      "nome": "t_protendida", "base": "aba_laje_estribo",
+      "legenda": "Viga T protendida: seção NOMENCLATURA E POSICIONAMENTO DAS CORDOALHAS.",
+      "valores": { "ExtE": "Reta", "ExtD": "Reta", "Protendida": "Sim", "Cordoalhas": "1|3|12.7|0|0|14;2|2|12.7|100|100|14" }
+    }
+  ]
+}
