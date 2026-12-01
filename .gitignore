@@ -39,3 +39,7 @@ programas/calculix/
 programas/freecad/
 # Manuais com direitos autorais
 docs/02_biblioteca/manuais/
+
+# Programas de terceiros (só consulta local)
+programas/OpenSA/
+programas/Tanh-Sinh Quadrature/
