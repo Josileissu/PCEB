@@ -315,7 +315,7 @@ public sealed partial class TemplateVigaPreMoldada
             {
                 double m = (cortes[i] + cortes[i + 1]) / 2, dx = Math.Min(m, L - m);
                 string nome = dx < cP ? "cheia" : dx < xa ? "transicao" : z.Nome;
-                r.Add(new ZonaEstriboViga { Nome = nome, X1 = cortes[i], X2 = cortes[i + 1], Esp = z.Esp, Contada = z.Contada });
+                r.Add(new ZonaEstriboViga { Nome = nome, X1 = cortes[i], X2 = cortes[i + 1], Esp = z.Esp, Contada = z.Contada, Ramos = z.Ramos, Barra = z.Barra });
             }
         }
         for (int i = 0; i < r.Count; i++) r[i].Posicionar(i == r.Count - 1, cfg);

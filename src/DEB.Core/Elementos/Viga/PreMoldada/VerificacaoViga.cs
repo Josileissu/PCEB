@@ -39,11 +39,16 @@ public sealed partial class TemplateVigaPreMoldada
     {
         var lista = new ListaVerificacoes();
         double fck = v.Numero("Fck"), cobL = v.Numero("CobLateral"), phiT = v.Numero("EstBitola");
+        // 4/6 ramos (D63, item 5): a taxa mínima (V8) com os ramos da zona de maior espaçamento; a distância entre ramos (V7), a maior das zonas
+        var zEst = zonas.Where(z => z.Contada <= 0).ToList();
+        var zMaior = zEst.OrderByDescending(z => z.Esp).ThenBy(z => z.Ramos).FirstOrDefault();
+        double distRamos = zEst.Count == 0 ? b - 2 * cobL - phiT / 10
+            : zEst.Select(z => z.Ramos).Distinct().Max(n => ArranjoEstribos(v, n, b, h, longs).MaiorDistanciaRamos(phiT / 10));
         var dv = new DadosViga
         {
             B = b, H = h, D = AlturaUtil(v), FckMPa = fck, AcoEstribo = v["EstAco"], AgregadoMm = v.Numero("DiamAgregado"),
             Protendida = v.SimNao("Protendida"), ComAba = aba.Existe,
-            EstBitola = phiT, EstRamos = 2, EstDistRamos = b - 2 * cobL - phiT / 10,
+            EstBitola = phiT, EstRamos = zMaior?.Ramos ?? 2, EstDistRamos = distRamos,
             Zonas = zonas.Where(z => z.Contada <= 0).Select(z => (z.Nome, z.Esp)).ToList(),
             VdSobreVRd2 = string.IsNullOrWhiteSpace(v[Calculo.CalculoViga.ChaveVdVRd2]) ? (double?)null : v.Numero(Calculo.CalculoViga.ChaveVdVRd2),
         };

@@ -100,18 +100,22 @@ public static class VigaRebarLayout
         double za1 = z0 + h + capa - cobT - t / 2;
         bool aberto = v["EstTipo"] == TemplateVigaPreMoldada.EstAberto;
         double sal = aberto ? Math.Max(0, v.Numero("EstSaliencia")) : 0;
-        List<Loc> Estribo(double x)
+        // eixos dos ramos do estribo de face externa em x0 e largura w (seção); null = o estribo de 2 ramos da largura toda
+        List<Loc> Estribo(double x, (double X0, double W)? e0 = null)
         {
-            if (aberto) return new List<Loc> { P(x, ya0, z0 + h + sal), P(x, ya0, za0), P(x, ya1, za0), P(x, ya1, z0 + h + sal) };
-            return new List<Loc> { P(x, ya0, za0), P(x, ya1, za0), P(x, ya1, za1), P(x, ya0, za1) };
+            double ea = e0 is { } q ? y0 + q.X0 + t / 2 : ya0, eb = e0 is { } q2 ? y0 + q2.X0 + q2.W - t / 2 : ya1;
+            if (aberto) return new List<Loc> { P(x, ea, z0 + h + sal), P(x, ea, za0), P(x, eb, za0), P(x, eb, z0 + h + sal) };
+            return new List<Loc> { P(x, ea, za0), P(x, eb, za0), P(x, eb, za1), P(x, ea, za1) };
         }
         foreach (var z in zonas)
         {
             if (z.Contada > 0) continue;   // estribos curtos das aberturas (ver aviso)
-            AdicionarConjuntos(bars, z.Posicoes, x => new BarDef
-            {
-                Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x), Closed = !aberto, Hooks135 = !aberto, Normal = Loc.UnitA,
-            });
+            // 4/6 ramos (D63, item 5): estribos iguais sobrepostos, um conjunto por estribo da seção
+            foreach (var est in TemplateVigaPreMoldada.ArranjoEstribos(v, z.Ramos, b, h, longs).Estribos)
+                AdicionarConjuntos(bars, z.Posicoes, x => new BarDef
+                {
+                    Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x, est), Closed = !aberto, Hooks135 = !aberto, Normal = Loc.UnitA,
+                });
         }
 
         // consolo lateral para outra viga: estribos de suspensão EXTRAS da alma no trecho do consolo (os mesmos da elevação do CAD)
@@ -119,8 +123,13 @@ public static class VigaRebarLayout
         int nExtra = abaC.Existe && abaC.Consolo ? Math.Max(0, v.Inteiro("ConsoloSuspQtd")) : 0;
         double x0c = abaC.Ini + cobP, x1c = abaC.Fim - cobP;
         if (nExtra > 0 && x1c > x0c)
-            AdicionarConjuntos(bars, nExtra == 1 ? new List<double> { (x0c + x1c) / 2 } : Enumerable.Range(0, nExtra).Select(i => x0c + i * (x1c - x0c) / (nExtra - 1)).ToList(),
-                x => new BarDef { Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x), Closed = !aberto, Hooks135 = !aberto, Normal = Loc.UnitA });
+        {
+            // os ramos da zona do consolo (D63, item 5)
+            var zc = zonas.FirstOrDefault(q => (x0c + x1c) / 2 >= q.X1 - 1e-6 && (x0c + x1c) / 2 <= q.X2 + 1e-6);
+            foreach (var est in TemplateVigaPreMoldada.ArranjoEstribos(v, zc?.Ramos ?? 2, b, h, longs).Estribos)
+                AdicionarConjuntos(bars, nExtra == 1 ? new List<double> { (x0c + x1c) / 2 } : Enumerable.Range(0, nExtra).Select(i => x0c + i * (x1c - x0c) / (nExtra - 1)).ToList(),
+                    x => new BarDef { Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x, est), Closed = !aberto, Hooks135 = !aberto, Normal = Loc.UnitA });
+        }
 
         // ---------------- aba e ressalto (as mesmas funções da seção do CAD) ----------------
         AbaERessalto(bars, v, cfg, b, h, L, y0, z0, e, d, avisos);

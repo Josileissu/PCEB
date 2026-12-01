@@ -61,6 +61,12 @@ public sealed class ZonaEstriboViga
     /// zona seguinte (D30, <see cref="KitDesenho.FimSemRepetir"/>).
     /// </summary>
     public double? FimFaixa { get; set; }
+    /// <summary>Ramos dos estribos da zona (2, 4 ou 6; D63, item 5): estribos iguais sobrepostos, ramos/2 por posição.</summary>
+    public int Ramos { get; set; } = 2;
+    /// <summary>Barra dos estribos da zona: "estribo" (os ramos do vão) ou "estribo_4r"… (<see cref="TemplateVigaPreMoldada.NomeBarraEstribo"/>).</summary>
+    public string Barra { get; set; } = "estribo";
+    /// <summary>Estribos por posição (ramos/2): a faixa conta "2x21 N1".</summary>
+    public int PorPosicao => TemplateVigaPreMoldada.EstribosPorPosicao(Ramos);
 
     /// <summary>Posições pela regra de faixas, sem repetir o estribo na divisa com a zona seguinte (quando não é a última).</summary>
     public void Posicionar(bool ultima, ConfiguracaoArmadura cfg)
@@ -128,7 +134,12 @@ public sealed partial class TemplateVigaPreMoldada
         P(G8, "EstZonaPonta", "Zona das pontas: comprimento", "100", "cm", min: 0,
           descricao: "A partir da face do dente (ou da ponta reta), nas duas pontas. 0 = só o espaçamento do vão."),
         P(G8, "EstEspPonta", "Zona das pontas: espaçamento", "10", "cm", min: 2),
+        P(G8, ParRamosPonta, "Zona das pontas: ramos", "2", tipo: TipoParametro.Opcao, opcoes: OpcoesRamos,
+          descricao: "D63, item 5: 4 ramos = dois estribos fechados iguais sobrepostos no meio; 6 ramos = três, encadeados. Os ramos internos " +
+                     "encostam nas barras inferiores da 1ª camada."),
         P(G8, "EstEspVao", "Vão: espaçamento", "15", "cm", min: 2),
+        P(G8, ParRamosVao, "Vão: ramos", "2", tipo: TipoParametro.Opcao, opcoes: OpcoesRamos,
+          descricao: "Ramos dos estribos do vão (2, 4 ou 6), como os das pontas."),
         P(G14, "SegEstagio", "Viga com segundo estágio de concretagem", "Não", tipo: TipoParametro.SimNao,
           descricao: "Pedido do usuário (2026-11-11): a capa (2º estágio) é concretada na obra. A seção vira \"b x h+capa\", os estribos sobem " +
                      "na capa e a peça leva um porta-estribo só para segurar os estribos; nota na prancha. A armadura superior é suprimida: vai no detalhe " +
@@ -273,6 +284,13 @@ public sealed partial class TemplateVigaPreMoldada
         }
         // sem estribo repetido na divisa entre as zonas (D30, mesma regra do pilar): a divisa fica com a zona seguinte
         for (int i = 0; i < r.Count; i++) r[i].Posicionar(i == r.Count - 1, cfg);
+        // ramos por zona (D63, item 5): "ponta…" com os das pontas, "vão" com os do vão; a barra "estribo" é a dos ramos do vão
+        int nP = RamosEstribo(v, true), nV = RamosEstribo(v, false);
+        foreach (var z in r)
+        {
+            z.Ramos = z.Nome.StartsWith("ponta", StringComparison.Ordinal) ? nP : nV;
+            z.Barra = NomeBarraEstribo(z.Ramos, nV);
+        }
         return r;
     }
 
@@ -399,7 +417,11 @@ public sealed partial class TemplateVigaPreMoldada
                 var xs = nExtra == 1 ? new List<double> { (x0c + x1c) / 2 } : Enumerable.Range(0, nExtra).Select(i => x0c + i * (x1c - x0c) / (nExtra - 1)).ToList();
                 foreach (var xx in xs) c.Linha(xx, yB + cobF, xx, topoEst, "ARM-BARRA-DETALHE");
                 double yFc = yLinha - folga;
-                c.R.Faixas.Add(FaixaContada("estribo", x0c, x1c, yFc, nExtra, yFc + 0.8 * hv, c.escV, cfg));
+                // a barra e os ramos da zona do consolo (D63, item 5)
+                var zc = zonas.FirstOrDefault(q => (x0c + x1c) / 2 >= q.X1 - 1e-6 && (x0c + x1c) / 2 <= q.X2 + 1e-6) ?? zonas.FirstOrDefault();
+                var fc = FaixaContada(zc?.Barra ?? "estribo", x0c, x1c, yFc, nExtra, yFc + 0.8 * hv, c.escV, cfg);
+                fc.Repeticoes = zc?.PorPosicao ?? 1;
+                c.R.Faixas.Add(fc);
                 c.Texto(string.Join(" / ", c.Linhas("SUSPENSÃO DO CONSOLO", "CORBEL HANGER")), (x0c + x1c) / 2, yFc - 3.2 * hv, 0.6 * hv, 1);
                 Desce();
                 yLinha -= 1.5 * hv;
@@ -543,8 +565,11 @@ public sealed partial class TemplateVigaPreMoldada
         {
             double t = phiT / 20;
             // a linha do estribo pela face (a cobrimento do concreto), não pelo eixo (pedido do engenheiro, 27/11/2026); a forma da
-            // relação (FormaEstribo) já tem essas medidas externas
-            c.Retangulo(sx0 + cobL, sy0 + cobF, sx0 + b - cobL, sy1 + capa - cobT, "ARM-BARRA-DETALHE");
+            // relação (FormaEstribo) já tem essas medidas externas. 4/6 ramos (D63, item 5): os estribos iguais sobrepostos da zona do corte
+            var zCorte = zonas.Where(z => z.Contada <= 0).FirstOrDefault(z => xCorte >= z.X1 - 1e-6 && xCorte <= z.X2 + 1e-6)
+                         ?? zonas.OrderBy(z => Math.Min(Math.Abs(xCorte - z.X1), Math.Abs(xCorte - z.X2))).First();
+            foreach (var (ex0, ew) in ArranjoEstribos(v, zCorte.Ramos, b, h, longs).Estribos)
+                c.Retangulo(sx0 + ex0, sy0 + cobF, sx0 + ex0 + ew, sy1 + capa - cobT, "ARM-BARRA-DETALHE");
             int nPorta = capa > 0 ? Math.Max(0, v.Inteiro("PortaEstriboQtd")) : 0;
             if (nPorta > 0)
             {
@@ -616,12 +641,14 @@ public sealed partial class TemplateVigaPreMoldada
             Math.Max(v.Numero("CobFundo"), Math.Max(v.Numero("CobTopo"), v.Numero("CobLateral"))));
 
     /// <summary>Forma do estribo (fechado com ganchos, ou U aberto com a saliência) para a relação e a descrição.</summary>
-    private static BarraTemplate FormaEstribo(ValoresTemplate v, ConfiguracaoArmadura cfg, double b, double h, double x, double y)
+    /// <param name="largura">Largura externa (4/6 ramos: a de cada estribo igual, <see cref="ArranjoEstribos"/>); null = b − 2·cobrimento.</param>
+    private static BarraTemplate FormaEstribo(ValoresTemplate v, ConfiguracaoArmadura cfg, double b, double h, double x, double y,
+        double? largura = null, string nome = "estribo")
     {
         double cobL = v.Numero("CobLateral"), cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo");
-        double w = b - 2 * cobL, hh = h + Capa(v) - cobF - cobT, phi = v.Numero("EstBitola");   // 2º estágio: sobe na capa
+        double w = largura ?? b - 2 * cobL, hh = h + Capa(v) - cobF - cobT, phi = v.Numero("EstBitola");   // 2º estágio: sobe na capa
         string aco = v["EstAco"];
-        var bt = new BarraTemplate { Nome = "estribo", Bitola = phi, Aco = aco, Estribo = true, Escala = 0, Quantidade = 1 };
+        var bt = new BarraTemplate { Nome = nome, Bitola = phi, Aco = aco, Estribo = true, Escala = 0, Quantidade = 1 };
         if (v["EstTipo"] == EstAberto)
         {
             double sal = Math.Max(0, v.Numero("EstSaliencia"));

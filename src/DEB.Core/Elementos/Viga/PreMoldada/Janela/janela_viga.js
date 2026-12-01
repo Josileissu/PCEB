@@ -94,6 +94,7 @@
   const C = (path, label, o = {}) => `<label class="ck${o.wide ? ' wide' : ''}"${attrs(o)}><input type="checkbox" data-p="${path}" data-t="${o.simnao ? 'sn' : 'b'}"${(o.simnao ? get(viga(), path) === 'Sim' : get(viga(), path)) ? ' checked' : ''}><span>${label}</span></label>`;
   const card = (id, titulo, corpo, o = {}) => `<details class="card" data-card="${id}"${o.iff ? ` data-if="${o.iff}"` : ''}${(est.fechados || []).includes(id) ? '' : ' open'}><summary>${titulo}</summary><div class="cbody">${corpo}</div></details>`;
   const ops = l => (l || []).map(s => [s, s]);
+  const RAMOS = [['2', '2 ramos'], ['4', '4 ramos'], ['6', '6 ramos']];   // estribos da alma por zona (D63, item 5)
   // tabelas editáveis dos cartões com colunas de largura ajustável (arrastando a divisa do cabeçalho, como as divisórias da janela;
   // duplo clique volta ao padrão). As larguras iniciais (px) mostram o conteúdo inteiro — bitola "12,7" no seletor, "kgf/m²" — e a
   // tabela rola na horizontal dentro do cartão quando a coluna de dados é estreita. Ficam gravadas nas preferências (localStorage).
@@ -203,6 +204,7 @@
     const det = `<div class="grid2">
       ${S('valores.EstBitola', 'Estribo: bitola', ops(o.bitolasEstribo), { un: 'mm' })}${F('valores.EstEspVao', 'Estribo no vão', 'cm')}
       ${F('valores.EstZonaPonta', 'Zona das pontas', 'cm')}${F('valores.EstEspPonta', 'Estribo nas pontas', 'cm')}
+      ${S('valores.EstRamosPonta', 'Ramos nas pontas', RAMOS, { tip: '4 ramos = 2 estribos iguais sobrepostos; 6 ramos = 3 (D63, item 5)' })}${S('valores.EstRamosVao', 'Ramos no vão', RAMOS, { tip: '4 ramos = 2 estribos iguais sobrepostos; 6 ramos = 3 (D63, item 5)' })}
       ${F('valores.Quantidade', 'Quantidade de peças', '')}${C('valores.Alcas', 'Alças de içamento', { simnao: true })}
     </div><p class="nota">Partida do padrão do escritório: o cálculo só reforça (D40).</p>`;
     const rad = (path, lista, cur) => (lista || []).map(q => `<label class="rd${q.ativo ? '' : ' dis'}"><input type="radio" name="${path}" data-p="${path}" data-t="s" value="${q.id}"${cur === q.id ? ' checked' : ''}${q.ativo ? '' : ' disabled'}><span>${esc(q.rotulo)}${q.ativo ? '' : ' — em breve'}</span></label>`).join('');

@@ -268,7 +268,8 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         double acima = alcas ? v.Numero("AlcaAcima") : 0;
         double yE = y - (alcas ? 12 : 8) * hv - acima - h - Math.Max(ress.Altura, capa); // folga para a cadeia e o rótulo das alças (e o ressalto/capa)
         // a seção do vão passa pela aba (se a aba não pega o meio da viga, o corte vai para o meio dela)
-        var cortes = CortesForma(e, d, L, aba.Existe && !aba.Em(L / 2) ? (aba.Ini + aba.Fim) / 2 : (double?)null);
+        // 4/6 ramos com ramos diferentes nas pontas e no vão (D63, item 5): uma seção a mais na zona da ponta esquerda
+        var cortes = CortesDaFolha(v, e, d, L, aba, poligonal: sp != null);
         // terça T (D57): uma seção na ponta cheia (o estribo fechado) antes da do vão (a perna única)
         if (sp?.Familia == FamiliaSecaoViga.TercaT && !e.TemDente && !d.TemDente)
         {
@@ -303,6 +304,13 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         // fretagem: estribos das pontas até o fim da transferência das cordoalhas aderentes (NBR 6118 9.4.5.2)
         var fret = Fretagem(cords, h, L, e, d, v.Numero("FcjSaque"), v.SimNao("LiberacaoGradual"));
         var zonas = ZonasComAberturas(v, cfg, ZonasEstribos(v, cfg, L, e, d, fret.E, fret.D), abs);
+        if (sp != null)
+        {
+            // seção poligonal (D57): o arranjo da família manda nos estribos — 4/6 ramos ficam de fora (D63, item 5)
+            if (RamosEstribo(v, true) != 2 || RamosEstribo(v, false) != 2)
+                r.Avisos.Add("Estribos de 4/6 ramos: não se aplicam à seção poligonal (I, calha, terça), que usa o arranjo próprio da família — desenhada com o padrão dela.");
+            foreach (var z in zonas) { z.Ramos = 2; z.Barra = "estribo"; }
+        }
         // terça T (D57): estribo fechado nas pontas cheias (até o meio da transição), perna única no resto
         double xCheia = 0, cPTerca = 0;
         if (sp?.Familia == FamiliaSecaoViga.TercaT)
@@ -356,7 +364,10 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         double xEst = xSA + bSec + wAba + 22 * hc, xFimFormas = xEst;
         ExtremidadeViga ExtDoCorte(double xc) => xc < L / 2 && e.TemDente && xc < e.CompDente ? e : xc > L / 2 && d.TemDente && xc > L - d.CompDente ? d : null;
         var vaos = cortes.Where(q => ExtDoCorte(q.X) == null).ToList();
-        string idVao = vaos.Where(q => !corteAbertura.ContainsKey(q.Id)).Select(q => q.Id).FirstOrDefault()
+        // a seção da zona da ponta com outros ramos (D63, item 5) não é a "do vão"
+        string idPonta = sp != null ? null : cortes.Where(q => ExtDoCorte(q.X) == null && !corteAbertura.ContainsKey(q.Id))
+            .Where(q => zonas.Any(z => z.Contada <= 0 && z.Barra != "estribo" && q.X >= z.X1 - 1e-6 && q.X <= z.X2 + 1e-6)).Select(q => q.Id).FirstOrDefault();
+        string idVao = vaos.Where(q => !corteAbertura.ContainsKey(q.Id) && q.Id != idPonta).Select(q => q.Id).FirstOrDefault()
                        ?? vaos.Select(q => q.Id).FirstOrDefault() ?? cortes.Select(q => q.Id).FirstOrDefault() ?? "";
         var formasSec = new Dictionary<string, List<BarraTemplate>>();
         void Forma(string id, BarraTemplate f)
@@ -367,7 +378,15 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         }
         if (zonas.Count > 0)
         {
-            if (sp == null) Forma(idVao, FormaEstribo(v, cfg, b, h, 0, 0));
+            if (sp == null)
+                // uma forma por barra de estribos da alma (D63, item 5: 4/6 ramos = estribo mais estreito, iguais sobrepostos); a do vão
+                // ao lado da seção do vão e a da ponta (outros ramos) ao lado da seção da ponta
+                foreach (var g in zonas.GroupBy(z => z.Barra).OrderBy(g => g.Key == "estribo" ? 0 : 1))
+                {
+                    var arr = ArranjoEstribos(v, g.First().Ramos, b, h, longs);
+                    foreach (var a0 in arr.Avisos) if (!r.Avisos.Contains(a0)) r.Avisos.Add(a0);
+                    Forma(g.Key == "estribo" ? idVao : idPonta ?? idVao, FormaEstribo(v, cfg, b, h, 0, 0, arr.Largura, g.Key));
+                }
             else
             {
                 // seção poligonal: as peças do padrão no lugar do estribo retangular (a 1ª é o "estribo" das zonas)
@@ -722,7 +741,8 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
     /// <summary>Peso (kg) da armadura passiva de uma peça pelas regras da RA (estribos: um por posição das zonas; sem as alças).</summary>
     public static double PesoPassivo(ResultadoTemplate r, ConfiguracaoArmadura cfg, List<ZonaEstriboViga> zonas, int estribosAba = 1) =>
         r.Barras.Where(b => !Tabelas.TabelaBarras.EhCordoalha(b.Aco))
-                .Sum(b => MedidaBarra.Peso(b, cfg) * (b.Nome == "estribo" ? Math.Max(1, zonas.Sum(z => z.Posicoes.Count))
+                .Sum(b => MedidaBarra.Peso(b, cfg) * (zonas.Any(z => z.Barra == b.Nome)
+                                                      ? Math.Max(1, zonas.Where(z => z.Barra == b.Nome).Sum(z => z.Posicoes.Count * z.PorPosicao))   // 4/6 ramos: ramos/2 por posição
                                                   : b.Nome == "abaestribo" ? Math.Max(1, estribosAba) : 1));
 
     /// <summary>Peso (kg) das cordoalhas de protensão de uma peça (sem as alças, que também são CP).</summary>
