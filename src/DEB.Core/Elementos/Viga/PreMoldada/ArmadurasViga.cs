@@ -295,6 +295,8 @@ public sealed partial class TemplateVigaPreMoldada
         if (cordSup.Count > 0) y = CordoalhasEmElevacao(c, cordSup, h, L, e, d, yTopo - 6 * hv, superiores: true) + 1 * hv;
         double capa = Capa(v);
         foreach (var l in cima) { BarraLongitudinal(c, l, aco, y, esc, L); y -= passo; }
+        // armadura da aba de laje em cima, com as de cima da viga (D63, item 17: antes ia no meio das de baixo)
+        if (aba.Existe && AbaLongitudinal(c, v, aba, y)) y -= passo;
         // 2º estágio: o porta-estribo (só segura os estribos que sobem na capa) numa linha própria
         int nPorta = capa > 0 ? Math.Max(0, v.Inteiro("PortaEstriboQtd")) : 0;
         if (nPorta > 0)
@@ -399,7 +401,6 @@ public sealed partial class TemplateVigaPreMoldada
         }
         // ordem (pedido do usuário, 30/11/2026): as do fundo (inferiores e grampo do dente), depois as do nível do dente
         y = DenteBarras(c, v, b, L, e, d, y, grampos: true);
-        if (aba.Existe && AbaLongitudinal(c, v, aba, y)) y -= passo;
         if (RessaltoLongitudinal(c, v, ress, L, y)) y -= passo;
         y = DenteBarras(c, v, b, L, e, d, y, grampos: false);
         y = CantInfBarras(c, v, L, e, d, y);

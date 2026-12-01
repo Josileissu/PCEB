@@ -238,7 +238,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         // ---------------- fôrmas em planta ----------------
         y -= 7 * hv;
         TituloVista(c, "FÔRMAS EM PLANTA", "FORMWORK PLAN", 0, y, escV);
-        double yP = y - 10 * hv - b - aba.LargE; // fundo da planta (face de y = 0); folga para a 2ª linha da cadeia dos furos
+        double yP = y - 13 * hv - b - aba.LargE; // fundo da planta (face de y = 0); folga para a cadeia dos furos e o texto deles (D63)
         DesenharPlanta(c, v, b, L, e, d, yP, aba);
         RessaltoEmPlanta(c, ress, b, L, yP);
 
@@ -535,7 +535,9 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         if (v.SimNao("Alcas"))
             foreach (double xa in PosicaoAlcas(v, b, L, e, d))
                 c.Linha(xa - v.Numero("AlcaEntre") / 2, yP + b / 2, xa + v.Numero("AlcaEntre") / 2, yP + b / 2, "ARM-ALCA");
-        // furos de pino
+        // furos de pino (D63, item 16): as cotas deles em 1:30 (menores que as da vista) e o texto acima da viga, com chamada
+        const double EscFuros = 30;
+        double hf = hv * EscFuros / esc;
         var pontosFuros = new List<double>();
         foreach (var (x, esq) in new[] { (e, true), (d, false) })
         {
@@ -543,14 +545,17 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
             double xf = esq ? x.DistFuro : L - x.DistFuro;
             var ys = PosicoesNaLargura(x.Furos, b).ToList();
             foreach (var yy in ys) c.R.Circulos.Add(new CirculoTemplate { X = xf, Y = yP + yy, Raio = rf, Layer = "ARM-FURO" });
-            // "1 Furo / ø32 mm" fora da ponta e a cota na largura
-            double xt = esq ? -6 * hv : L + 6 * hv;
-            int al = esq ? 2 : 0;
+            // "1 Furo / ø32 mm" acima da viga, para dentro da peça, com a chamada descendo até o furo de cima
+            double s = esq ? 1 : -1, xt = xf + s * 7 * hv, yt = yP + b + a.LargE + 5 * hv;
+            int al = esq ? 0 : 2;
             string rot = c.Idioma == IdiomaDesenho.EN ? $"{x.Furos} Hole{(x.Furos > 1 ? "s" : "")}" : $"{x.Furos} Furo{(x.Furos > 1 ? "s" : "")}";
-            c.Texto(rot, xt, yP + b / 2 + 0.4 * hv, 0.9 * hv, al);
-            c.Texto($"ø{Num(v.Numero("FuroDiam"), "0.#")} mm", xt, yP + b / 2 - 1.2 * hv, 0.9 * hv, al);
-            double xr = esq ? 0 : L, xc = esq ? -2.5 * hv : L + 2.5 * hv;
-            CadeiaV(c, new[] { yP, yP + b }.Concat(ys.Select(q => yP + q)), xr, xc, esc);
+            c.Texto(rot, xt, yt + 0.4 * hv, 0.9 * hv, al);
+            c.Texto($"ø{Num(v.Numero("FuroDiam"), "0.#")} mm", xt, yt - 1.2 * hv, 0.9 * hv, al);
+            double yTopoFuro = yP + ys.Max();
+            c.Linha(xt - s * 0.5 * hv, yt + 0.8 * hv, xt - s * 2 * hv, yt + 0.8 * hv, "ARM-TEXTO-FORMA");
+            c.Linha(xt - s * 2 * hv, yt + 0.8 * hv, xf + s * rf * 0.7, yTopoFuro + rf * 0.7, "ARM-TEXTO-FORMA");
+            double xr = esq ? 0 : L, xc = esq ? -2.5 * hf : L + 2.5 * hf;
+            CadeiaV(c, new[] { yP, yP + b }.Concat(ys.Select(q => yP + q)), xr, xc, EscFuros);
             pontosFuros.AddRange(esq ? new[] { 0, xf, x.TemDente ? x.CompDente : xf } : new[] { L, xf, x.TemDente ? L - x.CompDente : xf });
         }
         // cotas: furos em cima; dente | vão | dente e o total embaixo
@@ -560,8 +565,8 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
             var p = pontosFuros.Distinct().OrderBy(q => q).ToList();
             var pe = p.Where(q => q <= Math.Max(e.CompDente, e.DistFuro) + 1e-6).ToList();
             var pd = p.Where(q => q >= L - Math.Max(d.CompDente, d.DistFuro) - 1e-6).ToList();
-            if (pe.Count > 1) CadeiaH(c, pe, yP + b, yP + b + a.LargE + 2.5 * hv, esc);
-            if (pd.Count > 1) CadeiaH(c, pd, yP + b, yP + b + a.LargE + 2.5 * hv, esc);
+            if (pe.Count > 1) CadeiaH(c, pe, yP + b, yP + b + a.LargE + 2.5 * hf, EscFuros);
+            if (pd.Count > 1) CadeiaH(c, pd, yP + b, yP + b + a.LargE + 2.5 * hf, EscFuros);
         }
         if (e.TemDente || d.TemDente) CadeiaH(c, PontosComprimento(L, e, d), yP, yP - a.LargD - 3 * hv, esc);
         c.Cota(0, yP, L, yP, L / 2, yP - a.LargD - 6 * hv, 0, esc);
@@ -576,6 +581,9 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         double h = v.Numero("H");
         double cg = new VigaPreMoldadaModelo { B = b, H = h, L = L, ExtE = e, ExtD = d, Aba = LerAba(v, h, L, e, d, null) }.CentroDeGravidade();
         var (x1, x2) = KitDesenho.PosicaoAlcas(L, cg, v.Numero("AlcaPct"), v.Numero("AlcaX1"), v.Numero("AlcaX2"));
+        // D63, item 18: a posição automática em centímetro inteiro (as cotas saíam 83,6 / 250,8); a digitada fica como está
+        if (v.Numero("AlcaX1") <= 0) x1 = Math.Round(x1, MidpointRounding.AwayFromZero);
+        if (v.Numero("AlcaX2") <= 0) x2 = Math.Round(x2, MidpointRounding.AwayFromZero);
         return new[] { x1, x2 };
     }
 

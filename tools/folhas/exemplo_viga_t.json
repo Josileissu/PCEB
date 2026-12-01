@@ -91,6 +91,37 @@
           "legenda": "NOMENCLATURA E POSICIONAMENTO DAS CORDOALHAS (1:15)"
         }
       ]
+    },
+    {
+      "nome": "aba_um_lado_grampo",
+      "base": "aba_laje_estribo",
+      "legenda": "Aba de laje de um lado só, modo Grampo: perna de 40φ descendo pela face oposta da alma (croqui do engenheiro).",
+      "valores": {
+        "Aba": "Direita (L)",
+        "AbaEstForma": "Grampo (U aberto para a alma)"
+      },
+      "recortes": [
+        {
+          "nome": "bb",
+          "caixa": [
+            1300,
+            270,
+            1600,
+            460
+          ],
+          "legenda": "SEÇÃO B-B - ARMADURA"
+        },
+        {
+          "nome": "planta",
+          "caixa": [
+            0,
+            100,
+            900,
+            420
+          ],
+          "legenda": "FÔRMAS EM PLANTA (furos)"
+        }
+      ]
     }
   ]
 }

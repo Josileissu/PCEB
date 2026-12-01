@@ -256,7 +256,15 @@ public sealed partial class TemplateVigaPreMoldada
         if (yCima - yPonta < 2 || Math.Abs(xPonta - xFundo) < 2) return null;
         double sobe = a.Largura > 0 ? (zp - z0) / a.Largura : 0;   // o fundo da aba sobe da alma para a ponta
         double yFundo = Math.Max(sy0 + cobF + t, yPonta - sobe * Math.Abs(xPonta - xFundo));
-        return new List<(double X, double Y)> { (xFundo, yCima), (xPonta, yCima), (xPonta, yPonta), (xFundo, yFundo) };
+        var g = new List<(double X, double Y)> { (xFundo, yCima), (xPonta, yCima), (xPonta, yPonta), (xFundo, yFundo) };
+        // D63, item 19 (croqui do engenheiro): com aba de um lado só, o grampo desce pela face oposta da alma numa perna de 40φ
+        // (ancoragem), sem passar do cobrimento do fundo. Com abas dos dois lados é a barra única (PoligonoGrampoUnicoAba).
+        if (a.Lados == 1 && !EstriboNaAba(v, a))
+        {
+            double yPerna = Math.Max(sy0 + cobF + t, yFundo - 40 * v.Numero("AbaEstBitola") / 10);
+            if (yFundo - yPerna > 1) g.Add((xFundo, yPerna));
+        }
+        return g;
     }
 
     /// <summary>
@@ -514,8 +522,8 @@ public sealed partial class TemplateVigaPreMoldada
             if (g0 == null) return null;
             var g = Geometria.Secao.DeslocamentoPoligono.MedidaExterna(g0.Select(q => (q.X, q.Y)).ToList(), false, v.Numero("AbaEstBitola") / 20).Select(q => (X: q.Y, Y: q.Z)).ToList();
             double gx = g.Min(q => q.X), gy = g.Min(q => q.Y);
-            var bg = new BarraTemplate { Nome = "abaestribo", Bitola = v.Numero("AbaEstBitola"), Aco = v["EstAco"], Escala = 0, Quantidade = 1,
-                Formatos = { FormatoSegmento.Linha, FormatoSegmento.Linha, FormatoSegmento.Linha } };
+            var bg = new BarraTemplate { Nome = "abaestribo", Bitola = v.Numero("AbaEstBitola"), Aco = v["EstAco"], Escala = 0, Quantidade = 1 };
+            for (int i = 0; i < g.Count - 1; i++) bg.Formatos.Add(FormatoSegmento.Linha);
             bg.Vertices.AddRange(g.Select(q => (q.X - gx + x, q.Y - gy + y)));
             return bg;
         }
