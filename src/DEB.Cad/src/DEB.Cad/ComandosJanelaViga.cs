@@ -151,7 +151,7 @@ public sealed class ComandosJanelaViga
 /// O CAD como hospedeiro da janela (D56): lê as vigas do desenho ativo (análises do ARMVIGAANALISE e detalhamentos de viga com os
 /// valores no bloco), aplica pelo ARMVIGAJANELAAPLICAR e abre os diálogos de arquivo. Sem regra de engenharia.
 /// </summary>
-internal sealed class HospedeiroCad : IHospedeiroJanelaViga
+internal sealed class HospedeiroCad : IHospedeiroJanelaViga, IHospedeiroDentesViga
 {
     private readonly IWin32Window _dono;
     public HospedeiroCad(IWin32Window dono) { _dono = dono; }
@@ -232,6 +232,15 @@ internal sealed class HospedeiroCad : IHospedeiroJanelaViga
         return dados.Id.StartsWith("a:", StringComparison.Ordinal) || dados.Id.StartsWith("b:", StringComparison.Ordinal)
             ? $"Aplicando a viga {dados.Nome} no desenho… (resultado na linha de comando)"
             : $"Viga {dados.Nome} nova: indique no desenho o ponto de inserção do detalhamento.";
+    }
+
+    /// <summary>O catálogo de dentes editado na janela (D67) fica na configuração do usuário, como o do ARMDENTES.</summary>
+    public string GravarDentes(List<TipoDente> catalogo)
+    {
+        Plugin.Config.Dentes = catalogo;
+        TemplateVigaPreMoldada.CatalogoDentes = catalogo;
+        Plugin.SalvarConfig();
+        return "Catálogo de dentes gravado na configuração do usuário (o mesmo do ARMDENTES).";
     }
 
     public string SalvarArquivo(string nomeSugerido, string extensao, string conteudo)

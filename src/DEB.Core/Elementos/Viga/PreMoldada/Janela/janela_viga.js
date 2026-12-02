@@ -57,6 +57,9 @@
       }
       case 'exportar': return m.formato === 'pdf' ? Object.assign(r, { corpo: corpoDemo(), nome: 'relatorio.pdf' }) : Object.assign(r, { html: documentoDemo(), nome: nomeArq() + '_relatorio.html', semHospedeiro: true });
       case 'aplicar': return erro('Demonstração: não há desenho para aplicar.');
+      case 'dentes': return DEMO.dentes && DEMO.dentes[m.viga.id] ? Object.assign(r, JSON.parse(JSON.stringify(DEMO.dentes[m.viga.id])), { id: m.id }) : erro('Demonstração: sem os dentes desta viga.');
+      case 'desenharDente': return erro('Demonstração (sem o núcleo): o desenho não acompanha a edição — abra a janela pelo CAD ou pelo Revit.');
+      case 'gravarDentes': return erro('Demonstração: o catálogo de dentes só é gravado pelo CAD ou pelo Revit.');
       case 'corrigir': return erro('Demonstração: a correção recalcula a viga — abra a janela pelo CAD ou pelo Revit.');
       default: return erro('Demonstração: pedido "' + m.pedido + '" não disponível.');
     }
@@ -71,7 +74,7 @@
   if (Q.has('un')) est.un = Q.get('un') === 'kN' ? 'kN' : 'tf';
   if (Q.has('inf')) est.hInf = clamp(parseInt(Q.get('inf'), 10) || 270, 120, 900);
   // parâmetros de teste na URL (tema, unidades…) valem só nesta abertura: não vão para as preferências gravadas
-  const SEM_GRAVAR = ['tema', 'un', 'inf', 'ocultar', 'aba'].some(k => Q.has(k));
+  const SEM_GRAVAR = ['tema', 'un', 'inf', 'ocultar', 'aba', 'dlg'].some(k => Q.has(k));
   function gravarPref() { if (SEM_GRAVAR) return; try { localStorage.setItem(CHAVE, JSON.stringify({ un: est.un, tema: est.tema, aba: est.aba, hInf: est.hInf, inf: est.inf, cols: est.cols, larg: est.larg, fechados: est.fechados, colunas: est.colunas })); } catch (e) { } }
   const item = () => est.vigas[est.sel];
   const viga = () => item() ? item().viga : null;
@@ -154,6 +157,7 @@
       ${F('valores.CobLateral', 'cobr. laterais', 'cm')}${F('valores.CobPontas', 'cobr. pontas', 'cm')}
       ${C('valores.CobAlternativa', 'Cobrimento como alternativa projetual', { wide: true, simnao: true, tip: 'D59: cobrimento abaixo do mínimo normativo (NBR 6118 Tab. 7.2 com as reduções da NBR 9062) adotado pelo engenheiro, sob responsabilidade dele: a verificação sai CONFERIR (alternativa projetual), não NÃO ATENDE' })}
       ${S('valores.ExtE', 'Ponta esquerda', ops(o.opExtE))}${S('valores.ExtD', 'Ponta direita', ops(o.opExtE))}
+      <button type="button" class="mini wide" data-dlg="dentes" title="Catálogo de dentes Gerber (forma e armadura), dentes calculados e consolo/aba desta viga">Dentes e consolos…</button>
       ${C('valores.SegEstagio', 'Capa de 2º estágio', { wide: true, simnao: true })}
       ${F('valores.SegEstagioCapa', 'espessura da capa', 'cm', { iff: 'capa' })}${F('entrada.fckCapa', 'fck da capa', 'MPa', { iff: 'capa' })}
       ${S('valores.SegEstagioA', 'Capa: a (momentos nulos)', ops(o.opSegEstagioA), { iff: 'capa', wide: true, tip: 'NBR 6118, 14.6.2.2: distância entre os pontos de momento nulo da mesa colaborante (ℓ = vão de cálculo)' })}
@@ -560,6 +564,180 @@
   $('corrFechar').addEventListener('click', () => { $('corr').hidden = true; });
   $('corr').addEventListener('click', e => { if (e.target === $('corr')) $('corr').hidden = true; });
 
+  // ================================================================== DENTES GERBER E CONSOLOS (D63, item 3; D67)
+  // Janela própria: o catálogo de dentes (forma e armadura de cada tipo, desenhado pelo núcleo na ponta desta viga), os dentes que a
+  // análise calculou e a aba/consolo lateral. Dente com "armadura fixa" não é recalculado: a análise confere o que está aqui.
+  const RETA = 'Reta';
+  let dg = null, dgT = 0, dgN = 0;
+  const dgTipo = () => dg && (dg.calc ? (dg.dados.calculados || [])[dg.sel] : dg.cat[dg.sel]);
+  const dgLimpo = t => { const o = {}; ['Nome', 'Descricao', 'ArmaduraFixa'].concat(dg.dados.campos.map(c => c.nome)).forEach(k => { o[k] = t[k]; }); return o; };
+  const dgNomeLivre = base => { let n = base, k = 2; while (dg.cat.some(t => String(t.Nome).toLowerCase() === n.toLowerCase())) n = `${base} ${k++}`; return n; };
+  async function abrirDentes(aba, nomeSel) {
+    const it = item(); if (!it) return;
+    try {
+      const r = await pedir('dentes', { viga: it.viga });
+      dg = { it, dados: r, aba: aba === 'consolo' ? 'consolo' : 'dentes', cat: r.catalogo.map(t => Object.assign({}, t, { _orig: t.Nome })), sel: 0, calc: false, sujo: false };
+      const acha = n => dg.cat.find(t => t.Nome === n) || null;
+      dg.pontas = { e: acha(r.pontas.e), d: acha(r.pontas.d) };
+      const i = dg.cat.indexOf(acha(nomeSel) || dg.pontas.e || dg.pontas.d); if (i >= 0) dg.sel = i;
+      $('dgViga').textContent = '— ' + (it.viga.valores.Nome || 'viga');
+      $('dg').hidden = false; dgMostrar();
+    } catch (e) { toast('Dentes: ' + e.message, true); }
+  }
+  function dgFechar() { clearTimeout(dgT); dg = null; $('dg').hidden = true; $('dgCorpo').innerHTML = ''; }
+  function dgRodape() {
+    $('dgGravar').disabled = !dg.sujo; $('dgFechar').textContent = dg.sujo ? 'Descartar e fechar' : 'Fechar';
+    $('dgNota').textContent = dg.dados.erroCalculo ? 'A viga não calcula: ' + dg.dados.erroCalculo
+      : dg.aba === 'dentes' ? dg.dados.notaGravar || '' : 'Os campos da aba valem na hora, como na aba ARMADURAS; a seção e as verificações acompanham o recálculo.';
+  }
+  function dgMostrar() {
+    if (!dgTipo()) { dg.calc = false; dg.sel = 0; }
+    document.querySelectorAll('[data-dgaba]').forEach(b => b.classList.toggle('on', b.dataset.dgaba === dg.aba));
+    const c = $('dgCorpo'); c.classList.toggle('cons', dg.aba === 'consolo');
+    c.innerHTML = dg.aba === 'consolo' ? dgConsoloHTML() : `<div id="dgLista">${dgListaHTML()}</div><div>${dgCamposHTML()}</div><div>${dgDesenhoHTML()}</div>`;
+    dgRodape();
+  }
+  const dgVerHTML = (l, vazio) => (l || []).length ? `<table class="dgver">${l.map(x => `<tr><td><b>${esc(x.codigo)}</b></td><td>${esc(x.descricao)}${x.dica && x.sit !== 'ok' ? `<small>${esc(x.dica)}</small>` : ''}</td><td>${esc(x.valor)}</td><td>${esc(x.limite)}</td><td><span class="pill ${x.sit}">${esc(x.situacao)}</span></td></tr>`).join('')}</table>` : `<p class="nota">${vazio}</p>`;
+  function dgListaHTML() {
+    const lado = p => p === 'e' ? 'ponta esq.' : 'ponta dir.';
+    const li = (t, k, calc) => {
+      const uso = calc ? (t.pontas || []).map(lado) : ['e', 'd'].filter(p => dg.pontas[p] === t).map(lado);
+      return `<li class="${!!dg.calc === calc && dg.sel === k ? 'sel' : ''}" data-dgsel="${k}" data-dgcalc="${calc ? 1 : ''}"><b>${esc(t.Nome || '(sem nome)')}</b><small>${esc(vir(t.Altura))} × ${esc(vir(t.Comprimento))} cm</small>`
+        + `${uso.map(u => `<span class="dgtag p">${u}</span>`).join('')}${t.ArmaduraFixa ? '<span class="dgtag">armadura fixa</span>' : ''}</li>`;
+    };
+    const ponta = (p, rot) => `<label class="f"><span>${rot}</span><div class="iu"><select data-dgponta="${p}"><option value="-1">${RETA}</option>${dg.cat.map((t, k) => `<option value="${k}"${dg.pontas[p] === t ? ' selected' : ''}>${esc(t.Nome)}</option>`).join('')}</select></div></label>`;
+    const calc = dg.dados.calculados || [];
+    return `<div class="tt">PONTAS DESTA VIGA</div>${ponta('e', 'Ponta esquerda')}${ponta('d', 'Ponta direita')}`
+      + `<div class="tt">CATÁLOGO DE DENTES</div><ul class="dglista">${dg.cat.map((t, k) => li(t, k, false)).join('') || '<li class="vazio">sem tipos</li>'}</ul>`
+      + '<div class="dgbts"><button type="button" class="mini" data-dgac="novo">+ novo</button><button type="button" class="mini" data-dgac="dup">duplicar</button><button type="button" class="mini" data-dgac="del">excluir</button></div>'
+      + (calc.length ? `<div class="tt">CALCULADOS PARA ESTA VIGA</div><ul class="dglista">${calc.map((t, k) => li(t, k, true)).join('')}</ul><p class="nota">Armadura que a análise propõe para as pontas (tipo sem armadura fixa). Só leitura: para alterar à mão, guarde no catálogo.</p>` : '');
+  }
+  function dgCamposHTML() {
+    const t = dgTipo(); if (!t) return '<p class="vazio">Nenhum tipo de dente: crie um com "+ novo".</p>';
+    const ro = !!dg.calc, grupos = [];
+    dg.dados.campos.forEach(c => { let g = grupos.find(x => x.n === c.grupo); if (!g) grupos.push(g = { n: c.grupo, l: [] }); g.l.push(c); });
+    const campo = c => {
+      const off = ro || (c.armadura && !t.ArmaduraFixa) ? ' disabled' : '', a = `data-dc="${c.nome}"${off}`;
+      const ctl = c.tipo === 'bitola' ? `<select ${a}>${opcoesArm(c.opcoes, t[c.nome])}</select>` : `<input type="text" inputmode="decimal" ${a} value="${esc(vir(t[c.nome]))}">`;
+      return `<label class="f" title="mín. ${esc(vir(c.min))} · máx. ${esc(vir(c.max))}"><span>${esc(c.rotulo)}</span><div class="iu">${ctl}<i>${esc(c.unidade)}</i></div></label>`;
+    };
+    const cab = `<div class="dggrid"><label class="f wide"><span>Nome do tipo</span><div class="iu"><input type="text" class="txt" data-dc="Nome"${ro ? ' disabled' : ''} value="${esc(t.Nome)}"></div></label>`
+      + `<label class="f wide"><span>Descrição</span><div class="iu"><input type="text" class="txt" data-dc="Descricao"${ro ? ' disabled' : ''} value="${esc(t.Descricao)}"></div></label></div>`;
+    const fixa = ro ? '<button type="button" class="mini" data-dgac="guardar" title="Copia este dente para o catálogo com a armadura fixa e aponta a ponta da viga para ele">Guardar no catálogo e fixar</button>'
+      : `<label class="ck" title="Marcado: a análise não recalcula a armadura deste dente — confere a que está aqui. Desmarcado: o tipo dá a forma e a análise propõe a armadura de cada viga."><input type="checkbox" data-dc="ArmaduraFixa"${t.ArmaduraFixa ? ' checked' : ''}><span>Armadura fixa (não recalcular)</span></label>`
+        + (t.ArmaduraFixa ? '' : '<p class="nota" style="margin:0 0 4px">A armadura abaixo é o ponto de partida: a análise calcula a de cada viga. Marque "armadura fixa" para editar.</p>');
+    return cab + grupos.map((g, k) => `${k === 1 ? fixa : ''}<div class="tt">${esc(g.n.toUpperCase())}</div><div class="dggrid">${g.l.map(campo).join('')}</div>`).join('');
+  }
+  function dgSvgHTML(t, erro) {
+    return `<div class="dgdes">${t.svg || ''}</div><ul class="dgleg">${(t.legenda || []).map(l => `<li><i class="${esc(l.cls)}"></i>${esc(l.texto)}</li>`).join('')}</ul>`
+      + (t.avisos || []).concat(erro ? [erro] : []).map(a => `<p class="dgav">${esc(a)}</p>`).join('');
+  }
+  function dgDesenhoHTML() {
+    const t = dgTipo(); if (!t) return '';
+    return `<div id="dgSvg">${dgSvgHTML(t)}</div><div class="tt">VERIFICAÇÕES DOS DENTES DESTA VIGA${dg.sujo ? ' (do último cálculo)' : ''}</div>`
+      + dgVerHTML(dg.dados.verificacoes, dg.dados.erroCalculo ? 'A viga não calcula.' : 'Pontas retas: sem verificação de dente.');
+  }
+  // o desenho é do núcleo: a cada mudança de medida o tipo em edição vai e volta desenhado
+  function dgDesenhar() {
+    clearTimeout(dgT);
+    dgT = setTimeout(async () => {
+      if (!dg) return;
+      const t = dgTipo(), n = ++dgN; if (!t) return;
+      let erro = '';
+      try { const r = await pedir('desenharDente', { viga: dg.it.viga, tipo: dgLimpo(t) }); if (n !== dgN || !dg) return; t.svg = r.svg; t.legenda = r.legenda; t.avisos = r.avisos; }
+      catch (e) { if (n !== dgN || !dg) return; erro = e.message; }
+      const el = $('dgSvg'); if (el && dgTipo() === t) el.innerHTML = dgSvgHTML(t, erro);
+    }, 250);
+  }
+  function dgMudou() { dg.sujo = true; dgRodape(); const l = $('dgLista'); if (l && !l.contains(document.activeElement)) l.innerHTML = dgListaHTML(); }
+  function dgEditou(el) {
+    const t = dgTipo(), k = el.dataset.dc; if (!t || dg.calc) return;
+    if (k === 'ArmaduraFixa') { t.ArmaduraFixa = el.checked; dg.sujo = true; dgMostrar(); return; }
+    if (k === 'Nome' || k === 'Descricao') t[k] = el.value;
+    else { const x = num(el.value); el.classList.toggle('ruim', !isFinite(x)); if (!isFinite(x)) return; t[k] = x; dgDesenhar(); }
+    dgMudou();
+  }
+  function dgAcao(ac) {
+    const t = dgTipo(), copia = (o, nome) => Object.assign({}, o, { Nome: dgNomeLivre(nome), _orig: undefined, pontas: undefined });
+    if (ac === 'novo') {
+      const base = dg.cat[0] || Object.assign({ Descricao: '' }, ...dg.dados.campos.map(c => ({ [c.nome]: c.min })));
+      dg.cat.push(Object.assign(copia(base, 'Dente novo'), { Descricao: '', ArmaduraFixa: false }));
+    } else if (ac === 'dup') { if (!t) return; dg.cat.push(copia(t, (t.Nome || 'Dente') + ' (cópia)')); }
+    else if (ac === 'guardar') {
+      if (!t || !dg.calc) return;
+      const n = Object.assign(copia(t, t.Nome), { ArmaduraFixa: true });
+      dg.cat.push(n); (t.pontas || []).forEach(p => { dg.pontas[p] = n; });
+    } else if (ac === 'del') {
+      if (!t || dg.calc) return;
+      const outras = est.vigas.filter(v => v !== dg.it && t._orig && (v.viga.valores.ExtE === t._orig || v.viga.valores.ExtD === t._orig)).map(v => v.nome);
+      if (dg.pontas.e === t || dg.pontas.d === t) { toast('Este dente está numa ponta desta viga: troque a ponta antes de excluir.', true); return; }
+      if (outras.length) { toast('Dente em uso: ' + outras.slice(0, 6).join(', ') + '.', true); return; }
+      dg.cat.splice(dg.sel, 1); dg.sel = Math.max(0, dg.sel - 1); dg.sujo = true; dgMostrar(); return;
+    } else return;
+    dg.calc = false; dg.sel = dg.cat.length - 1; dg.sujo = true; dgMostrar();
+  }
+  async function dgGravar() {
+    if (!dg || !dg.sujo) return;
+    if (document.querySelector('#dgCorpo input.ruim')) { toast('Há número inválido no dente.', true); return; }
+    const d = dg, it = d.it, bt = $('dgGravar'); bt.disabled = true;
+    try {
+      const r = await pedir('gravarDentes', { catalogo: d.cat.map(dgLimpo) });
+      est.opcoes = r.opcoes;
+      // tipo renomeado: as vigas da lista que o usavam acompanham
+      const ren = new Map(d.cat.filter(t => t._orig && t._orig !== t.Nome).map(t => [t._orig, t.Nome]));
+      est.vigas.forEach(v => ['ExtE', 'ExtD'].forEach(k => { const x = v.viga.valores[k]; if (ren.has(x)) v.viga.valores[k] = ren.get(x); }));
+      it.viga.valores.ExtE = d.pontas.e ? d.pontas.e.Nome : RETA; it.viga.valores.ExtD = d.pontas.d ? d.pontas.d.Nome : RETA;
+      est.res = { [it.id]: est.res[it.id] };   // o catálogo mudou: o que estava calculado das outras vigas não vale mais
+      const sel = dgTipo();
+      if (it === item()) { sujar(); montarForm(); listaVigas(); await calcularAgora(); armAtualizar(); await abrirDentes(d.aba, sel && sel.Nome); }
+      toast(r.mensagem || 'Catálogo de dentes gravado.');
+    } catch (e) { toast('Dentes: ' + e.message, true); bt.disabled = false; }
+  }
+  // consolo / aba: os parâmetros do grupo 10 da viga, editados como na aba ARMADURAS; a seção e as verificações voltam do núcleo
+  function dgConsResHTML() {
+    const c = dg.dados.consolo;
+    return (c.svg ? `<div class="dgdes">${c.svg}</div><div class="secleg">${(c.legenda || []).map(esc).join('<br>')}</div>` : '')
+      + '<div class="tt">VERIFICAÇÕES DA ABA / CONSOLO</div>' + dgVerHTML(c.verificacoes, c.existe ? 'Sem verificações (a viga não calcula ou a aba não tem carga).' : 'Sem aba nem consolo.');
+  }
+  function dgConsoloHTML() {
+    const c = dg.dados.consolo;
+    return `<div><p class="nota" id="dgConsRes" style="margin:0 0 8px">${esc(c.resumo)}</p><div class="armgrid">${c.parametros.filter(p => p.tipo !== 'tabela').map(campoArm).join('')}</div></div><div id="dgCons">${dgConsResHTML()}</div>`;
+  }
+  function dgConsMudou(el) {
+    sujar(); sincronizar('#form', el.dataset.p); sincronizar('#conteudoInf', el.dataset.p); listaVigas(); status('calculando', 'calculando…');
+    clearTimeout(dgT);
+    dgT = setTimeout(async () => {
+      await calcularAgora(); if (!dg) return;
+      try {
+        const r = await pedir('dentes', { viga: dg.it.viga }); if (!dg) return;
+        ['consolo', 'verificacoes', 'calculados', 'erroCalculo'].forEach(k => { dg.dados[k] = r[k]; });
+        if (dg.aba === 'consolo') { $('dgCons').innerHTML = dgConsResHTML(); $('dgConsRes').textContent = r.consolo.resumo; dgRodape(); }
+      } catch (e) { toast('Consolo: ' + e.message, true); }
+    }, 500);
+  }
+  const dgC = $('dgCorpo');
+  dgC.addEventListener('input', e => {
+    const el = e.target; if (el.type === 'checkbox' || el.tagName === 'SELECT') return;
+    if (el.dataset.dc) dgEditou(el);
+    else if (el.dataset.p && aplicarArm(el)) dgConsMudou(el);
+  });
+  dgC.addEventListener('change', e => {
+    const el = e.target, lista = el.type === 'checkbox' || el.tagName === 'SELECT';
+    if (el.dataset.dgponta) { dg.pontas[el.dataset.dgponta] = dg.cat[+el.value] || null; dg.sujo = true; dgMostrar(); }
+    else if (el.dataset.dc) { if (lista) dgEditou(el); else if (el.dataset.dc === 'Nome') $('dgLista').innerHTML = dgListaHTML(); }
+    else if (el.dataset.p && lista) { aplicarCampo(el); dgConsMudou(el); }
+  });
+  dgC.addEventListener('click', e => {
+    const li = e.target.closest('li[data-dgsel]'), b = e.target.closest('button[data-dgac]');
+    if (li) { dg.sel = +li.dataset.dgsel; dg.calc = !!li.dataset.dgcalc; dgMostrar(); }
+    else if (b) dgAcao(b.dataset.dgac);
+  });
+  document.querySelectorAll('[data-dgaba]').forEach(b => b.addEventListener('click', () => { if (dg) { dg.aba = b.dataset.dgaba; dgMostrar(); } }));
+  $('dgGravar').addEventListener('click', dgGravar);
+  $('dgFechar').addEventListener('click', dgFechar);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && dg && !dg.sujo) dgFechar(); });
+  document.addEventListener('click', e => { const b = e.target.closest('button[data-dlg]'); if (b) abrirDentes(b.dataset.dlg); });
+
   // ================================================================== ABA ARMADURAS (D63, item 2)
   // Todos os parâmetros de armadura do template, em seções recolhíveis. Os campos saem das definições que o núcleo manda
   // (est.opcoes.armaduras: grupo, tipo, opções, unidade, mín./máx., descrição) — parâmetro novo aparece sozinho. Edita os mesmos
@@ -611,9 +789,9 @@
   // dentes Gerber: a armadura (tirante, suspensão, costura, grampo, estribos do dente) é do catálogo, só leitura aqui (item 3)
   function dentesArm(v, dentes) {
     const e = v.valores.ExtE, d = v.valores.ExtD, l = (dentes || []).filter(q => q.nome === e || q.nome === d);
-    return `<div class="tt">ARMADURA DOS DENTES DESTA VIGA (catálogo de dentes — só leitura)</div>`
+    return `<div class="tt">ARMADURA DOS DENTES DESTA VIGA (catálogo de dentes)</div>`
       + (l.length ? `<ul class="armdentes">${l.map(q => `<li><b>${esc(q.nome)}</b> <small>(${[q.nome === e ? 'ponta esq.' : '', q.nome === d ? 'ponta dir.' : ''].filter(Boolean).join(' e ')})</small>: ${esc(q.armadura)}</li>`).join('')}</ul>` : '<p class="nota">Pontas retas: sem dente Gerber.</p>')
-      + '<p class="nota">Tirante, suspensão, costura, grampo e estribos do dente são do tipo de dente do catálogo (a janela própria dos dentes é o item 3 da D63).</p>';
+      + '<p class="nota">Tirante, suspensão, costura, grampo e estribos do dente são do tipo de dente do catálogo.</p><button type="button" class="mini" data-dlg="dentes">Dentes e consolos…</button>';
   }
   function armHTML() {
     const v = viga(); if (!v) return '<p class="vazio">Nenhuma viga.</p>';
@@ -830,6 +1008,7 @@
       await calcularAgora();
       if (Q.get('previa') === 'relatorio') { $('impressao').innerHTML = `<div class="rel">${corpoDemo()}</div>`; document.body.classList.add('previa'); }
       if (Q.has('enquadrar')) enquadrar();
+      if (Q.has('dlg')) await abrirDentes(Q.get('dlg'));
       // teste/captura: rola a coluna de dados até um cartão (cartao=prot, cargas…)
       if (Q.has('cartao')) { const cd = document.querySelector(`[data-card="${Q.get('cartao')}"]`); if (cd) { cd.open = true; cd.scrollIntoView({ block: 'start' }); } }
       if (Q.has('zoom')) { const z = parseFloat(Q.get('zoom')); if (z > 0 && bbFolha) zoom(1 / z, bbFolha.x, bbFolha.y); }

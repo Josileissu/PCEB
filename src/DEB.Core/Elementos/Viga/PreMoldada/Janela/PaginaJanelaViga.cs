@@ -69,6 +69,7 @@ public static class PaginaJanelaViga
         var ini = ValorJson.NovoObjeto();
         var res = ValorJson.NovoObjeto();
         var sit = ValorJson.NovoObjeto();
+        var dentes = ValorJson.NovoObjeto();
         foreach (string un in new[] { "tf", "kN" })
         {
             var r = Json.Ler(srv.Receber($"{{\"id\":1,\"pedido\":\"inicio\",\"unidades\":\"{un}\"}}"));
@@ -85,12 +86,17 @@ public static class PaginaJanelaViga
                     sit.Definir(it["id"].Texto, s == "OK" ? "ok" : s == "NÃO ATENDE" ? "nao" : "conf");
                 }
                 else sit.Definir(it["id"].Texto, "erro");
+                // janela de dentes e consolos (D67): a resposta de cada viga, para a demonstração abrir a janela sem o núcleo
+                if (un == "tf")
+                    dentes.Definir(it["id"].Texto, Json.Ler(srv.Receber(Json.Gravar(
+                        ValorJson.NovoObjeto().Definir("id", 3).Definir("pedido", "dentes").Definir("viga", it["viga"]), false))));
             }
             res.Definir(un, tab);
         }
         demo.Definir("inicio", ini);
         demo.Definir("resultados", res);
         demo.Definir("situacoes", sit);
+        demo.Definir("dentes", dentes);
         demo.Definir("padrao", ContratoJanelaViga.ParaJson(ServicoJanelaViga.Padrao()));
         // "</" vira "<\/" (o JSON fica dentro de um <script>)
         return Montar("window.PCEB_DEMO = " + Json.Gravar(demo, false).Replace("</", "<\\/") + ";");

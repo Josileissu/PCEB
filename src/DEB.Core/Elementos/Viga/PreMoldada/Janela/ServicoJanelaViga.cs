@@ -98,7 +98,7 @@ public sealed class CalculoJanelaViga
 /// Serviço da janela de análise de viga (D56): recebe a mensagem JSON da página e devolve a resposta JSON. A página não calcula nada
 /// (D26): listas, cálculo, desenho da folha (o mesmo do template que vai para o CAD), relatório e textos saem daqui. O hospedeiro (CAD,
 /// Revit ou a demonstração) só repassa as mensagens. Formato: pedido {"id", "pedido", ...}; resposta {"id", "pedido", "ok", "erro"?, ...}.
-/// Pedidos: inicio, listar, unidades, ler, padrao, calcular, corrigir, exportar, aplicar, salvarProjeto, abrirProjeto (ver docs/mapa/comandos.md e a D56).
+/// Pedidos: inicio, listar, unidades, ler, padrao, calcular, corrigir, dentes, desenharDente, gravarDentes, exportar, aplicar, salvarProjeto, abrirProjeto (ver docs/mapa/comandos.md e a D56).
 /// </summary>
 public sealed class ServicoJanelaViga
 {
@@ -139,6 +139,9 @@ public sealed class ServicoJanelaViga
                     break;
                 }
                 case "corrigir": Corrigir(resp, m); break;
+                case "dentes": Dentes(resp, m); break;
+                case "desenharDente": DesenharDente(resp, m); break;
+                case "gravarDentes": GravarDentes(resp, m); break;
                 case "exportar": Exportar(resp, m, un); break;
                 case "aplicar":
                 {
@@ -308,6 +311,59 @@ public sealed class ServicoJanelaViga
                 .Definir("efeito", p.Efeito).Definir("viga", ContratoJanelaViga.ParaJson(p.Viga)));
         resp.Definir("propostas", ps).Definir("mensagem", r.Mensagem).Definir("dica", r.Dica)
             .Definir("calculos", r.Calculos).Definir("ms", (int)r.Milissegundos);
+    }
+
+    /// <summary>
+    /// Janela de dentes Gerber e consolos (D67): o catálogo desenhado nesta viga, os dentes calculados, a aba/consolo e as verificações.
+    /// Viga que não calcula abre a janela do mesmo jeito (só o catálogo), com o erro em "erroCalculo".
+    /// </summary>
+    private void Dentes(ValorJson resp, ValorJson m)
+    {
+        if (m["viga"] == null) throw new ArgumentException("Falta a viga (\"viga\").");
+        CalculoJanelaViga c = null;
+        try { c = Calcular(m["viga"]); }
+        catch (ArgumentException ex) { resp.Definir("erroCalculo", ex.Message); }
+        DentesJanelaViga.Responder(resp, c, c?.Dados.Valores ?? ValoresDaViga(m["viga"]), TemplateVigaPreMoldada.CatalogoDentes);
+        bool grava = _h is IHospedeiroDentesViga;
+        resp.Definir("podeGravar", grava);
+        resp.Definir("notaGravar", grava ? "O catálogo fica na configuração do usuário (o mesmo do ARMDENTES)."
+            : $"O catálogo alterado vale até fechar o programa ({_h.Nome} não guarda o catálogo de dentes).");
+    }
+
+    /// <summary>Os valores do template de uma viga da página, com a forma aplicada (H e B da seção), sem calcular.</summary>
+    private static ValoresTemplate ValoresDaViga(ValorJson viga)
+    {
+        var d = ContratoJanelaViga.DeJson(viga).Copia();
+        try { d.AplicarForma(new List<string>()); d.PrepararCalculo(); }
+        catch (ArgumentException) { /* seção inválida: desenha com o que a viga tem */ }
+        return d.Valores;
+    }
+
+    /// <summary>Desenho de um tipo de dente em edição (ainda fora do catálogo) na ponta da viga do pedido.</summary>
+    private void DesenharDente(ValorJson resp, ValorJson m)
+    {
+        if (m["viga"] == null) throw new ArgumentException("Falta a viga (\"viga\").");
+        var t = DentesJanelaViga.DeJson(m["tipo"]);
+        // o nome ainda pode estar vazio ou repetido enquanto o engenheiro digita: aqui valem só as medidas
+        var semNome = t.Clonar(); semNome.Nome = "dente";
+        var erros = DentesJanelaViga.Validar(semNome);
+        if (erros.Count > 0) throw new ArgumentException(string.Join(" ", erros.Select(e => e.Replace("dente: ", ""))));
+        bool igual = _ultimo != null && Json.Gravar(m["viga"], indentado: false) == _ultimoJson;
+        DentesJanelaViga.PorDesenho(resp, t, igual ? _ultimo.Calculo.Proposta : ValoresDaViga(m["viga"]));
+    }
+
+    /// <summary>
+    /// Grava o catálogo de dentes editado na janela: vale daqui em diante para todas as vigas (o próximo cálculo já usa) e, no
+    /// hospedeiro que guarda o catálogo (<see cref="IHospedeiroDentesViga"/>), fica na configuração do usuário.
+    /// </summary>
+    private void GravarDentes(ValorJson resp, ValorJson m)
+    {
+        var cat = DentesJanelaViga.LerCatalogo(m["catalogo"]);
+        TemplateVigaPreMoldada.CatalogoDentes = cat;
+        _ultimo = null; _ultimoJson = null;
+        string msg = _h is IHospedeiroDentesViga g ? g.GravarDentes(cat)
+            : $"Catálogo de dentes alterado até fechar o programa ({_h.Nome} não guarda o catálogo).";
+        resp.Definir("opcoes", Opcoes()).Definir("mensagem", msg);
     }
 
     /// <summary>Calcula a viga do pedido (reaproveita o último cálculo se a viga não mudou).</summary>

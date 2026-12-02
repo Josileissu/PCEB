@@ -64,14 +64,24 @@ internal static class PassoDenteGerber
             Grampo(c, p);
             p.T.Nome = $"{p.T0.Nome} – {c.NomeViga}";
             p.T.Descricao = $"Calculado para a {c.NomeViga} (ponta {lado}), a partir do {p.T0.Nome}.";
-            if (proporDente) propostosPorLado[esq] = p.T;
+            // dente de armadura fixa (D67): fica o do catálogo, conferido contra o que o cálculo pede
+            bool propor = proporDente && !p.T0.ArmaduraFixa;
+            if (propor) propostosPorLado[esq] = p.T;
             Memoria(c, m7, p);
-            var tem = proporDente ? p.T : p.T0;
-            Verificacoes(c, m7, p, tem, proporDente);
+            if (proporDente && !propor)
+                m7.Linhas.Add($"Dente da {p.Id}: armadura FIXA do catálogo (não recalculada) — {ResumoArmadura(p.T0)}. " +
+                              "As verificações abaixo comparam essa armadura com a calculada acima.");
+            var tem = propor ? p.T : p.T0;
+            Verificacoes(c, m7, p, tem, propor);
         }
         if (m7.Linhas.Count > 0) r.Memoria.Add(m7);
         Propostos(r, propostosPorLado);
     }
+
+    private static string ResumoArmadura(TipoDente t) =>
+        $"tirante {t.TiranteQtd} ø{N(t.TiranteBitola, "0.#")}, suspensão {t.SuspQtd} ø{N(t.SuspBitola, "0.#")}, " +
+        $"costura {t.CosturaQtd} ø{N(t.CosturaBitola, "0.#")}, estribos do dente {t.EstGerberQtd} ø{N(t.EstGerberBitola, "0.#")}, " +
+        $"grampo {t.GrampoQtd} ø{N(t.GrampoBitola, "0.#")}";
 
     private static Ponta Iniciar(ContextoCalculoViga c, ExtremidadeViga x, double vd, string lado, double apoio, bool esq)
     {
@@ -282,11 +292,11 @@ internal static class PassoDenteGerber
         r.Verificacoes.Add(K("K9", "Dente " + id, $"Tirante do dente da ponta {lado}",
             $"{tem.TiranteQtd} ø{N(tem.TiranteBitola, "0.#")} = {N(asTirTem)} cm²", $"≥ {N(p.AsTirNec)} cm²", faltaTir || p.AdTir > 1,
             "NBR 9062, 7.3.5 e 7.4.4", faltaTir ? SituacaoVerificacao.NaoAtende : SituacaoVerificacao.Conferir,
-            faltaTir ? "Troque o dente no catálogo (ARMDENTES) por um com mais tirante."
+            faltaTir ? "Aumente o tirante do dente no catálogo (janela de dentes ou ARMDENTES)."
                      : p.AdTir > 1 ? "a/d > 1: calcular o dente como viga (7.3.7.1)." : ""));
         r.Verificacoes.Add(K("K10", "Dente " + id, $"Armadura de suspensão do dente da ponta {lado}", $"{N(asSusTem)} cm²", $"≥ {N(p.AsSusp)} cm²",
             asSusTem < p.AsSusp - 1e-9, "NBR 9062, 7.4.6",
-            dica: proporDente ? "Use 4 ramos ou aumente a altura da viga." : "Troque o dente no catálogo (ARMDENTES) por um com mais suspensão."));
+            dica: proporDente ? "Use 4 ramos ou aumente a altura da viga." : "Aumente a suspensão do dente no catálogo (janela de dentes ou ARMDENTES)."));
         BielasETirantes(c, m7, p, tem, asTirTem, asSusTem);
         r.Verificacoes.Add(K("K27", "Dente " + id, $"Costura do dente da ponta {lado}", $"{N(asCosTem)} cm²", $"≥ {N(p.AsCost)} cm²",
             asCosTem < p.AsCost - 1e-9, "NBR 9062, 7.3.6 e 7.4.5"));

@@ -231,6 +231,9 @@ internal sealed class PropriedadesDente
     public string Nome { get => T.Nome; set => T.Nome = value?.Trim() ?? ""; }
     [Category(G1), DisplayName("Descrição")] public string Descricao { get => T.Descricao; set => T.Descricao = value ?? ""; }
     [Category(G1), DisplayName("Resumo"), ReadOnly(true)] public string Resumo => T.Resumo;
+    [Category(G1), DisplayName("Armadura fixa"),
+     Description("Sim = a análise da viga não recalcula a armadura deste dente: ela é conferida como está (D67). Não = o tipo dá a forma e a análise propõe a armadura.")]
+    public bool ArmaduraFixa { get => T.ArmaduraFixa; set => T.ArmaduraFixa = value; }
 
     [Category(G2), DisplayName("Altura do dente"), Description("Parte da viga que fica sobre o apoio; o recorte embaixo = h da viga − esta altura.")]
     public double Altura { get => T.Altura; set => T.Altura = Math.Max(5, value); }

@@ -979,10 +979,10 @@ r.Verificacoes[4].Solicitacao = Vd = 538,6 kN
 r.Verificacoes[4].Valor = 15 cm
 r.Verificacoes[5].Codigo = K9
 r.Verificacoes[5].Descricao = Tirante do dente da ponta esquerda
-r.Verificacoes[5].Dica = Troque o dente no catálogo (ARMDENTES) por um com mais tirante.
+r.Verificacoes[5].Dica = Aumente o tirante do dente no catálogo (janela de dentes ou ARMDENTES).
 r.Verificacoes[5].Grupo = Cálculo — Dente ponta esquerda, DG 45x25
 r.Verificacoes[5].Limite = ≥ 9,06 cm²
-r.Verificacoes[5].Mensagem = Não atende (K9): Tirante do dente da ponta esquerda: 3 ø16 = 6,03 cm² (limite ≥ 9,06 cm²) (NBR 9062, 7.3.5 e 7.4.4). Troque o dente no catálogo (ARMDENTES) por um com mais tirante.
+r.Verificacoes[5].Mensagem = Não atende (K9): Tirante do dente da ponta esquerda: 3 ø16 = 6,03 cm² (limite ≥ 9,06 cm²) (NBR 9062, 7.3.5 e 7.4.4). Aumente o tirante do dente no catálogo (janela de dentes ou ARMDENTES).
 r.Verificacoes[5].Referencia = NBR 9062, 7.3.5 e 7.4.4
 r.Verificacoes[5].Ressalva = 
 r.Verificacoes[5].Selo = NÃO ATENDE
@@ -991,10 +991,10 @@ r.Verificacoes[5].Solicitacao = Fd = Vd = 538,6 kN (esq.)
 r.Verificacoes[5].Valor = 3 ø16 = 6,03 cm²
 r.Verificacoes[6].Codigo = K10
 r.Verificacoes[6].Descricao = Armadura de suspensão do dente da ponta esquerda
-r.Verificacoes[6].Dica = Troque o dente no catálogo (ARMDENTES) por um com mais suspensão.
+r.Verificacoes[6].Dica = Aumente a suspensão do dente no catálogo (janela de dentes ou ARMDENTES).
 r.Verificacoes[6].Grupo = Cálculo — Dente ponta esquerda, DG 45x25
 r.Verificacoes[6].Limite = ≥ 12,39 cm²
-r.Verificacoes[6].Mensagem = Não atende (K10): Armadura de suspensão do dente da ponta esquerda: 7,85 cm² (limite ≥ 12,39 cm²) (NBR 9062, 7.4.6). Troque o dente no catálogo (ARMDENTES) por um com mais suspensão.
+r.Verificacoes[6].Mensagem = Não atende (K10): Armadura de suspensão do dente da ponta esquerda: 7,85 cm² (limite ≥ 12,39 cm²) (NBR 9062, 7.4.6). Aumente a suspensão do dente no catálogo (janela de dentes ou ARMDENTES).
 r.Verificacoes[6].Referencia = NBR 9062, 7.4.6
 r.Verificacoes[6].Ressalva = 
 r.Verificacoes[6].Selo = NÃO ATENDE
@@ -1099,10 +1099,10 @@ r.Verificacoes[14].Solicitacao = Fd = Vd = 538,6 kN (esq.)
 r.Verificacoes[14].Valor = 6,28 cm²
 r.Verificacoes[15].Codigo = K9
 r.Verificacoes[15].Descricao = Tirante do dente da ponta direita
-r.Verificacoes[15].Dica = Troque o dente no catálogo (ARMDENTES) por um com mais tirante.
+r.Verificacoes[15].Dica = Aumente o tirante do dente no catálogo (janela de dentes ou ARMDENTES).
 r.Verificacoes[15].Grupo = Cálculo — Dente ponta direita, DG 45x25
 r.Verificacoes[15].Limite = ≥ 9,06 cm²
-r.Verificacoes[15].Mensagem = Não atende (K9): Tirante do dente da ponta direita: 3 ø16 = 6,03 cm² (limite ≥ 9,06 cm²) (NBR 9062, 7.3.5 e 7.4.4). Troque o dente no catálogo (ARMDENTES) por um com mais tirante.
+r.Verificacoes[15].Mensagem = Não atende (K9): Tirante do dente da ponta direita: 3 ø16 = 6,03 cm² (limite ≥ 9,06 cm²) (NBR 9062, 7.3.5 e 7.4.4). Aumente o tirante do dente no catálogo (janela de dentes ou ARMDENTES).
 r.Verificacoes[15].Referencia = NBR 9062, 7.3.5 e 7.4.4
 r.Verificacoes[15].Ressalva = 
 r.Verificacoes[15].Selo = NÃO ATENDE
@@ -1111,10 +1111,10 @@ r.Verificacoes[15].Solicitacao = Fd = Vd = 538,6 kN (dir.)
 r.Verificacoes[15].Valor = 3 ø16 = 6,03 cm²
 r.Verificacoes[16].Codigo = K10
 r.Verificacoes[16].Descricao = Armadura de suspensão do dente da ponta direita
-r.Verificacoes[16].Dica = Troque o dente no catálogo (ARMDENTES) por um com mais suspensão.
+r.Verificacoes[16].Dica = Aumente a suspensão do dente no catálogo (janela de dentes ou ARMDENTES).
 r.Verificacoes[16].Grupo = Cálculo — Dente ponta direita, DG 45x25
 r.Verificacoes[16].Limite = ≥ 12,39 cm²
-r.Verificacoes[16].Mensagem = Não atende (K10): Armadura de suspensão do dente da ponta direita: 7,85 cm² (limite ≥ 12,39 cm²) (NBR 9062, 7.4.6). Troque o dente no catálogo (ARMDENTES) por um com mais suspensão.
+r.Verificacoes[16].Mensagem = Não atende (K10): Armadura de suspensão do dente da ponta direita: 7,85 cm² (limite ≥ 12,39 cm²) (NBR 9062, 7.4.6). Aumente a suspensão do dente no catálogo (janela de dentes ou ARMDENTES).
 r.Verificacoes[16].Referencia = NBR 9062, 7.4.6
 r.Verificacoes[16].Ressalva = 
 r.Verificacoes[16].Selo = NÃO ATENDE

@@ -84,6 +84,7 @@ r.Contraflecha = 0
 r.DenteD = DG 75x25 – V101
 r.DenteE = DG 75x25 – V101
 r.DentesPropostos[0].Altura = 75
+r.DentesPropostos[0].ArmaduraFixa = false
 r.DentesPropostos[0].Comprimento = 25
 r.DentesPropostos[0].CosturaBitola = 6.3
 r.DentesPropostos[0].CosturaPerna = 70

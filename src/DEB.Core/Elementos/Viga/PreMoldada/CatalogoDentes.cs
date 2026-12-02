@@ -41,6 +41,11 @@ public sealed class TipoDente
     [DataMember(Order = 16)] public double TiranteBitola { get; set; } = 16;
     [DataMember(Order = 17)] public int TiranteQtd { get; set; } = 3;
     [DataMember(Order = 18)] public double TiranteComp { get; set; } = 200;
+    /// <summary>
+    /// Armadura fixa (D67): a análise não propõe um tipo novo para a ponta que usa este dente — a armadura dele é conferida como
+    /// está. É o dente padronizado ou editado à mão na janela de dentes; desmarcado, o tipo só dá a forma e a análise calcula a armadura.
+    /// </summary>
+    [DataMember(Order = 19)] public bool ArmaduraFixa { get; set; }
 
     /// <summary>Texto curto ("45 x 25").</summary>
     public string Resumo => $"{KitDesenho.Num(Altura, "0.#")} x {KitDesenho.Num(Comprimento, "0.#")}";
