@@ -410,9 +410,10 @@ r.Memoria[7].Linhas[0] = Viga protendida: tensões em serviço, fissuração e f
 r.Memoria[7].Linhas.Count = 1
 r.Memoria[7].Titulo = 9. Estados-limite de serviço
 r.Memoria[8].Linhas[0] = Md do 2º estágio (γg·CP + γq·SC) = 302,4 kN·m em x = 500 cm; z = 0,9·d = 0,9·76,4 = 68,7 cm → Fmd = Md/z = 440,0 kN (compressão na capa).
-r.Memoria[8].Linhas[1] = av = 490 cm (do momento nulo ao máximo); b = 30 cm → τsd = Fmd/(av·b) = 0,299 MPa.
-r.Memoria[8].Linhas[2] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos ø6,3 c/12,5 atravessando (2 ramos, As/(b·s) = 0,17 %, βs e βc da Tabela 10) → τRd = βs·As·fyd/(b·s) + βc·fctd = 0,385 MPa; limite 0,25·fcd = 7,14 MPa.
-r.Memoria[8].Linhas.Count = 3
+r.Memoria[8].Linhas[1] = Viga protendida: no ELU a capa recebe a compressão do Md total, Fmd = mín(MSd/z; Rcc da capa no estado último) = mín(568,3; 453,1) = 453,1 kN (x = 500 cm, passo P7) > 440,0 kN do 2º estágio — vale a maior.
+r.Memoria[8].Linhas[2] = av = 490 cm (do momento nulo ao máximo); b = 30 cm → τsd = Fmd/(av·b) = 0,308 MPa.
+r.Memoria[8].Linhas[3] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos ø6,3 c/12,5 atravessando (2 ramos, As/(b·s) = 0,17 %, βs e βc da Tabela 10) → τRd = βs·As·fyd/(b·s) + βc·fctd = 0,385 MPa; limite 0,25·fcd = 7,14 MPa.
+r.Memoria[8].Linhas.Count = 4
 r.Memoria[8].Titulo = 11. Ligação viga–capa: cisalhamento na interface (NBR 9062, 6.3.3 a 6.3.5)
 r.Memoria[9].Linhas[0] = L/bf = 1000/30 = 33,3 ≤ 50 e L·h/bf² = 1000·70/30² = 78 ≤ 500 (peça sozinha, bf = largura do topo): atende.
 r.Memoria[9].Linhas.Count = 1
@@ -5997,6 +5998,7 @@ r.Protensao.ModeloDaFlecha.FlechaVariavel[398] = -0.00413877421
 r.Protensao.ModeloDaFlecha.FlechaVariavel[399] = -0.00620815554
 r.Protensao.ModeloDaFlecha.FlechaVariavel[400] = -0.00827753522
 r.Protensao.ModeloDaFlecha.FlechaVariavel.Count = 401
+r.Protensao.ModeloDaFlecha.ForcaCapaElu = 453.147758
 r.Protensao.ModeloDaFlecha.Grupos[0].Fator[0] = 0
 r.Protensao.ModeloDaFlecha.Grupos[0].Fator[1] = 0.0219680937
 r.Protensao.ModeloDaFlecha.Grupos[0].Fator[2] = 0.0439361874
@@ -16055,6 +16057,7 @@ r.Protensao.ModeloDaFlecha.MSd[398] = -0.0381288129
 r.Protensao.ModeloDaFlecha.MSd[399] = -0.0190644064
 r.Protensao.ModeloDaFlecha.MSd[400] = 9.77888703E-12
 r.Protensao.ModeloDaFlecha.MSd.Count = 401
+r.Protensao.ModeloDaFlecha.MSdCapaElu = 390.6
 r.Protensao.ModeloDaFlecha.MSdConstrucao[0] = 0
 r.Protensao.ModeloDaFlecha.MSdConstrucao[1] = -0.00853125
 r.Protensao.ModeloDaFlecha.MSdConstrucao[2] = -0.0170625
@@ -32963,6 +32966,7 @@ r.Protensao.ModeloDaFlecha.X[398] = 995
 r.Protensao.ModeloDaFlecha.X[399] = 997.5
 r.Protensao.ModeloDaFlecha.X[400] = 1000
 r.Protensao.ModeloDaFlecha.X.Count = 401
+r.Protensao.ModeloDaFlecha.XForcaCapaElu = 500
 r.Protensao.ModeloDaFlecha.XMRdSobreMSdMin = 500
 r.Protensao.ModeloDaFlecha.XVSdSobreVRd2Max = 10
 r.Protensao.ModeloDaFlecha.Xa = 10
@@ -38633,6 +38637,7 @@ r.Protensao.Modelos[1].FlechaVariavel[398] = -0.0035460161
 r.Protensao.Modelos[1].FlechaVariavel[399] = -0.00531882971
 r.Protensao.Modelos[1].FlechaVariavel[400] = -0.00709164167
 r.Protensao.Modelos[1].FlechaVariavel.Count = 401
+r.Protensao.Modelos[1].ForcaCapaElu = 453.118776
 r.Protensao.Modelos[1].Grupos[0].Fator[0] = 0
 r.Protensao.Modelos[1].Grupos[0].Fator[1] = 0.0219680937
 r.Protensao.Modelos[1].Grupos[0].Fator[2] = 0.0439361874
@@ -48691,6 +48696,7 @@ r.Protensao.Modelos[1].MSd[398] = -0.0381288129
 r.Protensao.Modelos[1].MSd[399] = -0.0190644064
 r.Protensao.Modelos[1].MSd[400] = 6.1118044E-12
 r.Protensao.Modelos[1].MSd.Count = 401
+r.Protensao.Modelos[1].MSdCapaElu = 379.407889
 r.Protensao.Modelos[1].MSdConstrucao[0] = -7.56699592E-13
 r.Protensao.Modelos[1].MSdConstrucao[1] = -0.00853125
 r.Protensao.Modelos[1].MSdConstrucao[2] = -0.0170625
@@ -65599,6 +65605,7 @@ r.Protensao.Modelos[1].X[398] = 995
 r.Protensao.Modelos[1].X[399] = 997.5
 r.Protensao.Modelos[1].X[400] = 1000
 r.Protensao.Modelos[1].X.Count = 401
+r.Protensao.Modelos[1].XForcaCapaElu = 500
 r.Protensao.Modelos[1].XMRdSobreMSdMin = 500
 r.Protensao.Modelos[1].XVSdSobreVRd2Max = 10
 r.Protensao.Modelos[1].Xa = 10
@@ -66510,7 +66517,7 @@ r.Superior.Item1 = 2
 r.Superior.Item2 = 10
 r.TRd2 = 0
 r.TauRd = 0.0384744588
-r.TauSd = 0.0299294787
+r.TauSd = 0.0308263781
 r.TdD = 0
 r.TdE = 0
 r.TdMax = 0
@@ -66638,25 +66645,25 @@ r.Verificacoes[9].Descricao = Cisalhamento na interface viga–capa
 r.Verificacoes[9].Dica = 
 r.Verificacoes[9].Grupo = Cálculo — Capa
 r.Verificacoes[9].Limite = ≤ τRd = 0,385 MPa
-r.Verificacoes[9].Mensagem = OK (K33): Cisalhamento na interface viga–capa: τsd = 0,299 MPa (limite ≤ τRd = 0,385 MPa) (NBR 9062, 6.3.3).
+r.Verificacoes[9].Mensagem = OK (K33): Cisalhamento na interface viga–capa: τsd = 0,308 MPa (limite ≤ τRd = 0,385 MPa) (NBR 9062, 6.3.3).
 r.Verificacoes[9].Referencia = NBR 9062, 6.3.3
 r.Verificacoes[9].Ressalva = 
 r.Verificacoes[9].Selo = OK
 r.Verificacoes[9].Situacao = Ok
 r.Verificacoes[9].Solicitacao = Vd = 159,5 kN
-r.Verificacoes[9].Valor = τsd = 0,299 MPa
+r.Verificacoes[9].Valor = τsd = 0,308 MPa
 r.Verificacoes[10].Codigo = K34
 r.Verificacoes[10].Descricao = Limite da tensão na interface
 r.Verificacoes[10].Dica = 
 r.Verificacoes[10].Grupo = Cálculo — Capa
 r.Verificacoes[10].Limite = < 0,25·fcd = 7,14 MPa
-r.Verificacoes[10].Mensagem = OK (K34): Limite da tensão na interface: τsd = 0,299 MPa (limite < 0,25·fcd = 7,14 MPa) (NBR 9062, 6.3.3).
+r.Verificacoes[10].Mensagem = OK (K34): Limite da tensão na interface: τsd = 0,308 MPa (limite < 0,25·fcd = 7,14 MPa) (NBR 9062, 6.3.3).
 r.Verificacoes[10].Referencia = NBR 9062, 6.3.3
 r.Verificacoes[10].Ressalva = 
 r.Verificacoes[10].Selo = OK
 r.Verificacoes[10].Situacao = Ok
 r.Verificacoes[10].Solicitacao = Vd = 159,5 kN
-r.Verificacoes[10].Valor = τsd = 0,299 MPa
+r.Verificacoes[10].Valor = τsd = 0,308 MPa
 r.Verificacoes[11].Codigo = K35
 r.Verificacoes[11].Descricao = Superfície da interface intencionalmente áspera (≥ 0,5 cm em 3 cm), limpa e saturada
 r.Verificacoes[11].Dica = Os coeficientes βs e βc da Tabela 10 valem para a superfície áspera: confirme a nota na prancha.

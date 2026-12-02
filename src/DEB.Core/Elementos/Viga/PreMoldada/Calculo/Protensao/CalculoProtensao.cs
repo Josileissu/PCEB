@@ -505,6 +505,11 @@ public static class CalculoProtensao
             for (int i = 0; i < n; i++) if (MSd[i] > 1e-6 * Math.Max(1, MSd.Max()) && MRd[i] / MSd[i] < w) { w = MRd[i] / MSd[i]; iw = i; }
             m.MRdSobreMSdMin = iw >= 0 ? w : double.PositiveInfinity; m.XMRdSobreMSdMin = iw >= 0 ? x[iw] : double.NaN;
         }
+        {
+            // compressão que cai na capa no estado último, na seção do maior MSd (para a interface, NBR 9062 6.3.3)
+            int iFl = ArgMax(MSd);
+            m.ForcaCapaElu = comp ? flexAt[iFl].FLaje : 0; m.XForcaCapaElu = x[iFl]; m.MSdCapaElu = Math.Max(0, MSd[iFl]) / 100;
+        }
         m.MRdMeio = fMid.MRd / 100; m.XdMeio = fMid.Xd; m.SigmaPdMeio = fMid.SigP * 10; m.MdMin = Mmin / 100;
 
         // momento negativo (só quando as cargas o produzem)

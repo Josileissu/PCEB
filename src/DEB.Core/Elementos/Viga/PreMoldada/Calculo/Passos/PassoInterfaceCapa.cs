@@ -1,5 +1,7 @@
 using System;
+using System.Linq;
 using DEB.Core.Documentacao;
+using DEB.Core.Elementos.Viga.PreMoldada.Calculo.Protensao;
 using DEB.Core.Motor;
 using DEB.Core.Normas.Verificacao;
 using static DEB.Core.Elementos.Viga.PreMoldada.Calculo.CalculoViga;
@@ -20,6 +22,11 @@ internal static class PassoInterfaceCapa
         var (md2, xMd2) = MomentoSegundoEstagio(c);
         double dCapa = (r.Inferior?.D ?? c.H - c.CobFundo - c.BitolaEstriboCm - 1) + c.Capa, z = 0.9 * dCapa;
         double fmd = md2 * 100 / z;                                        // kN: compressão na capa no Md máximo
+        // protendida: a compressão do Md total (todas as cargas) cai na capa até o que ela leva no estado último; vale se maior que a do 2º estágio
+        double FCapa(ProtensaoModelo q) => Math.Min(q.MSdCapaElu * 100 / z, q.ForcaCapaElu);
+        var mP = c.Protendida ? c.ProtensaoFinal?.Modelos.OrderByDescending(FCapa).FirstOrDefault() : null;
+        double fmd2 = fmd; bool total = mP != null && FCapa(mP) > fmd;
+        if (total) { fmd = FCapa(mP); xMd2 = mP.XForcaCapaElu; }
         double av = Math.Max(1, Math.Min(xMd2 - c.Xa, c.Xb - xMd2));       // do momento nulo ao máximo (o lado mais curto)
         double bInt = c.DeGerador ? c.LarguraTopo : c.B;
         r.TauSd = InterfaceCapa.TensaoSolicitante(fmd, av, bInt);          // kN/cm²
@@ -36,7 +43,11 @@ internal static class PassoInterfaceCapa
         r.AsInterface = nI * A(phiI) / sUsado * 100;
         double limite = InterfaceCapa.Limite(c.Fcd);
         m11.Linhas.Add($"Md do 2º estágio (γg·CP + γq·SC) = {N(md2, "0.0")} kN·m em x = {N(xMd2, "0")} cm; " +
-                       $"z = 0,9·d = 0,9·{N(dCapa, "0.0")} = {N(z, "0.0")} cm → Fmd = Md/z = {N(fmd, "0.0")} kN (compressão na capa).");
+                       $"z = 0,9·d = 0,9·{N(dCapa, "0.0")} = {N(z, "0.0")} cm → Fmd = Md/z = {N(fmd2, "0.0")} kN (compressão na capa).");
+        if (total)
+            m11.Linhas.Add($"Viga protendida: no ELU a capa recebe a compressão do Md total, Fmd = mín(MSd/z; Rcc da capa no estado último) = " +
+                           $"mín({N(mP.MSdCapaElu * 100 / z, "0.0")}; {N(mP.ForcaCapaElu, "0.0")}) = {N(fmd, "0.0")} kN (x = {N(xMd2, "0")} cm, passo P7) " +
+                           $"> {N(fmd2, "0.0")} kN do 2º estágio — vale a maior.");
         m11.Linhas.Add($"av = {N(av, "0")} cm (do momento nulo ao máximo); b = {N(bInt, "0.#")} cm → " +
                        $"τsd = Fmd/(av·b) = {N(r.TauSd * 10, "0.000")} MPa.");
         m11.Linhas.Add($"Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C{N(fckMin, "0")}) = " +

@@ -137,6 +137,10 @@ public sealed class ProtensaoModelo
     public double LarguraColaborante { get; set; }
     /// <summary>A capa deste modelo (mesa colaborante do desenho: lados, b1, a e a conta; null = sem capa).</summary>
     public CapaViga Capa { get; set; }
+    /// <summary>Compressão na capa no estado último (kN) na seção do maior MSd (0 sem capa), onde (cm) e esse MSd (kN·m).</summary>
+    public double ForcaCapaElu { get; set; }
+    public double XForcaCapaElu { get; set; }
+    public double MSdCapaElu { get; set; }
     /// <summary>No meio do vão: MRd (kN·m), x/d, σpd da camada mais baixa (MPa) e o Md,mín (kN·m).</summary>
     public double MRdMeio { get; set; }
     public double XdMeio { get; set; }
