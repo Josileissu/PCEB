@@ -39,4 +39,10 @@ public static class Cisalhamento
 
     /// <summary>Armadura que chega ao apoio: As ≥ (aℓ/d)·Vd/fyd (cm²; 18.3.2.4).</summary>
     public static double AsNoApoio(double al, double d, double vd, double fyd) => al / d * vd / fyd;
+
+    /// <summary>
+    /// Vc na flexo-compressão e na peça protendida (17.4.2.2 b): Vc = Vc0·(1 + M0/MSd,máx) ≤ 2·Vc0, com M0 o momento que anula a
+    /// compressão da borda tracionada por MSd,máx.
+    /// </summary>
+    public static double VcComProtensao(double vc0, double m0, double msdMax) => Math.Min(2 * vc0, vc0 * (1 + m0 / Math.Max(msdMax, 1e-4)));
 }

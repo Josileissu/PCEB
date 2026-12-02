@@ -34,4 +34,17 @@ public static class Flecha
     /// <summary>Contraflecha (cm, de meio em meio centímetro) que traz a flecha total para o limite, sem passar do teto dela (13.3).</summary>
     public static double Contraflecha(double flechaTotal, double limite, double tetoContraflecha) =>
         Math.Ceiling(Math.Min(tetoContraflecha, flechaTotal - limite + 0.1) * 2) / 2;
+
+    /// <summary>
+    /// Flecha (para baixo +) pela integração dupla da curvatura kap (1/cm) nas estações x (cm), corrigida para zero nos apoios ia e ib.
+    /// </summary>
+    public static double[] PorCurvatura(double[] x, double[] kap, int ia, int ib)
+    {
+        int n = x.Length;
+        var th = new double[n]; var a = new double[n];
+        for (int i = 1; i < n; i++) { double dx = x[i] - x[i - 1]; th[i] = th[i - 1] - 0.5 * (kap[i] + kap[i - 1]) * dx; a[i] = a[i - 1] + 0.5 * (th[i] + th[i - 1]) * dx; }
+        double a1 = a[ia], a2 = a[ib], x1 = x[ia], x2 = x[ib];
+        for (int i = 0; i < n; i++) a[i] -= a1 + (a2 - a1) * (x[i] - x1) / (x2 - x1);
+        return a;
+    }
 }

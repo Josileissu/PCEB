@@ -238,4 +238,58 @@ public class VigaContasTests
         Perto(50, TensoesTransitorias.TracaoNoTopo(0.2, -0.2, 50, _ => 20));
         Perto(0, TensoesTransitorias.TracaoNoTopo(-0.1, -2, 50, _ => 20));
     }
+
+    // ---------------------------------------------------------------- contas da protensão
+
+    [Fact]
+    public void PerdasProtensao_EncurtamentoEProgressivas()
+    {
+        // um grupo centrado: Δσ·(1 + αp·Ap/A) = αp·Ap·σ1/A
+        var d = PerdasProtensao.EncurtamentoElastico(new[] { 10.0 }, new[] { 140.0 }, new[] { 0.0 }, 2000, 1e6, 6, 0);
+        Perto(6 * 10 * 140 / 2000.0 / (1 + 6 * 10 / 2000.0), d[0]);
+        // dois grupos iguais na mesma cota valem um grupo com a área somada
+        var d2 = PerdasProtensao.EncurtamentoElastico(new[] { 5.0, 5.0 }, new[] { 140.0, 140.0 }, new[] { 0.0, 0.0 }, 2000, 1e6, 6, 0);
+        Perto(d[0], d2[0]); Perto(d[0], d2[1]);
+        // sem relaxação (χ = 0) e sem armadura (ρ = 0): retração = εcs·Ep e fluência = αp·σc·φ
+        var (ret, flu, rel) = PerdasProtensao.Progressivas(130, 1.0, 0.0004, 2.5, 0, 6, 1, 0, 20000);
+        Perto(8, ret); Perto(15, flu); Perto(0, rel);
+    }
+
+    [Fact]
+    public void HiperestaticoProtensao_EngasteAnulaACurvaturaImposta()
+    {
+        var x = new[] { 0.0, 250, 500, 750, 1000 }; var pe = new[] { 5000.0, 5000, 5000, 5000, 5000 };
+        var (m0, _) = HiperestaticoProtensao.Calcular(x, pe, 0, 1000, 0, 0);
+        Perto(0, m0[2]);
+        var (m1, v1) = HiperestaticoProtensao.Calcular(x, pe, 0, 1000, 1, 1);
+        Perto(5000, m1[0]); Perto(5000, m1[2]); Perto(0, v1[2]);
+    }
+
+    [Fact]
+    public void Flecha_PorCurvaturaConstante()
+    {
+        // curvatura constante κ em viga biapoiada de 1000 cm: flecha no meio = κ·L²/8
+        var x = new double[101]; var kap = new double[101];
+        for (int i = 0; i <= 100; i++) { x[i] = 10.0 * i; kap[i] = 1e-6; }
+        var f = Flecha.PorCurvatura(x, kap, 0, 100);
+        Perto(1e-6 * 1000 * 1000 / 8, f[50]); Perto(0, f[0]); Perto(0, f[100]);
+    }
+
+    [Fact]
+    public void AcoProtensao_DiagramaAncoragemEVcComProtensao()
+    {
+        // Ep = 20000, fpyd = 146, fptd = 165: elástico até εyd = 0,0073 e endurece até 3,5 %
+        Perto(100, AcoProtensao.Tensao(0.005, 20000, 146, 165));
+        Perto(146, AcoProtensao.Tensao(0.0073, 20000, 146, 165));
+        Perto(165, AcoProtensao.Tensao(0.05, 20000, 146, 165));
+        // transferência linear até ℓbpt = 60; ℓbpd = 60 + 100·46/146 = 91,5: além dele, sem limite
+        Perto(50, AcoProtensao.TensaoAncorada(30, 60, 100, 100, 146));
+        Perto(0, AcoProtensao.TensaoAncorada(-1, 60, 100, 100, 146));
+        Assert.True(double.IsPositiveInfinity(AcoProtensao.TensaoAncorada(200, 60, 100, 100, 146)));
+        // Vc = Vc0·(1 + M0/MSd) ≤ 2·Vc0
+        Perto(3, Cisalhamento.VcComProtensao(2, 50, 100)); Perto(4, Cisalhamento.VcComProtensao(2, 500, 100));
+        // tração nas duas fibras: cada metade da altura para a sua face
+        var (rt, rb) = TensoesTransitorias.Tracoes(0.2, 0.2, 50, _ => 20);
+        Perto(100, rt); Perto(100, rb);
+    }
 }

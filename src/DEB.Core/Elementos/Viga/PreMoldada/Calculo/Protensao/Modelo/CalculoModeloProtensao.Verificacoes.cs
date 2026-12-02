@@ -1,0 +1,221 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DEB.Core.Elementos.Viga.PreMoldada.Secoes;
+using static DEB.Core.Elementos.Viga.PreMoldada.Calculo.Protensao.CalculoProtensao;
+
+namespace DEB.Core.Elementos.Viga.PreMoldada.Calculo.Protensao;
+
+// Verificações deste modelo (KP1 a KP33; a KP30, da fretagem, é comum aos modelos e fica no CalculoProtensao).
+internal sealed partial class CalculoModeloProtensao
+{
+    private void Verificar()
+    {
+        VerificarAco();           // KP1, KP2
+        VerificarAto();           // KP3 a KP8
+        VerificarConcretagem();   // KP9 a KP13
+        VerificarServico();       // KP14 a KP18
+        VerificarFissuras();      // KP19
+        VerificarFlexao();        // KP20 a KP25, KP32, KP33
+        VerificarCortante();      // KP26
+        VerificarFlechas();       // KP28, KP29
+        VerificarAncoragem();     // KP31
+    }
+
+    private string Xs(int i) => $"x = {N(x[i], "0")} cm";
+
+    private ItemVerificacao Add(string cod, string grupo, string desc, double val, double lim, bool? ok, string unid, int i, string sentido, string refer, string solic = "", string dica = "", string fmt = "0.00")
+    {
+        var q = new ItemVerificacao
+        {
+            Codigo = cod, Grupo = grupo, Descricao = desc, Valor = val, Limite = lim, Ok = ok, Unidade = unid, X = i >= 0 ? x[i] : double.NaN,
+            Sentido = sentido, Referencia = refer, Solicitacao = solic, Dica = dica, Formato = fmt,
+        };
+        m.Itens.Add(q);
+        return q;
+    }
+
+    private static string FibNm(bool topo) => topo ? "topo da viga" : "base da viga";
+
+    private static string CNome(CombinacaoProtensao cb) => cb == CombinacaoProtensao.Rara ? "rara" : cb == CombinacaoProtensao.Frequente ? "frequente" : "quase permanente";
+
+    private double Psi(CombinacaoProtensao cb) => cb == CombinacaoProtensao.Rara ? 1 : cb == CombinacaoProtensao.Frequente ? psi1 : psi2;
+
+    private string SolEls(CombinacaoProtensao cb, int i) =>
+        $"P∞ = {N(PInf[i], "0")} kN; Mg = {N((Mg1[i] + MgL[i] + Mg2[i]) / 100, "0.0")} kN·m; ψ·Mq = {N(Psi(cb))} × {N(Mq[i] / 100, "0.0")} kN·m ({Xs(i)})";
+
+    private void VerificarAco()
+    {
+        double sLim = 0.77 * c.Fptk;
+        for (int g = 0; g < ng; g++)
+        {
+            var gr = gs[g];
+            string nomeG = $"grupo {gr.Linha} ({gr.Quantidade} ø{N(gr.Bitola, "0.0")}, fiada {gr.Fiada})";
+            Add("KP1", "Tensões no aço", $"Tensão inicial σpi = F/Ap, {nomeG}", gr.SigmaPi, sLim, gr.SigmaPi <= sLim + 0.05, "MPa", -1, "≤",
+                "NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)", $"F = {N(gr.ForcaTf)} tf por cordoalha (1 tf = 10 kN); Ap = {N(gr.Ap1, "0.000")} cm²",
+                "Diminua a força por cordoalha.", "0");
+            int im = Ext(sP0[g], true);
+            Add("KP2", "Tensões no aço", $"σp0 depois das perdas imediatas, {nomeG}", sP0[g][im] * 10, 0.74 * c.Fptk, sP0[g][im] * 10 <= 0.74 * c.Fptk + 0.05, "MPa", im, "≤",
+                "NBR 6118, 9.6.1.2.2", $"σpi = {N(gr.SigmaPi, "0")} MPa − acomodação − relaxação inicial − encurtamento elástico", "Diminua a força por cordoalha.", "0");
+        }
+    }
+
+    private void VerificarAto()
+    {
+        foreach (bool topo in new[] { true, false })
+        {
+            var a = topo ? st[CombinacaoProtensao.Ato].Topo : st[CombinacaoProtensao.Ato].Base;
+            int iT = Ext(a, true), iC = Ext(a, false);
+            string sol0(int i) => $"γp·P0 = {N(gp)} × {N(P0[i], "0")} kN; Mg1 = {N(Mg1[i] / 100, "0.0")} kN·m ({Xs(i)})";
+            Add(topo ? "KP3" : "KP4", "Ato da protensão", $"Tração no ato, {FibNm(topo)}", a[iT] * 10, limAtoT * 10, a[iT] <= limAtoT, "MPa", iT, "≤",
+                "NBR 6118, 17.2.4.3.2 b", sol0(iT), topo ? "Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7)." : "Detalhe a armadura do ato (KP8).");
+            Add(topo ? "KP5" : "KP6", "Ato da protensão", $"Compressão no ato, {FibNm(topo)}", a[iC] * 10, limAtoC * 10, a[iC] >= limAtoC, "MPa", iC, "≥",
+                "NBR 6118, 17.2.4.3.2 a", sol0(iC), "Aumente o fcj da liberação ou isole cordoalhas nas pontas.");
+        }
+        int iAt = Ext(AsAtoT, true), iAb = Ext(AsAtoB, true);
+        if (AsAtoT[iAt] > 0)
+            Add("KP7", "Ato da protensão", $"Armadura superior para a tração no ato (Δσs ≤ {N(ep.SigmaAtoArmaduraMPa, "0")} MPa)", pas.AsSup, AsAtoT[iAt], pas.AsSup >= AsAtoT[iAt] - 0.01, "cm²", iAt, "≥",
+                "NBR 6118, 17.2.4.3.2 c", $"resultante de tração no topo, estádio I ({Xs(iAt)})", "Aumente a armadura superior da peça.");
+        if (AsAtoB[iAb] > 0)
+            Add("KP8", "Ato da protensão", $"Armadura inferior para a tração no ato (Δσs ≤ {N(ep.SigmaAtoArmaduraMPa, "0")} MPa)", pas.As, AsAtoB[iAb], pas.As >= AsAtoB[iAb] - 0.01, "cm²", iAb, "≥",
+                "NBR 6118, 17.2.4.3.2 c", $"resultante de tração na base, estádio I ({Xs(iAb)})", "Aumente a armadura inferior.");
+    }
+
+    private void VerificarConcretagem()
+    {
+        if (!comp || esc) return;
+        foreach (bool topo in new[] { true, false })
+        {
+            var a0 = topo ? st[CombinacaoProtensao.ConcretagemInicio].Topo : st[CombinacaoProtensao.ConcretagemInicio].Base;
+            var a1 = topo ? st[CombinacaoProtensao.ConcretagemInfinito].Topo : st[CombinacaoProtensao.ConcretagemInfinito].Base;
+            var envT = a0.Select((s, i) => Math.Max(s, a1[i])).ToArray(); var envC = a0.Select((s, i) => Math.Min(s, a1[i])).ToArray();
+            int iT = Ext(envT, true), iC = Ext(envC, false);
+            string sc(int i) => $"P0 e P∞; Mg1 + Mg,laje + Mq,constr = {N((Mg1[i] + MgL[i] + Mqc[i]) / 100, "0.0")} kN·m ({Xs(i)})";
+            Add(topo ? "KP9" : "KP10", "Concretagem da capa", $"Tração na concretagem da capa, {FibNm(topo)}", envT[iT] * 10, fctf * 10, envT[iT] <= fctf, "MPa", iT, "≤",
+                "NBR 6118, 17.2.4.3 e NBR 9062", sc(iT), "Escore a viga na concretagem ou reveja a protensão.");
+            Add(topo ? "KP11" : "KP12", "Concretagem da capa", $"Compressão na concretagem da capa, {FibNm(topo)}", envC[iC] * 10, -0.6 * c.Fck, envC[iC] >= -0.6 * c.Fck * MPa, "MPa", iC, "≥",
+                "NBR 6118, 17.2.4.3 e NBR 9062", sc(iC), "Reveja a protensão.");
+        }
+        int iF = 0; double w = double.PositiveInfinity;
+        for (int i = 1; i < NU; i++) { double rr = MRdC[i] / Math.Max(MsdCons(i), 1e-4); if (rr < w) { w = rr; iF = i; } }
+        Add("KP13", "Concretagem da capa", "ELU na concretagem: MSd ≤ MRd da seção pré-moldada", MsdCons(iF) / 100, MRdC[iF] / 100, MsdCons(iF) <= MRdC[iF], "kN·m", iF, "≤",
+            "NBR 6118, Tabela 11.1 (γg = 1,3; γq = 1,2)", $"Md = 1,3·(Mg1 + Mg,laje) + 1,2·Mq,constr = {N(MsdCons(iF) / 100, "0.0")} kN·m", "Escore a viga ou aumente a armadura.", "0.0");
+    }
+
+    /// <summary>Serviço pelo nível de protensão (Tabela 13.4).</summary>
+    private void VerificarServico()
+    {
+        var combosEls = c.Nivel == 3 ? new[] { (CombinacaoProtensao.Rara, "F"), (CombinacaoProtensao.Frequente, "D") }
+                      : c.Nivel == 2 ? new[] { (CombinacaoProtensao.Frequente, "F"), (CombinacaoProtensao.QuasePermanente, "D") }
+                      : new[] { (CombinacaoProtensao.Frequente, "W") };
+        foreach (var (cb, tp) in combosEls)
+            foreach (bool topo in new[] { true, false })
+            {
+                var a = EnvT(cb, t => topo ? t.Topo : t.Base);
+                int iT = Ext(a, true);
+                if (tp == "F")
+                    Add(topo ? "KP14" : "KP15", "Serviço", $"ELS-F ({CNome(cb)}): tração no {FibNm(topo)} ≤ α·fctk,inf", a[iT] * 10, fctf * 10, a[iT] <= fctf, "MPa", iT, "≤",
+                        "NBR 6118, 13.4.2 e Tabela 13.4", SolEls(cb, iT), "Aumente a protensão (ou a altura da viga).");
+                else if (tp == "D")
+                    Add(topo ? "KP16" : "KP17", "Serviço", $"ELS-D ({CNome(cb)}): sem tração no {FibNm(topo)}", a[iT] * 10, 0, a[iT] <= 0.0005, "MPa", iT, "≤",
+                        "NBR 6118, 13.4.2 e Tabela 13.4", SolEls(cb, iT), "Aumente a protensão.");
+            }
+        if (c.Nivel >= 2)
+        {
+            var cc = new List<(CombinacaoProtensao Cb, double Lv, double LvL)>
+            {
+                (CombinacaoProtensao.QuasePermanente, -0.45 * c.Fck, -0.45 * c.FckL), (CombinacaoProtensao.Frequente, -0.6 * c.Fck, -0.6 * c.FckL),
+            };
+            if (c.Nivel == 3) cc.Add((CombinacaoProtensao.Rara, -0.6 * c.Fck, -0.6 * c.FckL));
+            foreach (var (cb, lv, lvL) in cc)
+                foreach (int fib in comp ? new[] { 0, 1, 2 } : new[] { 0, 1 })
+                {
+                    var a = EnvC(cb, t => fib == 0 ? t.Topo : fib == 1 ? t.Base : t.TopoCapa);
+                    int iC = Ext(a, false); double l = fib == 2 ? lvL : lv;
+                    Add("KP18", "Serviço", $"Compressão ({CNome(cb)}), {(fib == 0 ? "topo da viga" : fib == 1 ? "base da viga" : "topo da capa")}", a[iC] * 10, l, a[iC] * 10 >= l - 1e-6,
+                        "MPa", iC, "≥", "NBR 6118, 17.2.4.4.1", SolEls(cb, iC), "Reveja a protensão ou a seção.");
+                }
+        }
+    }
+
+    private void VerificarFissuras()
+    {
+        if (c.Nivel != 1) return;
+        if (nFalta > 0)
+            Add("KP19", "Serviço", "Abertura de fissuras wk (frequente): não calculada em trecho fissurado", wkArr.Where(w => !double.IsNaN(w)).DefaultIfEmpty(0).Max(), 0.2, false, "mm", iW, "≤",
+                "NBR 6118, 17.3.3.2 e Tabela 13.4", "", "Confira a armadura aderente de controle da fissuração.", "0.00");
+        else
+            Add("KP19", "Serviço", "Abertura de fissuras wk (frequente)", wkCrit, 0.2, wkCrit <= 0.2 + 1e-9, "mm", iW, "≤", "NBR 6118, 17.3.3.2 e Tabela 13.4",
+                SolEls(CombinacaoProtensao.Frequente, iW) + (grW.Length > 0 ? "; controle: " + grW : ""), "Aumente a protensão ou a armadura passiva.");
+    }
+
+    private void VerificarFlexao()
+    {
+        int iF = 0; double worst = double.PositiveInfinity;
+        for (int i = 1; i < NU; i++) { double rr = MRd[i] / Math.Max(MSd[i], 1e-4); if (MSd[i] > 0 && rr < worst) { worst = rr; iF = i; } }
+        Add("KP20", "Flexão (ELU)", "MSd ≤ MRd (cordoalhas com pré-alongamento + armadura passiva)" + (comp ? " — seção composta" : ""), MSd[iF] / 100, MRd[iF] / 100, MSd[iF] <= MRd[iF], "kN·m", iF, "≤",
+            "NBR 6118, 17.2.2 e 17.2.4.2.1", $"Md = {N(MSd[iF] / 100, "0.0")} kN·m (envoltória: γg/1,0, γq/0, γp = 1,2/0,9 no hiperestático)", "Aumente a protensão ou a armadura passiva.", "0.0");
+        Add("KP21", "Flexão (ELU)", "MRd ≥ Md,mín = 0,8·W0·fctk,sup (meio do vão)", MRd[iMid] / 100, Mmin / 100, MRd[iMid] >= Mmin, "kN·m", iMid, "≥",
+            "NBR 6118, 17.3.5.2.1", $"W0 = {N(C.WiB, "0")} cm³; fctk,sup = {N(c.Fctksup)} MPa", "Aumente a armadura passiva.", "0.0");
+        double need = AsNec[iAs];
+        var q = Add("KP22", "Flexão (ELU)", "Armadura passiva inferior ≥ As,nec (envoltória do ELU, construção e Md,mín)", pas.As, double.IsInfinity(need) ? double.NaN : need,
+            double.IsInfinity(need) ? false : pas.As >= need - 0.01, "cm²", iAs, double.IsInfinity(need) ? "seção insuficiente" : "≥", "NBR 6118, 17.2.2 e 17.3.5.2.1",
+            $"Md = {N(MSd[iAs] / 100, "0.0")} kN·m ({Xs(iAs)})", "Aumente a armadura inferior (ou a protensão).");
+        double xdLim = c.Fck <= 50 ? 0.45 : 0.35;
+        if (temNeg)
+        {
+            int iW2 = 0; double wR = double.PositiveInfinity;
+            for (int i = 0; i < n; i++) if (MSdNeg[i] < 0) { double rr = MRdN[i] / -MSdNeg[i]; if (rr < wR) { wR = rr; iW2 = i; } }
+            Add("KP23", "Flexão (ELU)", "Momento negativo: |MSd| ≤ MRd", -MSdNeg[iW2] / 100, MRdN[iW2] / 100, -MSdNeg[iW2] <= MRdN[iW2], "kN·m", iW2, "≤",
+                "NBR 6118, 17.2.2", $"Md− = {N(MSdNeg[iW2] / 100, "0.0")} kN·m (ligação semirrígida)", "Aumente a armadura superior (negativa).", "0.0");
+            int iN = ArgMax(AsNecN); double needN = AsNecN[iN];
+            Add("KP24", "Flexão (ELU)", "Momento negativo: armadura superior ≥ As,nec", pas.AsSup, double.IsInfinity(needN) ? double.NaN : needN, double.IsInfinity(needN) ? false : pas.AsSup >= needN - 0.01,
+                "cm²", iN, double.IsInfinity(needN) ? "seção insuficiente" : "≥", "NBR 6118, 17.2.2", $"Md− = {N(MSdNeg[iN] / 100, "0.0")} kN·m", "Aumente a armadura superior (negativa).");
+            // a protensão comprime a zona comprimida do negativo: a ductilidade sai da seção com a menor folga
+            Add("KP32", "Flexão (ELU)", "Ductilidade x/d no momento negativo", flexN[iW2].Xd, xdLim, flexN[iW2].Xd <= xdLim, "", iW2, "≤", "NBR 6118, 14.6.4.3",
+                $"Md− = {N(MSdNeg[iW2] / 100, "0.0")} kN·m", "Aumente a altura da viga ou diminua a armadura negativa (menos engastamento).", "0.000");
+        }
+        Add("KP25", "Flexão (ELU)", "Ductilidade x/d (meio do vão)", fMid.Xd, xdLim, fMid.Xd <= xdLim, "", iMid, "≤", "NBR 6118, 14.6.4.3",
+            $"Md = {N(MSd[iMid] / 100, "0.0")} kN·m", "Aumente a altura da viga ou ponha armadura de compressão.", "0.000");
+        // taxa mínima absoluta (17.3.5.2.1): conta a armadura aderente tracionada — a passiva inferior e as cordoalhas abaixo do centro de gravidade
+        double apTr = Enumerable.Range(0, ng).Where(g => gs[g].Y < S.Yc).Sum(g => Af[g][iMid]), asTaxa = 0.0015 * S.A;
+        Add("KP33", "Flexão (ELU)", "Taxa mínima de armadura de flexão: As + Ap ≥ 0,15 %·Ac (meio do vão)", pas.As + apTr, asTaxa, pas.As + apTr >= asTaxa - 0.005, "cm²",
+            iMid, "≥", "NBR 6118, 17.3.5.2.1", $"As = {N(pas.As)} cm²; Ap = {N(apTr)} cm² (cordoalhas aderentes abaixo do centro de gravidade); Ac = {N(S.A, "0")} cm²",
+            "Aumente a armadura passiva inferior.");
+    }
+
+    private void VerificarCortante()
+    {
+        int iV = Ext(VSd.Select((vv, i) => vv / VRd2[i]).ToArray(), true);
+        Add("KP26", "Cisalhamento", "VSd ≤ VRd2 (bielas, com a menor largura ao longo de d)", VSd[iV], VRd2[iV], VSd[iV] <= VRd2[iV], "kN", iV, "≤", "NBR 6118, 17.4.2.2",
+            $"Vd = {N(VSd[iV], "0.0")} kN (envoltória, com o hiperestático da protensão)", "Aumente a largura da alma.", "0.0");
+    }
+
+    /// <summary>Flechas: só no vão (as pontas além dos apoios são a distância ao eixo do apoio, não balanços).</summary>
+    private void VerificarFlechas()
+    {
+        int iT = -1, iQ = -1; double rT = -1, rQ = -1;
+        for (int i = ia; i <= ib; i++)
+        {
+            double a1 = Math.Abs(m.FlechaInfinita[i]) / (lvao / 250), a2 = Math.Abs(m.FlechaVariavel[i]) / (lvao / 350);
+            if (a1 > rT) { rT = a1; iT = i; }
+            if (a2 > rQ) { rQ = a2; iQ = i; }
+        }
+        string dirT = m.FlechaInfinita[iT] < 0 ? " (para cima: contraflecha)" : "";
+        Add("KP28", "Deformação", "Flecha total no tempo infinito, quase permanente" + dirT, Math.Abs(m.FlechaInfinita[iT]), lvao / 250, rT <= 1, "cm", iT, "≤",
+            "NBR 6118, 17.3.2 e Tabela 13.3", $"PP + CP + ψ2·SC = {N(psi2)}·SC, com P∞; × (1 + φ) = {N(1 + c.PhiF)}", "Reveja a protensão ou a altura da viga.", "0.00");
+        Add("KP29", "Deformação", "Flecha da carga variável", Math.Abs(m.FlechaVariavel[iQ]), lvao / 350, rQ <= 1, "cm", iQ, "≤", "NBR 6118, Tabela 13.3",
+            "SC (característica)", "Aumente a rigidez da viga.", "0.00");
+    }
+
+    private void VerificarAncoragem()
+    {
+        foreach (var (anc, esq, i) in new[] { (m.AncoragemE, true, ia), (m.AncoragemD, false, ib) })
+        {
+            var ext = esq ? c.E : c.D;
+            if (ext.TemDente) continue;   // na ponta com dente a ancoragem é a do dente (K9 a K29)
+            Add("KP31", "Ancoragem", $"Ancoragem no apoio {(esq ? "esquerdo" : "direito")}: As que chega ao apoio ≥ (Rst − Fp)/fyd", pas.As, anc.AsFalta, pas.As >= anc.AsFalta - 0.01, "cm²", i, "≥",
+                "NBR 6118, 18.3.2.4 b e 9.4.5", $"Rst = (aℓ/d)·Vd = {N(anc.Rst, "0.0")} kN; cordoalhas aderentes ancoram Fp = {N(anc.Fp, "0.0")} kN", "Ponha grampos no apoio.");
+        }
+    }
+}
