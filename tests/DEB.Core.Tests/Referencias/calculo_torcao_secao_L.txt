@@ -17,7 +17,7 @@ r.AsSuspAba = 0
 r.AsSuspConsolo = 0
 r.AsTirAba = 0
 r.AsTirConsolo = 0
-r.AslPorM = 0.545950535
+r.AslPorM = 1.13292792
 r.Avisos.Count = 0
 r.B = 25
 r.Bw = 25
@@ -1168,7 +1168,7 @@ r.Memoria[7].Linhas[2] = Seção vazada equivalente: he = 8,8 cm; Ae = 827,9 cm�
 r.Memoria[7].Linhas[3] = Bielas (θ = 45°, o mesmo do modelo I): TRd,2 = 0,5·αv2·fcd·Ae·he = 78,52 kN·m (17.5.1.5).
 r.Memoria[7].Linhas[4] = Cortante com torção (17.7.2.2): Vd/VRd2 + Td/TRd2 = 106,7/813,7 + 3,93/78,52 = 0,18 ≤ 1.
 r.Memoria[7].Linhas[5] = Estribos (17.5.1.6): A90/s = Td/(2·Ae·fywd) = 0,55 cm²/m por ramo; somado ao cortante (17.7.2.2): 1,60 cm²/m por ramo (2 ramos); ø6,3 c/10 = 3,12 cm²/m por ramo.
-r.Memoria[7].Linhas[6] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 0,55 cm²/m; mínima 0,2·fctm/fywk·he = 0,11 cm²/m → por face: topo e fundo 0,09 cm², laterais 0,28 cm² cada; total 0,74 cm².
+r.Memoria[7].Linhas[6] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 0,55 cm²/m; mínima 0,2·fctm/fywk·he = 1,13 cm²/m → por face: topo e fundo 0,18 cm², laterais 0,58 cm² cada; total 1,53 cm².
 r.Memoria[7].Linhas[7] = No meio do Md máximo a torção vale 0,00 kN·m. A ligação no apoio deve resistir a Td = 3,93 kN·m (NBR 9062).
 r.Memoria[7].Linhas.Count = 8
 r.Memoria[7].Titulo = 10. Torção da seção — carga excêntrica (NBR 6118, 17.5.1, 17.7.2 e 18.3.4)
@@ -1498,8 +1498,8 @@ r.Verificacoes[14].Codigo = K16
 r.Verificacoes[14].Descricao = Longitudinal do fundo no apoio (ancoragem + torção)
 r.Verificacoes[14].Dica = 
 r.Verificacoes[14].Grupo = Cálculo — Torção
-r.Verificacoes[14].Limite = ≥ 2,54 cm²
-r.Verificacoes[14].Mensagem = OK (K16): Longitudinal do fundo no apoio (ancoragem + torção): 8,04 cm² (limite ≥ 2,54 cm²) (NBR 6118, 17.7.1.2).
+r.Verificacoes[14].Limite = ≥ 2,64 cm²
+r.Verificacoes[14].Mensagem = OK (K16): Longitudinal do fundo no apoio (ancoragem + torção): 8,04 cm² (limite ≥ 2,64 cm²) (NBR 6118, 17.7.1.2).
 r.Verificacoes[14].Referencia = NBR 6118, 17.7.1.2
 r.Verificacoes[14].Ressalva = 
 r.Verificacoes[14].Selo = OK
@@ -1510,8 +1510,8 @@ r.Verificacoes[15].Codigo = K17
 r.Verificacoes[15].Descricao = Longitudinal do topo no apoio (torção)
 r.Verificacoes[15].Dica = 
 r.Verificacoes[15].Grupo = Cálculo — Torção
-r.Verificacoes[15].Limite = ≥ 0,09 cm²
-r.Verificacoes[15].Mensagem = OK (K17): Longitudinal do topo no apoio (torção): 1,57 cm² (limite ≥ 0,09 cm²) (NBR 6118, 17.5.1.6).
+r.Verificacoes[15].Limite = ≥ 0,18 cm²
+r.Verificacoes[15].Mensagem = OK (K17): Longitudinal do topo no apoio (torção): 1,57 cm² (limite ≥ 0,18 cm²) (NBR 6118, 17.5.1.6).
 r.Verificacoes[15].Referencia = NBR 6118, 17.5.1.6
 r.Verificacoes[15].Ressalva = 
 r.Verificacoes[15].Selo = OK
@@ -1522,8 +1522,8 @@ r.Verificacoes[16].Codigo = K18
 r.Verificacoes[16].Descricao = Longitudinal das faces laterais (por face)
 r.Verificacoes[16].Dica = 
 r.Verificacoes[16].Grupo = Cálculo — Torção
-r.Verificacoes[16].Limite = ≥ 0,28 cm²
-r.Verificacoes[16].Mensagem = OK (K18): Longitudinal das faces laterais (por face): 1,57 cm² (limite ≥ 0,28 cm²) (NBR 6118, 17.5.1.6 e 18.3.4).
+r.Verificacoes[16].Limite = ≥ 0,58 cm²
+r.Verificacoes[16].Mensagem = OK (K18): Longitudinal das faces laterais (por face): 1,57 cm² (limite ≥ 0,58 cm²) (NBR 6118, 17.5.1.6 e 18.3.4).
 r.Verificacoes[16].Referencia = NBR 6118, 17.5.1.6 e 18.3.4
 r.Verificacoes[16].Ressalva = 
 r.Verificacoes[16].Selo = OK

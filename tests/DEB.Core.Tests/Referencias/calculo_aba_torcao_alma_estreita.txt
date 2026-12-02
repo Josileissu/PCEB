@@ -1156,7 +1156,7 @@ r.Memoria[6].Linhas[3] = Seção vazada equivalente da alma (17.5.1.4.1): A/u = 
 r.Memoria[6].Linhas[4] = Bielas (θ = 45°, o mesmo do modelo I): TRd,2 = 0,5·αv2·fcd·Ae·he = 13,12 kN·m (17.5.1.5).
 r.Memoria[6].Linhas[5] = Cortante com torção (17.7.2.2): Vd/VRd2 + Td/TRd2 = 328,8/325,4 + 57,83/13,12 = 5,42 ≤ 1.
 r.Memoria[6].Linhas[6] = Estribos (17.5.1.6): A90/s = Td/(2·Ae·fywd) = 31,54 cm²/m por ramo; somado ao cortante (17.7.2.2): 41,37 cm²/m por ramo (2 ramos); ø12,5 c/2,5 = 49,09 cm²/m por ramo.
-r.Memoria[6].Linhas[7] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 31,54 cm²/m; mínima 0,2·fctm/fywk·he = 0,07 cm²/m → por face: topo e fundo 2,05 cm², laterais 10,25 cm² cada; total 24,59 cm².
+r.Memoria[6].Linhas[7] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 31,54 cm²/m; mínima 0,2·fctm/fywk·he = 0,73 cm²/m → por face: topo e fundo 2,05 cm², laterais 10,25 cm² cada; total 24,59 cm².
 r.Memoria[6].Linhas[8] = Faces laterais: 21 ø10 por face = 16,49 cm² ≥ 10,25 cm² (barras a até 35 cm, 18.3.4; entram como pele).
 r.Memoria[6].Linhas[9] = No meio do Md máximo a torção vale 0,00 kN·m. A ligação no apoio deve resistir a Td = 57,83 kN·m (NBR 9062).
 r.Memoria[6].Linhas.Count = 10

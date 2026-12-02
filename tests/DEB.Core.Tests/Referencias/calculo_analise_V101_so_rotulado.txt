@@ -617,7 +617,7 @@ r.Memoria[10].Linhas[3] = Seção vazada equivalente da alma (17.5.1.4.1): A/u =
 r.Memoria[10].Linhas[4] = Bielas (θ = 45°, o mesmo do modelo I): TRd,2 = 0,5·αv2·fcd·Ae·he = 118,94 kN·m (17.5.1.5).
 r.Memoria[10].Linhas[5] = Cortante com torção (17.7.2.2): Vd/VRd2 + Td/TRd2 = 348,5/1411,1 + 54,17/118,94 = 0,70 ≤ 1.
 r.Memoria[10].Linhas[6] = Estribos (17.5.1.6): A90/s = Td/(2·Ae·fywd) = 4,16 cm²/m por ramo; somado ao cortante (17.7.2.2): 5,11 cm²/m por ramo (2 ramos); ø8 c/7,5 = 6,70 cm²/m por ramo.
-r.Memoria[10].Linhas[7] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 4,16 cm²/m; mínima 0,2·fctm/fywk·he = 0,10 cm²/m → por face: topo e fundo 0,44 cm², laterais 5,9 cm² cada; total 12,67 cm².
+r.Memoria[10].Linhas[7] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 4,16 cm²/m; mínima 0,2·fctm/fywk·he = 0,98 cm²/m → por face: topo e fundo 0,44 cm², laterais 5,9 cm² cada; total 12,67 cm².
 r.Memoria[10].Linhas[8] = Faces laterais: 12 ø8 por face = 6,03 cm² ≥ 5,9 cm² (barras a até 35 cm, 18.3.4; entram como pele).
 r.Memoria[10].Linhas[9] = No meio do Md máximo a torção vale 1,34 kN·m. A ligação no apoio deve resistir a Td = 54,17 kN·m (NBR 9062).
 r.Memoria[10].Linhas.Count = 10
@@ -1200,8 +1200,8 @@ r.Verificacoes[35].Codigo = K21
 r.Verificacoes[35].Descricao = Longitudinal do fundo no Md máximo (flexão + torção)
 r.Verificacoes[35].Dica = 
 r.Verificacoes[35].Grupo = Cálculo — Torção
-r.Verificacoes[35].Limite = ≥ 8,62 cm²
-r.Verificacoes[35].Mensagem = OK (K21): Longitudinal do fundo no Md máximo (flexão + torção): 9,42 cm² (limite ≥ 8,62 cm²) (NBR 6118, 17.7.1.2).
+r.Verificacoes[35].Limite = ≥ 8,71 cm²
+r.Verificacoes[35].Mensagem = OK (K21): Longitudinal do fundo no Md máximo (flexão + torção): 9,42 cm² (limite ≥ 8,71 cm²) (NBR 6118, 17.7.1.2).
 r.Verificacoes[35].Referencia = NBR 6118, 17.7.1.2
 r.Verificacoes[35].Ressalva = 
 r.Verificacoes[35].Selo = OK

@@ -232,7 +232,7 @@ internal static class PassoTorcao
     private static double Longitudinais(ContextoCalculoViga c, PassoMemoria m10, double vdCrit, double tdMax, out double faceB, out double faceH)
     {
         var r = c.R; var st = c.SecaoTorcao;
-        double fyd = c.Fyd, fctm = c.Fctm, fywk = c.Fywk, dV = c.AlturaUtil;
+        double fyd = c.Fyd, fctm = c.Fctm * 10, fywk = c.Fywk, dV = c.AlturaUtil;   // fctm e fywk em MPa (a mínima usa a razão)
         double asl = Math.Max(TorcaoViga.AslPorCm(st, tdMax, fyd), TorcaoViga.AslMinPorCm(st, fctm, fywk));
         r.AslPorM = asl * 100;
         faceB = asl * st.LadoB; faceH = asl * st.LadoH;
