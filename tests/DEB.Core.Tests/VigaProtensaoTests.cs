@@ -157,9 +157,14 @@ public class VigaProtensaoTests
     [Fact]
     public void FretagemPeloComprimentoDeTransferencia()
     {
-        // ø12,7, 14 tf, fcj 30: fctd = 1,448; fbpd = 1,738; ℓbp = 211 cm; σpi = 1391 MPa → ℓbpt ≈ 99 cm (× 1,25 não gradual)
+        // ø12,7, 14 tf, fcj 30: fctd = 1,448; fbpd = 1,738; ℓbp = 211 cm; σpi = 1418 MPa (1 tf = 10 kN) → ℓbpt ≈ 101 cm (× 1,25 não gradual)
         double lt = TemplateVigaPreMoldada.ComprimentoTransferencia(12.7, 14, 30);
-        Assert.InRange(lt, 97, 101);
+        Assert.InRange(lt, 100, 102);
+        // má aderência (9.3.1): ηp2 = 0,7 → ℓbpt/0,7; ø11,0 tem a área própria (0,742 cm²)
+        Assert.Equal(lt / 0.7, TemplateVigaPreMoldada.ComprimentoTransferencia(12.7, 14, 30, maAderencia: true), 6);
+        Assert.Equal(0.742, TemplateVigaPreMoldada.AreaCordoalha(11), 3);
+        Assert.False(TemplateVigaPreMoldada.MaAderencia(30, 50)); Assert.True(TemplateVigaPreMoldada.MaAderencia(35, 50));
+        Assert.False(TemplateVigaPreMoldada.MaAderencia(50, 80)); Assert.True(TemplateVigaPreMoldada.MaAderencia(75, 80));
         Assert.Equal(1.25 * lt, TemplateVigaPreMoldada.ComprimentoTransferencia(12.7, 14, 30, gradual: false), 6);
         // zona das pontas de 50 cm é ampliada até o fim da transferência das aderentes (as isoladas não contam)
         var (r, v) = Gerar(v =>

@@ -121,7 +121,7 @@ public sealed class CoeficientesViga
     /// <summary>ψ1 (combinação frequente, fissuração) e ψ2 (quase permanente, flecha) — edifícios residenciais: 0,4 e 0,3 (Tabela 11.2).</summary>
     public double Psi1 { get; set; } = 0.4;
     public double Psi2 { get; set; } = 0.3;
-    /// <summary>Coeficiente dinâmico do içamento (NBR 9062, 5.3.3: 1,3 para o manuseio na fábrica e na obra).</summary>
+    /// <summary>Coeficiente dinâmico do içamento (NBR 9062, 5.3.2.2: 1,3 para o manuseio na fábrica e na obra).</summary>
     public double CoefDinamico { get; set; } = 1.3;
     /// <summary>Idade (meses) em que as cargas permanentes entram (flecha diferida, NBR 6118 17.3.2.1.2).</summary>
     public double IdadeCarregamentoMeses { get; set; } = 1;

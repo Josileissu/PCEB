@@ -418,7 +418,7 @@ r.Memoria[9].Titulo = P1. Protensão por pré-tração — cordoalhas e materiai
 r.Memoria[10].Linhas[0] = Seção do vão por perfil de larguras: A = 2100 cm²; yc = 35,0 cm (do fundo); I = 857500 cm⁴; Wi = 24500 cm³; Ws = 24500 cm³; perímetro u = 200 cm → espessura fictícia 2A/u = 21,0 cm.
 r.Memoria[10].Linhas.Count = 1
 r.Memoria[10].Titulo = P2. Seção (pré-moldada e composta)
-r.Memoria[11].Linhas[0] = fbpd = ηp1·ηp2·fctd = 1,2 × 1,0 × 0,7·fctm/γc (cordoalha de 7 fios): 1,539 MPa na liberação e 2,105 MPa aos 28 dias.
+r.Memoria[11].Linhas[0] = fbpd = ηp1·ηp2·fctd = 1,2 × 1,0 × 0,7·fctm/γc (cordoalha de 7 fios, boa aderência): 1,539 MPa na liberação e 2,105 MPa aos 28 dias.
 r.Memoria[11].Linhas[1] = Grupo 1: ℓbp = (7φ/36)·fpyd/fbpd = 238,6 cm (liberação) e 174,4 cm (28 dias); ℓbpt = 0,5·ℓbp·σpi/fpyd = 113,8 cm — força toda transferida em x = 114 cm (esq.) e a partir de x = 886 cm (dir.), contada do fim do isolamento de cada ponta.
 r.Memoria[11].Linhas[2] = Grupo 2: ℓbp = (7φ/36)·fpyd/fbpd = 238,6 cm (liberação) e 174,4 cm (28 dias); ℓbpt = 0,5·ℓbp·σpi/fpyd = 113,8 cm — força toda transferida em x = 214 cm (esq.) e a partir de x = 786 cm (dir.), contada do fim do isolamento de cada ponta.
 r.Memoria[11].Linhas[3] = No ELU, a tensão de cada camada fica limitada pela ancoragem (9.4.5.3): σpd ≤ σp∞·ℓx/ℓbpt até ℓbpt e cresce até fpyd em ℓbpd = ℓbpt + ℓbp,28·(fpyd − σp∞)/fpyd.
@@ -433,11 +433,12 @@ r.Memoria[12].Linhas[5] = Total no meio do vão: P0 = 782 kN.
 r.Memoria[12].Linhas.Count = 6
 r.Memoria[12].Titulo = P4. Perdas imediatas, por grupo (rotulado, x = 500 cm)
 r.Memoria[13].Linhas[0] = Tabela 8.1: U = 70 %, espessura fictícia 21,0 cm, t0 = 1 dia(s) → φ(t∞,t0) = 3,06; εcs = 0,389 ‰.
-r.Memoria[13].Linhas[1] = Δσp = [εcs·Ep + αp·σc,p0g·φ + σp0·χ] / [(1 + χ) + (1 + 0,5φ)·αp·η·ρp], com χ = −ln(1 − ψ∞), ψ∞ = 2,5·ψ1000 − ψ(tj); σc,p0g e σp0 de cada grupo; η = 1 + e²·A/I e ρp = Ap/A da resultante (como no motor).
-r.Memoria[13].Linhas[2] = Grupo 1: retração 66,8 + fluência 137,8 + relaxação 51,0 = 255,6 MPa → σp∞ = 1063 MPa; P∞ = 419,7 kN; perda total 25,0 %.
-r.Memoria[13].Linhas[3] = Grupo 2: retração 66,7 + fluência 123,9 + relaxação 52,5 = 243,1 MPa → σp∞ = 1082 MPa; P∞ = 213,6 kN; perda total 23,7 %.
-r.Memoria[13].Linhas[4] = Total no meio do vão: P∞ = 633 kN (perda total 24,6 % de Pi = 840 kN); excentricidade da resultante e = 28,3 cm.
-r.Memoria[13].Linhas.Count = 5
+r.Memoria[13].Linhas[1] = A Tabela 8.1 começa em t0 = 5 dias: com a liberação antes disso, φ e εcs são os de 5 dias (contra a segurança nas perdas e na contraflecha; para mais precisão, Anexo A com a idade fictícia da cura — os dois valores podem ser digitados).
+r.Memoria[13].Linhas[2] = Δσp = [εcs·Ep + αp·σc,p0g·φ + σp0·χ] / [(1 + χ) + (1 + 0,5φ)·αp·η·ρp], com χ = −ln(1 − ψ∞), ψ∞ = 2,5·ψ1000 − ψ(tj); σc,p0g e σp0 de cada grupo; η = 1 + e²·A/I e ρp = Ap/A da resultante (como no motor).
+r.Memoria[13].Linhas[3] = Grupo 1: retração 66,8 + fluência 137,8 + relaxação 51,0 = 255,6 MPa → σp∞ = 1063 MPa; P∞ = 419,7 kN; perda total 25,0 %.
+r.Memoria[13].Linhas[4] = Grupo 2: retração 66,7 + fluência 123,9 + relaxação 52,5 = 243,1 MPa → σp∞ = 1082 MPa; P∞ = 213,6 kN; perda total 23,7 %.
+r.Memoria[13].Linhas[5] = Total no meio do vão: P∞ = 633 kN (perda total 24,6 % de Pi = 840 kN); excentricidade da resultante e = 28,3 cm.
+r.Memoria[13].Linhas.Count = 6
 r.Memoria[13].Titulo = P5. Perdas progressivas, por grupo (9.6.3.4.2, processo simplificado; x = 500 cm)
 r.Memoria[14].Linhas[0] = Nível de protensão 2 (limitada) pela classe de agressividade (pré-tração): ELS-F na frequente e ELS-D na quase permanente.
 r.Memoria[14].Linhas[1] = Ato (γp = 1,1): tração ≤ 1,2·fctm,j = 3,08 MPa; compressão ≤ 0,7·fcj = 17,5 MPa. Serviço: fct,f = α·fctk,inf = 1,5 × 2,46 = 3,68 MPa; compressão 0,45·fck (quase permanente) e 0,6·fck (frequente e rara).
@@ -445,7 +446,7 @@ r.Memoria[14].Linhas[2] = Rotulado: ato — topo de -0,00 a 4,13 MPa, base de -1
 r.Memoria[14].Linhas[3] = Semirrígido (αR = 0,1): ato — topo de -0,80 a 3,17 MPa, base de -11,33 a 0,30 MPa (tração +); meio do vão na frequente: topo -4,77 MPa, base -1,24 MPa.
 r.Memoria[14].Linhas[4] = Tração no ato absorvida por armadura passiva (17.2.4.3.2 c, Δσs ≤ 250 MPa): topo 4,37 cm², base 0,35 cm².
 r.Memoria[14].Linhas.Count = 5
-r.Memoria[14].Titulo = P6. Tensões normais no ato da protensão e em serviço (NBR 6118, 17.2.4.3.2, 13.4.2 e Tabela 13.4)
+r.Memoria[14].Titulo = P6. Tensões normais no ato da protensão e em serviço (NBR 6118, 17.2.4.3.2, 17.2.4.4 e Tabela 13.4)
 r.Memoria[15].Linhas[0] = Equilíbrio por fibras (parábola-retângulo, 180 faixas); cada grupo é uma camada com a própria altura útil, εp = 0,9·σp∞/Ep + εc,p (pré-alongamento com γp = 0,9) + ε da flexão, tensão pela lei bilinear do aço de protensão (εpu = 3,5 %) e limitada pela ancoragem; armadura passiva elástica-perfeitamente plástica.
 r.Memoria[15].Linhas[1] = Rotulado: no meio do vão Md = 390,6 kN·m; MRd = 551,8 kN·m; x/d = 0,262; σpd (camada mais baixa) = 1531 MPa; Md,mín = 0,8·W0·fctk,sup = 89,4 kN·m; As,nec (envoltória) = 0 cm².
 r.Memoria[15].Linhas[2] = Semirrígido (αR = 0,1): no meio do vão Md = 379,4 kN·m; MRd = 551,7 kN·m; x/d = 0,262; σpd (camada mais baixa) = 1531 MPa; Md,mín = 0,8·W0·fctk,sup = 89,4 kN·m; As,nec (envoltória) = 0 cm².
@@ -472,8 +473,11 @@ r.Memoria[19].Linhas[1] = Seção do vão constante ao longo da peça nas tensõ
 r.Memoria[19].Linhas[2] = Perdas progressivas por grupo: o denominador (η, ρp) é o da resultante e da armadura total, como no motor; o numerador usa a tensão do grupo e a do concreto na altura dele.
 r.Memoria[19].Linhas[3] = Fretagem com a força de todas as cordoalhas em cada ponta (também as isoladas, que transferem longe da ponta), como no motor.
 r.Memoria[19].Linhas[4] = Flecha só no vão entre apoios (as pontas além do apoio não são tratadas como balanço); tempo infinito = imediata × (1 + φ).
-r.Memoria[19].Linhas[5] = Carga variável aplicada no vão inteiro (sem alternância por trecho); hiperestático da protensão pelo αR das ligações (o EI da barra é o da análise).
-r.Memoria[19].Linhas.Count = 6
+r.Memoria[19].Linhas[5] = A Tabela 8.1 começa em t0 = 5 dias: com a liberação antes disso, φ e εcs são os de 5 dias (contra a segurança nas perdas e na contraflecha; para mais precisão, Anexo A com a idade fictícia da cura — os dois valores podem ser digitados).
+r.Memoria[19].Linhas[6] = Não entram no cálculo: as perdas iniciais por retração e por temperatura na cura térmica (9.6.3.2 d); a retração diferencial entre a viga e a capa e a redistribuição por fluência (NBR 9062, 6.3.1); a distância de regularização de 9.6.2.3 (as tensões usam ℓbpt).
+r.Memoria[19].Linhas[7] = Perda por fluência com σc,p0g só da protensão e do peso próprio (as outras permanentes aliviam: a favor da segurança para P∞); Vc com M0/MSd,máx da própria seção (17.4.2.2).
+r.Memoria[19].Linhas[8] = Carga variável aplicada no vão inteiro (sem alternância por trecho); hiperestático da protensão pelo αR das ligações (o EI da barra é o da análise).
+r.Memoria[19].Linhas.Count = 9
 r.Memoria[19].Titulo = P11. Adotado no cálculo (para conferência do engenheiro)
 r.Memoria.Count = 20
 r.ModelosAnalise = Rotulado + Semirrígido (αR = 0,1)
@@ -635,6 +639,7 @@ r.Protensao.Grupos[0].Lbp28 = 174.415481
 r.Protensao.Grupos[0].LbpJ = 238.597022
 r.Protensao.Grupos[0].Lbpt = 113.801408
 r.Protensao.Grupos[0].Linha = 1
+r.Protensao.Grupos[0].MaAderencia = false
 r.Protensao.Grupos[0].Numeros[0] = 1
 r.Protensao.Grupos[0].Numeros[1] = 2
 r.Protensao.Grupos[0].Numeros[2] = 3
@@ -667,6 +672,7 @@ r.Protensao.Grupos[1].Lbp28 = 174.415481
 r.Protensao.Grupos[1].LbpJ = 238.597022
 r.Protensao.Grupos[1].Lbpt = 113.801408
 r.Protensao.Grupos[1].Linha = 2
+r.Protensao.Grupos[1].MaAderencia = false
 r.Protensao.Grupos[1].Numeros[0] = 5
 r.Protensao.Grupos[1].Numeros[1] = 6
 r.Protensao.Grupos[1].Numeros.Count = 2
@@ -686,8 +692,11 @@ r.Protensao.Hipoteses[1] = Seção do vão constante ao longo da peça nas tens�
 r.Protensao.Hipoteses[2] = Perdas progressivas por grupo: o denominador (η, ρp) é o da resultante e da armadura total, como no motor; o numerador usa a tensão do grupo e a do concreto na altura dele.
 r.Protensao.Hipoteses[3] = Fretagem com a força de todas as cordoalhas em cada ponta (também as isoladas, que transferem longe da ponta), como no motor.
 r.Protensao.Hipoteses[4] = Flecha só no vão entre apoios (as pontas além do apoio não são tratadas como balanço); tempo infinito = imediata × (1 + φ).
-r.Protensao.Hipoteses[5] = Carga variável aplicada no vão inteiro (sem alternância por trecho); hiperestático da protensão pelo αR das ligações (o EI da barra é o da análise).
-r.Protensao.Hipoteses.Count = 6
+r.Protensao.Hipoteses[5] = A Tabela 8.1 começa em t0 = 5 dias: com a liberação antes disso, φ e εcs são os de 5 dias (contra a segurança nas perdas e na contraflecha; para mais precisão, Anexo A com a idade fictícia da cura — os dois valores podem ser digitados).
+r.Protensao.Hipoteses[6] = Não entram no cálculo: as perdas iniciais por retração e por temperatura na cura térmica (9.6.3.2 d); a retração diferencial entre a viga e a capa e a redistribuição por fluência (NBR 9062, 6.3.1); a distância de regularização de 9.6.2.3 (as tensões usam ℓbpt).
+r.Protensao.Hipoteses[7] = Perda por fluência com σc,p0g só da protensão e do peso próprio (as outras permanentes aliviam: a favor da segurança para P∞); Vc com M0/MSd,máx da própria seção (17.4.2.2).
+r.Protensao.Hipoteses[8] = Carga variável aplicada no vão inteiro (sem alternância por trecho); hiperestático da protensão pelo αR das ligações (o EI da barra é o da análise).
+r.Protensao.Hipoteses.Count = 9
 r.Protensao.LimiteCompressaoAto = -17.5
 r.Protensao.LimiteCompressaoFrequente = -24
 r.Protensao.LimiteCompressaoQP = -18
@@ -703,7 +712,7 @@ r.Protensao.Memoria[3].Titulo = P4. Perdas imediatas, por grupo (rotulado, x = 5
 r.Protensao.Memoria[4].Linhas = (já escrito)
 r.Protensao.Memoria[4].Titulo = P5. Perdas progressivas, por grupo (9.6.3.4.2, processo simplificado; x = 500 cm)
 r.Protensao.Memoria[5].Linhas = (já escrito)
-r.Protensao.Memoria[5].Titulo = P6. Tensões normais no ato da protensão e em serviço (NBR 6118, 17.2.4.3.2, 13.4.2 e Tabela 13.4)
+r.Protensao.Memoria[5].Titulo = P6. Tensões normais no ato da protensão e em serviço (NBR 6118, 17.2.4.3.2, 17.2.4.4 e Tabela 13.4)
 r.Protensao.Memoria[6].Linhas = (já escrito)
 r.Protensao.Memoria[6].Titulo = P7. ELU de flexão com o pré-alongamento de cada camada (NBR 6118, 17.2.2)
 r.Protensao.Memoria[7].Linhas = (já escrito)
@@ -55543,8 +55552,8 @@ r.Protensao.Verificacoes[2].Descricao = σp0 depois das perdas imediatas, grupo 
 r.Protensao.Verificacoes[2].Dica = 
 r.Protensao.Verificacoes[2].Grupo = Protensão — Tensões no aço
 r.Protensao.Verificacoes[2].Limite = ≤ 1406 MPa
-r.Protensao.Verificacoes[2].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 1 (4 ø12,7, fiada 1): 1385 MPa (x = 0 cm, rotulado) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.1 b).
-r.Protensao.Verificacoes[2].Referencia = NBR 6118, 9.6.1.2.1 b
+r.Protensao.Verificacoes[2].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 1 (4 ø12,7, fiada 1): 1385 MPa (x = 0 cm, rotulado) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.2).
+r.Protensao.Verificacoes[2].Referencia = NBR 6118, 9.6.1.2.2
 r.Protensao.Verificacoes[2].Ressalva = 
 r.Protensao.Verificacoes[2].Selo = OK
 r.Protensao.Verificacoes[2].Situacao = Ok
@@ -55555,8 +55564,8 @@ r.Protensao.Verificacoes[3].Descricao = σp0 depois das perdas imediatas, grupo 
 r.Protensao.Verificacoes[3].Dica = 
 r.Protensao.Verificacoes[3].Grupo = Protensão — Tensões no aço
 r.Protensao.Verificacoes[3].Limite = ≤ 1406 MPa
-r.Protensao.Verificacoes[3].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 2 (2 ø12,7, fiada 2): 1385 MPa (x = 0 cm, rotulado) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.1 b).
-r.Protensao.Verificacoes[3].Referencia = NBR 6118, 9.6.1.2.1 b
+r.Protensao.Verificacoes[3].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 2 (2 ø12,7, fiada 2): 1385 MPa (x = 0 cm, rotulado) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.2).
+r.Protensao.Verificacoes[3].Referencia = NBR 6118, 9.6.1.2.2
 r.Protensao.Verificacoes[3].Ressalva = 
 r.Protensao.Verificacoes[3].Selo = OK
 r.Protensao.Verificacoes[3].Situacao = Ok
@@ -55687,8 +55696,8 @@ r.Protensao.Verificacoes[14].Descricao = Compressão (frequente), base da viga
 r.Protensao.Verificacoes[14].Dica = 
 r.Protensao.Verificacoes[14].Grupo = Protensão — Serviço
 r.Protensao.Verificacoes[14].Limite = ≥ -24,00 MPa
-r.Protensao.Verificacoes[14].Mensagem = OK (KP18): Compressão (frequente), base da viga: -5,28 MPa (x = 213 cm, rotulado) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.3.2 e 13.4.2).
-r.Protensao.Verificacoes[14].Referencia = NBR 6118, 17.2.4.3.2 e 13.4.2
+r.Protensao.Verificacoes[14].Mensagem = OK (KP18): Compressão (frequente), base da viga: -5,28 MPa (x = 213 cm, rotulado) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Protensao.Verificacoes[14].Referencia = NBR 6118, 17.2.4.4.1
 r.Protensao.Verificacoes[14].Ressalva = 
 r.Protensao.Verificacoes[14].Selo = OK
 r.Protensao.Verificacoes[14].Situacao = Ok
@@ -55699,8 +55708,8 @@ r.Protensao.Verificacoes[15].Descricao = Compressão (frequente), topo da viga
 r.Protensao.Verificacoes[15].Dica = 
 r.Protensao.Verificacoes[15].Grupo = Protensão — Serviço
 r.Protensao.Verificacoes[15].Limite = ≥ -24,00 MPa
-r.Protensao.Verificacoes[15].Mensagem = OK (KP18): Compressão (frequente), topo da viga: -4,77 MPa (x = 500 cm, semirrígido (αr = 0,1)) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.3.2 e 13.4.2).
-r.Protensao.Verificacoes[15].Referencia = NBR 6118, 17.2.4.3.2 e 13.4.2
+r.Protensao.Verificacoes[15].Mensagem = OK (KP18): Compressão (frequente), topo da viga: -4,77 MPa (x = 500 cm, semirrígido (αr = 0,1)) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Protensao.Verificacoes[15].Referencia = NBR 6118, 17.2.4.4.1
 r.Protensao.Verificacoes[15].Ressalva = 
 r.Protensao.Verificacoes[15].Selo = OK
 r.Protensao.Verificacoes[15].Situacao = Ok
@@ -55711,8 +55720,8 @@ r.Protensao.Verificacoes[16].Descricao = Compressão (quase permanente), topo da
 r.Protensao.Verificacoes[16].Dica = 
 r.Protensao.Verificacoes[16].Grupo = Protensão — Serviço
 r.Protensao.Verificacoes[16].Limite = ≥ -18,00 MPa
-r.Protensao.Verificacoes[16].Mensagem = OK (KP18): Compressão (quase permanente), topo da viga: -4,42 MPa (x = 500 cm, semirrígido (αr = 0,1)) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.3.2 e 13.4.2).
-r.Protensao.Verificacoes[16].Referencia = NBR 6118, 17.2.4.3.2 e 13.4.2
+r.Protensao.Verificacoes[16].Mensagem = OK (KP18): Compressão (quase permanente), topo da viga: -4,42 MPa (x = 500 cm, semirrígido (αr = 0,1)) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Protensao.Verificacoes[16].Referencia = NBR 6118, 17.2.4.4.1
 r.Protensao.Verificacoes[16].Ressalva = 
 r.Protensao.Verificacoes[16].Selo = OK
 r.Protensao.Verificacoes[16].Situacao = Ok
@@ -55723,8 +55732,8 @@ r.Protensao.Verificacoes[17].Descricao = Compressão (quase permanente), base da
 r.Protensao.Verificacoes[17].Dica = 
 r.Protensao.Verificacoes[17].Grupo = Protensão — Serviço
 r.Protensao.Verificacoes[17].Limite = ≥ -18,00 MPa
-r.Protensao.Verificacoes[17].Mensagem = OK (KP18): Compressão (quase permanente), base da viga: -5,28 MPa (x = 213 cm, rotulado) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.3.2 e 13.4.2).
-r.Protensao.Verificacoes[17].Referencia = NBR 6118, 17.2.4.3.2 e 13.4.2
+r.Protensao.Verificacoes[17].Mensagem = OK (KP18): Compressão (quase permanente), base da viga: -5,28 MPa (x = 213 cm, rotulado) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Protensao.Verificacoes[17].Referencia = NBR 6118, 17.2.4.4.1
 r.Protensao.Verificacoes[17].Ressalva = 
 r.Protensao.Verificacoes[17].Selo = OK
 r.Protensao.Verificacoes[17].Situacao = Ok
@@ -56052,8 +56061,8 @@ r.Verificacoes[12].Descricao = σp0 depois das perdas imediatas, grupo 1 (4 ø12
 r.Verificacoes[12].Dica = 
 r.Verificacoes[12].Grupo = Protensão — Tensões no aço
 r.Verificacoes[12].Limite = ≤ 1406 MPa
-r.Verificacoes[12].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 1 (4 ø12,7, fiada 1): 1385 MPa (x = 0 cm, rotulado) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.1 b).
-r.Verificacoes[12].Referencia = NBR 6118, 9.6.1.2.1 b
+r.Verificacoes[12].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 1 (4 ø12,7, fiada 1): 1385 MPa (x = 0 cm, rotulado) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.2).
+r.Verificacoes[12].Referencia = NBR 6118, 9.6.1.2.2
 r.Verificacoes[12].Ressalva = 
 r.Verificacoes[12].Selo = OK
 r.Verificacoes[12].Situacao = Ok
@@ -56064,8 +56073,8 @@ r.Verificacoes[13].Descricao = σp0 depois das perdas imediatas, grupo 2 (2 ø12
 r.Verificacoes[13].Dica = 
 r.Verificacoes[13].Grupo = Protensão — Tensões no aço
 r.Verificacoes[13].Limite = ≤ 1406 MPa
-r.Verificacoes[13].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 2 (2 ø12,7, fiada 2): 1385 MPa (x = 0 cm, rotulado) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.1 b).
-r.Verificacoes[13].Referencia = NBR 6118, 9.6.1.2.1 b
+r.Verificacoes[13].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 2 (2 ø12,7, fiada 2): 1385 MPa (x = 0 cm, rotulado) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.2).
+r.Verificacoes[13].Referencia = NBR 6118, 9.6.1.2.2
 r.Verificacoes[13].Ressalva = 
 r.Verificacoes[13].Selo = OK
 r.Verificacoes[13].Situacao = Ok
@@ -56196,8 +56205,8 @@ r.Verificacoes[24].Descricao = Compressão (frequente), base da viga
 r.Verificacoes[24].Dica = 
 r.Verificacoes[24].Grupo = Protensão — Serviço
 r.Verificacoes[24].Limite = ≥ -24,00 MPa
-r.Verificacoes[24].Mensagem = OK (KP18): Compressão (frequente), base da viga: -5,28 MPa (x = 213 cm, rotulado) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.3.2 e 13.4.2).
-r.Verificacoes[24].Referencia = NBR 6118, 17.2.4.3.2 e 13.4.2
+r.Verificacoes[24].Mensagem = OK (KP18): Compressão (frequente), base da viga: -5,28 MPa (x = 213 cm, rotulado) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Verificacoes[24].Referencia = NBR 6118, 17.2.4.4.1
 r.Verificacoes[24].Ressalva = 
 r.Verificacoes[24].Selo = OK
 r.Verificacoes[24].Situacao = Ok
@@ -56208,8 +56217,8 @@ r.Verificacoes[25].Descricao = Compressão (frequente), topo da viga
 r.Verificacoes[25].Dica = 
 r.Verificacoes[25].Grupo = Protensão — Serviço
 r.Verificacoes[25].Limite = ≥ -24,00 MPa
-r.Verificacoes[25].Mensagem = OK (KP18): Compressão (frequente), topo da viga: -4,77 MPa (x = 500 cm, semirrígido (αr = 0,1)) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.3.2 e 13.4.2).
-r.Verificacoes[25].Referencia = NBR 6118, 17.2.4.3.2 e 13.4.2
+r.Verificacoes[25].Mensagem = OK (KP18): Compressão (frequente), topo da viga: -4,77 MPa (x = 500 cm, semirrígido (αr = 0,1)) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Verificacoes[25].Referencia = NBR 6118, 17.2.4.4.1
 r.Verificacoes[25].Ressalva = 
 r.Verificacoes[25].Selo = OK
 r.Verificacoes[25].Situacao = Ok
@@ -56220,8 +56229,8 @@ r.Verificacoes[26].Descricao = Compressão (quase permanente), topo da viga
 r.Verificacoes[26].Dica = 
 r.Verificacoes[26].Grupo = Protensão — Serviço
 r.Verificacoes[26].Limite = ≥ -18,00 MPa
-r.Verificacoes[26].Mensagem = OK (KP18): Compressão (quase permanente), topo da viga: -4,42 MPa (x = 500 cm, semirrígido (αr = 0,1)) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.3.2 e 13.4.2).
-r.Verificacoes[26].Referencia = NBR 6118, 17.2.4.3.2 e 13.4.2
+r.Verificacoes[26].Mensagem = OK (KP18): Compressão (quase permanente), topo da viga: -4,42 MPa (x = 500 cm, semirrígido (αr = 0,1)) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Verificacoes[26].Referencia = NBR 6118, 17.2.4.4.1
 r.Verificacoes[26].Ressalva = 
 r.Verificacoes[26].Selo = OK
 r.Verificacoes[26].Situacao = Ok
@@ -56232,8 +56241,8 @@ r.Verificacoes[27].Descricao = Compressão (quase permanente), base da viga
 r.Verificacoes[27].Dica = 
 r.Verificacoes[27].Grupo = Protensão — Serviço
 r.Verificacoes[27].Limite = ≥ -18,00 MPa
-r.Verificacoes[27].Mensagem = OK (KP18): Compressão (quase permanente), base da viga: -5,28 MPa (x = 213 cm, rotulado) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.3.2 e 13.4.2).
-r.Verificacoes[27].Referencia = NBR 6118, 17.2.4.3.2 e 13.4.2
+r.Verificacoes[27].Mensagem = OK (KP18): Compressão (quase permanente), base da viga: -5,28 MPa (x = 213 cm, rotulado) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Verificacoes[27].Referencia = NBR 6118, 17.2.4.4.1
 r.Verificacoes[27].Ressalva = 
 r.Verificacoes[27].Selo = OK
 r.Verificacoes[27].Situacao = Ok

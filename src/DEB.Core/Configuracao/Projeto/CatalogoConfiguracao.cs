@@ -248,7 +248,7 @@ public static class CatalogoConfiguracao
         N("durab", "wk", "Abertura de fissura limite", 0.3, "mm", "NBR 6118 Tab. 13.4", "wk da classe de agressividade.", 0, 0.4);
 
         // ---- ações e fases
-        N("acoes", "coefDinamico", "Coeficiente dinâmico do içamento", 1.3, "", "NBR 9062 5.3.3", "Majora o peso próprio no manuseio.", 1.3, null);
+        N("acoes", "coefDinamico", "Coeficiente dinâmico do içamento", 1.3, "", "NBR 9062 5.3.2.2", "Majora o peso próprio no manuseio.", 1.3, null);
         O("acoes", "apoioPadrao", "Apoio padrão das vigas (Hd/Fd)", new[] { "Elastômero · 0,16", "Argamassa · 0,5", "Junta seca · 0,8", "Chapas não soldadas · 0,25",
           "Concreto e chapa · 0,4", "PTFE · 0,08" }, "NBR 9062 7.3.9", "Força horizontal na ligação pela vertical, sem cálculo da rigidez.");
         N("acoes", "lajeG", "Laje · carga permanente além do peso próprio", 1.0, "kN/m²", "NBR 6120", "Revestimento e enchimento, quando o piso não tem PCEB_Carga permanente (kN/m²).", 0, null);

@@ -573,7 +573,7 @@ public static class RelatorioJanelaViga
         var sb = new StringBuilder("<h4>Hipóteses adotadas</h4>").Append(Lista(rp.Hipoteses.Select(x.T)));
         sb.Append("<h4>Pendências de decisão do engenheiro (D55)</h4>").Append(Lista(new[]
         {
-            "1 tf = 10 kN na força das cordoalhas (o desenho usa 9,80665 no ℓbpt).", "Fretagem com todas as cordoalhas (Pi = Σ n·Ap·σ1).",
+            "1 tf = 10 kN na força das cordoalhas (no cálculo e no desenho).", "Fretagem com todas as cordoalhas (Pi = Σ n·Ap·σ1).",
             "Flecha t∞ = imediata × (1 + φ).", "Ancoragem das cordoalhas até o eixo do apoio.",
         }));
         sb.Append("<h4>Memória da protensão (P1 a P11)</h4>").Append(Passos(x, rp.Memoria));

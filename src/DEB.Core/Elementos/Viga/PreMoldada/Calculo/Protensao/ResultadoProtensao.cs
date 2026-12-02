@@ -24,6 +24,8 @@ public sealed class GrupoProtensao
     /// <summary>Força por cordoalha digitada (tf) e a tensão inicial σpi = F/Ap1 (MPa; 1 tf = 10 kN).</summary>
     public double ForcaTf { get; set; }
     public double SigmaPi { get; set; }
+    /// <summary>Fiada em zona de má aderência (9.3.1): ηp2 = 0,7 nos comprimentos de ancoragem e de transferência.</summary>
+    public bool MaAderencia { get; set; }
     /// <summary>Isolamento (mangueira) em cada ponta e o trecho da cordoalha (cortada na face do recorte do dente).</summary>
     public double IsolE { get; set; }
     public double IsolD { get; set; }

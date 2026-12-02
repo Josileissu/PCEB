@@ -154,21 +154,30 @@ public sealed partial class TemplateVigaPreMoldada
     /// </summary>
     public static bool Superior(GrupoCordoalhas g, double h) => g.Y > h / 2;
 
-    /// <summary>Área nominal da cordoalha de 7 fios CP-190 RB (NBR 7483), cm².</summary>
-    public static double AreaCordoalha(double phi) => phi < 11 ? 0.548 : phi < 14 ? 0.987 : 1.40;
+    /// <summary>Área nominal da cordoalha de 7 fios CP-190 RB (NBR 7483), cm²: ø9,5, ø11,0, ø12,7 e ø15,2.</summary>
+    public static double AreaCordoalha(double phi) => phi < 10.3 ? 0.548 : phi < 11.9 ? 0.742 : phi < 14 ? 0.987 : 1.40;
+
+    /// <summary>Força por cordoalha: 1 tf = 10 kN (convenção do escritório), a mesma no cálculo e no desenho.</summary>
+    public const double KnPorTf = 10;
+
+    /// <summary>
+    /// Cordoalha horizontal em zona de má aderência (NBR 6118, 9.3.1): com h &lt; 60 cm, a mais de 30 cm do fundo; com h ≥ 60 cm, a menos
+    /// de 30 cm do topo. Nela ηp2 = 0,7 (9.3.2.2) e os comprimentos de ancoragem e de transferência crescem 1/0,7.
+    /// </summary>
+    public static bool MaAderencia(double y, double h) => h < 60 ? y > 30 + 1e-9 : y > h - 30 + 1e-9;
 
     /// <summary>
     /// Comprimento de transferência ℓbpt (cm), NBR 6118:2014 9.4.5: ℓbp = (7φ/36)·fpyd/fbpd (cordoalhas de 3/7 fios),
-    /// fbpd = ηp1·ηp2·fctd com ηp1 = 1,2, ηp2 = 1,0 e fctd = 0,7·0,3·fcj^(2/3)/1,4 na idade da protensão (9.3.2.1);
-    /// ℓbpt = 0,5·ℓbp·σpi/fpyd, × 1,25 se a liberação não for gradual. CP-190 RB: fpyd = 0,9·1900/1,15.
+    /// fbpd = ηp1·ηp2·fctd com ηp1 = 1,2, ηp2 = 1,0 (0,7 em má aderência) e fctd = 0,7·0,3·fcj^(2/3)/1,4 na idade da protensão
+    /// (9.3.2.1); ℓbpt = 0,5·ℓbp·σpi/fpyd, × 1,25 se a liberação não for gradual. CP-190 RB: fpyd = 0,9·1900/1,15.
     /// Sem força informada, σpi = fpyd (a favor da segurança).
     /// </summary>
-    public static double ComprimentoTransferencia(double phiMm, double forcaTf, double fcjMPa, bool gradual = true)
+    public static double ComprimentoTransferencia(double phiMm, double forcaTf, double fcjMPa, bool gradual = true, bool maAderencia = false)
     {
         double fpyd = 0.9 * 1900 / 1.15;
-        double fctd = 0.7 * 0.3 * Math.Pow(Math.Max(1, fcjMPa), 2.0 / 3) / 1.4, fbpd = 1.2 * 1.0 * fctd;
+        double fctd = 0.7 * 0.3 * Math.Pow(Math.Max(1, fcjMPa), 2.0 / 3) / 1.4, fbpd = 1.2 * (maAderencia ? 0.7 : 1.0) * fctd;
         double lbp = 7 * (phiMm / 10) / 36 * fpyd / fbpd;
-        double spi = forcaTf > 0 ? Math.Min(fpyd, forcaTf * 9.80665 / AreaCordoalha(phiMm) * 10) : fpyd;
+        double spi = forcaTf > 0 ? Math.Min(fpyd, forcaTf * KnPorTf / AreaCordoalha(phiMm) * 10) : fpyd;
         double lbpt = 0.5 * lbp * spi / fpyd;
         return gradual ? lbpt : 1.25 * lbpt;
     }
@@ -184,7 +193,7 @@ public sealed partial class TemplateVigaPreMoldada
         foreach (var g in gs)
         {
             var (ini, fim) = TrechoCordoalha(g, h, L, e, d);
-            double lt = ComprimentoTransferencia(g.Bitola, g.Forca, fcj, gradual);
+            double lt = ComprimentoTransferencia(g.Bitola, g.Forca, fcj, gradual, MaAderencia(g.Y, h));
             if (g.IsolE <= 0) { fe = Math.Max(fe, ini + lt); lmax = Math.Max(lmax, lt); }
             if (g.IsolD <= 0) { fd = Math.Max(fd, L - fim + lt); lmax = Math.Max(lmax, lt); }
         }

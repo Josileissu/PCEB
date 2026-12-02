@@ -195,8 +195,9 @@ public class VigaProtensaoCalculoTests
         // cada grupo com a própria área e tensão inicial
         Assert.Equal(1.40, r.Grupos[0].Ap1, 6); Assert.Equal(18 * 100 / 1.40, r.Grupos[0].SigmaPi, 6);
         Assert.Equal(0.987, r.Grupos[1].Ap1, 6); Assert.Equal(0.548, r.Grupos[2].Ap1, 6);
-        // ℓbpt ∝ φ·σpi (mesmo concreto)
-        Assert.Equal(15.2 * r.Grupos[0].SigmaPi / (9.5 * r.Grupos[2].SigmaPi), r.Grupos[0].Lbpt / r.Grupos[2].Lbpt, 9);
+        // ℓbpt ∝ φ·σpi/ηp2 (mesmo concreto): a fiada superior fica em má aderência (9.3.1), ηp2 = 0,7
+        Assert.False(r.Grupos[0].MaAderencia); Assert.True(r.Grupos[2].MaAderencia);
+        Assert.Equal(0.7 * 15.2 * r.Grupos[0].SigmaPi / (9.5 * r.Grupos[2].SigmaPi), r.Grupos[0].Lbpt / r.Grupos[2].Lbpt, 9);
     }
 
     [Fact]

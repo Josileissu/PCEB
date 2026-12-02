@@ -91,7 +91,7 @@ public static class CalculoProtensao
 
         // ---------------- grupos (por linha da tabela) ----------------
         double fpyd0 = 0.9 * fptk / gs;
-        double fbpdJ = 1.2 * 1.0 * (0.7 * fctmj / gc), fbpd28 = 1.2 * 1.0 * (0.7 * fctm / gc);
+        double fbpdJ = 1.2 * 1.0 * (0.7 * fctmj / gc), fbpd28 = 1.2 * 1.0 * (0.7 * fctm / gc);   // boa aderência (ηp2 = 1,0)
         foreach (var g in cords)
         {
             if (g.Forca <= 0) { r.Avisos.Add($"Cordoalhas, grupo {g.Linha}: sem força de protensão digitada — o grupo fica fora do cálculo."); continue; }
@@ -100,11 +100,13 @@ public static class CalculoProtensao
             var gp = new GrupoProtensao
             {
                 Linha = g.Linha, Fiada = g.Fiada, Quantidade = g.Quantidade, Bitola = g.Bitola, Ap1 = ap1, Y = g.Y, ForcaTf = g.Forca,
-                SigmaPi = g.Forca * 100 / ap1, IsolE = g.IsolE, IsolD = g.IsolD, Ini = ini, Fim = fim,
+                SigmaPi = g.Forca * TemplateVigaPreMoldada.KnPorTf * 10 / ap1, IsolE = g.IsolE, IsolD = g.IsolD, Ini = ini, Fim = fim,
+                MaAderencia = TemplateVigaPreMoldada.MaAderencia(g.Y, S.H),
                 PosicoesX = g.Cordoalhas.Select(q => q.X).ToList(), Numeros = g.Cordoalhas.Select(q => q.Numero).ToList(),
             };
-            gp.LbpJ = 7 * g.Bitola / 36 * fpyd0 / fbpdJ / 10;   // cm
-            gp.Lbp28 = 7 * g.Bitola / 36 * fpyd0 / fbpd28 / 10;
+            double np2 = gp.MaAderencia ? 0.7 : 1.0;             // 9.3.2.2: cordoalha em zona de má aderência (9.3.1)
+            gp.LbpJ = 7 * g.Bitola / 36 * fpyd0 / (np2 * fbpdJ) / 10;   // cm
+            gp.Lbp28 = 7 * g.Bitola / 36 * fpyd0 / (np2 * fbpd28) / 10;
             gp.Lbpt = 0.5 * gp.LbpJ * gp.SigmaPi / fpyd0 * (gradual ? 1 : 1.25);
             // perdas imediatas que não dependem de x: acomodação na pista e relaxação até a liberação (8.4.8)
             gp.PerdaAncoragem = ep.AcomodacaoMm * Ep / (ep.ComprimentoPistaM * 1000);
@@ -349,6 +351,14 @@ public static class CalculoProtensao
         // envoltória com e sem a carga variável (a permanente sozinha também é uma combinação de serviço)
         double[] EnvT(CombinacaoProtensao cb, Func<TensoesFibras, double[]> f) => Enumerable.Range(0, n).Select(i => Math.Max(f(st[cb])[i], f(st[CombinacaoProtensao.Permanente])[i])).ToArray();
         double[] EnvC(CombinacaoProtensao cb, Func<TensoesFibras, double[]> f) => Enumerable.Range(0, n).Select(i => Math.Min(f(st[cb])[i], f(st[CombinacaoProtensao.Permanente])[i])).ToArray();
+        // 8.2.11: a fluência da Tabela 8.1 (linear) vale para compressão até 0,5·fc no primeiro carregamento (aqui P0 com γp = 1,0)
+        double scAto = -Enumerable.Range(0, n).Min(i => { var q = Pre(P0[i], Pe0[i], Mg1[i] + Mh0[i]); return Math.Min(q.T, q.B); }) * 10;
+        if (scAto > 0.5 * c.Fckj + 1e-9)
+        {
+            string avF = $"Compressão no concreto na liberação ({N(scAto, "0.0")} MPa) acima de 0,5·fcj = {N(0.5 * c.Fckj, "0.0")} MPa: a fluência " +
+                         "da Tabela 8.1 não cobre esse nível (NBR 6118, 8.2.11) — as perdas e a contraflecha reais são maiores que as calculadas.";
+            if (!c.R.Avisos.Any(a => a.StartsWith("Compressão no concreto na liberação"))) c.R.Avisos.Add(avF);
+        }
         double fctf = c.AlfaF * fctkinf;
         double limAtoC = -(c.Fck <= 50 ? 0.7 * c.Fckj : 0.7 * (1 - (c.Fckj - 50) / 200) * c.Fckj) * MPa, limAtoT = 1.2 * fctmj;
 
@@ -743,7 +753,7 @@ public static class CalculoProtensao
                 "Diminua a força por cordoalha.", "0");
             int im = Ext(sP0[g], true);
             Add("KP2", "Tensões no aço", $"σp0 depois das perdas imediatas, {nomeG}", sP0[g][im] * 10, 0.74 * c.Fptk, sP0[g][im] * 10 <= 0.74 * c.Fptk + 0.05, "MPa", im, "≤",
-                "NBR 6118, 9.6.1.2.1 b", $"σpi = {N(gr.SigmaPi, "0")} MPa − acomodação − relaxação inicial − encurtamento elástico", "Diminua a força por cordoalha.", "0");
+                "NBR 6118, 9.6.1.2.2", $"σpi = {N(gr.SigmaPi, "0")} MPa − acomodação − relaxação inicial − encurtamento elástico", "Diminua a força por cordoalha.", "0");
         }
         string FibNm(bool topo) => topo ? "topo da viga" : "base da viga";
         foreach (bool topo in new[] { true, false })
@@ -815,7 +825,7 @@ public static class CalculoProtensao
                     var a = EnvC(cb, t => fib == 0 ? t.Topo : fib == 1 ? t.Base : t.TopoCapa);
                     int iC = Ext(a, false); double l = fib == 2 ? lvL : lv;
                     Add("KP18", "Serviço", $"Compressão ({CNome(cb)}), {(fib == 0 ? "topo da viga" : fib == 1 ? "base da viga" : "topo da capa")}", a[iC] * 10, l, a[iC] * 10 >= l - 1e-6,
-                        "MPa", iC, "≥", "NBR 6118, 17.2.4.3.2 e 13.4.2", SolEls(cb, iC), "Reveja a protensão ou a seção.");
+                        "MPa", iC, "≥", "NBR 6118, 17.2.4.4.1", SolEls(cb, iC), "Reveja a protensão ou a seção.");
                 }
         }
         if (c.Nivel == 1)

@@ -9,6 +9,10 @@ internal static class MemoriaProtensao
 {
     private static string N(double x, string f = "0.##") => Fmt.Virgula(x, f);
 
+    private const string TabelaAntesDe5Dias =
+        "A Tabela 8.1 começa em t0 = 5 dias: com a liberação antes disso, φ e εcs são os de 5 dias (contra a segurança nas perdas e na contraflecha; " +
+        "para mais precisão, Anexo A com a idade fictícia da cura — os dois valores podem ser digitados).";
+
     public static void Escrever(CalculoProtensao.Contexto c, ResultadoProtensao r)
     {
         var S = r.Secao; var m0 = r.Modelos[0]; int i = m0.IMeio;
@@ -37,9 +41,14 @@ internal static class MemoriaProtensao
         r.Memoria.Add(p2);
 
         var p3 = new PassoMemoria { Titulo = "P3. Transferência e ancoragem da protensão (NBR 6118, 9.4.5)" };
-        p3.Linhas.Add($"fbpd = ηp1·ηp2·fctd = 1,2 × 1,0 × 0,7·fctm/γc (cordoalha de 7 fios): {N(1.2 * 0.7 * c.Fctmj / c.K.GamaC, "0.000")} MPa na liberação e {N(1.2 * 0.7 * c.Fctm / c.K.GamaC, "0.000")} MPa aos 28 dias.");
+        p3.Linhas.Add($"fbpd = ηp1·ηp2·fctd = 1,2 × 1,0 × 0,7·fctm/γc (cordoalha de 7 fios, boa aderência): {N(1.2 * 0.7 * c.Fctmj / c.K.GamaC, "0.000")} MPa " +
+                      $"na liberação e {N(1.2 * 0.7 * c.Fctm / c.K.GamaC, "0.000")} MPa aos 28 dias.");
+        if (r.Grupos.Any(g => g.MaAderencia))
+            p3.Linhas.Add($"Zona de má aderência (9.3.1: {(S.H < 60 ? "h < 60 cm, a mais de 30 cm do fundo" : "h ≥ 60 cm, a menos de 30 cm do topo")}): " +
+                          "ηp2 = 0,7 (9.3.2.2) — fbpd × 0,7 e os comprimentos ÷ 0,7.");
         foreach (var g in r.Grupos)
-            p3.Linhas.Add($"Grupo {g.Linha}: ℓbp = (7φ/36)·fpyd/fbpd = {N(g.LbpJ, "0.0")} cm (liberação) e {N(g.Lbp28, "0.0")} cm (28 dias); ℓbpt = 0,5·ℓbp·σpi/fpyd" +
+            p3.Linhas.Add($"Grupo {g.Linha}{(g.MaAderencia ? " (má aderência, ηp2 = 0,7)" : "")}: ℓbp = (7φ/36)·fpyd/fbpd = {N(g.LbpJ, "0.0")} cm (liberação) e " +
+                          $"{N(g.Lbp28, "0.0")} cm (28 dias); ℓbpt = 0,5·ℓbp·σpi/fpyd" +
                           $"{(c.V.SimNao("LiberacaoGradual") ? "" : " × 1,25 (liberação não gradual)")} = {N(g.Lbpt, "0.0")} cm — força toda transferida em x = {N(g.FimTransfE, "0")} cm " +
                           $"(esq.) e a partir de x = {N(g.FimTransfD, "0")} cm (dir.), contada do fim do isolamento de cada ponta.");
         p3.Linhas.Add("No ELU, a tensão de cada camada fica limitada pela ancoragem (9.4.5.3): σpd ≤ σp∞·ℓx/ℓbpt até ℓbpt e cresce até fpyd em ℓbpd = ℓbpt + ℓbp,28·(fpyd − σp∞)/fpyd.");
@@ -61,6 +70,8 @@ internal static class MemoriaProtensao
         var p5 = new PassoMemoria { Titulo = $"P5. Perdas progressivas, por grupo (9.6.3.4.2, processo simplificado; {xm})" };
         p5.Linhas.Add($"Tabela 8.1: U = {N(c.Ep_.Umidade, "0")} %, espessura fictícia {N(r.EspessuraFicticia, "0.0")} cm, t0 = {N(c.Ep_.IdadeProtensaoDias, "0.#")} dia(s) → φ(t∞,t0) = {N(r.Fluencia, "0.00")}; " +
                       $"εcs = {N(r.RetracaoPorMil, "0.000")} ‰" + (c.Ep_.FluenciaManual.HasValue || c.Ep_.RetracaoManualPorMil.HasValue ? " (digitados)" : "") + ".");
+        if (c.Ep_.IdadeProtensaoDias < 5 && !(c.Ep_.FluenciaManual.HasValue && c.Ep_.RetracaoManualPorMil.HasValue))
+            p5.Linhas.Add(TabelaAntesDe5Dias);
         p5.Linhas.Add("Δσp = [εcs·Ep + αp·σc,p0g·φ + σp0·χ] / [(1 + χ) + (1 + 0,5φ)·αp·η·ρp], com χ = −ln(1 − ψ∞), ψ∞ = 2,5·ψ1000 − ψ(tj); σc,p0g e σp0 de cada grupo; η = 1 + e²·A/I e ρp = Ap/A da resultante (como no motor).");
         for (int g = 0; g < r.Grupos.Count; g++)
         {
@@ -73,7 +84,7 @@ internal static class MemoriaProtensao
         p5.Linhas.Add($"Total no meio do vão: P∞ = {N(m0.PInf[i], "0")} kN (perda total {N(100 * (1 - m0.PInf[i] / piTot), "0.0")} % de Pi = {N(piTot, "0")} kN); excentricidade da resultante e = {N(m0.Excentricidade[i], "0.0")} cm.");
         r.Memoria.Add(p5);
 
-        var p6 = new PassoMemoria { Titulo = "P6. Tensões normais no ato da protensão e em serviço (NBR 6118, 17.2.4.3.2, 13.4.2 e Tabela 13.4)" };
+        var p6 = new PassoMemoria { Titulo = "P6. Tensões normais no ato da protensão e em serviço (NBR 6118, 17.2.4.3.2, 17.2.4.4 e Tabela 13.4)" };
         p6.Linhas.Add($"Nível de protensão {(r.Nivel == 3 ? "3 (completa)" : r.Nivel == 2 ? "2 (limitada)" : "1 (parcial)")} " + (r.NivelEscolhido ? "(escolhido na viga)" : "pela classe de agressividade (pré-tração)") +
                       $": {(r.Nivel == 3 ? "ELS-F na rara e ELS-D na frequente" : r.Nivel == 2 ? "ELS-F na frequente e ELS-D na quase permanente" : "ELS-W (wk ≤ 0,2 mm) na frequente")}.");
         p6.Linhas.Add($"Ato (γp = {N(c.Ep_.GamaPAto)}): tração ≤ 1,2·fctm,j = {N(1.2 * c.Fctmj)} MPa; compressão ≤ 0,7·fcj = {N(0.7 * c.Fckj, "0.0")} MPa. Serviço: fct,f = α·fctk,inf = {N(c.AlfaF)} × {N(c.Fctkinf)} = " +
@@ -138,6 +149,11 @@ internal static class MemoriaProtensao
         p11.Linhas.Add("Perdas progressivas por grupo: o denominador (η, ρp) é o da resultante e da armadura total, como no motor; o numerador usa a tensão do grupo e a do concreto na altura dele.");
         p11.Linhas.Add("Fretagem com a força de todas as cordoalhas em cada ponta (também as isoladas, que transferem longe da ponta), como no motor.");
         p11.Linhas.Add("Flecha só no vão entre apoios (as pontas além do apoio não são tratadas como balanço); tempo infinito = imediata × (1 + φ).");
+        if (c.Ep_.IdadeProtensaoDias < 5 && !(c.Ep_.FluenciaManual.HasValue && c.Ep_.RetracaoManualPorMil.HasValue)) p11.Linhas.Add(TabelaAntesDe5Dias);
+        p11.Linhas.Add("Não entram no cálculo: as perdas iniciais por retração e por temperatura na cura térmica (9.6.3.2 d); a retração diferencial entre a viga e a " +
+                       "capa e a redistribuição por fluência (NBR 9062, 6.3.1); a distância de regularização de 9.6.2.3 (as tensões usam ℓbpt).");
+        p11.Linhas.Add("Perda por fluência com σc,p0g só da protensão e do peso próprio (as outras permanentes aliviam: a favor da segurança para P∞); " +
+                       "Vc com M0/MSd,máx da própria seção (17.4.2.2).");
         p11.Linhas.Add("Carga variável aplicada no vão inteiro (sem alternância por trecho); hiperestático da protensão pelo αR das ligações (o EI da barra é o da análise).");
         r.Memoria.Add(p11);
     }
