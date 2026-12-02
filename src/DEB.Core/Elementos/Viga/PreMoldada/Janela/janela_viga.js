@@ -65,15 +65,14 @@
   // ================================================================== ESTADO
   const CHAVE = 'pceb.janela-viga.v2';
   const pref = (() => { try { return JSON.parse(localStorage.getItem(CHAVE) || '{}'); } catch (e) { return {}; } })();
-  const est = Object.assign({ un: 'tf', tema: 'escuro', fundo: 'escuro', aba: null, hInf: 270, inf: true, cols: { vigas: true, dados: true, secoes: true }, larg: {}, fechados: [], colunas: {} }, pref);
+  const est = Object.assign({ un: 'tf', tema: 'escuro', aba: null, hInf: 270, inf: true, cols: { vigas: true, dados: true, secoes: true }, larg: {}, fechados: [], colunas: {} }, pref);
   est.vigas = []; est.sel = -1; est.res = {}; est.opcoes = null; est.unidades = null; est.hospedeiro = null; est.modo = '2d';
   if (Q.has('tema')) est.tema = Q.get('tema') === 'claro' ? 'claro' : 'escuro';
-  if (Q.has('fundo')) est.fundo = Q.get('fundo') === 'claro' ? 'claro' : 'escuro';
   if (Q.has('un')) est.un = Q.get('un') === 'kN' ? 'kN' : 'tf';
   if (Q.has('inf')) est.hInf = clamp(parseInt(Q.get('inf'), 10) || 270, 120, 900);
   // parâmetros de teste na URL (tema, unidades…) valem só nesta abertura: não vão para as preferências gravadas
-  const SEM_GRAVAR = ['tema', 'fundo', 'un', 'inf', 'ocultar', 'aba'].some(k => Q.has(k));
-  function gravarPref() { if (SEM_GRAVAR) return; try { localStorage.setItem(CHAVE, JSON.stringify({ un: est.un, tema: est.tema, fundo: est.fundo, aba: est.aba, hInf: est.hInf, inf: est.inf, cols: est.cols, larg: est.larg, fechados: est.fechados, colunas: est.colunas })); } catch (e) { } }
+  const SEM_GRAVAR = ['tema', 'un', 'inf', 'ocultar', 'aba'].some(k => Q.has(k));
+  function gravarPref() { if (SEM_GRAVAR) return; try { localStorage.setItem(CHAVE, JSON.stringify({ un: est.un, tema: est.tema, aba: est.aba, hInf: est.hInf, inf: est.inf, cols: est.cols, larg: est.larg, fechados: est.fechados, colunas: est.colunas })); } catch (e) { } }
   const item = () => est.vigas[est.sel];
   const viga = () => item() ? item().viga : null;
   const U = k => (est.unidades && est.unidades[k]) || { s: '', f: 1 };
@@ -760,13 +759,12 @@
 
   // ================================================================== LAYOUT, TEMA E UNIDADES
   function aplicarTema() {
-    document.documentElement.dataset.tema = est.tema; document.documentElement.dataset.fundo = est.fundo;
-    $('btFundo').textContent = est.fundo === 'claro' ? 'Fundo escuro' : 'Fundo claro';
+    // o fundo do desenho (folha 2D e 3D) acompanha o tema (D63, item 13)
+    document.documentElement.dataset.tema = est.tema; document.documentElement.dataset.fundo = est.tema;
     $('btTema').textContent = est.tema === 'claro' ? '◐ Escuro' : '◐ Claro';
-    if (window.PCEB3D) PCEB3D.fundo(est.fundo === 'claro');
+    if (window.PCEB3D) PCEB3D.fundo(est.tema === 'claro');
   }
   $('btTema').onclick = () => { est.tema = est.tema === 'claro' ? 'escuro' : 'claro'; aplicarTema(); gravarPref(); };
-  $('btFundo').onclick = () => { est.fundo = est.fundo === 'escuro' ? 'claro' : 'escuro'; aplicarTema(); gravarPref(); };
   $('selUn').value = est.un;
   $('selUn').onchange = async e => { est.un = e.target.value; gravarPref(); try { const r = await pedir('unidades'); est.unidades = r.unidades; } catch (x) { } montarForm(); calcularAgora(); };
   const PADRAO = () => { const W = window.innerWidth; return W >= 1600 ? { vigas: 96, dados: 330, secoes: 290, botoes: 118 } : W >= 1400 ? { vigas: 84, dados: 300, secoes: 250, botoes: 104 } : { vigas: 80, dados: 286, secoes: 228, botoes: 100 }; };
