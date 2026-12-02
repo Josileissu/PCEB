@@ -1,0 +1,44 @@
+using System;
+using System.Linq;
+using DEB.Core.Documentacao;
+using static DEB.Core.Elementos.Viga.PreMoldada.Calculo.CalculoViga;
+
+namespace DEB.Core.Elementos.Viga.PreMoldada.Calculo.Passos;
+
+/// <summary>Passo 8: armadura de pele (NBR 6118, 17.3.5.2.3) — só acima de 60 cm; sem ela, a pele do padrão.</summary>
+internal static class PassoPele
+{
+    public static void Executar(ContextoCalculoViga c)
+    {
+        var r = c.R; var ca = c.SecaoPeca;
+        double h = c.H, phiTcm = c.BitolaEstriboCm;
+        r.Pele = (0, 0);
+        var pelePad = c.Padrao.FirstOrDefault(l => l.Pele);
+        if (h > 60 + 1e-9)
+        {
+            double bAlma = ca.Retangular ? c.B : ca.Secao.LarguraAlma;
+            double asFace = 0.001 * bAlma * h;   // 0,10 %·Ac,alma por face (na retangular, b·h)
+            double hLivre = h - c.CobFundo - c.CobTopo - 2 * phiTcm;
+            int nEsp = (int)Math.Ceiling(hLivre / Math.Min(20, c.AlturaUtil / 3) - 1e-9) - 1;
+            (int, double) melhorP = (0, 0);
+            foreach (double p in BitolasPele)
+            {
+                int n = Math.Max(nEsp, (int)Math.Ceiling(asFace / A(p) - 1e-9));
+                if (melhorP.Item1 == 0 || n * A(p) < melhorP.Item1 * A(melhorP.Item2) - 1e-9) melhorP = (n, p);
+            }
+            if (pelePad != null && pelePad.Quantidade * A(pelePad.Bitola) >= melhorP.Item1 * A(melhorP.Item2) - 1e-9 && pelePad.Quantidade >= nEsp)
+                melhorP = (pelePad.Quantidade, pelePad.Bitola);
+            r.Pele = melhorP;
+            r.Memoria.Add(new PassoMemoria
+            {
+                Titulo = "8. Armadura de pele (NBR 6118, 17.3.5.2.3)",
+                Linhas =
+                {
+                    $"h = {N(h, "0.#")} cm > 60 cm: 0,10 %·b·h = {N(asFace)} cm² por face, espaçamento ≤ d/3 e ≤ 20 cm → " +
+                    $"{melhorP.Item1} ø{N(melhorP.Item2, "0.#")} por face.",
+                },
+            });
+        }
+        else if (pelePad != null) r.Pele = (pelePad.Quantidade, pelePad.Bitola);
+    }
+}
