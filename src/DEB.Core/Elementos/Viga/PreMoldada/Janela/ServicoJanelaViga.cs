@@ -98,7 +98,7 @@ public sealed class CalculoJanelaViga
 /// Serviço da janela de análise de viga (D56): recebe a mensagem JSON da página e devolve a resposta JSON. A página não calcula nada
 /// (D26): listas, cálculo, desenho da folha (o mesmo do template que vai para o CAD), relatório e textos saem daqui. O hospedeiro (CAD,
 /// Revit ou a demonstração) só repassa as mensagens. Formato: pedido {"id", "pedido", ...}; resposta {"id", "pedido", "ok", "erro"?, ...}.
-/// Pedidos: inicio, listar, unidades, ler, padrao, calcular, exportar, aplicar, salvarProjeto, abrirProjeto (ver docs/mapa/comandos.md e a D56).
+/// Pedidos: inicio, listar, unidades, ler, padrao, calcular, corrigir, exportar, aplicar, salvarProjeto, abrirProjeto (ver docs/mapa/comandos.md e a D56).
 /// </summary>
 public sealed class ServicoJanelaViga
 {
@@ -138,6 +138,7 @@ public sealed class ServicoJanelaViga
                     resp.Definir("resultado", RespostaJanelaViga.Montar(c, un, Cfg));
                     break;
                 }
+                case "corrigir": Corrigir(resp, m); break;
                 case "exportar": Exportar(resp, m, un); break;
                 case "aplicar":
                 {
@@ -290,6 +291,24 @@ public sealed class ServicoJanelaViga
 
     /// <summary>Viga nova da janela: os valores de partida do template (padrão do escritório) e uma carga de laje de exemplo zerada.</summary>
     public static DadosVigaJanela Padrao() => new DadosVigaJanela { Id = "", Origem = "janela" };
+
+    /// <summary>
+    /// Botão "Corrigir" de uma verificação (D66): devolve as estratégias que a resolvem, cada uma com a viga já alterada. A página
+    /// aplica direto quando há uma só e deixa o engenheiro escolher quando há várias.
+    /// </summary>
+    private void Corrigir(ValorJson resp, ValorJson m)
+    {
+        string codigo = m["codigo"]?.Texto ?? "";
+        if (codigo.Length == 0) throw new ArgumentException("Falta o código da verificação (\"codigo\").");
+        var c = Calcular(m["viga"]);
+        var r = CorrecaoViga.Propor(ContratoJanelaViga.DeJson(m["viga"]), codigo, m["descricao"]?.Texto ?? "", Cfg, c);
+        var ps = ValorJson.NovaLista();
+        foreach (var p in r.Propostas)
+            ps.Adicionar(ValorJson.NovoObjeto().Definir("id", p.Id).Definir("titulo", p.Titulo).Definir("mudanca", p.Mudanca)
+                .Definir("efeito", p.Efeito).Definir("viga", ContratoJanelaViga.ParaJson(p.Viga)));
+        resp.Definir("propostas", ps).Definir("mensagem", r.Mensagem).Definir("dica", r.Dica)
+            .Definir("calculos", r.Calculos).Definir("ms", (int)r.Milissegundos);
+    }
 
     /// <summary>Calcula a viga do pedido (reaproveita o último cálculo se a viga não mudou).</summary>
     private CalculoJanelaViga Calcular(ValorJson viga)

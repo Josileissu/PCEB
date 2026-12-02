@@ -57,6 +57,7 @@
       }
       case 'exportar': return m.formato === 'pdf' ? Object.assign(r, { corpo: corpoDemo(), nome: 'relatorio.pdf' }) : Object.assign(r, { html: documentoDemo(), nome: nomeArq() + '_relatorio.html', semHospedeiro: true });
       case 'aplicar': return erro('Demonstração: não há desenho para aplicar.');
+      case 'corrigir': return erro('Demonstração: a correção recalcula a viga — abra a janela pelo CAD ou pelo Revit.');
       default: return erro('Demonstração: pedido "' + m.pedido + '" não disponível.');
     }
   }
@@ -398,9 +399,12 @@
 
   let avisoFechado = false;
   $('avisoFolha').addEventListener('click', e => { if (e.target.id === 'btFecharAviso') { avisoFechado = true; $('avisoFolha').hidden = true; } });
+  function statusResumo(rs) {
+    status(rs.situacao === 'OK' ? 'ok' : rs.situacao === 'NÃO ATENDE' ? 'nao' : 'conf', rs.situacao === 'OK' ? (rs.nConf ? `OK · ${rs.nConf} a conferir` : 'OK') : rs.situacao === 'NÃO ATENDE' ? `NÃO ATENDE (${rs.nNao})` : `CONFERIR (${rs.nConf})`);
+  }
   function mostrarResultado(res) {
     const rs = res.resumo;
-    status(rs.situacao === 'OK' ? 'ok' : rs.situacao === 'NÃO ATENDE' ? 'nao' : 'conf', rs.situacao === 'OK' ? (rs.nConf ? `OK · ${rs.nConf} a conferir` : 'OK') : rs.situacao === 'NÃO ATENDE' ? `NÃO ATENDE (${rs.nNao})` : `CONFERIR (${rs.nConf})`);
+    statusResumo(rs);
     $('tempo').textContent = `${rs.ms} ms · ${rs.modelos}`;
     $('vazioFolha').hidden = true;
     const pol = viga().forma === 'P';
@@ -518,11 +522,44 @@
   }
   $('abas').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; est.aba = b.dataset.aba; if (!est.inf) { est.inf = true; layoutInf(); } abasInf(); gravarPref(); });
   $('conteudoInf').addEventListener('click', e => {
+    const bc = e.target.closest('[data-corr]'); if (bc) { corrigir(bc); return; }
     const b = e.target.closest('[data-f]'); if (!b) return;
     const box_ = b.closest('.filtros'), tab = box_ && box_.nextElementSibling;
     box_.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
     if (tab) tab.querySelectorAll('tbody tr').forEach(tr => { tr.hidden = b.dataset.f !== 'todas' && tr.dataset.sit !== b.dataset.f; });
   });
+
+  // ================================================================== BOTÃO CORRIGIR (D66)
+  // O núcleo devolve as estratégias que resolvem a verificação, cada uma com a viga já alterada: uma só é aplicada direto; com
+  // várias, o engenheiro escolhe.
+  async function corrigir(bt) {
+    const it = item(); if (!it || bt.disabled) return;
+    const codigo = bt.dataset.corr, descricao = bt.dataset.desc || '';
+    bt.disabled = true; status('calculando', 'procurando correção…');
+    let aplicou = false;
+    try {
+      const r = await pedir('corrigir', { viga: it.viga, codigo, descricao });
+      if (it !== item()) return;
+      const ps = r.propostas || [];
+      if (!ps.length) toast(r.mensagem || 'Nenhuma correção automática resolve esta verificação.', true);
+      else if (ps.length === 1) { aplicou = true; aplicarCorrecao(it, ps[0]); }
+      else escolherCorrecao(it, codigo + ' — ' + descricao, ps);
+    } catch (e) { toast('Corrigir: ' + e.message, true); }
+    finally { bt.disabled = false; const s = est.res[it.id]; if (!aplicou && s && it === item()) statusResumo(s.resumo); }
+  }
+  function aplicarCorrecao(it, p) {
+    if (it !== item()) return;
+    it.viga = p.viga; sujar(); montarForm(); calcularAgora();
+    toast(p.titulo + ' — ' + p.mudanca);
+  }
+  function escolherCorrecao(it, oque, ps) {
+    $('corrOq').textContent = oque;
+    $('corrOps').innerHTML = ps.map((p, i) => `<button type="button" class="op" data-i="${i}"><b>${esc(p.titulo)}</b><span>${esc(p.mudanca)}</span><small>${esc(p.efeito)}</small></button>`).join('');
+    $('corrOps').onclick = e => { const b = e.target.closest('.op'); if (!b) return; $('corr').hidden = true; aplicarCorrecao(it, ps[+b.dataset.i]); };
+    $('corr').hidden = false;
+  }
+  $('corrFechar').addEventListener('click', () => { $('corr').hidden = true; });
+  $('corr').addEventListener('click', e => { if (e.target === $('corr')) $('corr').hidden = true; });
 
   // ================================================================== ABA ARMADURAS (D63, item 2)
   // Todos os parâmetros de armadura do template, em seções recolhíveis. Os campos saem das definições que o núcleo manda

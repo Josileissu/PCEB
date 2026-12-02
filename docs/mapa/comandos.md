@@ -44,7 +44,8 @@ Remove-Item Env:ARM_ATUALIZAR_REFERENCIAS
   `{"id", "pedido", "ok", "erro"?, ...}`. Pedidos: `inicio` (hospedeiro, opções, unidades, vigas), `listar`, `unidades`,
   `ler` (`idViga`), `padrao`, `calcular` (`viga` → `resultado`: resumo, avisos, folha.svg, diagramas, protensao, secoes, fretagem,
   modelo3d, relatorio.abas, proposta, cargas), `exportar` (`viga`, `formato`: html → diálogo do hospedeiro; pdf → `corpo` para a
-  página imprimir), `aplicar` (`viga`), `salvarProjeto` (`vigas`), `abrirProjeto`. Mensagens do hospedeiro sem pedido: `aviso`, `recarregar`.
+  página imprimir), `corrigir` (`viga`, `codigo`, `descricao` → `propostas` com a viga alterada, D66),
+  `aplicar` (`viga`), `salvarProjeto` (`vigas`), `abrirProjeto`. Mensagens do hospedeiro sem pedido: `aviso`, `recarregar`.
 - Testes: `dotnet test tests\DEB.Core.Tests -c Release --filter "FullyQualifiedName~JanelaViga"`. Página de demonstração (sem
   hospedeiro, respostas do núcleo gravadas) para abrir no navegador ou capturar no Edge sem cabeça (`--headless=new --screenshot`,
   `--use-angle=swiftshader --enable-unsafe-swiftshader`, perfil próprio; parâmetros `?viga=N&aba=id&tema=claro&un=kN&modo=3d&rolar=0.6`):

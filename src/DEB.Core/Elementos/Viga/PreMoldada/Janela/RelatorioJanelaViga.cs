@@ -62,17 +62,24 @@ public static class RelatorioJanelaViga
 
     private static string ClasseSit(SituacaoVerificacao s) => s == SituacaoVerificacao.Ok ? "ok" : s == SituacaoVerificacao.NaoAtende ? "nao" : "conf";
 
-    /// <summary>Tabela de verificações: código, verificação (com o grupo), solicitação, valor, limite, situação e norma; cada linha com data-sit para o filtro.</summary>
+    /// <summary>
+    /// Tabela de verificações: código, verificação (com o grupo), solicitação, valor, limite, situação, norma e o botão "Corrigir" das que
+    /// não estão OK (D66; a coluna some no relatório); cada linha com data-sit para o filtro.
+    /// </summary>
     private static string TabelaVerificacoes(Ctx x, IEnumerable<ResultadoVerificacao> l)
     {
-        var sb = new StringBuilder("<table class=\"tbv verif\"><thead><tr><th>Código</th><th>Verificação</th><th>Solicitação</th><th class=\"n\">Valor</th><th class=\"n\">Limite</th><th>Situação</th><th>Norma</th></tr></thead><tbody>");
+        var sb = new StringBuilder("<table class=\"tbv verif\"><thead><tr><th>Código</th><th>Verificação</th><th>Solicitação</th><th class=\"n\">Valor</th><th class=\"n\">Limite</th><th>Situação</th><th>Norma</th>" +
+                                   "<th class=\"ccorr\"></th></tr></thead><tbody>");
         foreach (var v in l)
         {
             string s = ClasseSit(v.Situacao);
             sb.Append($"<tr class=\"s-{s}\" data-sit=\"{s}\"><td class=\"mono\">{H(v.Codigo)}</td><td>{H(x.T(v.Descricao))}<div class=\"sub\">{H(v.Grupo)}</div>")
               .Append(string.IsNullOrWhiteSpace(v.Dica) || v.Situacao == SituacaoVerificacao.Ok ? "" : $"<div class=\"sub dica\">{H(x.T(v.Dica))}</div>")
               .Append($"</td><td>{H(string.IsNullOrWhiteSpace(v.Solicitacao) ? "—" : x.T(v.Solicitacao))}</td><td class=\"n\">{H(x.T(v.Valor))}</td><td class=\"n\">{H(x.T(v.Limite))}</td>")
-              .Append($"<td><span class=\"sit\">{H(v.Selo)}</span></td><td class=\"nrm\">{H(v.Referencia)}</td></tr>");
+              .Append($"<td><span class=\"sit\">{H(v.Selo)}</span></td><td class=\"nrm\">{H(v.Referencia)}</td><td class=\"ccorr\">")
+              .Append(v.Situacao == SituacaoVerificacao.Ok ? ""
+                  : $"<button type=\"button\" data-corr=\"{H(v.Codigo)}\" data-desc=\"{H(v.Descricao)}\" title=\"Procurar uma correção\">Corrigir</button>")
+              .Append("</td></tr>");
         }
         return sb.Append("</tbody></table>").ToString();
     }
