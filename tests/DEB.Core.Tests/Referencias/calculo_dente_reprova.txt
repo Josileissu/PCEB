@@ -760,7 +760,10 @@ r.Memoria[5].Titulo = 7. Dentes Gerber (NBR 9062, 7.4: consolo, 7.3; suspensão,
 r.Memoria[6].Linhas[0] = h = 75 cm > 60 cm: 0,10 %·b·h = 1,5 cm² por face, espaçamento ≤ d/3 e ≤ 20 cm → 3 ø8 por face.
 r.Memoria[6].Linhas.Count = 1
 r.Memoria[6].Titulo = 8. Armadura de pele (NBR 6118, 17.3.5.2.3)
-r.Memoria.Count = 7
+r.Memoria[7].Linhas[0] = L/bf = 700/20 = 35,0 ≤ 50 e L·h/bf² = 700·75/20² = 131 ≤ 500 (peça sozinha, bf = largura do topo): atende.
+r.Memoria[7].Linhas.Count = 1
+r.Memoria[7].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
+r.Memoria.Count = 8
 r.ModelosAnalise = (null)
 r.Negativas.Count = 0
 r.Pele.Item1 = 3
@@ -1214,7 +1217,19 @@ r.Verificacoes[24].Selo = NÃO ATENDE
 r.Verificacoes[24].Situacao = NaoAtende
 r.Verificacoes[24].Solicitacao = Fd = Vd = 538,6 kN (dir.)
 r.Verificacoes[24].Valor = 6,28 cm²
-r.Verificacoes.Count = 25
+r.Verificacoes[25].Codigo = K48
+r.Verificacoes[25].Descricao = Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500
+r.Verificacoes[25].Dica = 
+r.Verificacoes[25].Grupo = Cálculo — Estabilidade lateral
+r.Verificacoes[25].Limite = ≤ 50 e ≤ 500
+r.Verificacoes[25].Mensagem = OK (K48): Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500: 35,0 e 131 (limite ≤ 50 e ≤ 500) (NBR 9062, 6.1.6).
+r.Verificacoes[25].Referencia = NBR 9062, 6.1.6
+r.Verificacoes[25].Ressalva = 
+r.Verificacoes[25].Selo = OK
+r.Verificacoes[25].Situacao = Ok
+r.Verificacoes[25].Solicitacao = 
+r.Verificacoes[25].Valor = 35,0 e 131
+r.Verificacoes.Count = 26
 r.Wk = 0
 r.XLn = 0
 r.XMdMax = 350

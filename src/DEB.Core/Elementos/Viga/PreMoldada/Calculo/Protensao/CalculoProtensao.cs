@@ -510,10 +510,10 @@ public static class CalculoProtensao
         // momento negativo (só quando as cargas o produzem)
         double refM = Math.Max(MSd.Max(), 1);
         bool temNeg = MSdNeg.Any(q => q < -1e-6 * refM);
-        double[] MRdN = null, AsNecN = null;
+        double[] MRdN = null, AsNecN = null; Flex[] flexN = null;
         if (temNeg)
         {
-            MRdN = Amostrar(i => Flexao(i, true, null, true)).Out;
+            (MRdN, flexN) = Amostrar(i => Flexao(i, true, null, true));
             AsNecN = new double[n];
             Interpolar(stIdx.Select(i => (i, AsReq(i, true, -MSdNeg[i], true))).ToList(), AsNecN);
             m.MRdNeg = MRdN.Select(q => q / 100).ToArray(); m.AsNecNeg = AsNecN;
@@ -848,6 +848,7 @@ public static class CalculoProtensao
             var q = Add("KP22", "Flexão (ELU)", "Armadura passiva inferior ≥ As,nec (envoltória do ELU, construção e Md,mín)", pas.As, double.IsInfinity(need) ? double.NaN : need,
                 double.IsInfinity(need) ? false : pas.As >= need - 0.01, "cm²", iAs, double.IsInfinity(need) ? "seção insuficiente" : "≥", "NBR 6118, 17.2.2 e 17.3.5.2.1",
                 $"Md = {N(MSd[iAs] / 100, "0.0")} kN·m ({Xs(iAs)})", "Aumente a armadura inferior (ou a protensão).");
+            double xdLim = c.Fck <= 50 ? 0.45 : 0.35;
             if (temNeg)
             {
                 int iW2 = 0; double wR = double.PositiveInfinity;
@@ -857,10 +858,17 @@ public static class CalculoProtensao
                 int iN = ArgMax(AsNecN); double needN = AsNecN[iN];
                 Add("KP24", "Flexão (ELU)", "Momento negativo: armadura superior ≥ As,nec", pas.AsSup, double.IsInfinity(needN) ? double.NaN : needN, double.IsInfinity(needN) ? false : pas.AsSup >= needN - 0.01,
                     "cm²", iN, double.IsInfinity(needN) ? "seção insuficiente" : "≥", "NBR 6118, 17.2.2", $"Md− = {N(MSdNeg[iN] / 100, "0.0")} kN·m", "Aumente a armadura superior (negativa).");
+                // a protensão comprime a zona comprimida do negativo: a ductilidade sai da seção com a menor folga
+                Add("KP32", "Flexão (ELU)", "Ductilidade x/d no momento negativo", flexN[iW2].Xd, xdLim, flexN[iW2].Xd <= xdLim, "", iW2, "≤", "NBR 6118, 14.6.4.3",
+                    $"Md− = {N(MSdNeg[iW2] / 100, "0.0")} kN·m", "Aumente a altura da viga ou diminua a armadura negativa (menos engastamento).", "0.000");
             }
-            double xdLim = c.Fck <= 50 ? 0.45 : 0.35;
             Add("KP25", "Flexão (ELU)", "Ductilidade x/d (meio do vão)", fMid.Xd, xdLim, fMid.Xd <= xdLim, "", iMid, "≤", "NBR 6118, 14.6.4.3",
                 $"Md = {N(MSd[iMid] / 100, "0.0")} kN·m", "Aumente a altura da viga ou ponha armadura de compressão.", "0.000");
+            // taxa mínima absoluta (17.3.5.2.1): conta a armadura aderente tracionada — a passiva inferior e as cordoalhas abaixo do centro de gravidade
+            double apTr = Enumerable.Range(0, ng).Where(g => gs[g].Y < S.Yc).Sum(g => Af[g][iMid]), asTaxa = 0.0015 * S.A;
+            Add("KP33", "Flexão (ELU)", "Taxa mínima de armadura de flexão: As + Ap ≥ 0,15 %·Ac (meio do vão)", pas.As + apTr, asTaxa, pas.As + apTr >= asTaxa - 0.005, "cm²",
+                iMid, "≥", "NBR 6118, 17.3.5.2.1", $"As = {N(pas.As)} cm²; Ap = {N(apTr)} cm² (cordoalhas aderentes abaixo do centro de gravidade); Ac = {N(S.A, "0")} cm²",
+                "Aumente a armadura passiva inferior.");
             int iV = Ext(VSd.Select((vv, i) => vv / VRd2[i]).ToArray(), true);
             Add("KP26", "Cisalhamento", "VSd ≤ VRd2 (bielas, com a menor largura ao longo de d)", VSd[iV], VRd2[iV], VSd[iV] <= VRd2[iV], "kN", iV, "≤", "NBR 6118, 17.4.2.2",
                 $"Vd = {N(VSd[iV], "0.0")} kN (envoltória, com o hiperestático da protensão)", "Aumente a largura da alma.", "0.0");

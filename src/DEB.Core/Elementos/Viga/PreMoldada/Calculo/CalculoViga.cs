@@ -59,6 +59,7 @@ public static class CalculoViga
         PassoTorcao.Executar(c);                // 10. torção
         PassoInterfaceCapa.Executar(c);         // 11. ligação viga–capa: cisalhamento na interface
         PassoInterfaceCapa.Ressalto(c);         // 12. ressalto
+        PassoEstabilidadeLateral.Executar(c);   // 13. estabilidade lateral (NBR 9062, 6.1.6)
         Solicitacoes(c.R, c.Cargas, c.Coef);
         PassoProtensao.Juntar(c);
         c.R.Proposta = Aplicar(v, c.R, c.Padrao);   // proposta nos valores do template

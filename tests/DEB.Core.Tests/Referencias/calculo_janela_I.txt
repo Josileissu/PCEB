@@ -408,7 +408,10 @@ r.Memoria[8].Linhas[2] = Flecha imediata = 0,12 cm; fluência: αf = Δξ/(1 + 5
 r.Memoria[8].Linhas[3] = Frequente (ψ1 = 0,4): Md,ser = 173,9 kN·m ≤ Mr: a seção não fissura.
 r.Memoria[8].Linhas.Count = 4
 r.Memoria[8].Titulo = 9. Estados-limite de serviço (NBR 6118, 17.3)
-r.Memoria.Count = 9
+r.Memoria[9].Linhas[0] = L/bf = 1200/40 = 30,0 ≤ 50 e L·h/bf² = 1200·140/40² = 105 ≤ 500 (peça sozinha, bf = largura do topo): atende.
+r.Memoria[9].Linhas.Count = 1
+r.Memoria[9].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
+r.Memoria.Count = 10
 r.ModelosAnalise = Rotulado + Semirrígido (αR = 0,1)
 r.Negativas.Count = 0
 r.Pele.Item1 = 6
@@ -718,7 +721,19 @@ r.Verificacoes[12].Selo = OK
 r.Verificacoes[12].Situacao = Ok
 r.Verificacoes[12].Solicitacao = g = 8,86 kN/m (peso próprio 6,86 + permanentes 2); q = 2 kN/m — frequente (ψ1 = 0,4)
 r.Verificacoes[12].Valor = wk = 0,00 mm
-r.Verificacoes.Count = 13
+r.Verificacoes[13].Codigo = K48
+r.Verificacoes[13].Descricao = Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500
+r.Verificacoes[13].Dica = 
+r.Verificacoes[13].Grupo = Cálculo — Estabilidade lateral
+r.Verificacoes[13].Limite = ≤ 50 e ≤ 500
+r.Verificacoes[13].Mensagem = OK (K48): Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500: 30,0 e 105 (limite ≤ 50 e ≤ 500) (NBR 9062, 6.1.6).
+r.Verificacoes[13].Referencia = NBR 9062, 6.1.6
+r.Verificacoes[13].Ressalva = 
+r.Verificacoes[13].Selo = OK
+r.Verificacoes[13].Situacao = Ok
+r.Verificacoes[13].Solicitacao = 
+r.Verificacoes[13].Valor = 30,0 e 105
+r.Verificacoes.Count = 14
 r.Wk = 0
 r.XLn = 2.60801176
 r.XMdMax = 600.001

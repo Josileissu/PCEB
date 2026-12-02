@@ -648,7 +648,10 @@ r.Memoria[11].Linhas[8] = Faces laterais: 12 ø8 por face = 6,03 cm² ≥ 5,9 cm
 r.Memoria[11].Linhas[9] = No meio do Md máximo a torção vale 1,34 kN·m. A ligação no apoio deve resistir a Td = 54,17 kN·m (NBR 9062).
 r.Memoria[11].Linhas.Count = 10
 r.Memoria[11].Titulo = 10. Torção de equilíbrio — laje apoiada na aba (NBR 6118, 17.5.1, 17.7.2 e 18.3.4)
-r.Memoria.Count = 12
+r.Memoria[12].Linhas[0] = L/bf = 602/19 = 31,7 ≤ 50 e L·h/bf² = 602·150/19² = 250 ≤ 500 (peça sozinha, bf = largura do topo): atende.
+r.Memoria[12].Linhas.Count = 1
+r.Memoria[12].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
+r.Memoria.Count = 13
 r.ModelosAnalise = Rotulado + Semirrígido (αR = 0,2)
 r.Negativas[0].Item1 = esquerda
 r.Negativas[0].Item2 = 4
@@ -1344,7 +1347,19 @@ r.Verificacoes[43].Selo = CONFERIR
 r.Verificacoes[43].Situacao = Conferir
 r.Verificacoes[43].Solicitacao = 
 r.Verificacoes[43].Valor = detalhe da armação
-r.Verificacoes.Count = 44
+r.Verificacoes[44].Codigo = K48
+r.Verificacoes[44].Descricao = Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500
+r.Verificacoes[44].Dica = 
+r.Verificacoes[44].Grupo = Cálculo — Estabilidade lateral
+r.Verificacoes[44].Limite = ≤ 50 e ≤ 500
+r.Verificacoes[44].Mensagem = OK (K48): Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500: 31,7 e 250 (limite ≤ 50 e ≤ 500) (NBR 9062, 6.1.6).
+r.Verificacoes[44].Referencia = NBR 9062, 6.1.6
+r.Verificacoes[44].Ressalva = 
+r.Verificacoes[44].Selo = OK
+r.Verificacoes[44].Situacao = Ok
+r.Verificacoes[44].Solicitacao = 
+r.Verificacoes[44].Valor = 31,7 e 250
+r.Verificacoes.Count = 45
 r.Wk = 0
 r.XLn = 13.5218432
 r.XMdMax = 308.460459

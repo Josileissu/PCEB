@@ -755,73 +755,76 @@ r.Memoria[6].Titulo = 8. Armadura de pele (NBR 6118, 17.3.5.2.3)
 r.Memoria[7].Linhas[0] = Viga protendida: tensões em serviço, fissuração e flechas pelo cálculo da protensão (passos P6 e P9; verificações KP14 a KP19, KP28 e KP29).
 r.Memoria[7].Linhas.Count = 1
 r.Memoria[7].Titulo = 9. Estados-limite de serviço
-r.Memoria[8].Linhas[0] = CP-190 RB: fptk = 1900 MPa; fpyk = 0,9·fptk; fpyd = fpyk/γs = 1487 MPa; Ep = 200 GPa (8.4.4).
-r.Memoria[8].Linhas[1] = Concreto: fck = 40 MPa; fcj na liberação = 25 MPa (fcj do saque); Eci = 35418 MPa; Eci(tj) = 28000 MPa; Ecs = 31876 MPa; fctm = 3,51 MPa; fctm,j = 2,56 MPa.
-r.Memoria[8].Linhas[2] = Grupo 1: 4 ø12,7 (Ap = 4 × 0,987 = 3,948 cm²) na fiada 1 (y = 5 cm); F = 14 tf → σpi = F/Ap1 = 1418 MPa ≤ 0,77·fptk = 1463 MPa; isolamento 0 cm (esq.) e 0 cm (dir.).
-r.Memoria[8].Linhas[3] = Grupo 2: 2 ø12,7 (Ap = 2 × 0,987 = 1,974 cm²) na fiada 2 (y = 10 cm); F = 14 tf → σpi = F/Ap1 = 1418 MPa ≤ 0,77·fptk = 1463 MPa; isolamento 100 cm (esq.) e 100 cm (dir.).
-r.Memoria[8].Linhas[4] = Força total: P = Σ n·Ap1·σpi = 840 kN (6 cordoalhas).
-r.Memoria[8].Linhas.Count = 5
-r.Memoria[8].Titulo = P1. Protensão por pré-tração — cordoalhas e materiais
-r.Memoria[9].Linhas[0] = Seção do vão por perfil de larguras: A = 2100 cm²; yc = 35,0 cm (do fundo); I = 857500 cm⁴; Wi = 24500 cm³; Ws = 24500 cm³; perímetro u = 200 cm → espessura fictícia 2A/u = 21,0 cm.
-r.Memoria[9].Linhas.Count = 1
-r.Memoria[9].Titulo = P2. Seção (pré-moldada e composta)
-r.Memoria[10].Linhas[0] = fbpd = ηp1·ηp2·fctd = 1,2 × 1,0 × 0,7·fctm/γc (cordoalha de 7 fios, boa aderência): 1,539 MPa na liberação e 2,105 MPa aos 28 dias.
-r.Memoria[10].Linhas[1] = Grupo 1: ℓbp = (7φ/36)·fpyd/fbpd = 238,6 cm (liberação) e 174,4 cm (28 dias); ℓbpt = 0,5·ℓbp·σpi/fpyd = 113,8 cm — força toda transferida em x = 114 cm (esq.) e a partir de x = 886 cm (dir.), contada do fim do isolamento de cada ponta.
-r.Memoria[10].Linhas[2] = Grupo 2: ℓbp = (7φ/36)·fpyd/fbpd = 238,6 cm (liberação) e 174,4 cm (28 dias); ℓbpt = 0,5·ℓbp·σpi/fpyd = 113,8 cm — força toda transferida em x = 214 cm (esq.) e a partir de x = 786 cm (dir.), contada do fim do isolamento de cada ponta.
-r.Memoria[10].Linhas[3] = No ELU, a tensão de cada camada fica limitada pela ancoragem (9.4.5.3): σpd ≤ σp∞·ℓx/ℓbpt até ℓbpt e cresce até fpyd em ℓbpd = ℓbpt + ℓbp,28·(fpyd − σp∞)/fpyd.
-r.Memoria[10].Linhas.Count = 4
-r.Memoria[10].Titulo = P3. Transferência e ancoragem da protensão (NBR 6118, 9.4.5)
-r.Memoria[11].Linhas[0] = Acomodação da ancoragem na pista: Δσ = δ·Ep/Lpista = 6 mm × 200 GPa / 120 m.
-r.Memoria[11].Linhas[1] = Relaxação até a liberação (8.4.8): ψ(t) = ψ1000·(t/41,67)^0,15 com t = 1 dia(s) (Tabela 8.3).
-r.Memoria[11].Linhas[2] = Encurtamento elástico (9.6.3.3.2.1), resolvido para todos os grupos juntos: Δσg = αp·σc,g, com σc,g na altura do grupo devido às forças de todos os grupos (já com as perdas deles) e ao peso próprio; αp = Ep/Eci(tj).
-r.Memoria[11].Linhas[3] = Grupo 1: σpi = 1418 − acomodação 10,0 − relaxação 23,4 (ψ = 1,66 %) = 1385 MPa; encurtamento elástico 66,3 MPa → σp0 = 1319 MPa; P0 = 520,6 kN.
-r.Memoria[11].Linhas[4] = Grupo 2: σpi = 1418 − acomodação 10,0 − relaxação 23,4 (ψ = 1,66 %) = 1385 MPa; encurtamento elástico 59,7 MPa → σp0 = 1325 MPa; P0 = 261,6 kN.
-r.Memoria[11].Linhas[5] = Total no meio do vão: P0 = 782 kN.
-r.Memoria[11].Linhas.Count = 6
-r.Memoria[11].Titulo = P4. Perdas imediatas, por grupo (biapoiada, x = 500 cm)
-r.Memoria[12].Linhas[0] = Tabela 8.1: U = 70 %, espessura fictícia 21,0 cm, t0 = 1 dia(s) → φ(t∞,t0) = 3,06; εcs = 0,389 ‰.
-r.Memoria[12].Linhas[1] = A Tabela 8.1 começa em t0 = 5 dias: com a liberação antes disso, φ e εcs são os de 5 dias (contra a segurança nas perdas e na contraflecha; para mais precisão, Anexo A com a idade fictícia da cura — os dois valores podem ser digitados).
-r.Memoria[12].Linhas[2] = Δσp = [εcs·Ep + αp·σc,p0g·φ + σp0·χ] / [(1 + χ) + (1 + 0,5φ)·αp·η·ρp], com χ = −ln(1 − ψ∞), ψ∞ = 2,5·ψ1000 − ψ(tj); σc,p0g e σp0 de cada grupo; η = 1 + e²·A/I e ρp = Ap/A da resultante (como no motor).
-r.Memoria[12].Linhas[3] = Grupo 1: retração 66,8 + fluência 138,0 + relaxação 51,0 = 255,8 MPa → σp∞ = 1063 MPa; P∞ = 419,6 kN; perda total 25,1 %.
-r.Memoria[12].Linhas[4] = Grupo 2: retração 66,7 + fluência 124,1 + relaxação 52,5 = 243,3 MPa → σp∞ = 1082 MPa; P∞ = 213,6 kN; perda total 23,7 %.
-r.Memoria[12].Linhas[5] = Total no meio do vão: P∞ = 633 kN (perda total 24,6 % de Pi = 840 kN); excentricidade da resultante e = 28,3 cm.
+r.Memoria[8].Linhas[0] = L/bf = 1000/30 = 33,3 ≤ 50 e L·h/bf² = 1000·70/30² = 78 ≤ 500 (peça sozinha, bf = largura do topo): atende.
+r.Memoria[8].Linhas.Count = 1
+r.Memoria[8].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
+r.Memoria[9].Linhas[0] = CP-190 RB: fptk = 1900 MPa; fpyk = 0,9·fptk; fpyd = fpyk/γs = 1487 MPa; Ep = 200 GPa (8.4.4).
+r.Memoria[9].Linhas[1] = Concreto: fck = 40 MPa; fcj na liberação = 25 MPa (fcj do saque); Eci = 35418 MPa; Eci(tj) = 28000 MPa; Ecs = 31876 MPa; fctm = 3,51 MPa; fctm,j = 2,56 MPa.
+r.Memoria[9].Linhas[2] = Grupo 1: 4 ø12,7 (Ap = 4 × 0,987 = 3,948 cm²) na fiada 1 (y = 5 cm); F = 14 tf → σpi = F/Ap1 = 1418 MPa ≤ 0,77·fptk = 1463 MPa; isolamento 0 cm (esq.) e 0 cm (dir.).
+r.Memoria[9].Linhas[3] = Grupo 2: 2 ø12,7 (Ap = 2 × 0,987 = 1,974 cm²) na fiada 2 (y = 10 cm); F = 14 tf → σpi = F/Ap1 = 1418 MPa ≤ 0,77·fptk = 1463 MPa; isolamento 100 cm (esq.) e 100 cm (dir.).
+r.Memoria[9].Linhas[4] = Força total: P = Σ n·Ap1·σpi = 840 kN (6 cordoalhas).
+r.Memoria[9].Linhas.Count = 5
+r.Memoria[9].Titulo = P1. Protensão por pré-tração — cordoalhas e materiais
+r.Memoria[10].Linhas[0] = Seção do vão por perfil de larguras: A = 2100 cm²; yc = 35,0 cm (do fundo); I = 857500 cm⁴; Wi = 24500 cm³; Ws = 24500 cm³; perímetro u = 200 cm → espessura fictícia 2A/u = 21,0 cm.
+r.Memoria[10].Linhas.Count = 1
+r.Memoria[10].Titulo = P2. Seção (pré-moldada e composta)
+r.Memoria[11].Linhas[0] = fbpd = ηp1·ηp2·fctd = 1,2 × 1,0 × 0,7·fctm/γc (cordoalha de 7 fios, boa aderência): 1,539 MPa na liberação e 2,105 MPa aos 28 dias.
+r.Memoria[11].Linhas[1] = Grupo 1: ℓbp = (7φ/36)·fpyd/fbpd = 238,6 cm (liberação) e 174,4 cm (28 dias); ℓbpt = 0,5·ℓbp·σpi/fpyd = 113,8 cm — força toda transferida em x = 114 cm (esq.) e a partir de x = 886 cm (dir.), contada do fim do isolamento de cada ponta.
+r.Memoria[11].Linhas[2] = Grupo 2: ℓbp = (7φ/36)·fpyd/fbpd = 238,6 cm (liberação) e 174,4 cm (28 dias); ℓbpt = 0,5·ℓbp·σpi/fpyd = 113,8 cm — força toda transferida em x = 214 cm (esq.) e a partir de x = 786 cm (dir.), contada do fim do isolamento de cada ponta.
+r.Memoria[11].Linhas[3] = No ELU, a tensão de cada camada fica limitada pela ancoragem (9.4.5.3): σpd ≤ σp∞·ℓx/ℓbpt até ℓbpt e cresce até fpyd em ℓbpd = ℓbpt + ℓbp,28·(fpyd − σp∞)/fpyd.
+r.Memoria[11].Linhas.Count = 4
+r.Memoria[11].Titulo = P3. Transferência e ancoragem da protensão (NBR 6118, 9.4.5)
+r.Memoria[12].Linhas[0] = Acomodação da ancoragem na pista: Δσ = δ·Ep/Lpista = 6 mm × 200 GPa / 120 m.
+r.Memoria[12].Linhas[1] = Relaxação até a liberação (8.4.8): ψ(t) = ψ1000·(t/41,67)^0,15 com t = 1 dia(s) (Tabela 8.3).
+r.Memoria[12].Linhas[2] = Encurtamento elástico (9.6.3.3.2.1), resolvido para todos os grupos juntos: Δσg = αp·σc,g, com σc,g na altura do grupo devido às forças de todos os grupos (já com as perdas deles) e ao peso próprio; αp = Ep/Eci(tj).
+r.Memoria[12].Linhas[3] = Grupo 1: σpi = 1418 − acomodação 10,0 − relaxação 23,4 (ψ = 1,66 %) = 1385 MPa; encurtamento elástico 66,3 MPa → σp0 = 1319 MPa; P0 = 520,6 kN.
+r.Memoria[12].Linhas[4] = Grupo 2: σpi = 1418 − acomodação 10,0 − relaxação 23,4 (ψ = 1,66 %) = 1385 MPa; encurtamento elástico 59,7 MPa → σp0 = 1325 MPa; P0 = 261,6 kN.
+r.Memoria[12].Linhas[5] = Total no meio do vão: P0 = 782 kN.
 r.Memoria[12].Linhas.Count = 6
-r.Memoria[12].Titulo = P5. Perdas progressivas, por grupo (9.6.3.4.2, processo simplificado; x = 500 cm)
-r.Memoria[13].Linhas[0] = Nível de protensão 2 (limitada) pela classe de agressividade (pré-tração): ELS-F na frequente e ELS-D na quase permanente.
-r.Memoria[13].Linhas[1] = Ato (γp = 1,1): tração ≤ 1,2·fctm,j = 3,08 MPa; compressão ≤ 0,7·fcj = 17,5 MPa. Serviço: fct,f = α·fctk,inf = 1,5 × 2,46 = 3,68 MPa; compressão 0,45·fck (quase permanente) e 0,6·fck (frequente e rara).
-r.Memoria[13].Linhas[2] = Biapoiada: ato — topo de 0,00 a 4,14 MPa, base de -12,31 a 0,00 MPa (tração +); meio do vão na frequente: topo -4,68 MPa, base -1,35 MPa.
-r.Memoria[13].Linhas[3] = Tração no ato absorvida por armadura passiva (17.2.4.3.2 c, Δσs ≤ 250 MPa): topo 4,39 cm², base 0 cm².
-r.Memoria[13].Linhas.Count = 4
-r.Memoria[13].Titulo = P6. Tensões normais no ato da protensão e em serviço (NBR 6118, 17.2.4.3.2, 17.2.4.4 e Tabela 13.4)
-r.Memoria[14].Linhas[0] = Equilíbrio por fibras (parábola-retângulo, 180 faixas); cada grupo é uma camada com a própria altura útil, εp = 0,9·σp∞/Ep + εc,p (pré-alongamento com γp = 0,9) + ε da flexão, tensão pela lei bilinear do aço de protensão (εpu = 3,5 %) e limitada pela ancoragem; armadura passiva elástica-perfeitamente plástica.
-r.Memoria[14].Linhas[1] = Biapoiada: no meio do vão Md = 388,2 kN·m; MRd = 551,8 kN·m; x/d = 0,262; σpd (camada mais baixa) = 1531 MPa; Md,mín = 0,8·W0·fctk,sup = 89,4 kN·m; As,nec (envoltória) = 0 cm².
-r.Memoria[14].Linhas[2] = Armadura passiva considerada: inferior 1,57 cm² (y = 3,6 cm); superior 6,03 cm² (a 3,9 cm do topo).
-r.Memoria[14].Linhas.Count = 3
-r.Memoria[14].Titulo = P7. ELU de flexão com o pré-alongamento de cada camada (NBR 6118, 17.2.2)
-r.Memoria[15].Linhas[0] = d = máx(d das camadas tracionadas; 0,8·h) com armadura passiva; bw = menor largura ao longo de d; VRd2 = 0,27·αv2·fcd·bw·d; Vc = Vc0·(1 + M0/MSd,máx) ≤ 2·Vc0, M0 = 0,9·P∞·(1/A + e/Wi)·W0 (descompressão da base); cordoalhas retas (Vp = 0).
-r.Memoria[15].Linhas[1] = Biapoiada: pior seção x = 12 cm: VSd = 159,0 kN; VRd2 = 1235,4 kN; Vc = 200,7 kN; Asw/s = 4,21 cm²/m.
-r.Memoria[15].Linhas.Count = 2
-r.Memoria[15].Titulo = P8. Cisalhamento com a protensão (NBR 6118, 17.4.2.2, modelo I)
-r.Memoria[16].Linhas[0] = Curvaturas integradas ao longo da peça (Ecs·I; no ato Ecs(tj)·I com P0), corrigidas para zero nos apoios; rigidez equivalente onde a quase permanente fissura; tempo infinito = imediata × (1 + φ) = × 4,06 (simplificação do motor).
-r.Memoria[16].Linhas[1] = Biapoiada: no ato -8,9 mm; quase permanente no tempo infinito -0,8 mm (para baixo +); carga variável 3,5 mm.
+r.Memoria[12].Titulo = P4. Perdas imediatas, por grupo (biapoiada, x = 500 cm)
+r.Memoria[13].Linhas[0] = Tabela 8.1: U = 70 %, espessura fictícia 21,0 cm, t0 = 1 dia(s) → φ(t∞,t0) = 3,06; εcs = 0,389 ‰.
+r.Memoria[13].Linhas[1] = A Tabela 8.1 começa em t0 = 5 dias: com a liberação antes disso, φ e εcs são os de 5 dias (contra a segurança nas perdas e na contraflecha; para mais precisão, Anexo A com a idade fictícia da cura — os dois valores podem ser digitados).
+r.Memoria[13].Linhas[2] = Δσp = [εcs·Ep + αp·σc,p0g·φ + σp0·χ] / [(1 + χ) + (1 + 0,5φ)·αp·η·ρp], com χ = −ln(1 − ψ∞), ψ∞ = 2,5·ψ1000 − ψ(tj); σc,p0g e σp0 de cada grupo; η = 1 + e²·A/I e ρp = Ap/A da resultante (como no motor).
+r.Memoria[13].Linhas[3] = Grupo 1: retração 66,8 + fluência 138,0 + relaxação 51,0 = 255,8 MPa → σp∞ = 1063 MPa; P∞ = 419,6 kN; perda total 25,1 %.
+r.Memoria[13].Linhas[4] = Grupo 2: retração 66,7 + fluência 124,1 + relaxação 52,5 = 243,3 MPa → σp∞ = 1082 MPa; P∞ = 213,6 kN; perda total 23,7 %.
+r.Memoria[13].Linhas[5] = Total no meio do vão: P∞ = 633 kN (perda total 24,6 % de Pi = 840 kN); excentricidade da resultante e = 28,3 cm.
+r.Memoria[13].Linhas.Count = 6
+r.Memoria[13].Titulo = P5. Perdas progressivas, por grupo (9.6.3.4.2, processo simplificado; x = 500 cm)
+r.Memoria[14].Linhas[0] = Nível de protensão 2 (limitada) pela classe de agressividade (pré-tração): ELS-F na frequente e ELS-D na quase permanente.
+r.Memoria[14].Linhas[1] = Ato (γp = 1,1): tração ≤ 1,2·fctm,j = 3,08 MPa; compressão ≤ 0,7·fcj = 17,5 MPa. Serviço: fct,f = α·fctk,inf = 1,5 × 2,46 = 3,68 MPa; compressão 0,45·fck (quase permanente) e 0,6·fck (frequente e rara).
+r.Memoria[14].Linhas[2] = Biapoiada: ato — topo de 0,00 a 4,14 MPa, base de -12,31 a 0,00 MPa (tração +); meio do vão na frequente: topo -4,68 MPa, base -1,35 MPa.
+r.Memoria[14].Linhas[3] = Tração no ato absorvida por armadura passiva (17.2.4.3.2 c, Δσs ≤ 250 MPa): topo 4,39 cm², base 0 cm².
+r.Memoria[14].Linhas.Count = 4
+r.Memoria[14].Titulo = P6. Tensões normais no ato da protensão e em serviço (NBR 6118, 17.2.4.3.2, 17.2.4.4 e Tabela 13.4)
+r.Memoria[15].Linhas[0] = Equilíbrio por fibras (parábola-retângulo, 180 faixas); cada grupo é uma camada com a própria altura útil, εp = 0,9·σp∞/Ep + εc,p (pré-alongamento com γp = 0,9) + ε da flexão, tensão pela lei bilinear do aço de protensão (εpu = 3,5 %) e limitada pela ancoragem; armadura passiva elástica-perfeitamente plástica.
+r.Memoria[15].Linhas[1] = Biapoiada: no meio do vão Md = 388,2 kN·m; MRd = 551,8 kN·m; x/d = 0,262; σpd (camada mais baixa) = 1531 MPa; Md,mín = 0,8·W0·fctk,sup = 89,4 kN·m; As,nec (envoltória) = 0 cm².
+r.Memoria[15].Linhas[2] = Armadura passiva considerada: inferior 1,57 cm² (y = 3,6 cm); superior 6,03 cm² (a 3,9 cm do topo).
+r.Memoria[15].Linhas.Count = 3
+r.Memoria[15].Titulo = P7. ELU de flexão com o pré-alongamento de cada camada (NBR 6118, 17.2.2)
+r.Memoria[16].Linhas[0] = d = máx(d das camadas tracionadas; 0,8·h) com armadura passiva; bw = menor largura ao longo de d; VRd2 = 0,27·αv2·fcd·bw·d; Vc = Vc0·(1 + M0/MSd,máx) ≤ 2·Vc0, M0 = 0,9·P∞·(1/A + e/Wi)·W0 (descompressão da base); cordoalhas retas (Vp = 0).
+r.Memoria[16].Linhas[1] = Biapoiada: pior seção x = 12 cm: VSd = 159,0 kN; VRd2 = 1235,4 kN; Vc = 200,7 kN; Asw/s = 4,21 cm²/m.
 r.Memoria[16].Linhas.Count = 2
-r.Memoria[16].Titulo = P9. Flechas e contraflecha (NBR 6118, 17.3.2)
-r.Memoria[17].Linhas[0] = Fretagem em cada ponta (21.2.3): Pi = 820 kN (todas as cordoalhas, como no motor) → As = 0,04·Pi/fs = 0,04 × 820 / 14 = 2,34 cm² em h/4 = 18 cm.
-r.Memoria[17].Linhas[1] = Biapoiada: ancoragem no apoio (18.3.2.4 b) — esquerdo Rst = 159,0 kN, cordoalhas aderentes Fp = 42,4 kN, As,nec = 2,68 cm²; direito Rst = 159,0 kN, Fp = 42,4 kN, As,nec = 2,68 cm² (Fp com a parcela ancorada até o eixo do apoio).
+r.Memoria[16].Titulo = P8. Cisalhamento com a protensão (NBR 6118, 17.4.2.2, modelo I)
+r.Memoria[17].Linhas[0] = Curvaturas integradas ao longo da peça (Ecs·I; no ato Ecs(tj)·I com P0), corrigidas para zero nos apoios; rigidez equivalente onde a quase permanente fissura; tempo infinito = imediata × (1 + φ) = × 4,06 (simplificação do motor).
+r.Memoria[17].Linhas[1] = Biapoiada: no ato -8,9 mm; quase permanente no tempo infinito -0,8 mm (para baixo +); carga variável 3,5 mm.
 r.Memoria[17].Linhas.Count = 2
-r.Memoria[17].Titulo = P10. Fretagem e ancoragem nos apoios
-r.Memoria[18].Linhas[0] = Força por cordoalha em tf com 1 tf = 10 kN (convenção do motor e do escritório).
-r.Memoria[18].Linhas[1] = Seção do vão constante ao longo da peça nas tensões e no ELU (as pontas com dente são verificadas pelo dente; a cordoalha que passa no recorte começa na face dele).
-r.Memoria[18].Linhas[2] = Perdas progressivas por grupo: o denominador (η, ρp) é o da resultante e da armadura total, como no motor; o numerador usa a tensão do grupo e a do concreto na altura dele.
-r.Memoria[18].Linhas[3] = Fretagem com a força de todas as cordoalhas em cada ponta (também as isoladas, que transferem longe da ponta), como no motor.
-r.Memoria[18].Linhas[4] = Flecha só no vão entre apoios (as pontas além do apoio não são tratadas como balanço); tempo infinito = imediata × (1 + φ).
-r.Memoria[18].Linhas[5] = A Tabela 8.1 começa em t0 = 5 dias: com a liberação antes disso, φ e εcs são os de 5 dias (contra a segurança nas perdas e na contraflecha; para mais precisão, Anexo A com a idade fictícia da cura — os dois valores podem ser digitados).
-r.Memoria[18].Linhas[6] = Não entram no cálculo: as perdas iniciais por retração e por temperatura na cura térmica (9.6.3.2 d); a retração diferencial entre a viga e a capa e a redistribuição por fluência (NBR 9062, 6.3.1); a distância de regularização de 9.6.2.3 (as tensões usam ℓbpt).
-r.Memoria[18].Linhas[7] = Perda por fluência com σc,p0g só da protensão e do peso próprio (as outras permanentes aliviam: a favor da segurança para P∞); Vc com M0/MSd,máx da própria seção (17.4.2.2).
-r.Memoria[18].Linhas[8] = Carga variável aplicada no vão inteiro (sem alternância por trecho); hiperestático da protensão pelo αR das ligações (o EI da barra é o da análise).
-r.Memoria[18].Linhas.Count = 9
-r.Memoria[18].Titulo = P11. Adotado no cálculo (para conferência do engenheiro)
-r.Memoria.Count = 19
+r.Memoria[17].Titulo = P9. Flechas e contraflecha (NBR 6118, 17.3.2)
+r.Memoria[18].Linhas[0] = Fretagem em cada ponta (21.2.3): Pi = 820 kN (todas as cordoalhas, como no motor) → As = 0,04·Pi/fs = 0,04 × 820 / 14 = 2,34 cm² em h/4 = 18 cm.
+r.Memoria[18].Linhas[1] = Biapoiada: ancoragem no apoio (18.3.2.4 b) — esquerdo Rst = 159,0 kN, cordoalhas aderentes Fp = 42,4 kN, As,nec = 2,68 cm²; direito Rst = 159,0 kN, Fp = 42,4 kN, As,nec = 2,68 cm² (Fp com a parcela ancorada até o eixo do apoio).
+r.Memoria[18].Linhas.Count = 2
+r.Memoria[18].Titulo = P10. Fretagem e ancoragem nos apoios
+r.Memoria[19].Linhas[0] = Força por cordoalha em tf com 1 tf = 10 kN (convenção do motor e do escritório).
+r.Memoria[19].Linhas[1] = Seção do vão constante ao longo da peça nas tensões e no ELU (as pontas com dente são verificadas pelo dente; a cordoalha que passa no recorte começa na face dele).
+r.Memoria[19].Linhas[2] = Perdas progressivas por grupo: o denominador (η, ρp) é o da resultante e da armadura total, como no motor; o numerador usa a tensão do grupo e a do concreto na altura dele.
+r.Memoria[19].Linhas[3] = Fretagem com a força de todas as cordoalhas em cada ponta (também as isoladas, que transferem longe da ponta), como no motor.
+r.Memoria[19].Linhas[4] = Flecha só no vão entre apoios (as pontas além do apoio não são tratadas como balanço); tempo infinito = imediata × (1 + φ).
+r.Memoria[19].Linhas[5] = A Tabela 8.1 começa em t0 = 5 dias: com a liberação antes disso, φ e εcs são os de 5 dias (contra a segurança nas perdas e na contraflecha; para mais precisão, Anexo A com a idade fictícia da cura — os dois valores podem ser digitados).
+r.Memoria[19].Linhas[6] = Não entram no cálculo: as perdas iniciais por retração e por temperatura na cura térmica (9.6.3.2 d); a retração diferencial entre a viga e a capa e a redistribuição por fluência (NBR 9062, 6.3.1); a distância de regularização de 9.6.2.3 (as tensões usam ℓbpt).
+r.Memoria[19].Linhas[7] = Perda por fluência com σc,p0g só da protensão e do peso próprio (as outras permanentes aliviam: a favor da segurança para P∞); Vc com M0/MSd,máx da própria seção (17.4.2.2).
+r.Memoria[19].Linhas[8] = Carga variável aplicada no vão inteiro (sem alternância por trecho); hiperestático da protensão pelo αR das ligações (o EI da barra é o da análise).
+r.Memoria[19].Linhas.Count = 9
+r.Memoria[19].Titulo = P11. Adotado no cálculo (para conferência do engenheiro)
+r.Memoria.Count = 20
 r.ModelosAnalise = (null)
 r.Negativas.Count = 0
 r.Pele.Item1 = 3
@@ -28794,29 +28797,29 @@ r.Protensao.Verificacoes[14].Situacao = Ok
 r.Protensao.Verificacoes[14].Solicitacao = P∞ = 633 kN; Mg = 181,9 kN·m; ψ·Mq = 0,4 × 95,4 kN·m (x = 500 cm)
 r.Protensao.Verificacoes[14].Valor = -4,68 MPa (x = 500 cm)
 r.Protensao.Verificacoes[15].Codigo = KP18
-r.Protensao.Verificacoes[15].Descricao = Compressão (quase permanente), base da viga
+r.Protensao.Verificacoes[15].Descricao = Compressão (quase permanente), topo da viga
 r.Protensao.Verificacoes[15].Dica = 
 r.Protensao.Verificacoes[15].Grupo = Protensão — Serviço
 r.Protensao.Verificacoes[15].Limite = ≥ -18,00 MPa
-r.Protensao.Verificacoes[15].Mensagem = OK (KP18): Compressão (quase permanente), base da viga: -5,32 MPa (x = 213 cm) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Protensao.Verificacoes[15].Mensagem = OK (KP18): Compressão (quase permanente), topo da viga: -4,29 MPa (x = 500 cm) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.4.1).
 r.Protensao.Verificacoes[15].Referencia = NBR 6118, 17.2.4.4.1
 r.Protensao.Verificacoes[15].Ressalva = 
 r.Protensao.Verificacoes[15].Selo = OK
 r.Protensao.Verificacoes[15].Situacao = Ok
-r.Protensao.Verificacoes[15].Solicitacao = P∞ = 623 kN; Mg = 118,8 kN·m; ψ·Mq = 0,3 × 62,3 kN·m (x = 213 cm)
-r.Protensao.Verificacoes[15].Valor = -5,32 MPa (x = 213 cm)
+r.Protensao.Verificacoes[15].Solicitacao = P∞ = 633 kN; Mg = 181,9 kN·m; ψ·Mq = 0,3 × 95,4 kN·m (x = 500 cm)
+r.Protensao.Verificacoes[15].Valor = -4,29 MPa (x = 500 cm)
 r.Protensao.Verificacoes[16].Codigo = KP18
-r.Protensao.Verificacoes[16].Descricao = Compressão (quase permanente), topo da viga
+r.Protensao.Verificacoes[16].Descricao = Compressão (quase permanente), base da viga
 r.Protensao.Verificacoes[16].Dica = 
 r.Protensao.Verificacoes[16].Grupo = Protensão — Serviço
 r.Protensao.Verificacoes[16].Limite = ≥ -18,00 MPa
-r.Protensao.Verificacoes[16].Mensagem = OK (KP18): Compressão (quase permanente), topo da viga: -4,29 MPa (x = 500 cm) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Protensao.Verificacoes[16].Mensagem = OK (KP18): Compressão (quase permanente), base da viga: -5,32 MPa (x = 213 cm) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.4.1).
 r.Protensao.Verificacoes[16].Referencia = NBR 6118, 17.2.4.4.1
 r.Protensao.Verificacoes[16].Ressalva = 
 r.Protensao.Verificacoes[16].Selo = OK
 r.Protensao.Verificacoes[16].Situacao = Ok
-r.Protensao.Verificacoes[16].Solicitacao = P∞ = 633 kN; Mg = 181,9 kN·m; ψ·Mq = 0,3 × 95,4 kN·m (x = 500 cm)
-r.Protensao.Verificacoes[16].Valor = -4,29 MPa (x = 500 cm)
+r.Protensao.Verificacoes[16].Solicitacao = P∞ = 623 kN; Mg = 118,8 kN·m; ψ·Mq = 0,3 × 62,3 kN·m (x = 213 cm)
+r.Protensao.Verificacoes[16].Valor = -5,32 MPa (x = 213 cm)
 r.Protensao.Verificacoes[17].Codigo = KP20
 r.Protensao.Verificacoes[17].Descricao = MSd ≤ MRd (cordoalhas com pré-alongamento + armadura passiva)
 r.Protensao.Verificacoes[17].Dica = 
@@ -28938,30 +28941,54 @@ r.Protensao.Verificacoes[26].Situacao = Conferir
 r.Protensao.Verificacoes[26].Solicitacao = Pi = Σ n·Ap·σ1 = 820 kN (todas as cordoalhas, em cada ponta)
 r.Protensao.Verificacoes[26].Valor = 2,34 cm²
 r.Protensao.Verificacoes[27].Codigo = KP31
-r.Protensao.Verificacoes[27].Descricao = Ancoragem no apoio esquerdo: As que chega ao apoio ≥ (Rst − Fp)/fyd
+r.Protensao.Verificacoes[27].Descricao = Ancoragem no apoio direito: As que chega ao apoio ≥ (Rst − Fp)/fyd
 r.Protensao.Verificacoes[27].Dica = Ponha grampos no apoio.
 r.Protensao.Verificacoes[27].Grupo = Protensão — Ancoragem
 r.Protensao.Verificacoes[27].Limite = ≥ 2,68 cm²
-r.Protensao.Verificacoes[27].Mensagem = Não atende (KP31): Ancoragem no apoio esquerdo: As que chega ao apoio ≥ (Rst − Fp)/fyd: 1,57 cm² (x = 12 cm) (limite ≥ 2,68 cm²) (NBR 6118, 18.3.2.4 b e 9.4.5). Ponha grampos no apoio.
+r.Protensao.Verificacoes[27].Mensagem = Não atende (KP31): Ancoragem no apoio direito: As que chega ao apoio ≥ (Rst − Fp)/fyd: 1,57 cm² (x = 989 cm) (limite ≥ 2,68 cm²) (NBR 6118, 18.3.2.4 b e 9.4.5). Ponha grampos no apoio.
 r.Protensao.Verificacoes[27].Referencia = NBR 6118, 18.3.2.4 b e 9.4.5
 r.Protensao.Verificacoes[27].Ressalva = 
 r.Protensao.Verificacoes[27].Selo = NÃO ATENDE
 r.Protensao.Verificacoes[27].Situacao = NaoAtende
 r.Protensao.Verificacoes[27].Solicitacao = Rst = (aℓ/d)·Vd = 159,0 kN; cordoalhas aderentes ancoram Fp = 42,4 kN
-r.Protensao.Verificacoes[27].Valor = 1,57 cm² (x = 12 cm)
+r.Protensao.Verificacoes[27].Valor = 1,57 cm² (x = 989 cm)
 r.Protensao.Verificacoes[28].Codigo = KP31
-r.Protensao.Verificacoes[28].Descricao = Ancoragem no apoio direito: As que chega ao apoio ≥ (Rst − Fp)/fyd
+r.Protensao.Verificacoes[28].Descricao = Ancoragem no apoio esquerdo: As que chega ao apoio ≥ (Rst − Fp)/fyd
 r.Protensao.Verificacoes[28].Dica = Ponha grampos no apoio.
 r.Protensao.Verificacoes[28].Grupo = Protensão — Ancoragem
 r.Protensao.Verificacoes[28].Limite = ≥ 2,68 cm²
-r.Protensao.Verificacoes[28].Mensagem = Não atende (KP31): Ancoragem no apoio direito: As que chega ao apoio ≥ (Rst − Fp)/fyd: 1,57 cm² (x = 989 cm) (limite ≥ 2,68 cm²) (NBR 6118, 18.3.2.4 b e 9.4.5). Ponha grampos no apoio.
+r.Protensao.Verificacoes[28].Mensagem = Não atende (KP31): Ancoragem no apoio esquerdo: As que chega ao apoio ≥ (Rst − Fp)/fyd: 1,57 cm² (x = 12 cm) (limite ≥ 2,68 cm²) (NBR 6118, 18.3.2.4 b e 9.4.5). Ponha grampos no apoio.
 r.Protensao.Verificacoes[28].Referencia = NBR 6118, 18.3.2.4 b e 9.4.5
 r.Protensao.Verificacoes[28].Ressalva = 
 r.Protensao.Verificacoes[28].Selo = NÃO ATENDE
 r.Protensao.Verificacoes[28].Situacao = NaoAtende
 r.Protensao.Verificacoes[28].Solicitacao = Rst = (aℓ/d)·Vd = 159,0 kN; cordoalhas aderentes ancoram Fp = 42,4 kN
-r.Protensao.Verificacoes[28].Valor = 1,57 cm² (x = 989 cm)
-r.Protensao.Verificacoes.Count = 29
+r.Protensao.Verificacoes[28].Valor = 1,57 cm² (x = 12 cm)
+r.Protensao.Verificacoes[29].Codigo = KP32
+r.Protensao.Verificacoes[29].Descricao = Ductilidade x/d no momento negativo
+r.Protensao.Verificacoes[29].Dica = 
+r.Protensao.Verificacoes[29].Grupo = Protensão — Flexão (ELU)
+r.Protensao.Verificacoes[29].Limite = ≤ 0,450
+r.Protensao.Verificacoes[29].Mensagem = OK (KP32): Ductilidade x/d no momento negativo: 0,123 (x = 989 cm) (limite ≤ 0,450) (NBR 6118, 14.6.4.3).
+r.Protensao.Verificacoes[29].Referencia = NBR 6118, 14.6.4.3
+r.Protensao.Verificacoes[29].Ressalva = 
+r.Protensao.Verificacoes[29].Selo = OK
+r.Protensao.Verificacoes[29].Situacao = Ok
+r.Protensao.Verificacoes[29].Solicitacao = Md− = -0,2 kN·m
+r.Protensao.Verificacoes[29].Valor = 0,123 (x = 989 cm)
+r.Protensao.Verificacoes[30].Codigo = KP33
+r.Protensao.Verificacoes[30].Descricao = Taxa mínima de armadura de flexão: As + Ap ≥ 0,15 %·Ac (meio do vão)
+r.Protensao.Verificacoes[30].Dica = 
+r.Protensao.Verificacoes[30].Grupo = Protensão — Flexão (ELU)
+r.Protensao.Verificacoes[30].Limite = ≥ 3,15 cm²
+r.Protensao.Verificacoes[30].Mensagem = OK (KP33): Taxa mínima de armadura de flexão: As + Ap ≥ 0,15 %·Ac (meio do vão): 7,49 cm² (x = 500 cm) (limite ≥ 3,15 cm²) (NBR 6118, 17.3.5.2.1).
+r.Protensao.Verificacoes[30].Referencia = NBR 6118, 17.3.5.2.1
+r.Protensao.Verificacoes[30].Ressalva = 
+r.Protensao.Verificacoes[30].Selo = OK
+r.Protensao.Verificacoes[30].Situacao = Ok
+r.Protensao.Verificacoes[30].Solicitacao = As = 1,57 cm²; Ap = 5,92 cm² (cordoalhas aderentes abaixo do centro de gravidade); Ac = 2100 cm²
+r.Protensao.Verificacoes[30].Valor = 7,49 cm² (x = 500 cm)
+r.Protensao.Verificacoes.Count = 31
 r.Protensao.ZonaFretagem = 17.5
 r.RamosPonta = 2
 r.RamosVao = 2
@@ -29086,198 +29113,198 @@ r.Verificacoes[7].Selo = NÃO ATENDE
 r.Verificacoes[7].Situacao = NaoAtende
 r.Verificacoes[7].Solicitacao = Vd = 159,0 kN (dir.)
 r.Verificacoes[7].Valor = 1,57 cm²
-r.Verificacoes[8].Codigo = KP1
-r.Verificacoes[8].Descricao = Tensão inicial σpi = F/Ap, grupo 1 (4 ø12,7, fiada 1)
+r.Verificacoes[8].Codigo = K48
+r.Verificacoes[8].Descricao = Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500
 r.Verificacoes[8].Dica = 
-r.Verificacoes[8].Grupo = Protensão — Tensões no aço
-r.Verificacoes[8].Limite = ≤ 1463 MPa
-r.Verificacoes[8].Mensagem = OK (KP1): Tensão inicial σpi = F/Ap, grupo 1 (4 ø12,7, fiada 1): 1418 MPa (limite ≤ 1463 MPa) (NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)).
-r.Verificacoes[8].Referencia = NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)
+r.Verificacoes[8].Grupo = Cálculo — Estabilidade lateral
+r.Verificacoes[8].Limite = ≤ 50 e ≤ 500
+r.Verificacoes[8].Mensagem = OK (K48): Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500: 33,3 e 78 (limite ≤ 50 e ≤ 500) (NBR 9062, 6.1.6).
+r.Verificacoes[8].Referencia = NBR 9062, 6.1.6
 r.Verificacoes[8].Ressalva = 
 r.Verificacoes[8].Selo = OK
 r.Verificacoes[8].Situacao = Ok
-r.Verificacoes[8].Solicitacao = F = 14 tf por cordoalha (1 tf = 10 kN); Ap = 0,987 cm²
-r.Verificacoes[8].Valor = 1418 MPa
+r.Verificacoes[8].Solicitacao = 
+r.Verificacoes[8].Valor = 33,3 e 78
 r.Verificacoes[9].Codigo = KP1
-r.Verificacoes[9].Descricao = Tensão inicial σpi = F/Ap, grupo 2 (2 ø12,7, fiada 2)
+r.Verificacoes[9].Descricao = Tensão inicial σpi = F/Ap, grupo 1 (4 ø12,7, fiada 1)
 r.Verificacoes[9].Dica = 
 r.Verificacoes[9].Grupo = Protensão — Tensões no aço
 r.Verificacoes[9].Limite = ≤ 1463 MPa
-r.Verificacoes[9].Mensagem = OK (KP1): Tensão inicial σpi = F/Ap, grupo 2 (2 ø12,7, fiada 2): 1418 MPa (limite ≤ 1463 MPa) (NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)).
+r.Verificacoes[9].Mensagem = OK (KP1): Tensão inicial σpi = F/Ap, grupo 1 (4 ø12,7, fiada 1): 1418 MPa (limite ≤ 1463 MPa) (NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)).
 r.Verificacoes[9].Referencia = NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)
 r.Verificacoes[9].Ressalva = 
 r.Verificacoes[9].Selo = OK
 r.Verificacoes[9].Situacao = Ok
 r.Verificacoes[9].Solicitacao = F = 14 tf por cordoalha (1 tf = 10 kN); Ap = 0,987 cm²
 r.Verificacoes[9].Valor = 1418 MPa
-r.Verificacoes[10].Codigo = KP2
-r.Verificacoes[10].Descricao = σp0 depois das perdas imediatas, grupo 1 (4 ø12,7, fiada 1)
+r.Verificacoes[10].Codigo = KP1
+r.Verificacoes[10].Descricao = Tensão inicial σpi = F/Ap, grupo 2 (2 ø12,7, fiada 2)
 r.Verificacoes[10].Dica = 
 r.Verificacoes[10].Grupo = Protensão — Tensões no aço
-r.Verificacoes[10].Limite = ≤ 1406 MPa
-r.Verificacoes[10].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 1 (4 ø12,7, fiada 1): 1385 MPa (x = 0 cm) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.2).
-r.Verificacoes[10].Referencia = NBR 6118, 9.6.1.2.2
+r.Verificacoes[10].Limite = ≤ 1463 MPa
+r.Verificacoes[10].Mensagem = OK (KP1): Tensão inicial σpi = F/Ap, grupo 2 (2 ø12,7, fiada 2): 1418 MPa (limite ≤ 1463 MPa) (NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)).
+r.Verificacoes[10].Referencia = NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)
 r.Verificacoes[10].Ressalva = 
 r.Verificacoes[10].Selo = OK
 r.Verificacoes[10].Situacao = Ok
-r.Verificacoes[10].Solicitacao = σpi = 1418 MPa − acomodação − relaxação inicial − encurtamento elástico
-r.Verificacoes[10].Valor = 1385 MPa (x = 0 cm)
+r.Verificacoes[10].Solicitacao = F = 14 tf por cordoalha (1 tf = 10 kN); Ap = 0,987 cm²
+r.Verificacoes[10].Valor = 1418 MPa
 r.Verificacoes[11].Codigo = KP2
-r.Verificacoes[11].Descricao = σp0 depois das perdas imediatas, grupo 2 (2 ø12,7, fiada 2)
+r.Verificacoes[11].Descricao = σp0 depois das perdas imediatas, grupo 1 (4 ø12,7, fiada 1)
 r.Verificacoes[11].Dica = 
 r.Verificacoes[11].Grupo = Protensão — Tensões no aço
 r.Verificacoes[11].Limite = ≤ 1406 MPa
-r.Verificacoes[11].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 2 (2 ø12,7, fiada 2): 1385 MPa (x = 0 cm) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.2).
+r.Verificacoes[11].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 1 (4 ø12,7, fiada 1): 1385 MPa (x = 0 cm) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.2).
 r.Verificacoes[11].Referencia = NBR 6118, 9.6.1.2.2
 r.Verificacoes[11].Ressalva = 
 r.Verificacoes[11].Selo = OK
 r.Verificacoes[11].Situacao = Ok
 r.Verificacoes[11].Solicitacao = σpi = 1418 MPa − acomodação − relaxação inicial − encurtamento elástico
 r.Verificacoes[11].Valor = 1385 MPa (x = 0 cm)
-r.Verificacoes[12].Codigo = KP3
-r.Verificacoes[12].Descricao = Tração no ato, topo da viga
-r.Verificacoes[12].Dica = Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7).
-r.Verificacoes[12].Grupo = Protensão — Ato da protensão
-r.Verificacoes[12].Limite = ≤ 3,08 MPa
-r.Verificacoes[12].Mensagem = Não atende (KP3): Tração no ato, topo da viga: 4,14 MPa (x = 215 cm) (limite ≤ 3,08 MPa) (NBR 6118, 17.2.4.3.2 b). Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7).
-r.Verificacoes[12].Referencia = NBR 6118, 17.2.4.3.2 b
+r.Verificacoes[12].Codigo = KP2
+r.Verificacoes[12].Descricao = σp0 depois das perdas imediatas, grupo 2 (2 ø12,7, fiada 2)
+r.Verificacoes[12].Dica = 
+r.Verificacoes[12].Grupo = Protensão — Tensões no aço
+r.Verificacoes[12].Limite = ≤ 1406 MPa
+r.Verificacoes[12].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 2 (2 ø12,7, fiada 2): 1385 MPa (x = 0 cm) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.2).
+r.Verificacoes[12].Referencia = NBR 6118, 9.6.1.2.2
 r.Verificacoes[12].Ressalva = 
-r.Verificacoes[12].Selo = NÃO ATENDE
-r.Verificacoes[12].Situacao = NaoAtende
-r.Verificacoes[12].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m (x = 215 cm)
-r.Verificacoes[12].Valor = 4,14 MPa (x = 215 cm)
-r.Verificacoes[13].Codigo = KP4
-r.Verificacoes[13].Descricao = Tração no ato, base da viga
-r.Verificacoes[13].Dica = 
+r.Verificacoes[12].Selo = OK
+r.Verificacoes[12].Situacao = Ok
+r.Verificacoes[12].Solicitacao = σpi = 1418 MPa − acomodação − relaxação inicial − encurtamento elástico
+r.Verificacoes[12].Valor = 1385 MPa (x = 0 cm)
+r.Verificacoes[13].Codigo = KP3
+r.Verificacoes[13].Descricao = Tração no ato, topo da viga
+r.Verificacoes[13].Dica = Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7).
 r.Verificacoes[13].Grupo = Protensão — Ato da protensão
 r.Verificacoes[13].Limite = ≤ 3,08 MPa
-r.Verificacoes[13].Mensagem = OK (KP4): Tração no ato, base da viga: 0,00 MPa (x = 0 cm) (limite ≤ 3,08 MPa) (NBR 6118, 17.2.4.3.2 b).
+r.Verificacoes[13].Mensagem = Não atende (KP3): Tração no ato, topo da viga: 4,14 MPa (x = 215 cm) (limite ≤ 3,08 MPa) (NBR 6118, 17.2.4.3.2 b). Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7).
 r.Verificacoes[13].Referencia = NBR 6118, 17.2.4.3.2 b
 r.Verificacoes[13].Ressalva = 
-r.Verificacoes[13].Selo = OK
-r.Verificacoes[13].Situacao = Ok
-r.Verificacoes[13].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = -0,0 kN·m (x = 0 cm)
-r.Verificacoes[13].Valor = 0,00 MPa (x = 0 cm)
-r.Verificacoes[14].Codigo = KP5
-r.Verificacoes[14].Descricao = Compressão no ato, topo da viga
+r.Verificacoes[13].Selo = NÃO ATENDE
+r.Verificacoes[13].Situacao = NaoAtende
+r.Verificacoes[13].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m (x = 215 cm)
+r.Verificacoes[13].Valor = 4,14 MPa (x = 215 cm)
+r.Verificacoes[14].Codigo = KP4
+r.Verificacoes[14].Descricao = Tração no ato, base da viga
 r.Verificacoes[14].Dica = 
 r.Verificacoes[14].Grupo = Protensão — Ato da protensão
-r.Verificacoes[14].Limite = ≥ -17,50 MPa
-r.Verificacoes[14].Mensagem = OK (KP5): Compressão no ato, topo da viga: 0,00 MPa (x = 0 cm) (limite ≥ -17,50 MPa) (NBR 6118, 17.2.4.3.2 a).
-r.Verificacoes[14].Referencia = NBR 6118, 17.2.4.3.2 a
+r.Verificacoes[14].Limite = ≤ 3,08 MPa
+r.Verificacoes[14].Mensagem = OK (KP4): Tração no ato, base da viga: 0,00 MPa (x = 0 cm) (limite ≤ 3,08 MPa) (NBR 6118, 17.2.4.3.2 b).
+r.Verificacoes[14].Referencia = NBR 6118, 17.2.4.3.2 b
 r.Verificacoes[14].Ressalva = 
 r.Verificacoes[14].Selo = OK
 r.Verificacoes[14].Situacao = Ok
 r.Verificacoes[14].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = -0,0 kN·m (x = 0 cm)
 r.Verificacoes[14].Valor = 0,00 MPa (x = 0 cm)
-r.Verificacoes[15].Codigo = KP6
-r.Verificacoes[15].Descricao = Compressão no ato, base da viga
+r.Verificacoes[15].Codigo = KP5
+r.Verificacoes[15].Descricao = Compressão no ato, topo da viga
 r.Verificacoes[15].Dica = 
 r.Verificacoes[15].Grupo = Protensão — Ato da protensão
 r.Verificacoes[15].Limite = ≥ -17,50 MPa
-r.Verificacoes[15].Mensagem = OK (KP6): Compressão no ato, base da viga: -12,31 MPa (x = 215 cm) (limite ≥ -17,50 MPa) (NBR 6118, 17.2.4.3.2 a).
+r.Verificacoes[15].Mensagem = OK (KP5): Compressão no ato, topo da viga: 0,00 MPa (x = 0 cm) (limite ≥ -17,50 MPa) (NBR 6118, 17.2.4.3.2 a).
 r.Verificacoes[15].Referencia = NBR 6118, 17.2.4.3.2 a
 r.Verificacoes[15].Ressalva = 
 r.Verificacoes[15].Selo = OK
 r.Verificacoes[15].Situacao = Ok
-r.Verificacoes[15].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m (x = 215 cm)
-r.Verificacoes[15].Valor = -12,31 MPa (x = 215 cm)
-r.Verificacoes[16].Codigo = KP7
-r.Verificacoes[16].Descricao = Armadura superior para a tração no ato (Δσs ≤ 250 MPa)
+r.Verificacoes[15].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = -0,0 kN·m (x = 0 cm)
+r.Verificacoes[15].Valor = 0,00 MPa (x = 0 cm)
+r.Verificacoes[16].Codigo = KP6
+r.Verificacoes[16].Descricao = Compressão no ato, base da viga
 r.Verificacoes[16].Dica = 
 r.Verificacoes[16].Grupo = Protensão — Ato da protensão
-r.Verificacoes[16].Limite = ≥ 4,39 cm²
-r.Verificacoes[16].Mensagem = OK (KP7): Armadura superior para a tração no ato (Δσs ≤ 250 MPa): 6,03 cm² (x = 213 cm) (limite ≥ 4,39 cm²) (NBR 6118, 17.2.4.3.2 c).
-r.Verificacoes[16].Referencia = NBR 6118, 17.2.4.3.2 c
+r.Verificacoes[16].Limite = ≥ -17,50 MPa
+r.Verificacoes[16].Mensagem = OK (KP6): Compressão no ato, base da viga: -12,31 MPa (x = 215 cm) (limite ≥ -17,50 MPa) (NBR 6118, 17.2.4.3.2 a).
+r.Verificacoes[16].Referencia = NBR 6118, 17.2.4.3.2 a
 r.Verificacoes[16].Ressalva = 
 r.Verificacoes[16].Selo = OK
 r.Verificacoes[16].Situacao = Ok
-r.Verificacoes[16].Solicitacao = resultante de tração no topo, estádio I (x = 213 cm)
-r.Verificacoes[16].Valor = 6,03 cm² (x = 213 cm)
-r.Verificacoes[17].Codigo = KP14
-r.Verificacoes[17].Descricao = ELS-F (frequente): tração no topo da viga ≤ α·fctk,inf
+r.Verificacoes[16].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m (x = 215 cm)
+r.Verificacoes[16].Valor = -12,31 MPa (x = 215 cm)
+r.Verificacoes[17].Codigo = KP7
+r.Verificacoes[17].Descricao = Armadura superior para a tração no ato (Δσs ≤ 250 MPa)
 r.Verificacoes[17].Dica = 
-r.Verificacoes[17].Grupo = Protensão — Serviço
-r.Verificacoes[17].Limite = ≤ 3,68 MPa
-r.Verificacoes[17].Mensagem = OK (KP14): ELS-F (frequente): tração no topo da viga ≤ α·fctk,inf: 0,60 MPa (x = 113 cm) (limite ≤ 3,68 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
-r.Verificacoes[17].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
+r.Verificacoes[17].Grupo = Protensão — Ato da protensão
+r.Verificacoes[17].Limite = ≥ 4,39 cm²
+r.Verificacoes[17].Mensagem = OK (KP7): Armadura superior para a tração no ato (Δσs ≤ 250 MPa): 6,03 cm² (x = 213 cm) (limite ≥ 4,39 cm²) (NBR 6118, 17.2.4.3.2 c).
+r.Verificacoes[17].Referencia = NBR 6118, 17.2.4.3.2 c
 r.Verificacoes[17].Ressalva = 
 r.Verificacoes[17].Selo = OK
 r.Verificacoes[17].Situacao = Ok
-r.Verificacoes[17].Solicitacao = P∞ = 454 kN; Mg = 67,4 kN·m; ψ·Mq = 0,4 × 35,3 kN·m (x = 113 cm)
-r.Verificacoes[17].Valor = 0,60 MPa (x = 113 cm)
-r.Verificacoes[18].Codigo = KP15
-r.Verificacoes[18].Descricao = ELS-F (frequente): tração no base da viga ≤ α·fctk,inf
+r.Verificacoes[17].Solicitacao = resultante de tração no topo, estádio I (x = 213 cm)
+r.Verificacoes[17].Valor = 6,03 cm² (x = 213 cm)
+r.Verificacoes[18].Codigo = KP14
+r.Verificacoes[18].Descricao = ELS-F (frequente): tração no topo da viga ≤ α·fctk,inf
 r.Verificacoes[18].Dica = 
 r.Verificacoes[18].Grupo = Protensão — Serviço
 r.Verificacoes[18].Limite = ≤ 3,68 MPa
-r.Verificacoes[18].Mensagem = OK (KP15): ELS-F (frequente): tração no base da viga ≤ α·fctk,inf: 0,00 MPa (x = 0 cm) (limite ≤ 3,68 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
+r.Verificacoes[18].Mensagem = OK (KP14): ELS-F (frequente): tração no topo da viga ≤ α·fctk,inf: 0,60 MPa (x = 113 cm) (limite ≤ 3,68 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
 r.Verificacoes[18].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Verificacoes[18].Ressalva = 
 r.Verificacoes[18].Selo = OK
 r.Verificacoes[18].Situacao = Ok
-r.Verificacoes[18].Solicitacao = P∞ = 0 kN; Mg = -0,0 kN·m; ψ·Mq = 0,4 × -0,0 kN·m (x = 0 cm)
-r.Verificacoes[18].Valor = 0,00 MPa (x = 0 cm)
-r.Verificacoes[19].Codigo = KP16
-r.Verificacoes[19].Descricao = ELS-D (quase permanente): sem tração no topo da viga
-r.Verificacoes[19].Dica = Aumente a protensão.
+r.Verificacoes[18].Solicitacao = P∞ = 454 kN; Mg = 67,4 kN·m; ψ·Mq = 0,4 × 35,3 kN·m (x = 113 cm)
+r.Verificacoes[18].Valor = 0,60 MPa (x = 113 cm)
+r.Verificacoes[19].Codigo = KP15
+r.Verificacoes[19].Descricao = ELS-F (frequente): tração no base da viga ≤ α·fctk,inf
+r.Verificacoes[19].Dica = 
 r.Verificacoes[19].Grupo = Protensão — Serviço
-r.Verificacoes[19].Limite = ≤ 0,00 MPa
-r.Verificacoes[19].Mensagem = Não atende (KP16): ELS-D (quase permanente): sem tração no topo da viga: 0,60 MPa (x = 113 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Aumente a protensão.
+r.Verificacoes[19].Limite = ≤ 3,68 MPa
+r.Verificacoes[19].Mensagem = OK (KP15): ELS-F (frequente): tração no base da viga ≤ α·fctk,inf: 0,00 MPa (x = 0 cm) (limite ≤ 3,68 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
 r.Verificacoes[19].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Verificacoes[19].Ressalva = 
-r.Verificacoes[19].Selo = NÃO ATENDE
-r.Verificacoes[19].Situacao = NaoAtende
-r.Verificacoes[19].Solicitacao = P∞ = 454 kN; Mg = 67,4 kN·m; ψ·Mq = 0,3 × 35,3 kN·m (x = 113 cm)
-r.Verificacoes[19].Valor = 0,60 MPa (x = 113 cm)
-r.Verificacoes[20].Codigo = KP17
-r.Verificacoes[20].Descricao = ELS-D (quase permanente): sem tração no base da viga
-r.Verificacoes[20].Dica = 
+r.Verificacoes[19].Selo = OK
+r.Verificacoes[19].Situacao = Ok
+r.Verificacoes[19].Solicitacao = P∞ = 0 kN; Mg = -0,0 kN·m; ψ·Mq = 0,4 × -0,0 kN·m (x = 0 cm)
+r.Verificacoes[19].Valor = 0,00 MPa (x = 0 cm)
+r.Verificacoes[20].Codigo = KP16
+r.Verificacoes[20].Descricao = ELS-D (quase permanente): sem tração no topo da viga
+r.Verificacoes[20].Dica = Aumente a protensão.
 r.Verificacoes[20].Grupo = Protensão — Serviço
 r.Verificacoes[20].Limite = ≤ 0,00 MPa
-r.Verificacoes[20].Mensagem = OK (KP17): ELS-D (quase permanente): sem tração no base da viga: 0,00 MPa (x = 0 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
+r.Verificacoes[20].Mensagem = Não atende (KP16): ELS-D (quase permanente): sem tração no topo da viga: 0,60 MPa (x = 113 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Aumente a protensão.
 r.Verificacoes[20].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Verificacoes[20].Ressalva = 
-r.Verificacoes[20].Selo = OK
-r.Verificacoes[20].Situacao = Ok
-r.Verificacoes[20].Solicitacao = P∞ = 0 kN; Mg = -0,0 kN·m; ψ·Mq = 0,3 × -0,0 kN·m (x = 0 cm)
-r.Verificacoes[20].Valor = 0,00 MPa (x = 0 cm)
-r.Verificacoes[21].Codigo = KP18
-r.Verificacoes[21].Descricao = Compressão (frequente), base da viga
+r.Verificacoes[20].Selo = NÃO ATENDE
+r.Verificacoes[20].Situacao = NaoAtende
+r.Verificacoes[20].Solicitacao = P∞ = 454 kN; Mg = 67,4 kN·m; ψ·Mq = 0,3 × 35,3 kN·m (x = 113 cm)
+r.Verificacoes[20].Valor = 0,60 MPa (x = 113 cm)
+r.Verificacoes[21].Codigo = KP17
+r.Verificacoes[21].Descricao = ELS-D (quase permanente): sem tração no base da viga
 r.Verificacoes[21].Dica = 
 r.Verificacoes[21].Grupo = Protensão — Serviço
-r.Verificacoes[21].Limite = ≥ -24,00 MPa
-r.Verificacoes[21].Mensagem = OK (KP18): Compressão (frequente), base da viga: -5,32 MPa (x = 213 cm) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.4.1).
-r.Verificacoes[21].Referencia = NBR 6118, 17.2.4.4.1
+r.Verificacoes[21].Limite = ≤ 0,00 MPa
+r.Verificacoes[21].Mensagem = OK (KP17): ELS-D (quase permanente): sem tração no base da viga: 0,00 MPa (x = 0 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
+r.Verificacoes[21].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Verificacoes[21].Ressalva = 
 r.Verificacoes[21].Selo = OK
 r.Verificacoes[21].Situacao = Ok
-r.Verificacoes[21].Solicitacao = P∞ = 623 kN; Mg = 118,8 kN·m; ψ·Mq = 0,4 × 62,3 kN·m (x = 213 cm)
-r.Verificacoes[21].Valor = -5,32 MPa (x = 213 cm)
+r.Verificacoes[21].Solicitacao = P∞ = 0 kN; Mg = -0,0 kN·m; ψ·Mq = 0,3 × -0,0 kN·m (x = 0 cm)
+r.Verificacoes[21].Valor = 0,00 MPa (x = 0 cm)
 r.Verificacoes[22].Codigo = KP18
-r.Verificacoes[22].Descricao = Compressão (frequente), topo da viga
+r.Verificacoes[22].Descricao = Compressão (frequente), base da viga
 r.Verificacoes[22].Dica = 
 r.Verificacoes[22].Grupo = Protensão — Serviço
 r.Verificacoes[22].Limite = ≥ -24,00 MPa
-r.Verificacoes[22].Mensagem = OK (KP18): Compressão (frequente), topo da viga: -4,68 MPa (x = 500 cm) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Verificacoes[22].Mensagem = OK (KP18): Compressão (frequente), base da viga: -5,32 MPa (x = 213 cm) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.4.1).
 r.Verificacoes[22].Referencia = NBR 6118, 17.2.4.4.1
 r.Verificacoes[22].Ressalva = 
 r.Verificacoes[22].Selo = OK
 r.Verificacoes[22].Situacao = Ok
-r.Verificacoes[22].Solicitacao = P∞ = 633 kN; Mg = 181,9 kN·m; ψ·Mq = 0,4 × 95,4 kN·m (x = 500 cm)
-r.Verificacoes[22].Valor = -4,68 MPa (x = 500 cm)
+r.Verificacoes[22].Solicitacao = P∞ = 623 kN; Mg = 118,8 kN·m; ψ·Mq = 0,4 × 62,3 kN·m (x = 213 cm)
+r.Verificacoes[22].Valor = -5,32 MPa (x = 213 cm)
 r.Verificacoes[23].Codigo = KP18
-r.Verificacoes[23].Descricao = Compressão (quase permanente), base da viga
+r.Verificacoes[23].Descricao = Compressão (frequente), topo da viga
 r.Verificacoes[23].Dica = 
 r.Verificacoes[23].Grupo = Protensão — Serviço
-r.Verificacoes[23].Limite = ≥ -18,00 MPa
-r.Verificacoes[23].Mensagem = OK (KP18): Compressão (quase permanente), base da viga: -5,32 MPa (x = 213 cm) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Verificacoes[23].Limite = ≥ -24,00 MPa
+r.Verificacoes[23].Mensagem = OK (KP18): Compressão (frequente), topo da viga: -4,68 MPa (x = 500 cm) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.4.1).
 r.Verificacoes[23].Referencia = NBR 6118, 17.2.4.4.1
 r.Verificacoes[23].Ressalva = 
 r.Verificacoes[23].Selo = OK
 r.Verificacoes[23].Situacao = Ok
-r.Verificacoes[23].Solicitacao = P∞ = 623 kN; Mg = 118,8 kN·m; ψ·Mq = 0,3 × 62,3 kN·m (x = 213 cm)
-r.Verificacoes[23].Valor = -5,32 MPa (x = 213 cm)
+r.Verificacoes[23].Solicitacao = P∞ = 633 kN; Mg = 181,9 kN·m; ψ·Mq = 0,4 × 95,4 kN·m (x = 500 cm)
+r.Verificacoes[23].Valor = -4,68 MPa (x = 500 cm)
 r.Verificacoes[24].Codigo = KP18
 r.Verificacoes[24].Descricao = Compressão (quase permanente), topo da viga
 r.Verificacoes[24].Dica = 
@@ -29290,138 +29317,138 @@ r.Verificacoes[24].Selo = OK
 r.Verificacoes[24].Situacao = Ok
 r.Verificacoes[24].Solicitacao = P∞ = 633 kN; Mg = 181,9 kN·m; ψ·Mq = 0,3 × 95,4 kN·m (x = 500 cm)
 r.Verificacoes[24].Valor = -4,29 MPa (x = 500 cm)
-r.Verificacoes[25].Codigo = KP20
-r.Verificacoes[25].Descricao = MSd ≤ MRd (cordoalhas com pré-alongamento + armadura passiva)
+r.Verificacoes[25].Codigo = KP18
+r.Verificacoes[25].Descricao = Compressão (quase permanente), base da viga
 r.Verificacoes[25].Dica = 
-r.Verificacoes[25].Grupo = Protensão — Flexão (ELU)
-r.Verificacoes[25].Limite = ≤ 551,8 kN·m
-r.Verificacoes[25].Mensagem = OK (KP20): MSd ≤ MRd (cordoalhas com pré-alongamento + armadura passiva): 388,2 kN·m (x = 500 cm) (limite ≤ 551,8 kN·m) (NBR 6118, 17.2.2 e 17.2.4.2.1).
-r.Verificacoes[25].Referencia = NBR 6118, 17.2.2 e 17.2.4.2.1
+r.Verificacoes[25].Grupo = Protensão — Serviço
+r.Verificacoes[25].Limite = ≥ -18,00 MPa
+r.Verificacoes[25].Mensagem = OK (KP18): Compressão (quase permanente), base da viga: -5,32 MPa (x = 213 cm) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Verificacoes[25].Referencia = NBR 6118, 17.2.4.4.1
 r.Verificacoes[25].Ressalva = 
 r.Verificacoes[25].Selo = OK
 r.Verificacoes[25].Situacao = Ok
-r.Verificacoes[25].Solicitacao = Md = 388,2 kN·m (envoltória: γg/1,0, γq/0, γp = 1,2/0,9 no hiperestático)
-r.Verificacoes[25].Valor = 388,2 kN·m (x = 500 cm)
-r.Verificacoes[26].Codigo = KP21
-r.Verificacoes[26].Descricao = MRd ≥ Md,mín = 0,8·W0·fctk,sup (meio do vão)
+r.Verificacoes[25].Solicitacao = P∞ = 623 kN; Mg = 118,8 kN·m; ψ·Mq = 0,3 × 62,3 kN·m (x = 213 cm)
+r.Verificacoes[25].Valor = -5,32 MPa (x = 213 cm)
+r.Verificacoes[26].Codigo = KP20
+r.Verificacoes[26].Descricao = MSd ≤ MRd (cordoalhas com pré-alongamento + armadura passiva)
 r.Verificacoes[26].Dica = 
 r.Verificacoes[26].Grupo = Protensão — Flexão (ELU)
-r.Verificacoes[26].Limite = ≥ 89,4 kN·m
-r.Verificacoes[26].Mensagem = OK (KP21): MRd ≥ Md,mín = 0,8·W0·fctk,sup (meio do vão): 551,8 kN·m (x = 500 cm) (limite ≥ 89,4 kN·m) (NBR 6118, 17.3.5.2.1).
-r.Verificacoes[26].Referencia = NBR 6118, 17.3.5.2.1
+r.Verificacoes[26].Limite = ≤ 551,8 kN·m
+r.Verificacoes[26].Mensagem = OK (KP20): MSd ≤ MRd (cordoalhas com pré-alongamento + armadura passiva): 388,2 kN·m (x = 500 cm) (limite ≤ 551,8 kN·m) (NBR 6118, 17.2.2 e 17.2.4.2.1).
+r.Verificacoes[26].Referencia = NBR 6118, 17.2.2 e 17.2.4.2.1
 r.Verificacoes[26].Ressalva = 
 r.Verificacoes[26].Selo = OK
 r.Verificacoes[26].Situacao = Ok
-r.Verificacoes[26].Solicitacao = W0 = 24500 cm³; fctk,sup = 4,56 MPa
-r.Verificacoes[26].Valor = 551,8 kN·m (x = 500 cm)
-r.Verificacoes[27].Codigo = KP22
-r.Verificacoes[27].Descricao = Armadura passiva inferior ≥ As,nec (envoltória do ELU, construção e Md,mín)
+r.Verificacoes[26].Solicitacao = Md = 388,2 kN·m (envoltória: γg/1,0, γq/0, γp = 1,2/0,9 no hiperestático)
+r.Verificacoes[26].Valor = 388,2 kN·m (x = 500 cm)
+r.Verificacoes[27].Codigo = KP21
+r.Verificacoes[27].Descricao = MRd ≥ Md,mín = 0,8·W0·fctk,sup (meio do vão)
 r.Verificacoes[27].Dica = 
 r.Verificacoes[27].Grupo = Protensão — Flexão (ELU)
-r.Verificacoes[27].Limite = ≥ 0,00 cm²
-r.Verificacoes[27].Mensagem = OK (KP22): Armadura passiva inferior ≥ As,nec (envoltória do ELU, construção e Md,mín): 1,57 cm² (x = 0 cm) (limite ≥ 0,00 cm²) (NBR 6118, 17.2.2 e 17.3.5.2.1).
-r.Verificacoes[27].Referencia = NBR 6118, 17.2.2 e 17.3.5.2.1
+r.Verificacoes[27].Limite = ≥ 89,4 kN·m
+r.Verificacoes[27].Mensagem = OK (KP21): MRd ≥ Md,mín = 0,8·W0·fctk,sup (meio do vão): 551,8 kN·m (x = 500 cm) (limite ≥ 89,4 kN·m) (NBR 6118, 17.3.5.2.1).
+r.Verificacoes[27].Referencia = NBR 6118, 17.3.5.2.1
 r.Verificacoes[27].Ressalva = 
 r.Verificacoes[27].Selo = OK
 r.Verificacoes[27].Situacao = Ok
-r.Verificacoes[27].Solicitacao = Md = 0,0 kN·m (x = 0 cm)
-r.Verificacoes[27].Valor = 1,57 cm² (x = 0 cm)
-r.Verificacoes[28].Codigo = KP23
-r.Verificacoes[28].Descricao = Momento negativo: |MSd| ≤ MRd
+r.Verificacoes[27].Solicitacao = W0 = 24500 cm³; fctk,sup = 4,56 MPa
+r.Verificacoes[27].Valor = 551,8 kN·m (x = 500 cm)
+r.Verificacoes[28].Codigo = KP22
+r.Verificacoes[28].Descricao = Armadura passiva inferior ≥ As,nec (envoltória do ELU, construção e Md,mín)
 r.Verificacoes[28].Dica = 
 r.Verificacoes[28].Grupo = Protensão — Flexão (ELU)
-r.Verificacoes[28].Limite = ≤ 166,7 kN·m
-r.Verificacoes[28].Mensagem = OK (KP23): Momento negativo: |MSd| ≤ MRd: 0,2 kN·m (x = 989 cm) (limite ≤ 166,7 kN·m) (NBR 6118, 17.2.2).
-r.Verificacoes[28].Referencia = NBR 6118, 17.2.2
+r.Verificacoes[28].Limite = ≥ 0,00 cm²
+r.Verificacoes[28].Mensagem = OK (KP22): Armadura passiva inferior ≥ As,nec (envoltória do ELU, construção e Md,mín): 1,57 cm² (x = 0 cm) (limite ≥ 0,00 cm²) (NBR 6118, 17.2.2 e 17.3.5.2.1).
+r.Verificacoes[28].Referencia = NBR 6118, 17.2.2 e 17.3.5.2.1
 r.Verificacoes[28].Ressalva = 
 r.Verificacoes[28].Selo = OK
 r.Verificacoes[28].Situacao = Ok
-r.Verificacoes[28].Solicitacao = Md− = -0,2 kN·m (ligação semirrígida)
-r.Verificacoes[28].Valor = 0,2 kN·m (x = 989 cm)
-r.Verificacoes[29].Codigo = KP24
-r.Verificacoes[29].Descricao = Momento negativo: armadura superior ≥ As,nec
+r.Verificacoes[28].Solicitacao = Md = 0,0 kN·m (x = 0 cm)
+r.Verificacoes[28].Valor = 1,57 cm² (x = 0 cm)
+r.Verificacoes[29].Codigo = KP23
+r.Verificacoes[29].Descricao = Momento negativo: |MSd| ≤ MRd
 r.Verificacoes[29].Dica = 
 r.Verificacoes[29].Grupo = Protensão — Flexão (ELU)
-r.Verificacoes[29].Limite = ≥ 0,00 cm²
-r.Verificacoes[29].Mensagem = OK (KP24): Momento negativo: armadura superior ≥ As,nec: 6,03 cm² (x = 0 cm) (limite ≥ 0,00 cm²) (NBR 6118, 17.2.2).
+r.Verificacoes[29].Limite = ≤ 166,7 kN·m
+r.Verificacoes[29].Mensagem = OK (KP23): Momento negativo: |MSd| ≤ MRd: 0,2 kN·m (x = 989 cm) (limite ≤ 166,7 kN·m) (NBR 6118, 17.2.2).
 r.Verificacoes[29].Referencia = NBR 6118, 17.2.2
 r.Verificacoes[29].Ressalva = 
 r.Verificacoes[29].Selo = OK
 r.Verificacoes[29].Situacao = Ok
-r.Verificacoes[29].Solicitacao = Md− = 0,0 kN·m
-r.Verificacoes[29].Valor = 6,03 cm² (x = 0 cm)
-r.Verificacoes[30].Codigo = KP25
-r.Verificacoes[30].Descricao = Ductilidade x/d (meio do vão)
+r.Verificacoes[29].Solicitacao = Md− = -0,2 kN·m (ligação semirrígida)
+r.Verificacoes[29].Valor = 0,2 kN·m (x = 989 cm)
+r.Verificacoes[30].Codigo = KP24
+r.Verificacoes[30].Descricao = Momento negativo: armadura superior ≥ As,nec
 r.Verificacoes[30].Dica = 
 r.Verificacoes[30].Grupo = Protensão — Flexão (ELU)
-r.Verificacoes[30].Limite = ≤ 0,450
-r.Verificacoes[30].Mensagem = OK (KP25): Ductilidade x/d (meio do vão): 0,262 (x = 500 cm) (limite ≤ 0,450) (NBR 6118, 14.6.4.3).
-r.Verificacoes[30].Referencia = NBR 6118, 14.6.4.3
+r.Verificacoes[30].Limite = ≥ 0,00 cm²
+r.Verificacoes[30].Mensagem = OK (KP24): Momento negativo: armadura superior ≥ As,nec: 6,03 cm² (x = 0 cm) (limite ≥ 0,00 cm²) (NBR 6118, 17.2.2).
+r.Verificacoes[30].Referencia = NBR 6118, 17.2.2
 r.Verificacoes[30].Ressalva = 
 r.Verificacoes[30].Selo = OK
 r.Verificacoes[30].Situacao = Ok
-r.Verificacoes[30].Solicitacao = Md = 388,2 kN·m
-r.Verificacoes[30].Valor = 0,262 (x = 500 cm)
-r.Verificacoes[31].Codigo = KP26
-r.Verificacoes[31].Descricao = VSd ≤ VRd2 (bielas, com a menor largura ao longo de d)
+r.Verificacoes[30].Solicitacao = Md− = 0,0 kN·m
+r.Verificacoes[30].Valor = 6,03 cm² (x = 0 cm)
+r.Verificacoes[31].Codigo = KP25
+r.Verificacoes[31].Descricao = Ductilidade x/d (meio do vão)
 r.Verificacoes[31].Dica = 
-r.Verificacoes[31].Grupo = Protensão — Cisalhamento
-r.Verificacoes[31].Limite = ≤ 1235,4 kN
-r.Verificacoes[31].Mensagem = OK (KP26): VSd ≤ VRd2 (bielas, com a menor largura ao longo de d): 159,0 kN (x = 12 cm) (limite ≤ 1235,4 kN) (NBR 6118, 17.4.2.2).
-r.Verificacoes[31].Referencia = NBR 6118, 17.4.2.2
+r.Verificacoes[31].Grupo = Protensão — Flexão (ELU)
+r.Verificacoes[31].Limite = ≤ 0,450
+r.Verificacoes[31].Mensagem = OK (KP25): Ductilidade x/d (meio do vão): 0,262 (x = 500 cm) (limite ≤ 0,450) (NBR 6118, 14.6.4.3).
+r.Verificacoes[31].Referencia = NBR 6118, 14.6.4.3
 r.Verificacoes[31].Ressalva = 
 r.Verificacoes[31].Selo = OK
 r.Verificacoes[31].Situacao = Ok
-r.Verificacoes[31].Solicitacao = Vd = 159,0 kN (envoltória, com o hiperestático da protensão)
-r.Verificacoes[31].Valor = 159,0 kN (x = 12 cm)
-r.Verificacoes[32].Codigo = KP28
-r.Verificacoes[32].Descricao = Flecha total no tempo infinito, quase permanente (para cima: contraflecha)
+r.Verificacoes[31].Solicitacao = Md = 388,2 kN·m
+r.Verificacoes[31].Valor = 0,262 (x = 500 cm)
+r.Verificacoes[32].Codigo = KP26
+r.Verificacoes[32].Descricao = VSd ≤ VRd2 (bielas, com a menor largura ao longo de d)
 r.Verificacoes[32].Dica = 
-r.Verificacoes[32].Grupo = Protensão — Deformação
-r.Verificacoes[32].Limite = ≤ 3,91 cm
-r.Verificacoes[32].Mensagem = OK (KP28): Flecha total no tempo infinito, quase permanente (para cima: contraflecha): 0,08 cm (x = 160 cm) (limite ≤ 3,91 cm) (NBR 6118, 17.3.2 e Tabela 13.3).
-r.Verificacoes[32].Referencia = NBR 6118, 17.3.2 e Tabela 13.3
+r.Verificacoes[32].Grupo = Protensão — Cisalhamento
+r.Verificacoes[32].Limite = ≤ 1235,4 kN
+r.Verificacoes[32].Mensagem = OK (KP26): VSd ≤ VRd2 (bielas, com a menor largura ao longo de d): 159,0 kN (x = 12 cm) (limite ≤ 1235,4 kN) (NBR 6118, 17.4.2.2).
+r.Verificacoes[32].Referencia = NBR 6118, 17.4.2.2
 r.Verificacoes[32].Ressalva = 
 r.Verificacoes[32].Selo = OK
 r.Verificacoes[32].Situacao = Ok
-r.Verificacoes[32].Solicitacao = PP + CP + ψ2·SC = 0,3·SC, com P∞; × (1 + φ) = 4,06
-r.Verificacoes[32].Valor = 0,08 cm (x = 160 cm)
-r.Verificacoes[33].Codigo = KP29
-r.Verificacoes[33].Descricao = Flecha da carga variável
+r.Verificacoes[32].Solicitacao = Vd = 159,0 kN (envoltória, com o hiperestático da protensão)
+r.Verificacoes[32].Valor = 159,0 kN (x = 12 cm)
+r.Verificacoes[33].Codigo = KP28
+r.Verificacoes[33].Descricao = Flecha total no tempo infinito, quase permanente (para cima: contraflecha)
 r.Verificacoes[33].Dica = 
 r.Verificacoes[33].Grupo = Protensão — Deformação
-r.Verificacoes[33].Limite = ≤ 2,79 cm
-r.Verificacoes[33].Mensagem = OK (KP29): Flecha da carga variável: 0,35 cm (x = 500 cm) (limite ≤ 2,79 cm) (NBR 6118, Tabela 13.3).
-r.Verificacoes[33].Referencia = NBR 6118, Tabela 13.3
+r.Verificacoes[33].Limite = ≤ 3,91 cm
+r.Verificacoes[33].Mensagem = OK (KP28): Flecha total no tempo infinito, quase permanente (para cima: contraflecha): 0,08 cm (x = 160 cm) (limite ≤ 3,91 cm) (NBR 6118, 17.3.2 e Tabela 13.3).
+r.Verificacoes[33].Referencia = NBR 6118, 17.3.2 e Tabela 13.3
 r.Verificacoes[33].Ressalva = 
 r.Verificacoes[33].Selo = OK
 r.Verificacoes[33].Situacao = Ok
-r.Verificacoes[33].Solicitacao = SC (característica)
-r.Verificacoes[33].Valor = 0,35 cm (x = 500 cm)
-r.Verificacoes[34].Codigo = KP30
-r.Verificacoes[34].Descricao = Fretagem nas pontas: armadura de introdução da força (estribos fechados em h/4)
-r.Verificacoes[34].Dica = Detalhar 2,34 cm² de estribos em 18 cm a partir de cada ponta (As = 0,04·Pi/fs, fs = 140 MPa).
-r.Verificacoes[34].Grupo = Protensão — Fretagem
-r.Verificacoes[34].Limite = estribos em h/4 = 18 cm de cada ponta
-r.Verificacoes[34].Mensagem = Conferir (KP30): Fretagem nas pontas: armadura de introdução da força (estribos fechados em h/4): 2,34 cm² (limite estribos em h/4 = 18 cm de cada ponta) (NBR 6118, 21.2.3). Detalhar 2,34 cm² de estribos em 18 cm a partir de cada ponta (As = 0,04·Pi/fs, fs = 140 MPa).
-r.Verificacoes[34].Referencia = NBR 6118, 21.2.3
+r.Verificacoes[33].Solicitacao = PP + CP + ψ2·SC = 0,3·SC, com P∞; × (1 + φ) = 4,06
+r.Verificacoes[33].Valor = 0,08 cm (x = 160 cm)
+r.Verificacoes[34].Codigo = KP29
+r.Verificacoes[34].Descricao = Flecha da carga variável
+r.Verificacoes[34].Dica = 
+r.Verificacoes[34].Grupo = Protensão — Deformação
+r.Verificacoes[34].Limite = ≤ 2,79 cm
+r.Verificacoes[34].Mensagem = OK (KP29): Flecha da carga variável: 0,35 cm (x = 500 cm) (limite ≤ 2,79 cm) (NBR 6118, Tabela 13.3).
+r.Verificacoes[34].Referencia = NBR 6118, Tabela 13.3
 r.Verificacoes[34].Ressalva = 
-r.Verificacoes[34].Selo = CONFERIR
-r.Verificacoes[34].Situacao = Conferir
-r.Verificacoes[34].Solicitacao = Pi = Σ n·Ap·σ1 = 820 kN (todas as cordoalhas, em cada ponta)
-r.Verificacoes[34].Valor = 2,34 cm²
-r.Verificacoes[35].Codigo = KP31
-r.Verificacoes[35].Descricao = Ancoragem no apoio esquerdo: As que chega ao apoio ≥ (Rst − Fp)/fyd
-r.Verificacoes[35].Dica = Ponha grampos no apoio.
-r.Verificacoes[35].Grupo = Protensão — Ancoragem
-r.Verificacoes[35].Limite = ≥ 2,68 cm²
-r.Verificacoes[35].Mensagem = Não atende (KP31): Ancoragem no apoio esquerdo: As que chega ao apoio ≥ (Rst − Fp)/fyd: 1,57 cm² (x = 12 cm) (limite ≥ 2,68 cm²) (NBR 6118, 18.3.2.4 b e 9.4.5). Ponha grampos no apoio.
-r.Verificacoes[35].Referencia = NBR 6118, 18.3.2.4 b e 9.4.5
+r.Verificacoes[34].Selo = OK
+r.Verificacoes[34].Situacao = Ok
+r.Verificacoes[34].Solicitacao = SC (característica)
+r.Verificacoes[34].Valor = 0,35 cm (x = 500 cm)
+r.Verificacoes[35].Codigo = KP30
+r.Verificacoes[35].Descricao = Fretagem nas pontas: armadura de introdução da força (estribos fechados em h/4)
+r.Verificacoes[35].Dica = Detalhar 2,34 cm² de estribos em 18 cm a partir de cada ponta (As = 0,04·Pi/fs, fs = 140 MPa).
+r.Verificacoes[35].Grupo = Protensão — Fretagem
+r.Verificacoes[35].Limite = estribos em h/4 = 18 cm de cada ponta
+r.Verificacoes[35].Mensagem = Conferir (KP30): Fretagem nas pontas: armadura de introdução da força (estribos fechados em h/4): 2,34 cm² (limite estribos em h/4 = 18 cm de cada ponta) (NBR 6118, 21.2.3). Detalhar 2,34 cm² de estribos em 18 cm a partir de cada ponta (As = 0,04·Pi/fs, fs = 140 MPa).
+r.Verificacoes[35].Referencia = NBR 6118, 21.2.3
 r.Verificacoes[35].Ressalva = 
-r.Verificacoes[35].Selo = NÃO ATENDE
-r.Verificacoes[35].Situacao = NaoAtende
-r.Verificacoes[35].Solicitacao = Rst = (aℓ/d)·Vd = 159,0 kN; cordoalhas aderentes ancoram Fp = 42,4 kN
-r.Verificacoes[35].Valor = 1,57 cm² (x = 12 cm)
+r.Verificacoes[35].Selo = CONFERIR
+r.Verificacoes[35].Situacao = Conferir
+r.Verificacoes[35].Solicitacao = Pi = Σ n·Ap·σ1 = 820 kN (todas as cordoalhas, em cada ponta)
+r.Verificacoes[35].Valor = 2,34 cm²
 r.Verificacoes[36].Codigo = KP31
 r.Verificacoes[36].Descricao = Ancoragem no apoio direito: As que chega ao apoio ≥ (Rst − Fp)/fyd
 r.Verificacoes[36].Dica = Ponha grampos no apoio.
@@ -29434,7 +29461,43 @@ r.Verificacoes[36].Selo = NÃO ATENDE
 r.Verificacoes[36].Situacao = NaoAtende
 r.Verificacoes[36].Solicitacao = Rst = (aℓ/d)·Vd = 159,0 kN; cordoalhas aderentes ancoram Fp = 42,4 kN
 r.Verificacoes[36].Valor = 1,57 cm² (x = 989 cm)
-r.Verificacoes.Count = 37
+r.Verificacoes[37].Codigo = KP31
+r.Verificacoes[37].Descricao = Ancoragem no apoio esquerdo: As que chega ao apoio ≥ (Rst − Fp)/fyd
+r.Verificacoes[37].Dica = Ponha grampos no apoio.
+r.Verificacoes[37].Grupo = Protensão — Ancoragem
+r.Verificacoes[37].Limite = ≥ 2,68 cm²
+r.Verificacoes[37].Mensagem = Não atende (KP31): Ancoragem no apoio esquerdo: As que chega ao apoio ≥ (Rst − Fp)/fyd: 1,57 cm² (x = 12 cm) (limite ≥ 2,68 cm²) (NBR 6118, 18.3.2.4 b e 9.4.5). Ponha grampos no apoio.
+r.Verificacoes[37].Referencia = NBR 6118, 18.3.2.4 b e 9.4.5
+r.Verificacoes[37].Ressalva = 
+r.Verificacoes[37].Selo = NÃO ATENDE
+r.Verificacoes[37].Situacao = NaoAtende
+r.Verificacoes[37].Solicitacao = Rst = (aℓ/d)·Vd = 159,0 kN; cordoalhas aderentes ancoram Fp = 42,4 kN
+r.Verificacoes[37].Valor = 1,57 cm² (x = 12 cm)
+r.Verificacoes[38].Codigo = KP32
+r.Verificacoes[38].Descricao = Ductilidade x/d no momento negativo
+r.Verificacoes[38].Dica = 
+r.Verificacoes[38].Grupo = Protensão — Flexão (ELU)
+r.Verificacoes[38].Limite = ≤ 0,450
+r.Verificacoes[38].Mensagem = OK (KP32): Ductilidade x/d no momento negativo: 0,123 (x = 989 cm) (limite ≤ 0,450) (NBR 6118, 14.6.4.3).
+r.Verificacoes[38].Referencia = NBR 6118, 14.6.4.3
+r.Verificacoes[38].Ressalva = 
+r.Verificacoes[38].Selo = OK
+r.Verificacoes[38].Situacao = Ok
+r.Verificacoes[38].Solicitacao = Md− = -0,2 kN·m
+r.Verificacoes[38].Valor = 0,123 (x = 989 cm)
+r.Verificacoes[39].Codigo = KP33
+r.Verificacoes[39].Descricao = Taxa mínima de armadura de flexão: As + Ap ≥ 0,15 %·Ac (meio do vão)
+r.Verificacoes[39].Dica = 
+r.Verificacoes[39].Grupo = Protensão — Flexão (ELU)
+r.Verificacoes[39].Limite = ≥ 3,15 cm²
+r.Verificacoes[39].Mensagem = OK (KP33): Taxa mínima de armadura de flexão: As + Ap ≥ 0,15 %·Ac (meio do vão): 7,49 cm² (x = 500 cm) (limite ≥ 3,15 cm²) (NBR 6118, 17.3.5.2.1).
+r.Verificacoes[39].Referencia = NBR 6118, 17.3.5.2.1
+r.Verificacoes[39].Ressalva = 
+r.Verificacoes[39].Selo = OK
+r.Verificacoes[39].Situacao = Ok
+r.Verificacoes[39].Solicitacao = As = 1,57 cm²; Ap = 5,92 cm² (cordoalhas aderentes abaixo do centro de gravidade); Ac = 2100 cm²
+r.Verificacoes[39].Valor = 7,49 cm² (x = 500 cm)
+r.Verificacoes.Count = 40
 r.Wk = 0
 r.XLn = 0
 r.XMdMax = 500

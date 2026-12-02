@@ -401,7 +401,10 @@ r.Memoria[5].Linhas[0] = Ponta esquerda: Md− = -7,7 kN·m em x = 0 cm (envolt�
 r.Memoria[5].Linhas[1] = Ponta direita: Md− = -7,7 kN·m em x = 1000 cm (envoltória: Rotulado + Semirrígido (αR = 0,1)); As,nec = 0,71 cm² ≤ superior existente 1,57 cm² → sem negativa adicional (a superior resiste; só ancoragem, se precisar).
 r.Memoria[5].Linhas.Count = 2
 r.Memoria[5].Titulo = 5b. Armadura negativa nas pontas — momento da ligação semirrígida (NBR 6118, 17.2, 17.4.2.2 c e 9.4)
-r.Memoria.Count = 6
+r.Memoria[6].Linhas[0] = L/bf = 1000/21 = 47,6 ≤ 50 e L·h/bf² = 1000·30/21² = 68 ≤ 500 (peça sozinha, bf = largura do topo): atende.
+r.Memoria[6].Linhas.Count = 1
+r.Memoria[6].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
+r.Memoria.Count = 7
 r.ModelosAnalise = Rotulado + Semirrígido (αR = 0,1)
 r.Negativas.Count = 0
 r.Pele.Item1 = 2
@@ -639,7 +642,19 @@ r.Verificacoes[6].Selo = OK
 r.Verificacoes[6].Situacao = Ok
 r.Verificacoes[6].Solicitacao = Md− = -7,7 kN·m (dir.)
 r.Verificacoes[6].Valor = 1,57 cm² (superior existente)
-r.Verificacoes.Count = 7
+r.Verificacoes[7].Codigo = K48
+r.Verificacoes[7].Descricao = Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500
+r.Verificacoes[7].Dica = 
+r.Verificacoes[7].Grupo = Cálculo — Estabilidade lateral
+r.Verificacoes[7].Limite = ≤ 50 e ≤ 500
+r.Verificacoes[7].Mensagem = OK (K48): Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500: 47,6 e 68 (limite ≤ 50 e ≤ 500) (NBR 9062, 6.1.6).
+r.Verificacoes[7].Referencia = NBR 9062, 6.1.6
+r.Verificacoes[7].Ressalva = 
+r.Verificacoes[7].Selo = OK
+r.Verificacoes[7].Situacao = Ok
+r.Verificacoes[7].Solicitacao = 
+r.Verificacoes[7].Valor = 47,6 e 68
+r.Verificacoes.Count = 8
 r.Wk = 0
 r.XLn = 0
 r.XMdMax = 512.433432

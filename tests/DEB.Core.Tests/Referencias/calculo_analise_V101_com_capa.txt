@@ -657,7 +657,10 @@ r.Memoria[11].Linhas[1] = av = 294 cm (do momento nulo ao máximo); b = 19 cm �
 r.Memoria[11].Linhas[2] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos ø8 c/15 atravessando (2 ramos, As/(b·s) = 0,35 %, βs e βc da Tabela 10) → τRd = βs·As·fyd/(b·s) + βc·fctd = 1,283 MPa; limite 0,25·fcd = 5,36 MPa.
 r.Memoria[11].Linhas.Count = 3
 r.Memoria[11].Titulo = 11. Ligação viga–capa: cisalhamento na interface (NBR 9062, 6.3.3 a 6.3.5)
-r.Memoria.Count = 12
+r.Memoria[12].Linhas[0] = L/bf = 602/19 = 31,7 ≤ 50 e L·h/bf² = 602·150/19² = 250 ≤ 500 (peça sozinha, bf = largura do topo): atende.
+r.Memoria[12].Linhas.Count = 1
+r.Memoria[12].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
+r.Memoria.Count = 13
 r.ModelosAnalise = Rotulado + Semirrígido (αR = 0,2)
 r.Negativas.Count = 0
 r.Pele.Item1 = 12
@@ -1339,7 +1342,19 @@ r.Verificacoes[43].Selo = CONFERIR
 r.Verificacoes[43].Situacao = Conferir
 r.Verificacoes[43].Solicitacao = 
 r.Verificacoes[43].Valor = nota no desenho
-r.Verificacoes.Count = 44
+r.Verificacoes[44].Codigo = K48
+r.Verificacoes[44].Descricao = Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500
+r.Verificacoes[44].Dica = 
+r.Verificacoes[44].Grupo = Cálculo — Estabilidade lateral
+r.Verificacoes[44].Limite = ≤ 50 e ≤ 500
+r.Verificacoes[44].Mensagem = OK (K48): Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500: 31,7 e 250 (limite ≤ 50 e ≤ 500) (NBR 9062, 6.1.6).
+r.Verificacoes[44].Referencia = NBR 9062, 6.1.6
+r.Verificacoes[44].Ressalva = 
+r.Verificacoes[44].Selo = OK
+r.Verificacoes[44].Situacao = Ok
+r.Verificacoes[44].Solicitacao = 
+r.Verificacoes[44].Valor = 31,7 e 250
+r.Verificacoes.Count = 45
 r.Wk = 0
 r.XLn = 2.97648788
 r.XMdMax = 308.460459

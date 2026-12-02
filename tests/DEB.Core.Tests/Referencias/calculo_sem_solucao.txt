@@ -740,7 +740,10 @@ r.Memoria[4].Linhas[5] = O padrão do escritório é o mínimo: espaçamentos at
 r.Memoria[4].Linhas[6] = VRd3 = Vc + Vsw: pontas 1048,3 kN, vão 374,6 kN. Decalagem do diagrama de Md: aℓ = 14,0 cm (17.4.2.2 c).
 r.Memoria[4].Linhas.Count = 7
 r.Memoria[4].Titulo = 5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)
-r.Memoria.Count = 5
+r.Memoria[5].Linhas[0] = L/bf = 900/20 = 45,0 ≤ 50 e L·h/bf² = 900·30/20² = 68 ≤ 500 (peça sozinha, bf = largura do topo): atende.
+r.Memoria[5].Linhas.Count = 1
+r.Memoria[5].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
+r.Memoria.Count = 6
 r.ModelosAnalise = (null)
 r.Negativas.Count = 0
 r.Pele.Item1 = 2
@@ -954,7 +957,19 @@ r.Verificacoes[4].Selo = OK
 r.Verificacoes[4].Situacao = Ok
 r.Verificacoes[4].Solicitacao = Vd = 739,9 kN
 r.Verificacoes[4].Valor = 7,8 cm
-r.Verificacoes.Count = 5
+r.Verificacoes[5].Codigo = K48
+r.Verificacoes[5].Descricao = Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500
+r.Verificacoes[5].Dica = 
+r.Verificacoes[5].Grupo = Cálculo — Estabilidade lateral
+r.Verificacoes[5].Limite = ≤ 50 e ≤ 500
+r.Verificacoes[5].Mensagem = OK (K48): Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500: 45,0 e 68 (limite ≤ 50 e ≤ 500) (NBR 9062, 6.1.6).
+r.Verificacoes[5].Referencia = NBR 9062, 6.1.6
+r.Verificacoes[5].Ressalva = 
+r.Verificacoes[5].Selo = OK
+r.Verificacoes[5].Situacao = Ok
+r.Verificacoes[5].Solicitacao = 
+r.Verificacoes[5].Valor = 45,0 e 68
+r.Verificacoes.Count = 6
 r.Wk = 0
 r.XLn = 0
 r.XMdMax = 450

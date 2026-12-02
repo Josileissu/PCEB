@@ -1172,7 +1172,10 @@ r.Memoria[7].Linhas[6] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 0
 r.Memoria[7].Linhas[7] = No meio do Md máximo a torção vale 0,00 kN·m. A ligação no apoio deve resistir a Td = 3,93 kN·m (NBR 9062).
 r.Memoria[7].Linhas.Count = 8
 r.Memoria[7].Titulo = 10. Torção da seção — carga excêntrica (NBR 6118, 17.5.1, 17.7.2 e 18.3.4)
-r.Memoria.Count = 8
+r.Memoria[8].Linhas[0] = L/bf = 600/25 = 24,0 ≤ 50 e L·h/bf² = 600·60/25² = 58 ≤ 500 (peça sozinha, bf = largura do topo): atende.
+r.Memoria[8].Linhas.Count = 1
+r.Memoria[8].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
+r.Memoria.Count = 9
 r.ModelosAnalise = (null)
 r.Negativas.Count = 0
 r.Pele.Item1 = 2
@@ -1554,7 +1557,19 @@ r.Verificacoes[18].Selo = CONFERIR
 r.Verificacoes[18].Situacao = Conferir
 r.Verificacoes[18].Solicitacao = 
 r.Verificacoes[18].Valor = detalhe da armação
-r.Verificacoes.Count = 19
+r.Verificacoes[19].Codigo = K48
+r.Verificacoes[19].Descricao = Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500
+r.Verificacoes[19].Dica = 
+r.Verificacoes[19].Grupo = Cálculo — Estabilidade lateral
+r.Verificacoes[19].Limite = ≤ 50 e ≤ 500
+r.Verificacoes[19].Mensagem = OK (K48): Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500: 24,0 e 58 (limite ≤ 50 e ≤ 500) (NBR 9062, 6.1.6).
+r.Verificacoes[19].Referencia = NBR 9062, 6.1.6
+r.Verificacoes[19].Ressalva = 
+r.Verificacoes[19].Selo = OK
+r.Verificacoes[19].Situacao = Ok
+r.Verificacoes[19].Solicitacao = 
+r.Verificacoes[19].Valor = 24,0 e 58
+r.Verificacoes.Count = 20
 r.Wk = 0.124933651
 r.XLn = 6.68350581
 r.XMdMax = 300

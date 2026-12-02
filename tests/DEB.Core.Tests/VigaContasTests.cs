@@ -204,4 +204,19 @@ public class VigaContasTests
     {
         Perto(0.5, TorcaoViga.InteracaoBielas(100, 400, 500, 2000));
     }
+
+    // ---------------------------------------------------------------- estabilidade lateral
+
+    [Fact]
+    public void EstabilidadeLateral_DoisLimites()
+    {
+        // L = 1000, h = 80, bf = 40: L/bf = 25 e L·h/bf² = 50 → atende
+        Perto(25, EstabilidadeLateral.Esbeltez(1000, 40));
+        Perto(50, EstabilidadeLateral.Indice(1000, 80, 40));
+        Assert.True(EstabilidadeLateral.Atende(1000, 80, 40));
+        // bf = 20: L/bf = 50 (no limite) e L·h/bf² = 200 → atende; h = 201 passa de 500; L = 1001 passa de 50
+        Assert.True(EstabilidadeLateral.Atende(1000, 80, 20));
+        Assert.False(EstabilidadeLateral.Atende(1000, 201, 20));
+        Assert.False(EstabilidadeLateral.Atende(1001, 80, 20));
+    }
 }
