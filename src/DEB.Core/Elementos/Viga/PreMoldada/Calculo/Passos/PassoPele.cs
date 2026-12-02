@@ -14,16 +14,16 @@ internal static class PassoPele
         double h = c.H, phiTcm = c.BitolaEstriboCm;
         r.Pele = (0, 0);
         var pelePad = c.Padrao.FirstOrDefault(l => l.Pele);
-        if (h > 60 + 1e-9)
+        if (h > ArmaduraPele.AlturaMinima + 1e-9)
         {
             double bAlma = ca.Retangular ? c.B : ca.Secao.LarguraAlma;
-            double asFace = 0.001 * bAlma * h;   // 0,10 %·Ac,alma por face (na retangular, b·h)
+            double asFace = ArmaduraPele.AreaPorFace(bAlma, h);   // 0,10 %·Ac,alma por face (na retangular, b·h)
             double hLivre = h - c.CobFundo - c.CobTopo - 2 * phiTcm;
-            int nEsp = (int)Math.Ceiling(hLivre / Math.Min(20, c.AlturaUtil / 3) - 1e-9) - 1;
+            int nEsp = ArmaduraPele.BarrasPeloEspacamento(hLivre, c.AlturaUtil);
             (int, double) melhorP = (0, 0);
             foreach (double p in BitolasPele)
             {
-                int n = Math.Max(nEsp, (int)Math.Ceiling(asFace / A(p) - 1e-9));
+                int n = Alojamento.Barras(asFace, A(p), nEsp);
                 if (melhorP.Item1 == 0 || n * A(p) < melhorP.Item1 * A(melhorP.Item2) - 1e-9) melhorP = (n, p);
             }
             if (pelePad != null && pelePad.Quantidade * A(pelePad.Bitola) >= melhorP.Item1 * A(melhorP.Item2) - 1e-9 && pelePad.Quantidade >= nEsp)

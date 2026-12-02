@@ -63,7 +63,8 @@ internal static class PassoTorcao
         var ctor = cargas.TorcaoSecao ? ca.Secao.CentroTorcao : null;
         double eT = ctor.HasValue ? Math.Abs(ca.Secao.CG.Y - ctor.Value.Y) : 0;
         if (cargas.TorcaoSecao && !ctor.HasValue)
-            r.Avisos.Add($"Torção da seção: a seção {ca.Secao.Descricao} não tem centro de torção definido (sem família) — não calculada; conferir.");
+            r.Avisos.Add($"Torção da seção: a seção {ca.Secao.Descricao} não tem centro de torção definido (sem família) — " +
+                         "não calculada; conferir.");
         else if (cargas.TorcaoSecao && eT < 0.05 && c.SecaoTorcao == null)
             r.Avisos.Add("Torção da seção: o CG fica no centro de torção (seção simétrica): sem torção pelas cargas verticais.");
         if (c.SecaoTorcao == null && cargas.TorcaoSecao && eT >= 0.05 && !c.Protendida)
@@ -87,7 +88,8 @@ internal static class PassoTorcao
                 if (alma.Nome == null)
                 {
                     alma = ("alma", ca.Secao.LarguraAlma, h, 1.0);
-                    r.Avisos.Add("Torção da seção: o polígono não tem decomposição em retângulos — a alma retangular equivalente leva toda a torção; conferir.");
+                    r.Avisos.Add("Torção da seção: o polígono não tem decomposição em retângulos — " +
+                                 "a alma retangular equivalente leva toda a torção; conferir.");
                 }
                 parcela = alma.Parcela;
                 st = TorcaoViga.Secao(alma.B, alma.H, c1s);
@@ -146,8 +148,10 @@ internal static class PassoTorcao
             "dimensionar a ligação", true, "NBR 9062, 7", SituacaoVerificacao.Conferir,
             "A torção de equilíbrio precisa de vínculo no apoio: confira a ligação e a estabilidade na montagem."));
         r.Verificacoes.Add(K("K20", "Torção", "Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto", "detalhe da armação", "18.3.4",
-            true, "NBR 6118, 18.3.4", SituacaoVerificacao.Conferir, "Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho)."));
-        m10.Linhas.Add($"No meio do Md máximo a torção vale {N(tdMeio / 100, "0.00")} kN·m. A ligação no apoio deve resistir a Td = {N(r.TdMax, "0.00")} kN·m (NBR 9062).");
+            true, "NBR 6118, 18.3.4", SituacaoVerificacao.Conferir,
+            "Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho)."));
+        m10.Linhas.Add($"No meio do Md máximo a torção vale {N(tdMeio / 100, "0.00")} kN·m. " +
+                       $"A ligação no apoio deve resistir a Td = {N(r.TdMax, "0.00")} kN·m (NBR 9062).");
         r.Memoria.Add(m10);
     }
 
@@ -185,7 +189,8 @@ internal static class PassoTorcao
         if (c.MemoriaTorcaoSecao == null)
             m10.Linhas.Add($"Seção vazada equivalente da alma (17.5.1.4.1): A/u = {N(b, "0.#")}·{N(h, "0.#")}/(2·({N(b, "0.#")} + {N(h, "0.#")})) = " +
                            $"{N(au, "0.0")} cm; 2c1 = {N(2 * st.C1, "0.0")} cm" +
-                           (st.PelosCantos ? $" > A/u: he = A/u = {N(st.He, "0.0")} cm e Ae pelos eixos das barras dos cantos" : $": he = A/u = {N(st.He, "0.0")} cm") +
+                           (st.PelosCantos ? $" > A/u: he = A/u = {N(st.He, "0.0")} cm e Ae pelos eixos das barras dos cantos"
+                                           : $": he = A/u = {N(st.He, "0.0")} cm") +
                            $" → Ae = {N(st.LadoB, "0.0")} × {N(st.LadoH, "0.0")} = {N(st.Ae, "0.0")} cm²; ue = {N(st.Ue, "0.0")} cm.");
     }
 
@@ -194,11 +199,12 @@ internal static class PassoTorcao
     {
         var r = c.R;
         m10.Linhas.Add($"Bielas (θ = 45°, o mesmo do modelo I): TRd,2 = 0,5·αv2·fcd·Ae·he = {N(r.TRd2, "0.00")} kN·m (17.5.1.5).");
-        double inter = vdCrit / r.VRd2 + tdMax / (r.TRd2 * 100);
-        m10.Linhas.Add($"Cortante com torção (17.7.2.2): Vd/VRd2 + Td/TRd2 = {N(vdCrit, "0.0")}/{N(r.VRd2, "0.0")} + {N(r.TdMax, "0.00")}/{N(r.TRd2, "0.00")} = " +
+        double inter = TorcaoViga.InteracaoBielas(vdCrit, r.VRd2, tdMax, r.TRd2 * 100);
+        m10.Linhas.Add("Cortante com torção (17.7.2.2): Vd/VRd2 + Td/TRd2 = " +
+                       $"{N(vdCrit, "0.0")}/{N(r.VRd2, "0.0")} + {N(r.TdMax, "0.00")}/{N(r.TRd2, "0.00")} = " +
                        $"{N(inter, "0.00")} ≤ 1.");
-        r.Verificacoes.Add(K("K14", "Torção", "Bielas com cortante e torção (Vd/VRd2 + Td/TRd2)", N(inter, "0.00"), "≤ 1", inter > 1 + 1e-9, "NBR 6118, 17.7.2.2",
-            dica: "Aumente a largura da alma — na torção é o mais eficiente; aumentar a altura ajuda pouco."));
+        r.Verificacoes.Add(K("K14", "Torção", "Bielas com cortante e torção (Vd/VRd2 + Td/TRd2)", N(inter, "0.00"), "≤ 1", inter > 1 + 1e-9,
+            "NBR 6118, 17.7.2.2", dica: "Aumente a largura da alma — na torção é o mais eficiente; aumentar a altura ajuda pouco."));
     }
 
     /// <summary>Estribos: por ramo, cortante + torção (17.5.1.6 e 17.7.2.2), nas pontas.</summary>
@@ -208,12 +214,15 @@ internal static class PassoTorcao
         double fywd = c.Fywd, phiEst = c.BitolaEstribo, sP = c.EspPonta;
         int nRP = c.RamosPonta;
         r.As90 = TorcaoViga.As90PorCm(st, tdMax, fywd) * 100;
-        double ramoNec = Math.Max(c.AswMinimo, Math.Max(0, vdCrit - r.Vc) / (0.9 * c.AlturaUtil * fywd) + nRP * TorcaoViga.As90PorCm(st, tdMax, fywd)) / nRP;
+        double cortante = Cisalhamento.AswPorCortante(vdCrit, r.Vc, c.AlturaUtil, fywd);
+        double ramoNec = Math.Max(c.AswMinimo, cortante + nRP * TorcaoViga.As90PorCm(st, tdMax, fywd)) / nRP;
         double ramoTem = A(phiEst) / sP;
         m10.Linhas.Add($"Estribos (17.5.1.6): A90/s = Td/(2·Ae·fywd) = {N(r.As90, "0.00")} cm²/m por ramo; somado ao cortante (17.7.2.2): " +
-                       $"{N(ramoNec * 100, "0.00")} cm²/m por ramo ({nRP} ramos); ø{N(phiEst, "0.#")} c/{N(sP, "0.#")} = {N(ramoTem * 100, "0.00")} cm²/m por ramo.");
-        r.Verificacoes.Add(K("K15", "Torção", "Estribo por ramo nas pontas (cortante + torção)", $"{N(ramoTem * 100, "0.00")} cm²/m", $"≥ {N(ramoNec * 100, "0.00")} cm²/m",
-            ramoTem < ramoNec - 1e-12, "NBR 6118, 17.5.1.6 e 17.7.2.2", dica: "Aumente a bitola do estribo ou use 4 ramos."));
+                       $"{N(ramoNec * 100, "0.00")} cm²/m por ramo ({nRP} ramos); " +
+                       $"ø{N(phiEst, "0.#")} c/{N(sP, "0.#")} = {N(ramoTem * 100, "0.00")} cm²/m por ramo.");
+        r.Verificacoes.Add(K("K15", "Torção", "Estribo por ramo nas pontas (cortante + torção)", $"{N(ramoTem * 100, "0.00")} cm²/m",
+            $"≥ {N(ramoNec * 100, "0.00")} cm²/m", ramoTem < ramoNec - 1e-12, "NBR 6118, 17.5.1.6 e 17.7.2.2",
+            dica: "Aumente a bitola do estribo ou use 4 ramos."));
     }
 
     /// <summary>
@@ -227,21 +236,23 @@ internal static class PassoTorcao
         double asl = Math.Max(TorcaoViga.AslPorCm(st, tdMax, fyd), TorcaoViga.AslMinPorCm(st, fctm, fywk));
         r.AslPorM = asl * 100;
         faceB = asl * st.LadoB; faceH = asl * st.LadoH;
-        m10.Linhas.Add($"Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = {N(TorcaoViga.AslPorCm(st, tdMax, fyd) * 100, "0.00")} cm²/m; mínima 0,2·fctm/fywk·he = " +
-                       $"{N(TorcaoViga.AslMinPorCm(st, fctm, fywk) * 100, "0.00")} cm²/m → por face: topo e fundo {N(faceB)} cm², laterais {N(faceH)} cm² cada; " +
+        m10.Linhas.Add($"Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = {N(TorcaoViga.AslPorCm(st, tdMax, fyd) * 100, "0.00")} cm²/m; " +
+                       $"mínima 0,2·fctm/fywk·he = {N(TorcaoViga.AslMinPorCm(st, fctm, fywk) * 100, "0.00")} cm²/m → " +
+                       $"por face: topo e fundo {N(faceB)} cm², laterais {N(faceH)} cm² cada; " +
                        $"total {N(asl * st.Ue)} cm².");
         // fundo: a ancoragem no apoio (18.3.2.4) + a parcela da torção
-        double alE = vdCrit > r.Vc + 1e-9 ? Math.Min(dV, Math.Max(0.5 * dV, dV * vdCrit / (2 * (vdCrit - r.Vc)))) : dV;
-        double fundoNec = alE / dV * vdCrit / fyd + faceB, fundoTem = r.Inferior?.Area ?? 0;
+        double alE = Cisalhamento.Decalagem(vdCrit, r.Vc, dV);
+        double fundoNec = Cisalhamento.AsNoApoio(alE, dV, vdCrit, fyd) + faceB, fundoTem = r.Inferior?.Area ?? 0;
         r.Verificacoes.Add(K("K16", "Torção", "Longitudinal do fundo no apoio (ancoragem + torção)", $"{N(fundoTem)} cm²", $"≥ {N(fundoNec)} cm²",
             fundoTem < fundoNec - 1e-9, "NBR 6118, 17.7.1.2", dica: "Leve mais barras inferiores até os apoios."));
         // no meio do trecho: flexão + o que sobra da torção
         double tdMeio = c.TdEm(r.XMdMax);
         if (tdMeio > 1e-6 && r.Inferior != null)
         {
-            double meioNec = Math.Max(r.AsNec, r.AsMin) + Math.Max(TorcaoViga.AslPorCm(st, tdMeio, fyd), TorcaoViga.AslMinPorCm(st, fctm, fywk)) * st.LadoB;
-            r.Verificacoes.Add(K("K21", "Torção", "Longitudinal do fundo no Md máximo (flexão + torção)", $"{N(r.Inferior.Area)} cm²", $"≥ {N(meioNec)} cm²",
-                r.Inferior.Area < meioNec - 1e-9, "NBR 6118, 17.7.1.2", dica: "Aumente a armadura inferior."));
+            double aslMeio = Math.Max(TorcaoViga.AslPorCm(st, tdMeio, fyd), TorcaoViga.AslMinPorCm(st, fctm, fywk));
+            double meioNec = Math.Max(r.AsNec, r.AsMin) + aslMeio * st.LadoB;
+            r.Verificacoes.Add(K("K21", "Torção", "Longitudinal do fundo no Md máximo (flexão + torção)", $"{N(r.Inferior.Area)} cm²",
+                $"≥ {N(meioNec)} cm²", r.Inferior.Area < meioNec - 1e-9, "NBR 6118, 17.7.1.2", dica: "Aumente a armadura inferior."));
         }
         return tdMeio;
     }
@@ -257,7 +268,8 @@ internal static class PassoTorcao
                 .OrderBy(o => o.n * A(o.p)).ThenBy(o => o.n).FirstOrDefault();
             if (opc.n > 0) { r.Superior = opc; topoTem = opc.n * A(opc.p); }
         }
-        r.Verificacoes.Add(K("K17", "Torção", capa > 0 ? "Longitudinal do topo no apoio (porta-estribo da peça)" : "Longitudinal do topo no apoio (torção)",
+        r.Verificacoes.Add(K("K17", "Torção",
+            capa > 0 ? "Longitudinal do topo no apoio (porta-estribo da peça)" : "Longitudinal do topo no apoio (torção)",
             $"{N(topoTem)} cm²", $"≥ {N(faceB)} cm²", topoTem < faceB - 1e-9, "NBR 6118, 17.5.1.6",
             capa > 0 ? SituacaoVerificacao.Conferir : SituacaoVerificacao.NaoAtende,
             capa > 0 ? "Na montagem a capa ainda não existe: aumente o porta-estribo da peça." : ""));
@@ -272,7 +284,7 @@ internal static class PassoTorcao
         if (faceH > 1e-9)
             foreach (double p in BitolasPele)
             {
-                int n = Math.Max(Math.Max(nEspTor, 1), (int)Math.Ceiling(faceH / A(p) - 1e-9));
+                int n = Alojamento.Barras(faceH, A(p), Math.Max(nEspTor, 1));
                 if (peleTor.N == 0 || n * A(p) < peleTor.N * A(peleTor.P) - 1e-9) peleTor = (n, p);
             }
         double peleTem = r.Pele.NPorFace * A(r.Pele.Bitola);
@@ -283,7 +295,7 @@ internal static class PassoTorcao
             m10.Linhas.Add($"Faces laterais: {r.Pele.NPorFace} ø{N(r.Pele.Bitola, "0.#")} por face = {N(peleTem)} cm² ≥ {N(faceH)} cm² " +
                            "(barras a até 35 cm, 18.3.4; entram como pele).");
         }
-        r.Verificacoes.Add(K("K18", "Torção", "Longitudinal das faces laterais (por face)", $"{N(peleTem)} cm²", $"≥ {N(faceH)} cm²", peleTem < faceH - 1e-9,
-            "NBR 6118, 17.5.1.6 e 18.3.4"));
+        r.Verificacoes.Add(K("K18", "Torção", "Longitudinal das faces laterais (por face)", $"{N(peleTem)} cm²", $"≥ {N(faceH)} cm²",
+            peleTem < faceH - 1e-9, "NBR 6118, 17.5.1.6 e 18.3.4"));
     }
 }

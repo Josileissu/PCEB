@@ -61,9 +61,8 @@ internal static class PassoNegativa
             foreach (double phi in BitolasLong.Where(f => f >= 10 - 1e-6))
             {
                 double nec = Math.Max(pts.Max(p => AsEm(c, p.X, p.Md, phi, camada)), 0);
-                int n = Math.Max(2, (int)Math.Ceiling(nec / A(phi) - 1e-9));
-                double pc = phi / 10, ahP = Math.Max(ah, pc);
-                int cabem = (int)Math.Floor((wUtilT + ahP) / (pc + ahP) + 1e-9) - (camada == 1 ? nSupCanto : 0);
+                int n = Alojamento.Barras(nec, A(phi));
+                int cabem = Alojamento.CabemNaCamada(wUtilT, phi / 10, ah) - (camada == 1 ? nSupCanto : 0);
                 if (n > cabem) continue;
                 if (arr.N == 0 || n * A(phi) < arr.N * A(arr.Phi) - 1e-9) arr = (n, phi, nec, camada);
             }
@@ -81,8 +80,10 @@ internal static class PassoNegativa
         double xPico = pts.OrderBy(p => p.Md).First().X, mdPico = pts.Min(p => p.Md);
         if (arr.N == 0)
         {
-            r.Avisos.Add($"Negativa da ponta {lado}: não cabe numa camada (nem entre as superiores, nem na 2ª camada) — aumentar a largura ou reduzir o αR.");
-            r.Verificacoes.Add(K("K22", "Negativa", $"Armadura negativa da ponta {lado}", $"Md− = {N(mdPico, "0.0")} kN·m", "numa camada", true, "NBR 6118, 17.2.2"));
+            r.Avisos.Add($"Negativa da ponta {lado}: não cabe numa camada (nem entre as superiores, nem na 2ª camada) — " +
+                         "aumentar a largura ou reduzir o αR.");
+            r.Verificacoes.Add(K("K22", "Negativa", $"Armadura negativa da ponta {lado}", $"Md− = {N(mdPico, "0.0")} kN·m", "numa camada", true,
+                "NBR 6118, 17.2.2"));
             return;
         }
         // ---------------- regra do usuário: se a superior já existente supre arr.Nec, não adiciona negativa nova ----------------
@@ -92,17 +93,19 @@ internal static class PassoNegativa
         if (topSuficiente)
         {
             m5b.Linhas.Add($"Ponta {lado}: Md− = {N(mdPico, "0.0")} kN·m em x = {N(xPico, "0")} cm (envoltória: {r.ModelosAnalise}); " +
-                           $"As,nec = {N(arr.Nec)} cm² ≤ superior existente {N(asSupPadrao)} cm² → sem negativa adicional (a superior resiste; só ancoragem, se precisar).");
-            r.Verificacoes.Add(K("K22", "Negativa", $"Armadura negativa da ponta {lado}", $"{N(asSupPadrao)} cm² (superior existente)", $"≥ {N(arr.Nec)} cm²",
-                false, "NBR 6118, 17.2.2"));
+                           $"As,nec = {N(arr.Nec)} cm² ≤ superior existente {N(asSupPadrao)} cm² → sem negativa adicional " +
+                           "(a superior resiste; só ancoragem, se precisar).");
+            r.Verificacoes.Add(K("K22", "Negativa", $"Armadura negativa da ponta {lado}", $"{N(asSupPadrao)} cm² (superior existente)",
+                $"≥ {N(arr.Nec)} cm²", false, "NBR 6118, 17.2.2"));
             return;
         }
         // comprimento: da ponta (a cobrimento) até onde o negativo acaba, mais a decalagem aℓ e o comprimento de ancoragem lb,nec
         double xZero = lado == "esquerda" ? pts.Max(p => p.X) : pts.Min(p => p.X);
         double lb = regra.Lb(arr.Phi, c.AcoLongitudinal);
-        double lbNec = Math.Max(lb * arr.Nec / (arr.N * A(arr.Phi)), Math.Max(0.3 * lb, Math.Max(10 * arr.Phi / 10, 10)));
-        double compr = Math.Ceiling(((lado == "esquerda" ? xZero : L - xZero) + r.Al + lbNec - cobP) / 5 - 1e-9) * 5;
-        double ini = lado == "esquerda" ? cobP : Math.Max(cobP, L - cobP - compr), fim = lado == "esquerda" ? Math.Min(L - cobP, cobP + compr) : L - cobP;
+        double lbNec = AncoragemBarra.LbNecessario(lb, arr.Nec, arr.N * A(arr.Phi), arr.Phi);
+        double compr = Alojamento.ArredondarComprimento((lado == "esquerda" ? xZero : L - xZero) + r.Al + lbNec - cobP);
+        double ini = lado == "esquerda" ? cobP : Math.Max(cobP, L - cobP - compr);
+        double fim = lado == "esquerda" ? Math.Min(L - cobP, cobP + compr) : L - cobP;
         r.Negativas.Add((lado, arr.N, arr.Phi, ini, fim, arr.Nec, arr.Camada));
         m5b.Linhas.Add($"Ponta {lado}: Md− = {N(mdPico, "0.0")} kN·m em x = {N(xPico, "0")} cm (envoltória: {r.ModelosAnalise}); As,nec = {N(arr.Nec)} cm² " +
                        $"(d da seção em cada x; no dente, a altura do dente) → {arr.N} ø{N(arr.Phi, "0.#")} = {N(arr.N * A(arr.Phi))} cm², " +
@@ -113,7 +116,8 @@ internal static class PassoNegativa
                        "Não soma com a superior (decisão do usuário).");
         r.Verificacoes.Add(K("K22", "Negativa", $"Armadura negativa da ponta {lado}", $"{arr.N} ø{N(arr.Phi, "0.#")} = {N(arr.N * A(arr.Phi))} cm²",
             $"≥ {N(arr.Nec)} cm²", false, "NBR 6118, 17.2.2"));
-        r.Verificacoes.Add(K("K23", "Negativa", $"Ancoragem da negativa na ligação (ponta {lado})", "barra até a ponta", "dimensionar a ligação", true, "NBR 9062, 7",
-            SituacaoVerificacao.Conferir, "Na ponta a negativa entrega o momento à ligação (solda, chumbador, graute): confira a ancoragem nela."));
+        r.Verificacoes.Add(K("K23", "Negativa", $"Ancoragem da negativa na ligação (ponta {lado})", "barra até a ponta", "dimensionar a ligação",
+            true, "NBR 9062, 7", SituacaoVerificacao.Conferir,
+            "Na ponta a negativa entrega o momento à ligação (solda, chumbador, graute): confira a ancoragem nela."));
     }
 }

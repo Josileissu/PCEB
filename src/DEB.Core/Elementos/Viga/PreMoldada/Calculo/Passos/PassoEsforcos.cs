@@ -56,7 +56,8 @@ internal static class PassoEsforcos
                           $"recebe g = PP {N(r.G1, "0.00")} + capa {N(r.GCapa, "0.00")} + laje " +
                           $"{N(g1Est - r.G1 - r.GCapa, "0.00")} = {N(g1Est, "0.00")} kN/m → Md,1 = {N(MdG1, "0.0")} kN·m na seção da peça; " +
                           "o resto (CP, SC e as concentradas) na seção composta.");
-        else if (cargas.Estagios) r.Avisos.Add("Estágios de construção ligados, mas a viga não tem capa de 2º estágio: a seção é a mesma nos dois estágios.");
+        else if (cargas.Estagios)
+            r.Avisos.Add("Estágios de construção ligados, mas a viga não tem capa de 2º estágio: a seção é a mesma nos dois estágios.");
         r.Memoria.Add(m2);
     }
 }

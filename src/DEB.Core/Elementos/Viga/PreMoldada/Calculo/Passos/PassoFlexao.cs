@@ -14,7 +14,7 @@ internal static class PassoFlexao
         var r = c.R; var k = c.Coef; var mat = c.Material = new Flexao(c.Fck, c.Fcd, c.Fyd);
         double fck = c.Fck;
         // viga protendida: a passiva inferior é a que falta ao ELU com as cordoalhas (com o Md,mín e a construção) e à tração no ato
-        r.AsMin = c.Protendida ? 0 : TabelasNbr.RhoMinVigaPct(fck) / 100 * c.SecaoPeca.Ac;   // ρmín·Ac (Tabela 17.3); na retangular, b·h
+        r.AsMin = c.Protendida ? 0 : Flexao.AsMinima(fck, c.SecaoPeca.Ac);   // ρmín·Ac (Tabela 17.3); na retangular, b·h
         c.AsSupPadrao = c.Padrao.Where(l => l.Funcao == TemplateVigaPreMoldada.FSuperior || l.Funcao == TemplateVigaPreMoldada.FConstrutiva)
             .Sum(l => l.Quantidade * A(l.Bitola));
         var (melhor, asNecMelhor, asComprMelhor, xdMelhor) = EscolherArranjo(c);
@@ -24,9 +24,11 @@ internal static class PassoFlexao
         if (c.Protendida)
             m3.Linhas.Add($"Viga protendida: As,nec = a passiva que falta ao ELU com as cordoalhas (passo P7, com o Md,mín e a construção) = " +
                           $"{N(c.ProtensaoPadrao.AsPassivaNec)} cm² " +
-                          $"e a da tração no ato na base (P6) = {N(c.ProtensaoPadrao.AsAtoBase)} cm²; o mínimo de concreto armado (Tabela 17.3) não se aplica.");
+                          $"e a da tração no ato na base (P6) = {N(c.ProtensaoPadrao.AsAtoBase)} cm²; " +
+                          "o mínimo de concreto armado (Tabela 17.3) não se aplica.");
         else
-            m3.Linhas.Add($"As,mín = ρmín·b·h = {N(TabelasNbr.RhoMinVigaPct(fck), "0.000")} % × {N(c.B, "0.#")} × {N(c.H, "0.#")} = {N(r.AsMin)} cm² (Tabela 17.3).");
+            m3.Linhas.Add($"As,mín = ρmín·b·h = {N(TabelasNbr.RhoMinVigaPct(fck), "0.000")} % × {N(c.B, "0.#")} × {N(c.H, "0.#")} = " +
+                          $"{N(r.AsMin)} cm² (Tabela 17.3).");
         if (melhor == null) SemArranjo(c, m3);
         else if (c.Protendida) Protendida(c, m3, melhor, asNecMelhor);
         else ConcretoArmado(c, m3, melhor, asNecMelhor, asComprMelhor, xdMelhor);
@@ -64,8 +66,8 @@ internal static class PassoFlexao
         double phiPadrao = c.Padrao.Where(l => l.Inferior).Select(l => l.Bitola).DefaultIfEmpty(0).Max();
         foreach (double phi in BitolasLong)
         {
-            double pc = phi / 10, ahP = Math.Max(ah, pc);
-            int nMax = (int)Math.Floor((wUtil + ahP) / (pc + ahP) + 1e-9);
+            double pc = phi / 10;
+            int nMax = Alojamento.CabemNaCamada(wUtil, pc, ah);
             if (nMax < 2) continue;
             for (int n = 2; n <= 2 * nMax; n++)
             {
@@ -77,7 +79,7 @@ internal static class PassoFlexao
                 var arr = new ArranjoInferior { Bitola = phi, N1 = n1, N2 = n2, D = h - ycg };
                 double nec = AsNecessaria(c, arr.D, out double ac, out double xd);
                 if (arr.Area < Math.Max(nec, c.R.AsMin) - 1e-9) continue;
-                if (arr.Area > 0.04 * ca.Ac) continue;
+                if (arr.Area > Flexao.AsMaxima(ca.Ac)) continue;
                 // nota: área (cm²) + penalidade da 2ª camada e do número de barras; bitola menor que a do padrão só se for bem melhor
                 double nota = arr.Area * (n2 > 0 ? 1.06 : 1) + 0.25 * n + (phi < phiPadrao - 1e-6 ? 0.5 : 0);
                 if (nota < melhorNota - 1e-9) { melhorNota = nota; melhor = arr; asNecMelhor = nec; asComprMelhor = ac; xdMelhor = xd; }
@@ -112,13 +114,12 @@ internal static class PassoFlexao
         double capa = c.Capa, dLinha = c.CobTopo + c.BitolaEstriboCm + 0.8;
         r.Inferior = melhor; r.AsNec = asNecMelhor; r.AsComprNec = asComprMelhor;
         double dd = melhor.D;
-        {
-            // MRd da armadura proposta (só a tracionada; a linha neutra limitada ao x/d de ductilidade)
-            r.MRd = caC.MRd(mat, melhor.Area, dd + capa) / 100;
-        }
+        // MRd da armadura proposta (só a tracionada; a linha neutra limitada ao x/d de ductilidade)
+        r.MRd = caC.MRd(mat, melhor.Area, dd + capa) / 100;
         var f = caC.Armadura(mat, r.MdMax * 100, dd + capa, dLinha);
         r.XLn = f.X;
-        m3.Linhas.Add($"d = h − (cobrimento + estribo + CG das barras) = {N(dd, "0.0")} cm" + (capa > 0 ? $" (peça); com a capa, d = {N(dd + capa, "0.0")} cm" : "") + ".");
+        m3.Linhas.Add($"d = h − (cobrimento + estribo + CG das barras) = {N(dd, "0.0")} cm" +
+                      (capa > 0 ? $" (peça); com a capa, d = {N(dd + capa, "0.0")} cm" : "") + ".");
         if (c.CapaSecao.TemMesa)
             m3.Linhas.Add($"Momento positivo no 2º estágio: a mesa colaborante (bf = {N(c.LarguraCapa, "0.#")} cm, hf = {N(capa, "0.#")} cm, " +
                           $"seção {c.CapaSecao.Forma}) entra na compressão; " +

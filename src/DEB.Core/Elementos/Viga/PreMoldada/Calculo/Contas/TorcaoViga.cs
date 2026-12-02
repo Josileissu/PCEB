@@ -51,7 +51,10 @@ public static class TorcaoViga
     }
 
     /// <summary>TRd,2 = 0,5·αv2·fcd·Ae·he·sen 2θ, com θ = 45° (17.5.1.5). fck em MPa, fcd em kN/cm² → kN·cm.</summary>
-    public static double TRd2(SecaoTorcao s, double fck, double fcd) => 0.5 * (1 - fck / 250) * fcd * s.Ae * s.He;
+    public static double TRd2(SecaoTorcao s, double fck, double fcd) => 0.5 * Cisalhamento.Alfav2(fck) * fcd * s.Ae * s.He;
+
+    /// <summary>Bielas com cortante e torção (17.7.2.2): Vd/VRd2 + Td/TRd2, que não pode passar de 1.</summary>
+    public static double InteracaoBielas(double vd, double vrd2, double td, double trd2) => vd / vrd2 + td / trd2;
 
     /// <summary>Estribo de torção POR RAMO contido na parede: A90/s = Td/(2·Ae·fywd) (17.5.1.6, θ = 45°), cm²/cm.</summary>
     public static double As90PorCm(SecaoTorcao s, double td, double fywd) => td <= 0 ? 0 : td / (2 * s.Ae * fywd);

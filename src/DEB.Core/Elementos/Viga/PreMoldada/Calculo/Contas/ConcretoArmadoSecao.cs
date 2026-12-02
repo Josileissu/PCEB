@@ -139,11 +139,7 @@ public sealed class ConcretoArmadoSecao
     /// <summary>Momento resistente (kN·cm) só com a armadura tracionada As, a linha neutra limitada ao x/d de ductilidade.</summary>
     public double MRd(Flexao mat, double As, double d, bool topo = true)
     {
-        if (Retangular)
-        {
-            double xr = Math.Min(As * mat.Fyd / (mat.AlfaC * mat.Fcd * B * mat.Lambda), mat.XdLim * d);
-            return Math.Min(As * mat.Fyd, mat.AlfaC * mat.Fcd * B * mat.Lambda * xr) * (d - mat.Lambda * xr / 2);
-        }
+        if (Retangular) return mat.MRd(As, B, d);
         double T = As * mat.Fyd, xl = mat.XdLim * d;
         double C(double x) => mat.AlfaC * FatorBloco(x, topo) * mat.Fcd * Bloco(mat.Lambda * x, topo).A;
         double xx = xl;
@@ -192,7 +188,8 @@ public sealed class ConcretoArmadoSecao
             double aa = ae * As, x = (-aa + Math.Sqrt(aa * aa + 2 * B * aa * d)) / B;
             return (x, B * x * x * x / 3 + aa * (d - x) * (d - x));
         }
-        double F(double x) { var (a, s) = Faixa(H - x, H); return a * x - (a * H - s) - ae * As * (d - x); }   // ∫b·(x − t) dt − αe·As·(d − x), t = H − z
+        // ∫b·(x − t) dt − αe·As·(d − x), t = H − z
+        double F(double x) { var (a, s) = Faixa(H - x, H); return a * x - (a * H - s) - ae * As * (d - x); }
         double lo = 0, hi = Math.Min(d, H);
         for (int i = 0; i < 100; i++) { double m = (lo + hi) / 2; if (F(m) < 0) lo = m; else hi = m; }
         double xx = (lo + hi) / 2;
@@ -252,10 +249,13 @@ public sealed class ConcretoArmadoSecao
                 else { if (P("ae") > 0) r.Add(("aba", P("ae"), P("hf"))); if (P("ad") > 0) r.Add(("aba", P("ad"), P("hf"))); }   // T invertido da D28
                 break;
             case FamiliaSecaoViga.I:
-                r.Add(("alma", P("bw"), P("h") - P("hs") - P("hi"))); r.Add(("mesa superior", P("bs"), P("hs") + P("ms"))); r.Add(("mesa inferior", P("bi"), P("hi") + P("mi"))); break;
+                r.Add(("alma", P("bw"), P("h") - P("hs") - P("hi")));
+                r.Add(("mesa superior", P("bs"), P("hs") + P("ms")));
+                r.Add(("mesa inferior", P("bi"), P("hi") + P("mi"))); break;
             case FamiliaSecaoViga.U:
                 r.Add(("fundo", P("b"), P("hf")));
-                r.Add(("parede esquerda", (P("tTopo") + P("tBase")) / 2, P("hE") - P("hf"))); r.Add(("parede direita", (P("tTopo") + P("tBase")) / 2, P("hD") - P("hf"))); break;
+                r.Add(("parede esquerda", (P("tTopo") + P("tBase")) / 2, P("hE") - P("hf")));
+                r.Add(("parede direita", (P("tTopo") + P("tBase")) / 2, P("hD") - P("hf"))); break;
             case FamiliaSecaoViga.TercaT:
                 r.Add(("alma", (P("bwTopo") + P("bwBase")) / 2, P("h") - P("hf"))); r.Add(("mesa", P("bf"), (P("hf") + P("hfp")) / 2)); break;
             default: return new List<(string, double, double, double)>();

@@ -1,0 +1,207 @@
+using System;
+using DEB.Core.Elementos.Viga.PreMoldada.Calculo;
+using DEB.Core.Normas.Verificacao;
+using Xunit;
+
+namespace DEB.Core.Tests;
+
+/// <summary>
+/// Contas puras da viga (pasta Calculo/Contas), cada uma conferida à mão com números redondos: C25 (fcd = 2,5/1,4 kN/cm²,
+/// fctm = 2,565 MPa), CA-50 (fyd = 50/1,15 kN/cm²), seção 20 × 50 com d = 45 cm.
+/// </summary>
+public class VigaContasTests
+{
+    private const double Fcd = 2.5 / 1.4, Fyd = 50 / 1.15;
+
+    private static void Perto(double esperado, double obtido, double tol = 0.001) =>
+        Assert.True(Math.Abs(obtido - esperado) <= tol * Math.Max(1e-9, Math.Abs(esperado)), $"esperado {esperado}, obtido {obtido}");
+
+    // ---------------------------------------------------------------- flexão
+
+    [Fact]
+    public void Flexao_Simples_ArmaduraELinhaNeutra()
+    {
+        var f = new Flexao(25, Fcd, Fyd);
+        // Md = 100 kN·m: x = (45/0,8)·[1 − √(1 − 2·10000/(0,85·fcd·20·45²))] = 10,05 cm; As = 10000/(fyd·(45 − 0,4·10,05)) = 5,61 cm²
+        var s = f.Simples(10000, 20, 45);
+        Perto(10.048, s.X);
+        Perto(5.612, s.As);
+        Assert.Equal(0, s.AsCompr);
+        Perto(10000, f.MRd(s.As, 20, 45));          // ida e volta: a armadura calculada resiste ao momento
+        Assert.Equal(s, f.Armadura(10000, 20, 45, 4));
+    }
+
+    [Fact]
+    public void Flexao_Dupla_AcimaDoMomentoLimite()
+    {
+        var f = new Flexao(25, Fcd, Fyd);
+        // Mlim = 0,85·fcd·20·0,8·20,25·(45 − 8,1) = 18147 kN·cm (x/d = 0,45)
+        Perto(18147, f.MomentoLimite(20, 45));
+        // Md = 250 kN·m: As' = (25000 − 18147)/(fyd·41) = 3,84 cm²; As = 18147/(fyd·36,9) + As' = 15,15 cm²
+        var d = f.Dupla(25000, 20, 45, 4);
+        Perto(3.844, d.AsCompr, 0.002);
+        Perto(15.155, d.As, 0.002);
+        Perto(0.45, d.XsobreD);
+        Assert.Equal(d, f.Armadura(25000, 20, 45, 4));
+    }
+
+    [Fact]
+    public void Flexao_MinimaEMaxima()
+    {
+        Perto(1.5, Flexao.AsMinima(25, 1000));      // 0,15 % de Ac
+        Perto(40, Flexao.AsMaxima(1000));           // 4 % de Ac
+    }
+
+    // ---------------------------------------------------------------- cisalhamento
+
+    [Fact]
+    public void Cisalhamento_BielaConcretoEEstribos()
+    {
+        Perto(0.9, Cisalhamento.Alfav2(25));
+        Perto(390.54, Cisalhamento.VRd2(0.9, Fcd, 20, 45));          // 0,27·0,9·fcd·20·45
+        Perto(69.12, Cisalhamento.Vc0(0.128, 20, 45));               // 0,6·fctd·bw·d
+        Perto(0.001026, Cisalhamento.TaxaMinima(0.2565, 500));       // 0,2·fctm/fywk, fctm em kN/cm² e fywk em MPa
+        Perto(0.04593, Cisalhamento.AswPorCortante(150, 69.12, 45, 43.48));
+        Assert.Equal(0, Cisalhamento.AswPorCortante(50, 69.12, 45, 43.48));
+        Perto(157.167, Cisalhamento.VRd3(69.12, 0.05, 45, 43.48));
+    }
+
+    [Fact]
+    public void Cisalhamento_EspacamentoMaximo()
+    {
+        Assert.False(Cisalhamento.EspacamentoRigoroso(100, 390));
+        Assert.True(Cisalhamento.EspacamentoRigoroso(300, 390));
+        Perto(27, Cisalhamento.EspacamentoMaximo(100, 390, 45));     // 0,6·d
+        Perto(30, Cisalhamento.EspacamentoMaximo(100, 390, 60));     // teto de 30 cm
+        Perto(13.5, Cisalhamento.EspacamentoMaximo(300, 390, 45));   // 0,3·d
+        Perto(20, Cisalhamento.EspacamentoMaximo(300, 390, 80));     // teto de 20 cm
+    }
+
+    [Fact]
+    public void Cisalhamento_DecalagemEArmaduraNoApoio()
+    {
+        Perto(41.73, Cisalhamento.Decalagem(150, 69.12, 45));        // d·Vd/(2·(Vd − Vc))
+        Perto(45, Cisalhamento.Decalagem(50, 69.12, 45));            // Vd ≤ Vc: d
+        Perto(22.5, Cisalhamento.Decalagem(150, 0, 45));             // piso de 0,5·d
+        Perto(3.199, Cisalhamento.AsNoApoio(41.73, 45, 150, 43.48));
+    }
+
+    // ---------------------------------------------------------------- alojamento e ancoragem
+
+    [Fact]
+    public void Alojamento_BarrasCamadaEArredondamentos()
+    {
+        Assert.Equal(3, Alojamento.Barras(3.0, 1.227));
+        Assert.Equal(2, Alojamento.Barras(2.454, 1.227));            // área exata não pede uma barra a mais
+        Assert.Equal(2, Alojamento.Barras(0.5, 1.227));              // mínimo de duas
+        Assert.Equal(4, Alojamento.Barras(0.5, 1.227, 4));
+        Assert.Equal(4, Alojamento.CabemNaCamada(14, 1.6, 2));       // (14 + 2)/(1,6 + 2) = 4,4
+        Assert.Equal(3, Alojamento.CabemNaCamada(14, 2.5, 2));       // espaçamento livre ≥ ø: (14 + 2,5)/5 = 3,3
+        Perto(12.5, Alojamento.ArredondarEspacamento(13.7));
+        Perto(15, Alojamento.ArredondarEspacamento(15));
+        Perto(85, Alojamento.ArredondarComprimento(81));
+        Perto(80, Alojamento.ArredondarComprimento(80));
+    }
+
+    [Fact]
+    public void Ancoragem_LbNecessarioEMinimos()
+    {
+        Perto(45, AncoragemBarra.LbNecessario(60, 3, 4, 16));        // lb·As,nec/As,ef
+        Perto(18, AncoragemBarra.LbNecessario(60, 1, 4, 16));        // 0,3·lb
+        Perto(16, AncoragemBarra.LbNecessario(30, 1, 4, 16));        // 10ø
+        Perto(10, AncoragemBarra.LbNecessario(30, 1, 4, 8));         // 10 cm
+    }
+
+    // ---------------------------------------------------------------- consolo e dente
+
+    [Fact]
+    public void ConsoloCurto_TiranteMinimoESuspensao()
+    {
+        Perto(0.16, ConsoloCurto.FatorHorizontal(true));
+        Perto(0.5, ConsoloCurto.FatorHorizontal(false));
+        Perto(0.25, ConsoloCurto.RelacaoAd(10, 40));
+        Perto(99, ConsoloCurto.RelacaoAd(10, 0));
+        Perto(1.6822, ConsoloCurto.Tirante(100, 16, 0.4, 43.48));    // muito curto: 0,8·Fd/(1,4·fyd) + Hd/fyd
+        Perto(2.4379, ConsoloCurto.Tirante(100, 16, 0.8, 43.48));    // curto: (0,1 + a/d)·Fd/fyd + Hd/fyd
+        Perto(2.8979, ConsoloCurto.Tirante(100, 16, 1.5, 43.48));    // a/d limitado a 1
+        Perto(2.88, ConsoloCurto.TiranteMinimo(30, 40, 30, 500));    // ω = 0,04
+        Perto(2.2999, ConsoloCurto.Suspensao(100, 43.48));
+        Perto(2.2989, ConsoloCurto.Suspensao(100, 50));              // fywd limitado a 435 MPa
+    }
+
+    [Fact]
+    public void ArmadurasDente_CosturaEEstribosVerticais()
+    {
+        var c1 = ArmadurasDente.Costura(0.4, 4, 30, 25);             // a/d ≤ 0,5: 0,5·As,tir/d em 2/3·d
+        Perto(0.5, c1.K); Perto(20, c1.Faixa); Perto(1.3333, c1.As);
+        var c2 = ArmadurasDente.Costura(0.8, 4, 30, 25);
+        Perto(0.4, c2.K); Perto(1.0667, c2.As);
+        Perto(0.75, ArmadurasDente.Costura(0.8, 1, 30, 25).As);      // mínimo 0,15 %·b na faixa
+        Assert.Equal(2, ArmadurasDente.NiveisCostura(20, 15));       // a cada 10 cm
+        Assert.Equal(4, ArmadurasDente.NiveisCostura(20, 6));        // e ≤ a
+        Perto(1, ArmadurasDente.EstribosVerticais(4));
+        Perto(1.5, ArmadurasDente.EstribosVerticaisMinimos(25, 40));
+    }
+
+    // ---------------------------------------------------------------- pele, flecha, fissuração e interface
+
+    [Fact]
+    public void ArmaduraPele_AreaEEspacamento()
+    {
+        Perto(1.6, ArmaduraPele.AreaPorFace(20, 80));                // 0,10 % da alma
+        Perto(20, ArmaduraPele.EspacamentoMaximo(75));
+        Perto(15, ArmaduraPele.EspacamentoMaximo(45));               // d/3
+        Assert.Equal(3, ArmaduraPele.BarrasPeloEspacamento(70, 75));
+    }
+
+    [Fact]
+    public void Flecha_ModulosBransonEFluencia()
+    {
+        Perto(28000, Flecha.Eci(25, 1));                             // 5600·√fck
+        Perto(41612, Flecha.Eci(60, 1));                             // 21500·(fck/10 + 1,25)^(1/3)
+        Perto(24150, Flecha.Ecs(25, 28000));                         // αi = 0,8625
+        Perto(40000, Flecha.Ecs(90, 40000));                         // αi ≤ 1
+        Perto(3206.2, Flecha.MomentoFissuracao(1.5, 0.2565, 208333, 25));
+        Perto(475, Flecha.Branson(50, 100, 1000, 400));              // 0,125·Ic + 0,875·III
+        Perto(1000, Flecha.Branson(150, 100, 1000, 400));            // não fissurou: Ic
+        Perto(1000, Flecha.Branson(150, 0, 1000, 400));
+        Perto(2, Flecha.Xi(71));
+        Perto(0.67728, Flecha.Xi(1));
+        Perto(1.32272, Flecha.AlfaF(1, 0));
+        Perto(0.88181, Flecha.AlfaF(1, 0.01));
+        Perto(1.5, Flecha.Contraflecha(3.2, 2, 5));                  // o que passa do limite, de meio em meio centímetro
+        Perto(1, Flecha.Contraflecha(3.2, 2, 1));                    // sem passar do teto
+    }
+
+    [Fact]
+    public void Fissuracao_TensaoAreaEAberturas()
+    {
+        Perto(240, Fissuracao.TensaoAco(8, 10000, 45, 15, 100000));  // MPa
+        Perto(158, Fissuracao.AreaCritica(10, 1.6, 3, 50));          // 10 × (3 + 0,8 + 12)
+        Perto(0.1825, Fissuracao.Wk1(16, 240, 210000, 2.565));
+        Perto(0.15929, Fissuracao.Wk2(16, 240, 210000, 0.02));
+        Perto(0.4, Fissuracao.Limite(ClasseAgressividade.I));
+        Perto(0.3, Fissuracao.Limite(ClasseAgressividade.II));
+        Perto(0.3, Fissuracao.Limite(ClasseAgressividade.III));
+        Perto(0.2, Fissuracao.Limite(ClasseAgressividade.IV));
+    }
+
+    [Fact]
+    public void InterfaceCapa_TensoesEBetas()
+    {
+        Perto(0.1, InterfaceCapa.TensaoSolicitante(500, 250, 20));
+        Perto(0.12825, InterfaceCapa.Fctd(25, 1.4));
+        Assert.Equal((0, 0.3), InterfaceCapa.Beta(0.1));
+        var (bs, bc) = InterfaceCapa.Beta(0.35);
+        Perto(0.45, bs); Perto(0.45, bc);
+        Assert.Equal((0.9, 0.6), InterfaceCapa.Beta(0.6));
+        Perto(0.25566, InterfaceCapa.TensaoResistente(1, 20, 10, 43.48, 0.1));   // ρ = 0,5 %: 0,9·As·fyd/(b·s) + 0,6·fctd
+        Perto(0.25, InterfaceCapa.Limite(1));
+    }
+
+    [Fact]
+    public void Torcao_InteracaoDasBielas()
+    {
+        Perto(0.5, TorcaoViga.InteracaoBielas(100, 400, 500, 2000));
+    }
+}

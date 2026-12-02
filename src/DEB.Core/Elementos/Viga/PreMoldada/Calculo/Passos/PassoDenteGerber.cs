@@ -52,7 +52,8 @@ internal static class PassoDenteGerber
         var propostosPorLado = new Dictionary<bool, TipoDente>();
         // só a análise do CAD (D51) propõe tipos novos de dente; no cálculo do Revit (D40) o dente é o do catálogo, conferido
         bool proporDente = c.Analise != null;
-        foreach (var (x, vd, lado, apoio, esq) in new[] { (c.ExtremidadeE, r.VdE, "esquerda", r.ApoioE, true), (c.ExtremidadeD, r.VdD, "direita", r.ApoioD, false) })
+        var pontas = new[] { (c.ExtremidadeE, r.VdE, "esquerda", r.ApoioE, true), (c.ExtremidadeD, r.VdD, "direita", r.ApoioD, false) };
+        foreach (var (x, vd, lado, apoio, esq) in pontas)
         {
             if (!x.TemDente) continue;
             var p = Iniciar(c, x, vd, lado, apoio, esq);
@@ -82,7 +83,7 @@ internal static class PassoDenteGerber
         p.Hd0 = p.T0.Altura; p.BMin = Math.Min(c.B, p.Hd0);
         p.PhiG = p.T0.EstGerberQtd > 0 ? p.T0.EstGerberBitola / 10 : 0;
         p.A = Math.Max(0, p.T0.Comprimento - apoio + c.CobPontas);            // do eixo do apoio até a suspensão (face do recorte)
-        double fHd = c.Neoprene ? 0.16 : 0.5;
+        double fHd = ConsoloCurto.FatorHorizontal(c.Neoprene);
         p.Hd = fHd * vd;
         // 2º estágio (D62): o dente trabalha com a altura total (dente + capa) e toda a reação; na fase transitória, só a peça
         // (altura do dente) com a reação do PP + capa fresca + laje. Vale o que pedir mais.
@@ -93,10 +94,9 @@ internal static class PassoDenteGerber
     /// <summary>Tirante do consolo (7.3.5) pela relação a/d, com o mínimo ω ≥ 0,04.</summary>
     private static (double Nec, double Ad) NecTir(ContextoCalculoViga c, Ponta p, double dd, double vdx, double hdx)
     {
-        double fyd = c.Fyd;
-        double ad = dd > 0 ? p.A / dd : 99;
-        double nec = (ad <= 0.5 ? 0.8 * vdx / (fyd * 1.4) : (0.1 + Math.Min(ad, 1)) * vdx / fyd) + hdx / fyd;
-        return (Math.Max(nec, 0.04 * c.B * dd * c.Fck / TabelasNbr.Fyk(c.AcoLongitudinal)), ad);
+        double ad = ConsoloCurto.RelacaoAd(p.A, dd);
+        double nec = ConsoloCurto.Tirante(vdx, hdx, ad, c.Fyd);
+        return (Math.Max(nec, ConsoloCurto.TiranteMinimo(c.B, dd, c.Fck, TabelasNbr.Fyk(c.AcoLongitudinal))), ad);
     }
 
     /// <summary>
@@ -114,9 +114,8 @@ internal static class PassoDenteGerber
             var (necF, ad) = NecTir(c, p, dd + capa, p.Vd, p.Hd);                  // final: com a capa
             var (necT, adT) = capa > 0 ? NecTir(c, p, dd, p.VdT, p.HdT) : (0, 99);  // transitória: só a peça
             double nec = Math.Max(necF, necT);
-            int n = Math.Max(2, (int)Math.Ceiling(nec / A(phi) - 1e-9));
-            double pc = phi / 10, ahP = Math.Max(ah, pc);
-            if (n > (int)Math.Floor((b - 2 * c.CobLateral - 2 * p.PhiG + ahP) / (pc + ahP) + 1e-9)) continue;
+            int n = Alojamento.Barras(nec, A(phi));
+            if (n > Alojamento.CabemNaCamada(b - 2 * c.CobLateral - 2 * p.PhiG, phi / 10, ah)) continue;
             if (p.Tir.N == 0 || n * A(phi) < p.Tir.As - 1e-9)
             {
                 p.Tir = (n, phi, dd, n * A(phi)); p.AsTirNec = nec; p.AdTir = ad; p.NecTirF = necF; p.NecTirT = necT; p.AdTirT = adT;
@@ -124,7 +123,8 @@ internal static class PassoDenteGerber
         }
         if (p.Tir.N == 0)
         {
-            r.Avisos.Add($"Dente da {p.Id}: o tirante não cabe numa camada (ø ≤ {N(Math.Min(25, p.BMin * 10 / 6), "0.#")} mm) — aumentar a largura ou a altura do dente.");
+            r.Avisos.Add($"Dente da {p.Id}: o tirante não cabe numa camada (ø ≤ {N(Math.Min(25, p.BMin * 10 / 6), "0.#")} mm) — " +
+                         "aumentar a largura ou a altura do dente.");
             r.Verificacoes.Add(K("K9", "Dente " + p.Id, $"Tirante do dente da ponta {p.Lado}", "não cabe", "uma camada no topo", true, "NBR 9062, 7.3.3.7"));
             return false;
         }
@@ -132,8 +132,8 @@ internal static class PassoDenteGerber
         var regraMa = new Normas.RegrasTraspasse { Fck = c.Fck, Aderencia = Normas.SituacaoAderencia.Ma };
         double dVig = p.DVig;
         double lbTir = regraMa.Lb(p.Tir.Phi, c.AcoLongitudinal);
-        p.LbTirNec = Math.Max(lbTir * p.AsTirNec / p.Tir.As, Math.Max(0.3 * lbTir, Math.Max(p.Tir.Phi, 10)));
-        p.CompTir = Math.Ceiling((p.T0.Comprimento + cobP + Math.Max(0, dVig - p.Dd0) + p.LbTirNec - cobP) / 5 - 1e-9) * 5;
+        p.LbTirNec = AncoragemBarra.LbNecessario(lbTir, p.AsTirNec, p.Tir.As, p.Tir.Phi);
+        p.CompTir = Alojamento.ArredondarComprimento(p.T0.Comprimento + cobP + Math.Max(0, dVig - p.Dd0) + p.LbTirNec - cobP);
         p.T.TiranteQtd = p.Tir.N; p.T.TiranteBitola = p.Tir.Phi; p.T.TiranteComp = p.CompTir;
         return true;
     }
@@ -143,12 +143,12 @@ internal static class PassoDenteGerber
     {
         double cobP = c.CobPontas;
         double dVig = p.DVig;
-        p.AsSusp = p.Vd / Math.Min(c.Fywd, 43.5);
+        p.AsSusp = ConsoloCurto.Suspensao(p.Vd, c.Fywd);
         p.Trecho = p.X.TrechoSuspensao > 0 ? p.X.TrechoSuspensao : cobP + dVig / 4;
         (int N, double Phi) sus = (0, 0);
         foreach (double phi in BitolasEst.Where(f => f >= 6.3 - 1e-6))   // estribos fechados: até 12,5 mm (dobra)
         {
-            int n = Math.Max(2, (int)Math.Ceiling(p.AsSusp / (2 * A(phi)) - 1e-9));
+            int n = Alojamento.Barras(p.AsSusp, 2 * A(phi));
             double esp = (p.Trecho - cobP - phi / 20) / n;                     // a regra de posições do template (D36)
             if (esp < Math.Max(5, phi / 10 + 2) - 1e-9) continue;              // folga para o concreto passar
             if (sus.N == 0 || n * A(phi) < sus.N * A(sus.Phi) - 1e-9) sus = (n, phi);
@@ -169,21 +169,19 @@ internal static class PassoDenteGerber
     /// </summary>
     private static void Costura(ContextoCalculoViga c, Ponta p)
     {
-        double b = c.B;
-        p.KCost = p.AdTir <= 0.5 ? 0.5 : 0.4; p.ZCost = 2.0 / 3.0 * p.Dd0;
-        p.AsCost = Math.Max(p.KCost * p.Tir.As / p.Dd0 * p.ZCost, 0.0015 * b * p.ZCost);
-        p.NivMin = Math.Max(1, (int)Math.Ceiling(p.ZCost / Math.Min(10, Math.Max(p.A, 1)) - 1e-9));
+        (p.KCost, p.ZCost, p.AsCost) = ArmadurasDente.Costura(p.AdTir, p.Tir.As, p.Dd0, c.B);
+        p.NivMin = ArmadurasDente.NiveisCostura(p.ZCost, p.A);
         (int N, double Phi) cos = (0, 0);
         foreach (double phi in BitolasEst.Where(f => f >= 6.3 - 1e-6 && f <= p.BMin * 10 / 15 + 1e-6))
         {
-            int n = Math.Max(p.NivMin, (int)Math.Ceiling(p.AsCost / (2 * A(phi)) - 1e-9));
+            int n = Alojamento.Barras(p.AsCost, 2 * A(phi), p.NivMin);
             if (cos.N == 0 || n * A(phi) < cos.N * A(cos.Phi) - 1e-9) cos = (n, phi);
         }
         if (cos.N == 0) cos = (Math.Max(p.NivMin, p.T0.CosturaQtd), p.T0.CosturaBitola);
         p.Cos = cos;
         var regraMa = new Normas.RegrasTraspasse { Fck = c.Fck, Aderencia = Normas.SituacaoAderencia.Ma };
         double lbCost = regraMa.Lb(cos.Phi, c.AcoEstribo);
-        p.PernaCost = Math.Ceiling((p.T0.Comprimento - c.CobPontas + 1.5 * lbCost) / 5 - 1e-9) * 5;
+        p.PernaCost = Alojamento.ArredondarComprimento(p.T0.Comprimento - c.CobPontas + 1.5 * lbCost);
         p.T.CosturaQtd = cos.N; p.T.CosturaBitola = cos.Phi; p.T.CosturaPerna = p.PernaCost;
     }
 
@@ -193,12 +191,14 @@ internal static class PassoDenteGerber
     /// </summary>
     private static void EstribosVerticais(ContextoCalculoViga c, Ponta p)
     {
-        p.AsVertTir = 0.25 * p.Tir.As; p.AsVertMin = 0.0015 * c.B * (p.Hd0 + c.Capa); p.AsVert = Math.Max(p.AsVertTir, p.AsVertMin);
+        p.AsVertTir = ArmadurasDente.EstribosVerticais(p.Tir.As);
+        p.AsVertMin = ArmadurasDente.EstribosVerticaisMinimos(c.B, p.Hd0 + c.Capa);
+        p.AsVert = Math.Max(p.AsVertTir, p.AsVertMin);
         (int N, double Phi) ger = (0, 0);
         int cabemG = Math.Max(2, (int)Math.Floor((p.T0.Comprimento - 2 * c.CobPontas) / 5 + 1e-9) + 1);   // no comprimento do dente, a ≥ 5 cm
         foreach (double phi in BitolasEst.Where(f => f >= 6.3 - 1e-6))
         {
-            int n = Math.Max(2, (int)Math.Ceiling(p.AsVert / (2 * A(phi)) - 1e-9));
+            int n = Alojamento.Barras(p.AsVert, 2 * A(phi));
             if (n > cabemG) continue;
             if (ger.N == 0 || n * A(phi) < ger.N * A(ger.Phi) - 1e-9) ger = (n, phi);
         }
@@ -216,12 +216,12 @@ internal static class PassoDenteGerber
     {
         var r = c.R;
         double dV = c.AlturaUtil, vd = p.Vd, fyd = c.Fyd;
-        p.AlV = vd > r.Vc + 1e-9 ? Math.Min(dV, Math.Max(0.5 * dV, dV * vd / (2 * (vd - r.Vc)))) : dV;
-        p.AsApoio = p.AlV / dV * vd / fyd + p.Hd / fyd;
+        p.AlV = Cisalhamento.Decalagem(vd, r.Vc, dV);
+        p.AsApoio = Cisalhamento.AsNoApoio(p.AlV, dV, vd, fyd) + p.Hd / fyd;
         (int N, double Phi) gr = (0, 0);
         foreach (double phi in BitolasLong.Where(f => f >= 10 - 1e-6 && f <= 20 + 1e-6))
         {
-            int n = Math.Max(2, (int)Math.Ceiling(p.AsApoio / (2 * A(phi)) - 1e-9));
+            int n = Alojamento.Barras(p.AsApoio, 2 * A(phi));
             if (n > 4) continue;   // até 4 U: o grampo fica junto do fundo, onde está a inferior que ele ancora
             if (gr.N == 0 || n * A(phi) < gr.N * A(gr.Phi) - 1e-9) gr = (n, phi);
         }
@@ -229,7 +229,7 @@ internal static class PassoDenteGerber
         p.Gr = gr;
         var regraBoa = new Normas.RegrasTraspasse { Fck = c.Fck, Aderencia = Normas.SituacaoAderencia.Boa, PercentualEmendado = 100 };
         double l0t = regraBoa.Comprimento(gr.Phi, c.AcoLongitudinal);
-        p.PernaGr = Math.Ceiling((l0t + c.CobPontas) / 5 - 1e-9) * 5;
+        p.PernaGr = Alojamento.ArredondarComprimento(l0t + c.CobPontas);
         p.T.GrampoQtd = gr.N; p.T.GrampoBitola = gr.Phi; p.T.GrampoPerna = p.PernaGr;
         p.AsGr = gr.N * 2 * A(gr.Phi);
     }
@@ -238,11 +238,13 @@ internal static class PassoDenteGerber
     {
         double capa = c.Capa, fyd = c.Fyd, dV = c.AlturaUtil, vd = p.Vd;
         double dVig = p.DVig;
-        double fHd = c.Neoprene ? 0.16 : 0.5;
+        double fHd = ConsoloCurto.FatorHorizontal(c.Neoprene);
         var tir = p.Tir;
-        m7.Linhas.Add($"Dente da {p.Id}: Fd = Vd = {N(vd, "0.0")} kN; Hd = {N(fHd)}·Fd = {N(p.Hd, "0.0")} kN ({(c.Neoprene ? "elastômero" : "argamassa")}, 7.3.9); " +
+        m7.Linhas.Add($"Dente da {p.Id}: Fd = Vd = {N(vd, "0.0")} kN; Hd = {N(fHd)}·Fd = {N(p.Hd, "0.0")} kN " +
+                      $"({(c.Neoprene ? "elastômero" : "argamassa")}, 7.3.9); " +
                       $"a = {N(p.A, "0.0")} cm " +
-                      $"(do eixo do apoio à face do recorte); d = {N(p.Dd0 + capa, "0.0")} cm{(capa > 0 ? $" (dente {N(p.Dd0, "0.0")} + capa {N(capa, "0.#")}, D62)" : "")} → " +
+                      $"(do eixo do apoio à face do recorte); d = {N(p.Dd0 + capa, "0.0")} cm" +
+                      $"{(capa > 0 ? $" (dente {N(p.Dd0, "0.0")} + capa {N(capa, "0.#")}, D62)" : "")} → " +
                       $"a/d = {N(p.AdTir, "0.00")} ({(p.AdTir <= 0.5 ? "muito curto: μ = 1,4" : p.AdTir <= 1 ? "curto" : "a/d > 1: viga — conferir")}).");
         m7.Linhas.Add($"Tirante: As = {(p.AdTir <= 0.5 ? "0,8·Fd/(fyd·μ)" : "(0,1 + a/d)·Fd/fyd")} + Hd/fyd = {N(p.AsTirNec)} cm² (ω ≥ 0,04 incluído" +
                       (capa > 0
@@ -258,7 +260,8 @@ internal static class PassoDenteGerber
                       $"(≤ dvig/4, 7.4.6) → {p.Sus.N} ø{N(p.Sus.Phi, "0.#")} (2 ramos) = {N(p.Sus.N * 2 * A(p.Sus.Phi))} cm².");
         m7.Linhas.Add($"Costura: (As/s) ≥ {N(p.KCost)}·As,tir/d numa faixa de 2/3·d = {N(p.ZCost, "0")} cm acima do eixo do tirante (Fig. 23), " +
                       $"mínimo 0,15 %·b → {N(p.AsCost)} cm²; espaçamento ≤ 10 cm e ≤ a ({p.NivMin} níveis), ø ≤ {N(p.BMin * 10 / 15, "0.#")} mm → " +
-                      $"{p.Cos.N} U ø{N(p.Cos.Phi, "0.#")} (2 ramos) = {N(p.Cos.N * 2 * A(p.Cos.Phi))} cm²; pernas = dente + 1,5·lb = {N(p.PernaCost, "0")} cm (7.4.5.1).");
+                      $"{p.Cos.N} U ø{N(p.Cos.Phi, "0.#")} (2 ramos) = {N(p.Cos.N * 2 * A(p.Cos.Phi))} cm²; " +
+                      $"pernas = dente + 1,5·lb = {N(p.PernaCost, "0")} cm (7.4.5.1).");
         m7.Linhas.Add($"Estribos verticais do dente: Asv = 0,25·As,tir = 0,25·{N(tir.As)} = {N(p.AsVertTir)} cm² " +
                       $"(mínimo 0,15 %·b·h{(capa > 0 ? " com a capa" : "")} = {N(p.AsVertMin)} cm², 7.3.7.2) → " +
                       $"{N(p.AsVert)} cm² → {p.Ger.N} ø{N(p.Ger.Phi, "0.#")} (2 ramos) = {N(p.Ger.N * 2 * A(p.Ger.Phi))} cm². " +
@@ -276,26 +279,31 @@ internal static class PassoDenteGerber
         double asTirTem = tem.TiranteQtd * A(tem.TiranteBitola), asSusTem = tem.SuspQtd * 2 * A(tem.SuspBitola);
         double asCosTem = tem.CosturaQtd * 2 * A(tem.CosturaBitola);
         bool faltaTir = asTirTem < p.AsTirNec - 1e-9;
-        r.Verificacoes.Add(K("K9", "Dente " + id, $"Tirante do dente da ponta {lado}", $"{tem.TiranteQtd} ø{N(tem.TiranteBitola, "0.#")} = {N(asTirTem)} cm²",
-            $"≥ {N(p.AsTirNec)} cm²", faltaTir || p.AdTir > 1, "NBR 9062, 7.3.5 e 7.4.4", faltaTir ? SituacaoVerificacao.NaoAtende : SituacaoVerificacao.Conferir,
-            faltaTir ? "Troque o dente no catálogo (ARMDENTES) por um com mais tirante." : p.AdTir > 1 ? "a/d > 1: calcular o dente como viga (7.3.7.1)." : ""));
+        r.Verificacoes.Add(K("K9", "Dente " + id, $"Tirante do dente da ponta {lado}",
+            $"{tem.TiranteQtd} ø{N(tem.TiranteBitola, "0.#")} = {N(asTirTem)} cm²", $"≥ {N(p.AsTirNec)} cm²", faltaTir || p.AdTir > 1,
+            "NBR 9062, 7.3.5 e 7.4.4", faltaTir ? SituacaoVerificacao.NaoAtende : SituacaoVerificacao.Conferir,
+            faltaTir ? "Troque o dente no catálogo (ARMDENTES) por um com mais tirante."
+                     : p.AdTir > 1 ? "a/d > 1: calcular o dente como viga (7.3.7.1)." : ""));
         r.Verificacoes.Add(K("K10", "Dente " + id, $"Armadura de suspensão do dente da ponta {lado}", $"{N(asSusTem)} cm²", $"≥ {N(p.AsSusp)} cm²",
             asSusTem < p.AsSusp - 1e-9, "NBR 9062, 7.4.6",
             dica: proporDente ? "Use 4 ramos ou aumente a altura da viga." : "Troque o dente no catálogo (ARMDENTES) por um com mais suspensão."));
         BielasETirantes(c, m7, p, tem, asTirTem, asSusTem);
-        r.Verificacoes.Add(K("K27", "Dente " + id, $"Costura do dente da ponta {lado}", $"{N(asCosTem)} cm²", $"≥ {N(p.AsCost)} cm²", asCosTem < p.AsCost - 1e-9,
-            "NBR 9062, 7.3.6 e 7.4.5"));
+        r.Verificacoes.Add(K("K27", "Dente " + id, $"Costura do dente da ponta {lado}", $"{N(asCosTem)} cm²", $"≥ {N(p.AsCost)} cm²",
+            asCosTem < p.AsCost - 1e-9, "NBR 9062, 7.3.6 e 7.4.5"));
         // Asv do dente adotado contra 0,25·As,tir do tirante dele (no catálogo, o tirante do próprio tipo)
-        double asVertTem = tem.EstGerberQtd * 2 * A(tem.EstGerberBitola), asVertNecTem = Math.Max(0.25 * asTirTem, p.AsVertMin);
+        double asVertTem = tem.EstGerberQtd * 2 * A(tem.EstGerberBitola);
+        double asVertNecTem = Math.Max(ArmadurasDente.EstribosVerticais(asTirTem), p.AsVertMin);
         r.Verificacoes.Add(K("K42", "Dente " + id, $"Estribos verticais do dente da ponta {lado} (Asv = 0,25·As,tir)",
             $"{tem.EstGerberQtd} ø{N(tem.EstGerberBitola, "0.#")} = {N(asVertTem)} cm²",
-            $"≥ {N(asVertNecTem)} cm²", asVertTem < asVertNecTem - 1e-9, "NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)", dica: "Aumente os estribos verticais do dente (ARMDENTES)."));
+            $"≥ {N(asVertNecTem)} cm²", asVertTem < asVertNecTem - 1e-9, "NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)",
+            dica: "Aumente os estribos verticais do dente (ARMDENTES)."));
         double asGrTem = tem.GrampoQtd * 2 * A(tem.GrampoBitola);
-        r.Verificacoes.Add(K("K28", "Dente " + id, $"Grampo no canto do recorte (ponta {lado}), ancorando sozinho a força do canto", $"{N(asGrTem)} cm²",
-            $"≥ {N(p.AsApoio)} cm²", asGrTem < p.AsApoio - 1e-9, "NBR 6118, 18.3.2.4", dica: "Aumente o grampo do dente (ARMDENTES)."));
+        r.Verificacoes.Add(K("K28", "Dente " + id, $"Grampo no canto do recorte (ponta {lado}), ancorando sozinho a força do canto",
+            $"{N(asGrTem)} cm²", $"≥ {N(p.AsApoio)} cm²", asGrTem < p.AsApoio - 1e-9, "NBR 6118, 18.3.2.4", dica: "Aumente o grampo do dente (ARMDENTES)."));
         if (!c.Neoprene)
-            r.Verificacoes.Add(K("K29", "Dente " + id, $"Força horizontal no apoio (ponta {lado})", $"Hd = {N(p.Hd, "0.0")} kN (0,5·Fd)", "estudo da ligação", true,
-                "NBR 9062, 7.3.9 g", SituacaoVerificacao.Conferir, "Ligação com solda ou graute: a norma pede o estudo detalhado da força horizontal."));
+            r.Verificacoes.Add(K("K29", "Dente " + id, $"Força horizontal no apoio (ponta {lado})", $"Hd = {N(p.Hd, "0.0")} kN (0,5·Fd)",
+                "estudo da ligação", true, "NBR 9062, 7.3.9 g", SituacaoVerificacao.Conferir,
+                "Ligação com solda ou graute: a norma pede o estudo detalhado da força horizontal."));
     }
 
     /// <summary>
@@ -310,12 +318,13 @@ internal static class PassoDenteGerber
         double dVig = p.DVig;
         var susp = TemplateVigaPreMoldada.PosicoesSuspensao(tem, c.CobPontas, true, c.L, p.X.TrechoSuspensao);
         double xS0 = susp.Count > 0 ? susp[0] : tem.Comprimento + c.CobPontas, xS1 = susp.Count > 0 ? susp[susp.Count - 1] : xS0;
-        BielasTirantesDente.Resultado Bt(double hdx, double hx, double dvx, double vdx, double hdF) => BielasTirantesDente.Calcular(new BielasTirantesDente.Entrada
-        {
-            Fd = vdx, Hd = hdF, B = b, AlturaDente = hdx, CompDente = tem.Comprimento, AlturaViga = hx, DVig = dvx,
-            XApoio = p.Apoio, CompApoio = c.CompApoio, YTirante = TemplateVigaPreMoldada.AlturaTirante(tem, c.CobFundo),
-            XSuspIni = xS0, XSuspFim = xS1, Fcd = c.Fcd, Fck = c.Fck, Fyd = c.Fyd, AsTirante = asTirTem, AsSuspensao = asSusTem,
-        });
+        BielasTirantesDente.Resultado Bt(double hdx, double hx, double dvx, double vdx, double hdF) =>
+            BielasTirantesDente.Calcular(new BielasTirantesDente.Entrada
+            {
+                Fd = vdx, Hd = hdF, B = b, AlturaDente = hdx, CompDente = tem.Comprimento, AlturaViga = hx, DVig = dvx,
+                XApoio = p.Apoio, CompApoio = c.CompApoio, YTirante = TemplateVigaPreMoldada.AlturaTirante(tem, c.CobFundo),
+                XSuspIni = xS0, XSuspFim = xS1, Fcd = c.Fcd, Fck = c.Fck, Fyd = c.Fyd, AsTirante = asTirTem, AsSuspensao = asSusTem,
+            });
         var fases = new List<(string Nome, BielasTirantesDente.Resultado R)>
         {
             (capa > 0 ? "final, com a capa" : "", Bt(tem.Altura + capa, h + capa, dVig + capa, p.Vd, p.Hd)),
@@ -327,22 +336,27 @@ internal static class PassoDenteGerber
 
     private static string MPa(double kNcm2) => N(kNcm2 * 10, "0.00") + " MPa";
 
-    private static void MemoriaBielas(ContextoCalculoViga c, PassoMemoria m7, string nomeF, BielasTirantesDente.Resultado q0, double asTirTem, double asSusTem)
+    private static void MemoriaBielas(ContextoCalculoViga c, PassoMemoria m7, string nomeF, BielasTirantesDente.Resultado q0, double asTirTem,
+        double asSusTem)
     {
         double fyd = c.Fyd, b = c.B;
-        m7.Linhas.Add($"Bielas e tirantes do dente{(nomeF.Length > 0 ? $" — fase {nomeF}" : "")} (D61; NBR 6118, 22.3.2): Fd = {N(q0.Suspensao, "0.0")} kN; " +
+        m7.Linhas.Add($"Bielas e tirantes do dente{(nomeF.Length > 0 ? $" — fase {nomeF}" : "")} (D61; NBR 6118, 22.3.2): " +
+                      $"Fd = {N(q0.Suspensao, "0.0")} kN; " +
                       $"A = apoio ({N(q0.NoA.X, "0.0")} cm da ponta, comprimento {N(c.CompApoio, "0")} cm, no eixo do tirante, " +
                       $"{N(q0.NoA.Y, "0.0")} cm acima do fundo do dente); " +
                       $"B = topo do dente na linha da suspensão (x = {N(q0.NoB.X, "0.0")} cm), banzo c = {N(q0.C, "0.0")} cm; braço z = {N(q0.Z, "0.0")} cm, " +
                       $"a = {N(q0.A, "0.0")} cm → θ = {N(q0.Theta1 * 180 / Math.PI, "0.0")}°. " +
                       $"Forças: biela AB = Fd/sen θ = {N(q0.Biela, "0.0")} kN; tirante T = Fd·cot θ + Hd = {N(q0.Tirante, "0.0")} kN " +
                       $"(As = {N(q0.Tirante / fyd)} cm², adotado {N(asTirTem)} cm²); " +
-                      $"suspensão S = Fd = {N(q0.Suspensao, "0.0")} kN (As = {N(q0.Suspensao / Math.Min(c.Fywd, 43.5))} cm², adotado {N(asSusTem)} cm²); " +
+                      $"suspensão S = Fd = {N(q0.Suspensao, "0.0")} kN (As = {N(ConsoloCurto.Suspensao(q0.Suspensao, c.Fywd))} cm², " +
+                      $"adotado {N(asSusTem)} cm²); " +
                       $"C = fundo da viga na suspensão: biela CE a 45° = {N(q0.BielaCE, "0.0")} kN e inferior + grampo = {N(q0.Inferior, "0.0")} kN.");
-        m7.Linhas.Add($"Resistências (αv2 = {N(1 - c.Fck / 250, "0.000")}): fcd2 = 0,60·αv2·fcd = {MPa(q0.Fcd2)}; fcd3 = 0,72·αv2·fcd = {MPa(q0.Fcd3)}. " +
+        m7.Linhas.Add($"Resistências (αv2 = {N(Cisalhamento.Alfav2(c.Fck), "0.000")}): fcd2 = 0,60·αv2·fcd = {MPa(q0.Fcd2)}; " +
+                      $"fcd3 = 0,72·αv2·fcd = {MPa(q0.Fcd3)}. " +
                       string.Join("; ", q0.Concreto.Select(q => $"{q.Nome}: {N(q.Forca, "0.0")} kN / ({N(q.Largura, "0.0")} × {N(b, "0")}) = " +
                                                                 $"{MPa(q.Tensao)} {(q.Atende ? "≤" : ">")} {MPa(q.Limite)}")) +
-                      (q0.CabeBanzo ? "." : $". O banzo comprimido (c = {N(q0.C, "0.0")} cm) invade a zona do tirante: o dente não tem altura para a reação."));
+                      (q0.CabeBanzo ? "."
+                          : $". O banzo comprimido (c = {N(q0.C, "0.0")} cm) invade a zona do tirante: o dente não tem altura para a reação."));
     }
 
     private static void VerificacoesBielas(ContextoCalculoViga c, Ponta p, TipoDente tem, List<(string Nome, BielasTirantesDente.Resultado R)> fases,
@@ -355,8 +369,11 @@ internal static class PassoDenteGerber
         (BielasTirantesDente.Verificacao V, string F) Pior(int i) =>
             fases.Select(f => (V: f.R.Concreto[i], F: f.Nome)).OrderByDescending(q => q.V.Tensao / q.V.Limite).First();
         string Fase(string f) => f.Length > 0 ? $" — fase {f}" : "";
-        var bAB = Pior(2); var nA = new[] { Pior(0), Pior(1) }.OrderByDescending(q => q.V.Tensao / q.V.Limite).First(); var nC = Pior(4);
-        var nB = fases.OrderByDescending(f => (f.R.CabeBanzo ? 0 : 1e9) + f.R.Concreto[3].Tensao / f.R.Concreto[3].Limite + f.R.C / Math.Max(1e-6, tem.Altura)).First();
+        var bAB = Pior(2); var nC = Pior(4);
+        var nA = new[] { Pior(0), Pior(1) }.OrderByDescending(q => q.V.Tensao / q.V.Limite).First();
+        double PesoNoB(BielasTirantesDente.Resultado q) =>
+            (q.CabeBanzo ? 0 : 1e9) + q.Concreto[3].Tensao / q.Concreto[3].Limite + q.C / Math.Max(1e-6, tem.Altura);
+        var nB = fases.OrderByDescending(f => PesoNoB(f.R)).First();
         var tirMax = fases.OrderByDescending(f => f.R.Tirante).First();
         r.Verificacoes.Add(K("K11", "Dente " + id, $"Biela do dente da ponta {lado} (bielas e tirantes: biela AB atravessada pela costura){Fase(bAB.F)}",
             $"σ = {MPa(bAB.V.Tensao)}", $"≤ fcd2 = {MPa(bAB.V.Limite)}",
@@ -372,8 +389,8 @@ internal static class PassoDenteGerber
             $"σ = {MPa(nC.V.Tensao)}", $"≤ fcd2 = {MPa(nC.V.Limite)}",
             !nC.V.Atende, "NBR 6118, 22.3.2", dica: "Distribua a suspensão num trecho maior ou aumente a largura da viga."));
         bool tirBT = asTirTem * fyd < tirMax.R.Tirante - 1e-9;
-        r.Verificacoes.Add(K("K46", "Dente " + id, $"Tirante do dente da ponta {lado} pelo modelo de bielas e tirantes{Fase(tirMax.Nome)}", $"{N(asTirTem)} cm²",
-            $"≥ T/fyd = {N(tirMax.R.Tirante / fyd)} cm²", tirBT, "NBR 6118, 22.3.1", SituacaoVerificacao.Conferir,
+        r.Verificacoes.Add(K("K46", "Dente " + id, $"Tirante do dente da ponta {lado} pelo modelo de bielas e tirantes{Fase(tirMax.Nome)}",
+            $"{N(asTirTem)} cm²", $"≥ T/fyd = {N(tirMax.R.Tirante / fyd)} cm²", tirBT, "NBR 6118, 22.3.1", SituacaoVerificacao.Conferir,
             "O modelo pede mais tirante que a fórmula do consolo (7.3.5): confira a posição do apoio e a altura do dente."));
     }
 
@@ -383,7 +400,8 @@ internal static class PassoDenteGerber
         if (propostosPorLado.TryGetValue(true, out var pe) && propostosPorLado.TryGetValue(false, out var pd) && pe.Nome == pd.Nome)
         {
             string Assinatura(TipoDente t) =>
-                $"{t.TiranteQtd}|{t.TiranteBitola}|{t.TiranteComp}|{t.SuspQtd}|{t.SuspBitola}|{t.CosturaQtd}|{t.CosturaBitola}|{t.CosturaPerna}|{t.EstGerberQtd}|{t.GrampoPerna}";
+                $"{t.TiranteQtd}|{t.TiranteBitola}|{t.TiranteComp}|{t.SuspQtd}|{t.SuspBitola}|{t.CosturaQtd}|{t.CosturaBitola}|{t.CosturaPerna}|" +
+                $"{t.EstGerberQtd}|{t.GrampoPerna}";
             if (Assinatura(pe) != Assinatura(pd)) { pe.Nome += " E"; pd.Nome += " D"; }
         }
         foreach (var t in propostosPorLado.Values.GroupBy(t => t.Nome).Select(g => g.First())) r.DentesPropostos.Add(t);

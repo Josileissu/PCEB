@@ -50,13 +50,15 @@ internal static class PassoFlexaoObliqua
         m.Linhas.Add($"Seção {s.Descricao}: Iy = {N(s.Inercia, "0")} cm⁴, Iz = {N(s.Iz, "0")} cm⁴, Iyz = {N(s.Iyz, "0")} cm⁴ → " +
                      $"eixos principais a {N(th, "0.0")}° da horizontal" +
                      (s.Assimetrica ? " (seção assimétrica: a linha neutra inclina mesmo com a carga vertical)." : "."));
-        m.Linhas.Add($"Md vertical = {N(r.MdMax, "0.0")} kN·m; Md lateral = (γg·{N(cargas.LateralG, "0.00")} + γq·{N(cargas.LateralQ, "0.00")}) kN/m · ℓ²/8 = " +
+        m.Linhas.Add($"Md vertical = {N(r.MdMax, "0.0")} kN·m; " +
+                     $"Md lateral = (γg·{N(cargas.LateralG, "0.00")} + γq·{N(cargas.LateralQ, "0.00")}) kN/m · ℓ²/8 = " +
                      $"{N(mdLat / 100, "0.0")} kN·m (vão ℓ = {N(vao, "0")} cm).");
         m.Linhas.Add($"Integração biaxial do polígono com {sa.Barras.Count} barras (parábola-retângulo, 0,85·fcd; aço elastoplástico), " +
                      $"girando a linha neutra: |Md|/|MRd| = {N(ap, "0.00")} na direção do momento atuante.");
         r.Memoria.Add(m);
         r.AproveitamentoObliqua = ap;
-        r.Verificacoes.Add(K("K36", "Flexão", "Flexão oblíqua no ELU (linha neutra inclinada, integração biaxial do polígono)", $"|Md|/|MRd| = {N(ap, "0.00")}",
+        r.Verificacoes.Add(K("K36", "Flexão", "Flexão oblíqua no ELU (linha neutra inclinada, integração biaxial do polígono)",
+            $"|Md|/|MRd| = {N(ap, "0.00")}",
             "≤ 1", ap > 1 + 1e-9, "NBR 6118, 17.2", dica: "Aumente a armadura inferior ou trave a viga lateralmente."));
     }
 }

@@ -16,9 +16,10 @@ internal static class PassoAncoragem
         foreach (var (x, vd, lado) in new[] { (c.ExtremidadeE, r.VdE, "esquerda"), (c.ExtremidadeD, r.VdD, "direita") })
         {
             if (x.TemDente) { m6.Linhas.Add($"Ponta {lado}: dente Gerber — a força no apoio vai para o tirante e a suspensão (item 7)."); continue; }
-            double al = vd > r.Vc + 1e-9 ? Math.Min(dV, Math.Max(0.5 * dV, dV * vd / (2 * (vd - r.Vc)))) : dV;
-            double asApoio = al / dV * vd / fyd;
-            m6.Linhas.Add($"Ponta {lado}: aℓ = {N(al, "0.0")} cm; As,apoio ≥ (aℓ/d)·Vd/fyd = {N(asApoio)} cm²; chegam {N(r.Inferior.Area)} cm² (toda a inferior).");
+            double al = Cisalhamento.Decalagem(vd, r.Vc, dV);
+            double asApoio = Cisalhamento.AsNoApoio(al, dV, vd, fyd);
+            m6.Linhas.Add($"Ponta {lado}: aℓ = {N(al, "0.0")} cm; As,apoio ≥ (aℓ/d)·Vd/fyd = {N(asApoio)} cm²; " +
+                          $"chegam {N(r.Inferior.Area)} cm² (toda a inferior).");
             r.Verificacoes.Add(K("K8", "Ancoragem", $"Armadura inferior no apoio ({lado})", $"{N(r.Inferior.Area)} cm²", $"≥ {N(asApoio)} cm²",
                 r.Inferior.Area < asApoio - 1e-9, "NBR 6118, 18.3.2.4"));
         }
