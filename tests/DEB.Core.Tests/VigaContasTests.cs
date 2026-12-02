@@ -219,4 +219,23 @@ public class VigaContasTests
         Assert.False(EstabilidadeLateral.Atende(1000, 201, 20));
         Assert.False(EstabilidadeLateral.Atende(1001, 80, 20));
     }
+
+    // ---------------------------------------------------------------- tensões nas fases transitórias
+
+    [Fact]
+    public void TensoesTransitorias_FibrasEResultante()
+    {
+        // seção 20 × 50: A = 1000, W = 20·50²/6; P = 1000 kN centrada → −1 nas duas fibras
+        double w = 20 * 50 * 50 / 6.0;
+        var (t0, b0) = TensoesTransitorias.Fibras(1000, 0, 0, 1000, w, w);
+        Perto(-1, t0); Perto(-1, b0);
+        // 10 cm abaixo do centro: ±P·e/W = ±1,2; o peso próprio (M > 0) alivia o topo
+        var (t1, b1) = TensoesTransitorias.Fibras(1000, 10000, 0, 1000, w, w);
+        Perto(0.2, t1); Perto(-2.2, b1);
+        var (t2, _) = TensoesTransitorias.Fibras(1000, 10000, 2500, 1000, w, w);
+        Perto(-0.1, t2);
+        // diagrama +0,2 no topo e −0,2 na base: tração na metade de cima = 0,2·25/2·20 = 50 kN; sem tração no topo, zero
+        Perto(50, TensoesTransitorias.TracaoNoTopo(0.2, -0.2, 50, _ => 20));
+        Perto(0, TensoesTransitorias.TracaoNoTopo(-0.1, -2, 50, _ => 20));
+    }
 }

@@ -256,7 +256,7 @@ public class RegressaoCalculoVigaTests
         foreach (var t in new[] { "1.", "2.", "3.", "3b.", "4.", "5.", "5b.", "5c.", "5d.", "6.", "7.", "8.", "9.", "10.", "11.", "13." })
             Assert.Contains(t, titulos);
         var cods = todos.SelectMany(r => r.Verificacoes).Select(x => x.Codigo).Distinct().ToList();
-        foreach (var c in new[] { "K1", "K3", "K9", "K12", "K13", "K14", "K22", "K24", "K30", "K33", "K36", "K40", "K41", "K47", "K48", "KP27", "KP33" })
+        foreach (var c in new[] { "K1", "K3", "K9", "K12", "K13", "K14", "K22", "K24", "K30", "K33", "K36", "K40", "K41", "K47", "K48", "K49", "K50", "KP27", "KP33" })
             Assert.Contains(c, cods);
         Assert.Equal(Normas.Verificacao.SituacaoVerificacao.Conferir, Rodar["armadura_dupla"]().Verificacoes.Single(x => x.Codigo == "K3").Situacao);
         Assert.Contains(todos, r => r.Verificacoes.Any(x => x.Codigo == "K1" && x.Situacao == Normas.Verificacao.SituacaoVerificacao.NaoAtende));
