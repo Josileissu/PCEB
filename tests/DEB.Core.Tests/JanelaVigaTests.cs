@@ -151,7 +151,7 @@ public class JanelaVigaTests
         var (s, _) = Servico();
         var res = Calcular(s, Viga(s, "ex2"));
         var abas = res["relatorio"]["abas"].Itens.Select(a => a["id"].Texto).ToList();
-        Assert.Equal(new[] { "verif", "secao", "perdas", "tensoes", "flexao", "cisalhamento", "fissuras", "flechas", "reacoes", "compl", "detal", "porsecao", "hipoteses" }, abas);
+        Assert.Equal(new[] { "verif", "memorial", "secao", "perdas", "tensoes", "flexao", "cisalhamento", "fissuras", "flechas", "reacoes", "compl", "detal", "porsecao", "hipoteses" }, abas);
         string cab = res["relatorio"]["cabecalho"].Texto;
         foreach (var t in new[] { "Não atendidas", "P0 · P∞ no meio", "Perdas totais", "MRd no meio", "MRd/MSd mín.", "VSd/VRd2 máx." }) Assert.Contains(t, cab);
         // séries para os gráficos (tensões e força), em kN e MPa
@@ -173,7 +173,7 @@ public class JanelaVigaTests
         Assert.Contains("x na seção (cm)", Aba("secao"));
         Assert.Contains("RELAÇÃO DO AÇO", Aba("detal"));
         Assert.Contains("CP-190", Aba("detal"));
-        Assert.Contains("Pendências de decisão", Aba("hipoteses"));
+        Assert.Contains("Escolhas a confirmar com o engenheiro", Aba("hipoteses"));
         // 3D: cordoalhas azuis com o isolamento de cada uma
         var cords = res["modelo3d"]["cordoalhas"].Itens.ToList();
         Assert.Equal(18, cords.Count);
@@ -198,7 +198,7 @@ public class JanelaVigaTests
         // o núcleo normaliza b e h pela seção (a alma e a altura) e avisa que o detalhamento usa a alma
         Assert.Equal("16", res["viga"]["valores"]["B"].Texto);
         Assert.Equal("80", res["viga"]["valores"]["H"].Texto);
-        Assert.Contains(res["avisos"].Itens, a => a.Texto.StartsWith("Seção I com mísulas") && a.Texto.Contains("(D57)"));
+        Assert.Contains(res["avisos"].Itens, a => a.Texto.StartsWith("Seção I com mísulas") && a.Texto.Contains("pelo polígono"));
         Assert.Contains("poligonal", res["resumo"]["titulo"].Texto);
         // a análise usa a área do polígono no peso próprio (25 kN/m³)
         var c = CalculoJanelaViga.Rodar(ContratoJanelaViga.DeJson(v4), new ConfiguracaoArmadura());

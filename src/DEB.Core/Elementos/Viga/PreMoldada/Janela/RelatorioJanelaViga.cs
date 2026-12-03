@@ -24,7 +24,7 @@ namespace DEB.Core.Elementos.Viga.PreMoldada.Janela;
 /// </summary>
 public static class RelatorioJanelaViga
 {
-    private static string N(double x, string f = "0.##") => double.IsNaN(x) || double.IsInfinity(x) ? "—" : Fmt.Virgula(x, f);
+    private static string N(double x, string f = "0.##") => double.IsNaN(x) || double.IsInfinity(x) ? "—" : LinhaConta.Num(x, f);
     private static string H(string s) => DesenhoSvg.Esc(s);
 
     private sealed class Ctx
@@ -43,19 +43,88 @@ public static class RelatorioJanelaViga
     private static string Kpi(string t, string v, string sub = "", string cls = "") =>
         $"<div class=\"kpi {cls}\"><span>{H(t)}</span><b>{H(v)}</b><small>{H(sub)}</small></div>";
 
-    private static string Tabela(IEnumerable<string> cab, IEnumerable<IEnumerable<string>> linhas, string cls = "tbv", IList<bool> numericas = null)
+    private static string Tabela(IEnumerable<string> cab, IEnumerable<IEnumerable<string>> linhas, string cls = "tbv", IList<bool> numericas = null) =>
+        TabelaC(cab, linhas.Select(l => l.Select(s => (Cel)s)), cls, numericas);
+
+    /// <summary>
+    /// Célula de tabela com a classe da cor (D71: as mesmas da aba Verificações — c-nao vermelho, c-conf laranja) e a dica (código, limite,
+    /// uso). <see cref="Numerica"/> = alinhada à direita (null = a da coluna).
+    /// </summary>
+    private readonly struct Cel
     {
+        public readonly string T, Cls, Tit;
+        public readonly bool? Numerica;
+        public Cel(string t, string cls = "", string tit = "", bool? numerica = null) { T = t ?? ""; Cls = cls ?? ""; Tit = tit ?? ""; Numerica = numerica; }
+        public static implicit operator Cel(string s) => new Cel(s);
+    }
+
+    private static string TabelaC(IEnumerable<string> cab, IEnumerable<IEnumerable<Cel>> linhas, string cls = "tbv", IList<bool> numericas = null)
+    {
+        var cabs = cab.ToList();
+        if (cls == "tbv" && cabs.Count <= 3) cls = "tbv curta";   // tabela de 2 ou 3 colunas: a largura do conteúdo (D71)
         var sb = new StringBuilder($"<table class=\"{cls}\"><thead><tr>");
         int i = 0;
-        foreach (var c in cab) { sb.Append(numericas != null && i < numericas.Count && numericas[i] ? "<th class=\"n\">" : "<th>").Append(H(c)).Append("</th>"); i++; }
+        foreach (var c in cabs) { sb.Append(numericas != null && i < numericas.Count && numericas[i] ? "<th class=\"n\">" : "<th>").Append(H(c)).Append("</th>"); i++; }
         sb.Append("</tr></thead><tbody>");
         foreach (var l in linhas)
         {
             sb.Append("<tr>"); i = 0;
-            foreach (var c in l) { sb.Append(numericas != null && i < numericas.Count && numericas[i] ? "<td class=\"n\">" : "<td>").Append(H(c)).Append("</td>"); i++; }
+            foreach (var c in l)
+            {
+                bool num = c.Numerica ?? (numericas != null && i < numericas.Count && numericas[i]);
+                string k = ((num ? "n " : "") + c.Cls).Trim();
+                sb.Append("<td").Append(k.Length > 0 ? $" class=\"{k}\"" : "").Append(c.Tit.Length > 0 ? $" title=\"{H(c.Tit)}\"" : "").Append('>').Append(H(c.T)).Append("</td>");
+                i++;
+            }
             sb.Append("</tr>");
         }
         return sb.Append("</tbody></table>").ToString();
+    }
+
+    /// <summary>Legenda das cores (D71), igual em todas as abas com valor × limite.</summary>
+    private static string Legenda() =>
+        "<p class=\"legcor\"><span class=\"c-nao\">vermelho</span> não atende à verificação · <span class=\"c-conf\">laranja</span> atenção (atende, mas usa " +
+        $"{N(CriterioLimite.LimiarAtencao * 100, "0")} % ou mais do limite) ou conferir · sem cor: atende com folga. O código entre parênteses é o da aba VERIFICAÇÕES " +
+        "(passe o mouse na célula para ver o limite e o uso).</p>";
+
+    /// <summary>
+    /// Seção "Passo a passo" de uma aba (D71): blocos de contas recolhidos num &lt;details&gt; (abertos no relatório exportado). Contas em
+    /// kN, cm e MPa (as do cálculo), qualquer que seja a unidade da janela.
+    /// </summary>
+    private static string PassoAPasso(string titulo, IEnumerable<BlocoConta> blocos)
+    {
+        var l = blocos.Where(b => b != null && (b.Linhas.Count > 0 || b.Tabela != null)).ToList();
+        if (l.Count == 0) return "";
+        var sb = new StringBuilder($"<details class=\"passos\"><summary>Passo a passo — {H(titulo)}</summary>");
+        sb.Append("<p class=\"sub\">Cada linha: grandeza = fórmula = valores = resultado (item da norma). Contas em kN, cm e MPa; os termos estão embaixo de cada linha.</p>");
+        foreach (var b in l) sb.Append(BlocoHtml(b));
+        return sb.Append("</details>").ToString();
+    }
+
+    private static string BlocoHtml(BlocoConta b)
+    {
+        var sb = new StringBuilder("<section class=\"bconta\">");
+        if (b.Titulo.Length > 0) sb.Append($"<h5>{H(b.Titulo)}</h5>");
+        sb.Append("<ol class=\"contas\">");
+        foreach (var l in b.Linhas) sb.Append(LinhaHtml(l));
+        sb.Append("</ol>");
+        if (b.Cabecalho != null && b.Tabela != null)
+            sb.Append(Tabela(b.Cabecalho, b.Tabela, numericas: b.Cabecalho.Select((_, k) => k > 0).ToList()));
+        return sb.Append("</section>").ToString();
+    }
+
+    private static string LinhaHtml(LinhaConta l)
+    {
+        if (l.EhTexto) return $"<li class=\"txt\">{H(l.Expressao)}</li>";
+        string u = l.Unidade.Length > 0 ? " " + l.Unidade : "";
+        var sb = new StringBuilder("<li>");
+        sb.Append($"<span class=\"cf\">{H(l.Grandeza)} = {H(l.Formula)}</span>");
+        if (l.Termos.Count > 0 && l.Substituicao != l.Formula) sb.Append($" = <span class=\"cv\">{H(l.Substituicao)}</span>");
+        sb.Append($" = <b>{H(l.ResultadoTexto)}{H(u)}</b>");
+        if (l.Norma.Length > 0) sb.Append($" <span class=\"nrm\">({H(l.Norma)})</span>");
+        if (l.Nota.Length > 0) sb.Append($" <span class=\"nota\">— {H(l.Nota)}</span>");
+        if (l.Termos.Count > 0) sb.Append($"<div class=\"sub\">{H(l.TermosTexto)}</div>");
+        return sb.Append("</li>").ToString();
     }
 
     private static string Lista(IEnumerable<string> l, string cls = "") => $"<ul class=\"{cls}\">" + string.Concat(l.Select(s => $"<li>{H(s)}</li>")) + "</ul>";
@@ -68,14 +137,21 @@ public static class RelatorioJanelaViga
     /// </summary>
     private static string TabelaVerificacoes(Ctx x, IEnumerable<ResultadoVerificacao> l)
     {
-        var sb = new StringBuilder("<table class=\"tbv verif\"><thead><tr><th>Código</th><th>Verificação</th><th>Solicitação</th><th class=\"n\">Valor</th><th class=\"n\">Limite</th><th>Situação</th><th>Norma</th>" +
+        var lista = l.ToList();
+        bool comUso = lista.Any(v => !double.IsNaN(v.Uso));   // D71: uso das verificações numéricas (as KP)
+        var sb = new StringBuilder("<table class=\"tbv verif\"><thead><tr><th>Código</th><th>Verificação</th><th>Solicitação</th><th class=\"n\">Valor</th><th class=\"n\">Limite</th>" +
+                                   (comUso ? "<th class=\"n\" title=\"valor/limite; laranja a partir de 90 %\">Uso</th>" : "") + "<th>Situação</th><th>Norma</th>" +
                                    "<th class=\"ccorr\"></th></tr></thead><tbody>");
-        foreach (var v in l)
+        foreach (var v in lista)
         {
             string s = ClasseSit(v.Situacao);
+            var k = v.Situacao == SituacaoVerificacao.NaoAtende ? ClasseLimite.NaoAtende : v.Situacao == SituacaoVerificacao.Conferir ? ClasseLimite.Conferir : CriterioLimite.Classe(true, v.Uso);
+            string uso = !comUso ? "" : double.IsNaN(v.Uso) ? "<td class=\"n\">—</td>"
+                : $"<td class=\"{("n " + CriterioLimite.Css(k)).Trim()}\" title=\"{H(CriterioLimite.Rotulo(k))}\">{H(CriterioLimite.UsoTexto(v.Uso))}</td>";
             sb.Append($"<tr class=\"s-{s}\" data-sit=\"{s}\"><td class=\"mono\">{H(v.Codigo)}</td><td>{H(x.T(v.Descricao))}<div class=\"sub\">{H(v.Grupo)}</div>")
               .Append(string.IsNullOrWhiteSpace(v.Dica) || v.Situacao == SituacaoVerificacao.Ok ? "" : $"<div class=\"sub dica\">{H(x.T(v.Dica))}</div>")
               .Append($"</td><td>{H(string.IsNullOrWhiteSpace(v.Solicitacao) ? "—" : x.T(v.Solicitacao))}</td><td class=\"n\">{H(x.T(v.Valor))}</td><td class=\"n\">{H(x.T(v.Limite))}</td>")
+              .Append(uso)
               .Append($"<td><span class=\"sit\">{H(v.Selo)}</span></td><td class=\"nrm\">{H(v.Referencia)}</td><td class=\"ccorr\">")
               .Append(v.Situacao == SituacaoVerificacao.Ok ? ""
                   : $"<button type=\"button\" data-corr=\"{H(v.Codigo)}\" data-desc=\"{H(v.Descricao)}\" title=\"Procurar uma correção\">Corrigir</button>")
@@ -83,6 +159,12 @@ public static class RelatorioJanelaViga
         }
         return sb.Append("</tbody></table>").ToString();
     }
+
+    /// <summary>Legenda dos códigos das verificações (D71).</summary>
+    private const string LegendaCodigos =
+        "<p class=\"legcod\">Códigos: <b>K</b> cálculo da viga (flexão, cisalhamento, torção, dente, aba, içamento, flechas, interface) · <b>KP</b> protensão " +
+        "(tensões, perdas, ELU, fissuras e flechas da viga protendida) · <b>V</b> detalhamento da viga (barras, espaçamentos, ancoragens) · <b>D</b> dente Gerber " +
+        "(detalhamento) · <b>G</b> cobrimento e durabilidade · <b>C</b> consolo. Uso = valor/limite (laranja a partir de 90 %).</p>";
 
     private static string Filtros(IList<ResultadoVerificacao> l) =>
         $"<div class=\"filtros\"><button type=\"button\" data-f=\"todas\" class=\"on\">Todas ({l.Count})</button>" +
@@ -149,14 +231,16 @@ public static class RelatorioJanelaViga
             {
                 ("relatorio", "RELATÓRIO", AbaRelatorio(x), null),
                 ("memorial", "MEMORIAL", AbaMemorial(x), null),
-                ("verif", "VERIFICAÇÕES", Filtros(ver) + TabelaVerificacoes(x, ver), marcaV),
+                ("verif", "VERIFICAÇÕES", LegendaCodigos + Filtros(ver) + TabelaVerificacoes(x, ver), marcaV),
                 ("valid", "VALIDAÇÕES", AbaValidacoes(x), null),
                 ("consid", "CONSIDERAÇÕES DO DETALHAMENTO", AbaConsideracoes(x), null),
             };
         var compl = ver.Where(v => !v.Codigo.StartsWith("KP", StringComparison.Ordinal)).ToList();
         return new List<(string, string, string, string)>
         {
-            ("verif", "VERIFICAÇÕES", Filtros(ver) + TabelaVerificacoes(x, ver), marcaV),
+            ("verif", "VERIFICAÇÕES", LegendaCodigos + Filtros(ver) + TabelaVerificacoes(x, ver), marcaV),
+            // D71: o memorial também na viga protendida (passos da análise, da viga e da protensão P1 a P11)
+            ("memorial", "MEMORIAL", AbaMemorial(x), null),
             ("secao", "SEÇÃO E TRAÇADO", AbaSecao(x), null),
             ("perdas", "PERDAS", AbaPerdas(x), null),
             ("tensoes", "TENSÕES ELS", AbaTensoes(x), null),
@@ -165,7 +249,7 @@ public static class RelatorioJanelaViga
             ("fissuras", "FISSURAS E FRETAGEM", AbaFissuras(x), null),
             ("flechas", "FLECHAS", AbaFlechas(x), null),
             ("reacoes", "REAÇÕES", AbaReacoes(x), null),
-            ("compl", "COMPLEMENTARES", compl.Count == 0 ? "<p class=\"vazio\">Sem verificações complementares.</p>" : Filtros(compl) + TabelaVerificacoes(x, compl), null),
+            ("compl", "COMPLEMENTARES", compl.Count == 0 ? "<p class=\"vazio\">Sem verificações complementares.</p>" : LegendaCodigos + Filtros(compl) + TabelaVerificacoes(x, compl), null),
             ("detal", "DETALHAMENTO", AbaDetalhamento(x), null),
             ("porsecao", "POR SEÇÃO", AbaPorSecao(x), null),
             ("hipoteses", "HIPÓTESES E REFERÊNCIAS", AbaHipoteses(x), null),
@@ -301,13 +385,13 @@ public static class RelatorioJanelaViga
     {
         var c = x.C; var l = new List<string>
         {
-            "A armadura proposta parte do padrão do escritório (o mínimo dos estribos e das barras): o cálculo não afrouxa espaçamentos nem tira barras do padrão (D40).",
-            "Envoltória conservadora dos modelos rotulado e semirrígido (fator de restrição αR, NBR 9062 5.1.2.3) com a rigidez secante da NBR 6118 15.7.3 (D51).",
-            "As negativas saem do modelo semirrígido e não se somam à armadura superior existente (D51).",
-            "Zonas de estribos com divisas exatas (sem estribos colados); a divisa pertence à zona seguinte (D30).",
+            "A armadura proposta parte do padrão do escritório (o mínimo dos estribos e das barras): o cálculo não afrouxa espaçamentos nem tira barras do padrão.",
+            "Envoltória conservadora dos modelos rotulado e semirrígido (fator de restrição αR, NBR 9062 5.1.2.3) com a rigidez secante da NBR 6118 15.7.3.",
+            "As negativas saem do modelo semirrígido e não se somam à armadura superior existente.",
+            "Zonas de estribos com divisas exatas (sem estribos colados); a divisa pertence à zona seguinte.",
             "O desenho da folha é o detalhamento do template com a armadura proposta — o mesmo que \"Colocar no CAD\" leva ao desenho.",
         };
-        if (c.Dados.Protendida) l.Add("Viga protendida: a passiva inferior é a que falta ao ELU com as cordoalhas e à tração no ato (D55).");
+        if (c.Dados.Protendida) l.Add("Viga protendida: a passiva inferior é a que falta ao ELU com as cordoalhas e à tração no ato.");
         l.AddRange(c.Calculo.ResumoProposta());
         var sb = new StringBuilder("<ul class=\"consid\">" + string.Concat(l.Select(s => $"<li>{H(x.T(s))}</li>")) + "</ul>");
         var av = RespostaJanelaViga.Avisos(c);
@@ -318,6 +402,28 @@ public static class RelatorioJanelaViga
     // ------------------------------------------------------------------ abas da protensão
 
     private static ProtensaoModelo Pior(ResultadoProtensao rp) => rp.Modelos.OrderBy(m => m.MRdSobreMSdMin).First();
+
+    /// <summary>Célula classificada por um item de verificação do modelo (as cores da aba Verificações, D71).</summary>
+    private static Cel PorItem(string texto, ItemVerificacao it, bool n = true)
+    {
+        if (it == null) return new Cel(texto, "", "", n);
+        var k = CriterioLimite.Classe(it.Ok, it.Uso);
+        string uso = double.IsNaN(it.Uso) ? "" : $"; uso {CriterioLimite.UsoTexto(it.Uso)}";
+        return new Cel(texto, CriterioLimite.Css(k), $"{it.Codigo}: {CriterioLimite.Rotulo(k)}{uso}", n);
+    }
+
+    private static ItemVerificacao Item(ProtensaoModelo m, string cod, Func<ItemVerificacao, bool> f = null) =>
+        m.Itens.FirstOrDefault(i => i.Codigo == cod && (f == null || f(i)));
+
+    /// <summary>Classe de uma tensão diante dos limites que valem para a combinação e a fibra (o pior deles), com a dica dos códigos.</summary>
+    private static Cel PorLimites(string texto, ProtensaoModelo m, CombinacaoProtensao cb, FibraTensao fib, double v, bool? tracao)
+    {
+        var lims = m.LimitesTensao.Where(l => l.Vale(cb, fib) && (tracao == null || l.Tracao == tracao.Value)).ToList();
+        if (lims.Count == 0 || double.IsNaN(v)) return new Cel(texto, "", "", true);
+        var k = lims.Select(l => l.Classe(v)).Aggregate(ClasseLimite.Neutro, CriterioLimite.Pior);
+        string tit = string.Join("; ", lims.Select(l => $"{l.Codigo} {(l.Tracao ? "≤" : "≥")} {N(l.Limite, "0.00")} (uso {CriterioLimite.UsoTexto(l.Uso(v))})"));
+        return new Cel(texto, CriterioLimite.Css(k), tit + " — " + CriterioLimite.Rotulo(k), true);
+    }
 
     private static string AbaSecao(Ctx x)
     {
@@ -335,11 +441,11 @@ public static class RelatorioJanelaViga
             sb.Append("<h4>Seção composta (capa homogeneizada)</h4>").Append(Tabela(new[] { "Propriedade", "Valor" }, new[]
             {
                 C.Hn > 0
-                    // D70: nervura sob a mesa
+                    // nervura sob a mesa
                     ? new[] { "Nervura (b,2ºestágio × h,laje) / capa (e,laje × bf)", $"{N(C.Bn, "0.#")} × {N(C.Hn, "0.#")} cm / {N(C.Hc, "0.#")} × {N(C.Bc, "0.#")} cm" }
                     : new[] { "Capa: espessura / largura colaborante", $"{N(rp.Capa, "0.#")} cm / {N(C.Bc, "0.#")} cm" }, new[] { "Relação dos módulos nL", N(C.NL, "0.000") },
                 new[] { "Área / altura", $"{N(C.A, "0")} cm² / {N(C.H, "0.#")} cm" }, new[] { "yc / I", $"{N(C.Yc, "0.00")} cm / {N(C.I, "0")} cm⁴" },
-                new[] { "W na base / no topo da viga", $"{N(C.WiB, "0")} / {N(C.WsB, "0")} cm³" },
+                new[] { "W na base / no topo da viga / no topo da capa", $"{N(C.WiB, "0")} / {N(C.WsB, "0")} / {N(C.WsL, "0")} cm³" },
             }, numericas: new[] { false, true }));
         }
         sb.Append("<h4>Materiais</h4>").Append(Tabela(new[] { "Material", "Valor" }, new[]
@@ -363,59 +469,104 @@ public static class RelatorioJanelaViga
     private static string AbaPerdas(Ctx x)
     {
         var rp = x.C.Calculo.Protensao; var m = Pior(rp); int i = m.IMeio;
-        var lin = new List<string[]>();
+        var lin = new List<Cel[]>(); var termos = new List<string[]>();
         for (int g = 0; g < rp.Grupos.Count; g++)
         {
             var gr = rp.Grupos[g]; var s = m.Grupos[g];
             double tot = gr.SigmaPi > 0 ? 100 * (1 - s.SigmaInf[i] / gr.SigmaPi) : 0;
+            string nomeG = $"grupo {gr.Linha} (";
+            var kp1 = Item(m, "KP1", q => q.Descricao.Contains(nomeG)); var kp2 = Item(m, "KP2", q => q.Descricao.Contains(nomeG));
             lin.Add(new[]
             {
-                gr.Linha.ToString(CultureInfo.InvariantCulture), N(gr.SigmaPi, "0"), N(gr.PerdaAncoragem, "0.0"), N(gr.PerdaRelaxacaoInicial, "0.0"), N(gr.Sigma1, "0"),
-                N(s.PerdaEncurtamento[i], "0.0"), N(s.Sigma0[i], "0"), N(s.PerdaRetracao[i], "0.0"), N(s.PerdaFluencia[i], "0.0"), N(s.PerdaRelaxacao[i], "0.0"), N(s.SigmaInf[i], "0"), N(tot, "0.0"),
+                (Cel)gr.Linha.ToString(CultureInfo.InvariantCulture), PorItem(N(gr.SigmaPi, "0"), kp1), N(gr.PerdaAncoragem, "0.0"), N(gr.PerdaRelaxacaoInicial, "0.0"), N(gr.Sigma1, "0"),
+                N(s.PerdaEncurtamento[i], "0.0"), N(s.Sigma0[i], "0"), PorItem(kp2 == null ? "—" : $"{N(kp2.Valor, "0")} (x = {N(kp2.X, "0")})", kp2),
+                N(s.PerdaRetracao[i], "0.0"), N(s.PerdaFluencia[i], "0.0"), N(s.PerdaRelaxacao[i], "0.0"), N(s.SigmaInf[i], "0"), N(tot, "0.0"),
             });
+            var cg = s.Contas; var cm = m.Contas;
+            if (cg != null && cm != null)
+                termos.Add(new[]
+                {
+                    gr.Linha.ToString(CultureInfo.InvariantCulture), N(cg.Ey, "0.00"), N(cg.SigmaCp0g[i], "0.00"), N(cm.AlfaPj, "0.000"), N(cg.Psi1000Inf[i] * 100, "0.00"),
+                    N(cg.PsiInf[i] * 100, "0.00"), N(cg.Chi[i], "0.0000"), N(cm.Eta[i], "0.000"), N(cm.RhoP, "0.00000"), N(cm.AlfaP28, "0.000"), N(cg.Den[i], "0.0000"),
+                });
         }
-        var sb = new StringBuilder($"<h4>Tensões e perdas por grupo no meio do vão (x = {N(m.X[i], "0")} cm, MPa) — {H(m.Nome)}</h4>");
-        sb.Append(Tabela(new[] { "Grupo", "σpi", "Acomodação", "Relax. inicial", "σ1", "Encurt. elástico", "σp0", "Retração", "Fluência", "Relaxação", "σp∞", "Perda total %" }, lin,
-            numericas: Enumerable.Repeat(true, 12).ToList()));
+        var sb = new StringBuilder(Legenda());
+        sb.Append($"<h4>Tensões e perdas por grupo no meio do vão (x = {N(m.X[i], "0")} cm, MPa) — {H(m.Nome)}</h4>");
+        sb.Append(TabelaC(new[] { "Grupo", "σpi (KP1)", "Acomodação", "Relax. inicial", "σ1", "Encurt. elástico", "σp0", "σp0 máx. (KP2)", "Retração", "Fluência", "Relaxação", "σp∞", "Perda total %" }, lin,
+            numericas: Enumerable.Repeat(true, 13).ToList()));
+        if (termos.Count > 0)
+            sb.Append("<h4>Termos das perdas no meio do vão</h4>").Append(Tabela(new[] { "Grupo", "eg (cm)", "σc,g = σc,p0g (MPa)", "αp,j", "ψ1000 (%)", "ψ∞ (%)", "χ", "η", "ρp", "αp", "denominador" },
+                termos, numericas: Enumerable.Repeat(true, 11).ToList()));
         sb.Append("<h4>Forças no meio do vão</h4>").Append(Tabela(new[] { "Força", "Valor" }, new[]
         {
             new[] { "Pi (antes da liberação)", x.F(m.Pi[i], "0.0") }, new[] { "P0 (depois das perdas imediatas)", x.F(m.P0[i], "0.0") }, new[] { "P∞ (tempo infinito)", x.F(m.PInf[i], "0.0") },
             new[] { "Perda total Pi → P∞", N(m.PerdaTotalPctMeio, "0.0") + " %" },
         }, numericas: new[] { false, true }));
         sb.Append($"<p class=\"sub\">Perdas progressivas pelo processo simplificado (NBR 6118 9.6.3.4.2) com φ(t∞, t0) = {N(rp.Fluencia, "0.00")}, εcs = {N(rp.RetracaoPorMil, "0.000")} ‰ e espessura fictícia {N(rp.EspessuraFicticia, "0.#")} cm (Tabela 8.1); encurtamento elástico resolvido para todos os grupos juntos (9.6.3.3.2.1).</p>");
+        if (m.Contas != null)
+            sb.Append(PassoAPasso($"perdas de cada grupo no meio do vão ({m.Nome.ToLowerInvariant()})",
+                Enumerable.Range(0, rp.Grupos.Count).Select(g => PassoAPassoProtensao.PerdasGrupo(rp, m, g, i))));
         return sb.ToString();
     }
+
+    private static readonly (CombinacaoProtensao Cb, string Nome)[] NomesCombinacao =
+    {
+        (CombinacaoProtensao.Ato, "Ato da protensão (γp·P0)"), (CombinacaoProtensao.ConcretagemInicio, "Concretagem da capa (P0)"),
+        (CombinacaoProtensao.ConcretagemInfinito, "Concretagem da capa (P∞)"), (CombinacaoProtensao.Permanente, "Permanente (P∞)"),
+        (CombinacaoProtensao.Rara, "Rara"), (CombinacaoProtensao.Frequente, "Frequente"), (CombinacaoProtensao.QuasePermanente, "Quase permanente"),
+    };
 
     private static string AbaTensoes(Ctx x)
     {
         var rp = x.C.Calculo.Protensao;
-        var sb = new StringBuilder();
+        var sb = new StringBuilder(Legenda());
+        sb.Append($"<p class=\"sub\">Nível de protensão {rp.Nivel}: {(rp.Nivel == 3 ? "ELS-F na rara e ELS-D na frequente" : rp.Nivel == 2 ? "ELS-F na frequente e ELS-D na quase permanente" : "ELS-W (abertura de fissuras) na frequente — sem limite de tração nas tensões")}. " +
+                  "Nas combinações de serviço a verificação inclui a permanente sozinha (sem a carga variável). Passe o mouse numa célula colorida para ver o código e o limite.</p>");
         foreach (var m in rp.Modelos)
         {
             sb.Append($"<h4>{H(m.Nome)} — tensões normais (MPa, tração +)</h4>");
-            var lin = new List<string[]>();
-            foreach (var kv in m.Tensoes)
+            var lin = new List<Cel[]>();
+            foreach (var (cb, nome) in NomesCombinacao)
             {
-                string nome = kv.Key switch
+                if (!m.Tensoes.TryGetValue(cb, out var t)) continue;
+                int iTmax = Arg(t.Topo, true), iBmax = Arg(t.Base, true), iTmin = Arg(t.Topo, false), iBmin = Arg(t.Base, false);
+                Cel V(double[] a, int k, FibraTensao f, bool tracao) => PorLimites($"{N(a[k])} (x = {N(m.X[k], "0")})", m, cb, f, a[k], tracao);
+                Cel capa = new Cel("—", "", "", true);
+                if (t.TopoCapa != null && t.TopoCapa.Any(v => !double.IsNaN(v)))
                 {
-                    CombinacaoProtensao.Ato => "Ato da protensão (γp·P0)", CombinacaoProtensao.ConcretagemInicio => "Concretagem da capa (P0)", CombinacaoProtensao.ConcretagemInfinito => "Concretagem da capa (P∞)",
-                    CombinacaoProtensao.Permanente => "Permanente (P∞)", CombinacaoProtensao.Rara => "Rara", CombinacaoProtensao.Frequente => "Frequente", _ => "Quase permanente",
-                };
-                var t = kv.Value; int iTmax = Arg(t.Topo, true), iBmax = Arg(t.Base, true), iTmin = Arg(t.Topo, false), iBmin = Arg(t.Base, false);
-                lin.Add(new[]
+                    int iC = Arg(t.TopoCapa, false);
+                    capa = PorLimites($"{N(t.TopoCapa[iC])} (x = {N(m.X[iC], "0")})", m, cb, FibraTensao.TopoCapa, t.TopoCapa[iC], false);
+                }
+                lin.Add(new[] { (Cel)nome, V(t.Topo, iTmax, FibraTensao.Topo, true), V(t.Topo, iTmin, FibraTensao.Topo, false), V(t.Base, iBmax, FibraTensao.Base, true), V(t.Base, iBmin, FibraTensao.Base, false), capa });
+            }
+            sb.Append(TabelaC(new[] { "Combinação", "Topo: máx", "Topo: mín", "Base: máx", "Base: mín", "Topo da capa: mín" }, lin, numericas: new[] { false, true, true, true, true, true }));
+            // os limites deste modelo com o valor que governa cada um
+            var lims = new List<Cel[]>();
+            foreach (var l in m.LimitesTensao)
+            {
+                var (cb, i, v) = PassoAPassoProtensao.Governante(m, l);
+                if (i < 0) continue;
+                var k = l.Classe(v);
+                lims.Add(new[]
                 {
-                    nome, $"{N(t.Topo[iTmax])} (x = {N(m.X[iTmax], "0")})", $"{N(t.Topo[iTmin])} (x = {N(m.X[iTmin], "0")})",
-                    $"{N(t.Base[iBmax])} (x = {N(m.X[iBmax], "0")})", $"{N(t.Base[iBmin])} (x = {N(m.X[iBmin], "0")})",
-                    t.TopoCapa == null ? "—" : N(t.TopoCapa.Where(v => !double.IsNaN(v)).DefaultIfEmpty(double.NaN).Min()),
+                    (Cel)l.Codigo, l.Rotulo, PassoAPassoProtensao.NomeFibra(l.Fibra), string.Join(", ", l.Combinacoes.Select(PassoAPassoProtensao.NomeCombinacao)),
+                    new Cel($"{(l.Tracao ? "≤" : "≥")} {N(l.Limite)}", "", "", true),
+                    new Cel($"{N(v)} ({PassoAPassoProtensao.NomeCombinacao(cb)}, x = {N(m.X[i], "0")})", CriterioLimite.Css(k), CriterioLimite.Rotulo(k), true),
+                    new Cel(CriterioLimite.UsoTexto(l.Uso(v)), CriterioLimite.Css(k), "", true), l.Referencia,
                 });
             }
-            sb.Append(Tabela(new[] { "Combinação", "Topo: máx", "Topo: mín", "Base: máx", "Base: mín", "Topo da capa: mín" }, lin, numericas: new[] { false, true, true, true, true, true }));
+            if (lims.Count > 0)
+                sb.Append($"<h4>Limites verificados — {H(m.Nome)}</h4>").Append(TabelaC(new[] { "Código", "Limite", "Fibra", "Combinações", "Limite (MPa)", "Valor que governa (MPa)", "Uso", "Referência" },
+                    lims, numericas: new[] { false, false, false, false, true, true, true, false }));
+            if (m.Contas != null && m.LimitesTensao.Count > 0)
+                sb.Append(PassoAPasso($"decomposição da tensão que governa cada limite ({m.Nome.ToLowerInvariant()})",
+                    m.LimitesTensao.Select(l => PassoAPassoProtensao.TensaoQueGoverna(rp, m, l))));
         }
-        sb.Append(Tabela(new[] { "Limite", "Valor (MPa)", "Referência" }, new[]
+        sb.Append("<h4>Valores de referência</h4>").Append(Tabela(new[] { "Limite", "Valor (MPa)", "Referência" }, new[]
         {
             new[] { "Tração no ato: 1,2·fctm,j", N(rp.LimiteTracaoAto), "NBR 6118, 17.2.4.3.2 b" }, new[] { "Compressão no ato: 0,7·fckj", N(rp.LimiteCompressaoAto), "NBR 6118, 17.2.4.3.2 a" },
-            new[] { "ELS-F: α·fctk,inf", N(rp.Fctf), "NBR 6118, 13.4.2" }, new[] { "Compressão quase permanente: 0,45·fck", N(rp.LimiteCompressaoQP), "NBR 6118, 17.2.4.3.2" },
-            new[] { "Compressão frequente/rara: 0,6·fck", N(rp.LimiteCompressaoFrequente), "NBR 6118, 13.4.2" },
+            new[] { "ELS-F: α·fctk,inf", N(rp.Fctf), "NBR 6118, 13.4.2" }, new[] { "Compressão quase permanente: 0,45·fck", N(rp.LimiteCompressaoQP), "NBR 6118, 17.2.4.4.1" },
+            new[] { "Compressão frequente/rara: 0,6·fck", N(rp.LimiteCompressaoFrequente), "NBR 6118, 17.2.4.4.1" },
         }, numericas: new[] { false, true, false }));
         return sb.ToString();
     }
@@ -424,37 +575,56 @@ public static class RelatorioJanelaViga
 
     private static string AbaFlexao(Ctx x)
     {
-        var rp = x.C.Calculo.Protensao;
-        var sb = new StringBuilder();
+        var rp = x.C.Calculo.Protensao; var k = x.C.Dados.Coef;
+        var sb = new StringBuilder(Legenda());
         foreach (var m in rp.Modelos)
         {
             int i = m.IMeio;
-            sb.Append($"<h4>{H(m.Nome)}</h4>").Append(Tabela(new[] { "Grandeza", "Valor" }, new[]
+            var kp20 = Item(m, "KP20"); var kp21 = Item(m, "KP21"); var kp25 = Item(m, "KP25");
+            sb.Append($"<h4>{H(m.Nome)}</h4>").Append(TabelaC(new[] { "Grandeza", "Valor" }, new[]
             {
-                new[] { "MSd no meio do vão", x.M(m.MSd[i], "0.0") }, new[] { "MRd no meio (Ap + As) / só Ap", $"{x.M(m.MRdMeio, "0.0")} / {x.M(m.MRdMeioSoAp, "0.0")}" },
-                new[] { "MRd/MSd mínimo", $"{N(m.MRdSobreMSdMin, "0.00")} em x = {N(m.XMRdSobreMSdMin, "0")} cm" }, new[] { "x/d no meio", N(m.XdMeio, "0.000") },
-                new[] { "Md,mín = 0,8·W0·fctk,sup", x.M(m.MdMin, "0.0") }, new[] { "σpd da camada mais baixa no meio", N(m.SigmaPdMeio, "0") + " MPa" },
-                new[] { "σsd da passiva inferior no meio", m.SigmaSdPassiva == null || double.IsNaN(m.SigmaSdPassiva[i]) ? "—" : N(m.SigmaSdPassiva[i], "0") + " MPa" },
+                new Cel[] { "MSd no meio do vão", new Cel(x.M(m.MSd[i], "0.0"), "", "", true) },
+                new Cel[] { "MRd no meio (Ap + As) / só Ap", new Cel($"{x.M(m.MRdMeio, "0.0")} / {x.M(m.MRdMeioSoAp, "0.0")}", "", "", true) },
+                new Cel[] { "MSd ≤ MRd na seção de menor MRd/MSd (KP20)", PorItem(kp20 == null ? "—" : $"{x.M(kp20.Valor, "0.0")} ≤ {x.M(kp20.Limite, "0.0")} (x = {N(kp20.X, "0")} cm)", kp20) },
+                new Cel[] { "MRd/MSd mínimo", new Cel($"{N(m.MRdSobreMSdMin, "0.00")} em x = {N(m.XMRdSobreMSdMin, "0")} cm", "", "", true) },
+                new Cel[] { "x/d no meio (KP25)", PorItem($"{N(m.XdMeio, "0.000")} ≤ {N(kp25?.Limite ?? double.NaN, "0.00")}", kp25) },
+                new Cel[] { "MRd no meio ≥ Md,mín = 0,8·W0·fctk,sup (KP21)", PorItem($"{x.M(m.MRdMeio, "0.0")} ≥ {x.M(m.MdMin, "0.0")}", kp21) },
+                new Cel[] { "σpd da camada mais baixa no meio", new Cel(N(m.SigmaPdMeio, "0") + " MPa", "", "", true) },
+                new Cel[] { "σsd da passiva inferior no meio", new Cel(m.SigmaSdPassiva == null || double.IsNaN(m.SigmaSdPassiva[i]) ? "—" : N(m.SigmaSdPassiva[i], "0") + " MPa", "", "", true) },
             }, numericas: new[] { false, true }));
             if (m.SigmaPdCamadas != null)
                 sb.Append("<h4>Tensão de cada grupo no ELU, meio do vão</h4>").Append(Tabela(new[] { "Grupo", "y (cm)", "σpd (MPa)" },
-                    rp.Grupos.Select((g, k) => new[] { g.Linha.ToString(CultureInfo.InvariantCulture), N(g.Y, "0.#"), N(m.SigmaPdCamadas[k][i], "0") }), numericas: new[] { false, true, true }));
+                    rp.Grupos.Select((g, q) => new[] { g.Linha.ToString(CultureInfo.InvariantCulture), N(g.Y, "0.#"), N(m.SigmaPdCamadas[q][i], "0") }), numericas: new[] { false, true, true }));
             if (m.MRdNeg != null)
             {
-                int iN = Arg(m.MSdNeg, false);
-                sb.Append($"<p>Momento negativo: MSd,mín = {H(x.M(m.MSdNeg[iN], "0.0"))} (x = {N(m.X[iN], "0")} cm); MRd− = {H(x.M(m.MRdNeg[iN], "0.0"))}.</p>");
+                var kp23 = Item(m, "KP23"); var kp32 = Item(m, "KP32");
+                sb.Append(TabelaC(new[] { "Momento negativo", "Valor" }, new[]
+                {
+                    new Cel[] { "|MSd| ≤ MRd− (KP23)", PorItem(kp23 == null ? "—" : $"{x.M(kp23.Valor, "0.0")} ≤ {x.M(kp23.Limite, "0.0")} (x = {N(kp23.X, "0")} cm)", kp23) },
+                    new Cel[] { "x/d no negativo (KP32)", PorItem(kp32 == null ? "—" : $"{N(kp32.Valor, "0.000")} ≤ {N(kp32.Limite, "0.00")}", kp32) },
+                }, numericas: new[] { false, true }));
             }
             if (m.MRdConstrucao != null)
             {
-                int iC = Arg(m.MSdConstrucao, true);
-                sb.Append($"<p>Concretagem da capa (peça sozinha): MSd = {H(x.M(m.MSdConstrucao[iC], "0.0"))}, MRd = {H(x.M(m.MRdConstrucao[iC], "0.0"))} (x = {N(m.X[iC], "0")} cm).</p>");
+                var kp13 = Item(m, "KP13");
+                sb.Append(TabelaC(new[] { "Concretagem da capa (peça sozinha)", "Valor" }, new[]
+                {
+                    new Cel[] { "MSd ≤ MRd da peça (KP13)", PorItem(kp13 == null ? "—" : $"{x.M(kp13.Valor, "0.0")} ≤ {x.M(kp13.Limite, "0.0")} (x = {N(kp13.X, "0")} cm)", kp13) },
+                }, numericas: new[] { false, true }));
             }
+            if (m.Contas != null) sb.Append(PassoAPasso($"ELU de flexão na seção que governa ({m.Nome.ToLowerInvariant()})", new[] { PassoAPassoProtensao.FlexaoQueGoverna(rp, m, k.GamaG, k.GamaQ) }));
         }
-        sb.Append(Tabela(new[] { "Armadura passiva necessária (envoltória)", "cm²" }, new[]
+        // a armadura passiva: a pior verificação entre os modelos (a mesma da aba Verificações)
+        ItemVerificacao PiorItem(string cod) => rp.Modelos.SelectMany(q => q.Itens).Where(q => q.Codigo == cod).OrderByDescending(q => q.Ok == false ? 1 : 0).ThenByDescending(q => q.Utilizacao).FirstOrDefault();
+        var k22 = PiorItem("KP22"); var k7 = PiorItem("KP7"); var k8 = PiorItem("KP8"); var k24 = PiorItem("KP24"); var k33 = PiorItem("KP33");
+        sb.Append(TabelaC(new[] { "Armadura passiva necessária (envoltória)", "cm²" }, new[]
         {
-            new[] { "Inferior, ELU com as cordoalhas (com Md,mín e construção)", N(rp.AsPassivaNec, "0.00") }, new[] { "Inferior, tração no ato", N(rp.AsAtoBase, "0.00") },
-            new[] { "Superior, tração no ato", N(rp.AsAtoTopo, "0.00") }, new[] { "Superior, momento negativo", N(rp.AsNegNec, "0.00") },
-            new[] { "Considerada no cálculo: inferior / superior", $"{N(rp.Passiva.As, "0.00")} / {N(rp.Passiva.AsSup, "0.00")}" },
+            new Cel[] { "Inferior, ELU com as cordoalhas (com Md,mín e construção) — KP22", PorItem($"{N(rp.AsPassivaNec, "0.00")} (tem {N(rp.Passiva.As, "0.00")})", k22) },
+            new Cel[] { "Inferior, tração no ato — KP8", PorItem($"{N(rp.AsAtoBase, "0.00")} (tem {N(rp.Passiva.As, "0.00")})", k8) },
+            new Cel[] { "Superior, tração no ato — KP7", PorItem($"{N(rp.AsAtoTopo, "0.00")} (tem {N(rp.Passiva.AsSup, "0.00")})", k7) },
+            new Cel[] { "Superior, momento negativo — KP24", PorItem($"{N(rp.AsNegNec, "0.00")} (tem {N(rp.Passiva.AsSup, "0.00")})", k24) },
+            new Cel[] { "Taxa mínima As + Ap ≥ 0,15 %·Ac — KP33", PorItem(k33 == null ? "—" : $"{N(k33.Valor, "0.00")} ≥ {N(k33.Limite, "0.00")}", k33) },
+            new Cel[] { "Considerada no cálculo: inferior / superior", new Cel($"{N(rp.Passiva.As, "0.00")} / {N(rp.Passiva.AsSup, "0.00")}", "", "", true) },
         }, numericas: new[] { false, true }));
         return sb.ToString();
     }
@@ -468,53 +638,91 @@ public static class RelatorioJanelaViga
         return alvo.Select(a => { int b = 0; for (int i = 1; i < xs.Length; i++) if (Math.Abs(xs[i] - a) < Math.Abs(xs[b] - a)) b = i; return b; }).Distinct().OrderBy(i => i).ToList();
     }
 
+    /// <summary>VSd ≤ VRd2 numa estação, com o critério da KP26 (VSd ≤ VRd2, sem tolerância).</summary>
+    private static Cel PorBielas(string texto, ProtensaoModelo m, int i)
+    {
+        double uso = m.VSd[i] / m.VRd2[i];
+        var k = CriterioLimite.Classe(m.VSd[i] <= m.VRd2[i], uso);
+        return new Cel(texto, CriterioLimite.Css(k), $"KP26: VSd/VRd2 = {N(uso, "0.00")} — {CriterioLimite.Rotulo(k)}", true);
+    }
+
     private static string AbaCisalhamento(Ctx x)
     {
-        var rp = x.C.Calculo.Protensao; var sb = new StringBuilder();
+        var rp = x.C.Calculo.Protensao; var sb = new StringBuilder(Legenda());
         foreach (var m in rp.Modelos)
         {
+            var kp26 = Item(m, "KP26");
             sb.Append($"<h4>{H(m.Nome)} — VSd/VRd2 máx. = {N(m.VSdSobreVRd2Max, "0.00")} em x = {N(m.XVSdSobreVRd2Max, "0")} cm</h4>");
-            sb.Append(Tabela(new[] { "x (cm)", "VSd", "VRd2", "Vc0", "M0", "Vc", "Asw/s (cm²/m)", "d (cm)", "bw (cm)" },
-                Estacoes(m).Select(i => new[] { N(m.X[i], "0"), x.F(m.VSd[i], "0.0"), x.F(m.VRd2[i], "0.0"), m.Vc0 == null ? "—" : x.F(m.Vc0[i], "0.0"),
-                    m.M0 == null ? "—" : x.M(m.M0[i], "0.0"), x.F(m.Vc[i], "0.0"), N(m.Asw[i], "0.00"), N(m.AlturaUtil[i], "0.0"), N(m.Bw[i], "0.0") }),
-                numericas: Enumerable.Repeat(true, 9).ToList()));
+            var ct = m.Contas;
+            sb.Append(TabelaC(new[] { "x (cm)", "VSd", "VRd2", "VSd/VRd2", "Vc0", "M0", "MSd (do Vc)", "Vc", "Asw/s cortante", "Asw/s mínimo", "Asw/s (cm²/m)", "d (cm)", "bw (cm)" },
+                Estacoes(m).Select(i => new[]
+                {
+                    (Cel)N(m.X[i], "0"), PorBielas(x.F(m.VSd[i], "0.0"), m, i), x.F(m.VRd2[i], "0.0"), PorBielas(N(m.VSd[i] / m.VRd2[i], "0.00"), m, i),
+                    m.Vc0 == null ? "—" : x.F(m.Vc0[i], "0.0"), m.M0 == null ? "—" : x.M(m.M0[i], "0.0"), ct == null ? "—" : x.M(ct.MSdVc[i] / 100, "0.0"), x.F(m.Vc[i], "0.0"),
+                    ct == null ? "—" : N(ct.AswCortante[i] * 100, "0.00"), ct == null ? "—" : N(ct.AswMinimo[i] * 100, "0.00"), N(m.Asw[i], "0.00"), N(m.AlturaUtil[i], "0.0"), N(m.Bw[i], "0.0"),
+                }), numericas: Enumerable.Repeat(true, 13).ToList()));
+            if (ct != null) sb.Append(PassoAPasso($"cisalhamento na seção que governa ({m.Nome.ToLowerInvariant()})", PassoAPassoProtensao.CortanteQueGoverna(rp, m)));
         }
-        sb.Append("<p class=\"sub\">Modelo I (NBR 6118 17.4.2.2), Vc = Vc0·(1 + M0/MSd,máx) ≤ 2·Vc0 com M0 pela protensão (0,9·P∞); bw = menor largura ao longo de d.</p>");
+        // estribos propostos × o necessário com torção e suspensão (KP27, do cálculo da viga)
+        var kp27 = x.C.Calculo.Verificacoes.FirstOrDefault(v => v.Codigo == "KP27");
+        if (kp27 != null)
+        {
+            var k = kp27.Situacao == SituacaoVerificacao.NaoAtende ? ClasseLimite.NaoAtende : CriterioLimite.Classe(true, kp27.Uso);
+            sb.Append(TabelaC(new[] { "Estribos propostos × necessário com a protensão, a torção e a suspensão (KP27)", "Valor" }, new[]
+            {
+                new Cel[] { H(kp27.Descricao), new Cel($"{kp27.Valor} {kp27.Limite}", CriterioLimite.Css(k), CriterioLimite.Rotulo(k), true) },
+            }, numericas: new[] { false, true }));
+        }
+        sb.Append("<p class=\"sub\">Modelo I (NBR 6118 17.4.2.2), Vc = Vc0·(1 + M0/MSd,máx) ≤ 2·Vc0 com M0 pela protensão (0,9·P∞); bw = menor largura ao longo de d. " +
+                  "Asw/s = máx(cortante; mínimo), sem a torção e a suspensão (essas entram na KP27).</p>");
         return sb.ToString();
     }
 
     private static string AbaFissuras(Ctx x)
     {
-        var rp = x.C.Calculo.Protensao; var sb = new StringBuilder();
+        var rp = x.C.Calculo.Protensao; var sb = new StringBuilder(Legenda());
         foreach (var m in rp.Modelos)
         {
             double wk = m.Wk.Where(w => !double.IsNaN(w)).DefaultIfEmpty(0).Max();
-            sb.Append($"<h4>{H(m.Nome)} — wk máx. = {N(wk, "0.000")} mm (combinação frequente)</h4>");
+            var kp19 = Item(m, "KP19");
+            sb.Append($"<h4>{H(m.Nome)} — wk máx. = {N(wk, "0.000")} mm (combinação frequente){(kp19 == null ? " — informativo (no nível " + rp.Nivel + " valem as tensões)" : "")}</h4>");
             if (m.FissuraCritica.Count == 0) sb.Append("<p class=\"vazio\">Sem fissuração na combinação frequente (tração abaixo de α·fctk,inf) ou nível de protensão sem verificação de wk.</p>");
-            else sb.Append(Tabela(new[] { "Camada de controle", "x (cm)", "σs (MPa)", "Acr (cm²)", "ρr", "wk (mm)" },
-                m.FissuraCritica.Select(f => new[] { f.Nome + (f.Negativo ? " (negativo)" : ""), N(f.X, "0"), N(f.SigmaS, "0"), N(f.Acr, "0"), N(f.Rho, "0.0000"), N(f.Wk, "0.000") }),
-                numericas: new[] { false, true, true, true, true, true }));
+            else sb.Append(TabelaC(new[] { "Camada de controle", "x (cm)", "σs (MPa)", "Acr (cm²)", "ρr", "wk (mm)" },
+                m.FissuraCritica.Select(f => new[]
+                {
+                    (Cel)(f.Nome + (f.Negativo ? " (negativo)" : "")), N(f.X, "0"), N(f.SigmaS, "0"), N(f.Acr, "0"), N(f.Rho, "0.0000"),
+                    kp19 == null ? (Cel)N(f.Wk, "0.000")
+                                 : new Cel(N(f.Wk, "0.000"), CriterioLimite.Css(CriterioLimite.Classe(f.Wk <= 0.2 + 1e-9, f.Wk / 0.2)), "KP19: wk ≤ 0,2 mm", true),
+                }), numericas: new[] { false, true, true, true, true, true }));
+            if (m.FissuraCritica.Count > 0) sb.Append(PassoAPasso($"abertura de fissuras ({m.Nome.ToLowerInvariant()})", new[] { PassoAPassoProtensao.Fissuras(m) }));
         }
-        sb.Append("<h4>Fretagem nas pontas</h4>").Append(Tabela(new[] { "Grandeza", "Valor" }, new[]
+        var kp30 = x.C.Calculo.Verificacoes.FirstOrDefault(v => v.Codigo == "KP30");
+        sb.Append("<h4>Fretagem nas pontas</h4>").Append(TabelaC(new[] { "Grandeza", "Valor" }, new[]
         {
-            new[] { "Pi = Σ n·Ap·σ1 (cada ponta)", x.F(rp.ForcaFretagem, "0.0") }, new[] { "As = 0,04·Pi/fs (fs = 140 MPa)", N(rp.AsFretagem, "0.00") + " cm²" },
-            new[] { "Zona (h/4)", N(rp.ZonaFretagem, "0") + " cm" },
+            new Cel[] { "Pi = Σ n·Ap·σ1 (cada ponta)", new Cel(x.F(rp.ForcaFretagem, "0.0"), "", "", true) },
+            new Cel[] { "As = 0,04·Pi/fs (fs = 140 MPa = 14 kN/cm²)", new Cel(N(rp.AsFretagem, "0.00") + " cm²", kp30 == null ? "" : "c-conf", "KP30: conferir os estribos detalhados na zona", true) },
+            new Cel[] { "Zona (h/4)", new Cel(N(rp.ZonaFretagem, "0") + " cm", "", "", true) },
         }, numericas: new[] { false, true }));
         return sb.ToString();
     }
 
     private static string AbaFlechas(Ctx x)
     {
-        var rp = x.C.Calculo.Protensao; var sb = new StringBuilder();
-        var lin = new List<string[]>();
+        var rp = x.C.Calculo.Protensao; var sb = new StringBuilder(Legenda());
+        var lin = new List<Cel[]>();
         foreach (var m in rp.Modelos)
         {
             double l = m.Xb - m.Xa;
             int ia = Arg(m.FlechaAto, false), it = Arg(m.FlechaInfinita.Select(Math.Abs).ToArray(), true), iq = Arg(m.FlechaVariavel.Select(Math.Abs).ToArray(), true);
-            lin.Add(new[] { m.Nome, $"{N(m.FlechaAto[ia] * 10, "0.0")} (x = {N(m.X[ia], "0")})", N(m.FlechaImediata[it] * 10, "0.0"), $"{N(m.FlechaInfinita[it] * 10, "0.0")} ≤ {N(l / 250 * 10, "0.0")}",
-                $"{N(m.FlechaVariavel[iq] * 10, "0.0")} ≤ {N(l / 350 * 10, "0.0")}" });
+            var kp28 = Item(m, "KP28"); var kp29 = Item(m, "KP29");
+            lin.Add(new[]
+            {
+                (Cel)m.Nome, new Cel($"{N(m.FlechaAto[ia] * 10, "0.0")} (x = {N(m.X[ia], "0")})", "", "", true), new Cel(N(m.FlechaImediata[it] * 10, "0.0"), "", "", true),
+                PorItem(kp28 == null ? $"{N(m.FlechaInfinita[it] * 10, "0.0")} ≤ {N(l / 250 * 10, "0.0")}" : $"{N(kp28.Valor * 10, "0.0")} ≤ {N(kp28.Limite * 10, "0.0")} (x = {N(kp28.X, "0")})", kp28),
+                PorItem(kp29 == null ? $"{N(m.FlechaVariavel[iq] * 10, "0.0")} ≤ {N(l / 350 * 10, "0.0")}" : $"{N(kp29.Valor * 10, "0.0")} ≤ {N(kp29.Limite * 10, "0.0")} (x = {N(kp29.X, "0")})", kp29),
+            });
         }
-        sb.Append(Tabela(new[] { "Modelo", "Ato (contraflecha −)", "Imediata (qp)", "t∞ (qp) ≤ ℓ/250", "Variável ≤ ℓ/350" }, lin, numericas: new[] { false, true, true, true, true }));
+        sb.Append(TabelaC(new[] { "Modelo", "Ato (contraflecha −)", "Imediata (qp)", "|t∞| (qp) ≤ ℓ/250 — KP28", "|variável| ≤ ℓ/350 — KP29" }, lin, numericas: new[] { false, true, true, true, true }));
         if (rp.ModeloDaFlecha is { } mf)
         {
             int im = mf.IMeio;
@@ -525,7 +733,7 @@ public static class RelatorioJanelaViga
             }, numericas: new[] { false, true, true, true }));
         }
         sb.Append($"<p class=\"sub\">Flechas em mm (para baixo +). Na viga protendida, a flecha é a do cálculo da protensão (P0 + PP no ato; P∞ com as perdas, PP + CP + ψ2·SC, no tempo infinito) — não a elástica das cargas da análise. " +
-                  $"t∞ = imediata × (1 + φ), φ = {N(rp.Fluencia, "0.00")} (pendente de confirmação, D55); rigidez equivalente de 17.3.2.1.1 onde a quase permanente fissura.</p>");
+                  $"t∞ = imediata × (1 + φ), φ = {N(rp.Fluencia, "0.00")} (simplificação a confirmar com o engenheiro); rigidez equivalente de 17.3.2.1.1 onde a quase permanente fissura.</p>");
         return sb.ToString();
     }
 
@@ -536,10 +744,17 @@ public static class RelatorioJanelaViga
         foreach (var m in rp.Modelos)
             foreach (var (lado, q) in new[] { ("esquerdo", m.ReacaoE), ("direito", m.ReacaoD) })
                 lin.Add(new[] { m.Nome, lado, x.F(q.G), x.F(q.Q), x.F(q.Hiper), x.F(q.Rd) });
-        var sb = new StringBuilder(Tabela(new[] { "Modelo", "Apoio", "G (perm.)", "Q (var.)", "Hiperestático (P∞)", "Rd (ELU)" }, lin,
+        var sb = new StringBuilder(Legenda());
+        sb.Append(Tabela(new[] { "Modelo", "Apoio", "G (perm.: PP + CP da análise)", "Q (var.)", "Hiperestático (P∞)", "Rd (ELU)" }, lin,
             numericas: new[] { false, false, true, true, true, true }));
-        sb.Append("<h4>Ancoragem nos apoios (18.3.2.4 b)</h4>").Append(Tabela(new[] { "Modelo", "Apoio", "Rst = (aℓ/d)·Vd", "Fp das cordoalhas", "As que falta (cm²)" },
-            rp.Modelos.SelectMany(m => new[] { ("esquerdo", m.AncoragemE), ("direito", m.AncoragemD) }.Select(t => new[] { m.Nome, t.Item1, x.F(t.Item2.Rst), x.F(t.Item2.Fp), N(t.Item2.AsFalta, "0.00") })),
+        sb.Append("<p class=\"sub\">G = reação das permanentes que a protensão usa: o caso PP da análise (peça e laje) e o caso CP. O peso do 2º estágio só está aí se estiver nesses casos da análise (confira com as cargas do passo 1 da memória).</p>");
+        sb.Append("<h4>Ancoragem nos apoios (18.3.2.4 b)</h4>").Append(TabelaC(new[] { "Modelo", "Apoio", "Rst = (aℓ/d)·Vd", "Fp das cordoalhas", "As que falta (cm²) — KP31" },
+            rp.Modelos.SelectMany(m => new[] { ("esquerdo", m.AncoragemE), ("direito", m.AncoragemD) }.Select(t =>
+            {
+                var it = Item(m, "KP31", q => q.Descricao.Contains(t.Item1));
+                return new[] { (Cel)m.Nome, t.Item1, new Cel(x.F(t.Item2.Rst), "", "", true), new Cel(x.F(t.Item2.Fp), "", "", true),
+                    it == null ? new Cel(N(t.Item2.AsFalta, "0.00") + " (ponta com dente)", "", "", true) : PorItem($"{N(t.Item2.AsFalta, "0.00")} (tem {N(it.Valor, "0.00")})", it) };
+            })),
             numericas: new[] { false, false, true, true, true }));
         return sb.ToString();
     }
@@ -562,31 +777,41 @@ public static class RelatorioJanelaViga
         var cab = new List<string> { "x (cm)", "P0", "P∞", "e (cm)", "σ ato topo", "σ ato base", "σ freq. topo", "σ freq. base", "MSd", "MRd", "x/d" };
         cab.AddRange(rp.Grupos.Select(g => $"σpd G{g.Linha}"));
         cab.AddRange(new[] { "VSd", "VRd2", "Vc0", "M0", "Vc", "Asw/s", "wk (mm)", "δ ato (mm)", "δ t∞ (mm)" });
+        var kp19 = Item(m, "KP19");
         var lin = est.Select(i =>
         {
             var s = m.NaSecao(i);
-            var l = new List<string> { N(s.X, "0"), x.F(s.P0, "0.0"), x.F(s.PInf, "0.0"), N(s.Excentricidade, "0.0") };
-            (double T, double B, double C) Tn(CombinacaoProtensao cb) => s.Tensoes.TryGetValue(cb, out var t) ? t : (double.NaN, double.NaN, double.NaN);
-            l.AddRange(new[] { N(Tn(CombinacaoProtensao.Ato).T), N(Tn(CombinacaoProtensao.Ato).B), N(Tn(CombinacaoProtensao.Frequente).T), N(Tn(CombinacaoProtensao.Frequente).B),
-                x.M(s.MSd, "0.0"), x.M(s.MRd, "0.0"), N(s.Xd, "0.000") });
-            l.AddRange(s.SigmaPdPorGrupo.Select(q => N(q, "0")));
-            l.AddRange(new[] { x.F(s.VSd, "0.0"), x.F(s.VRd2, "0.0"), x.F(s.Vc0, "0.0"), x.M(s.M0, "0.0"), x.F(s.Vc, "0.0"), N(s.Asw, "0.00"), N(s.Wk, "0.000"),
+            var l = new List<Cel> { N(s.X, "0"), x.F(s.P0, "0.0"), x.F(s.PInf, "0.0"), N(s.Excentricidade, "0.0") };
+            double Tn(CombinacaoProtensao cb, bool topo) => s.Tensoes.TryGetValue(cb, out var t) ? (topo ? t.Topo : t.Base) : double.NaN;
+            Cel Sg(CombinacaoProtensao cb, bool topo) { double v = Tn(cb, topo); return PorLimites(N(v), m, cb, topo ? FibraTensao.Topo : FibraTensao.Base, v, null); }
+            l.AddRange(new[] { Sg(CombinacaoProtensao.Ato, true), Sg(CombinacaoProtensao.Ato, false), Sg(CombinacaoProtensao.Frequente, true), Sg(CombinacaoProtensao.Frequente, false) });
+            // MSd ≤ MRd com o critério da KP20 (estações com MSd > 0, a partir da 2ª)
+            var kM = i >= 1 && m.MSd[i] > 0 ? CriterioLimite.Classe(m.MSd[i] <= m.MRd[i], m.MSd[i] / m.MRd[i]) : ClasseLimite.Neutro;
+            string tM = kM == ClasseLimite.Neutro ? "" : $"KP20: MSd/MRd = {N(m.MSd[i] / m.MRd[i], "0.00")} — {CriterioLimite.Rotulo(kM)}";
+            l.AddRange(new[] { new Cel(x.M(s.MSd, "0.0"), CriterioLimite.Css(kM), tM, true), new Cel(x.M(s.MRd, "0.0"), CriterioLimite.Css(kM), tM, true), (Cel)N(s.Xd, "0.000") });
+            l.AddRange(s.SigmaPdPorGrupo.Select(q => (Cel)N(q, "0")));
+            l.AddRange(new[] { PorBielas(x.F(s.VSd, "0.0"), m, i), PorBielas(x.F(s.VRd2, "0.0"), m, i), (Cel)x.F(s.Vc0, "0.0"), x.M(s.M0, "0.0"), x.F(s.Vc, "0.0"), N(s.Asw, "0.00"),
+                kp19 == null || double.IsNaN(s.Wk) ? (Cel)N(s.Wk, "0.000") : new Cel(N(s.Wk, "0.000"), CriterioLimite.Css(CriterioLimite.Classe(s.Wk <= 0.2 + 1e-9, s.Wk / 0.2)), "KP19: wk ≤ 0,2 mm", true),
                 N(s.FlechaAto * 10, "0.0"), N(s.FlechaInfinita * 10, "0.0") });
-            return (IEnumerable<string>)l;
+            return (IEnumerable<Cel>)l;
         });
-        return $"<p class=\"sub\">{H(m.Nome)}; tensões em MPa (tração +), σpd em MPa.</p><div class=\"rolar\">" + Tabela(cab, lin, numericas: Enumerable.Repeat(true, cab.Count).ToList()) + "</div>";
+        var sb = new StringBuilder(Legenda());
+        sb.Append($"<p class=\"sub\">{H(m.Nome)}; tensões e σpd em MPa (tração +); P, V e M nas unidades da janela; e em cm; Asw/s em cm²/m; flechas em mm.</p>");
+        sb.Append("<div class=\"rolar\">").Append(TabelaC(cab, lin, cls: "tbv fixa1", numericas: Enumerable.Repeat(true, cab.Count).ToList())).Append("</div>");
+        sb.Append(MapaTensoesJanela.Html(x.C, rp, Estacoes(m)));
+        return sb.ToString();
     }
 
     private static string AbaHipoteses(Ctx x)
     {
         var rp = x.C.Calculo.Protensao;
         var sb = new StringBuilder("<h4>Hipóteses adotadas</h4>").Append(Lista(rp.Hipoteses.Select(x.T)));
-        sb.Append("<h4>Pendências de decisão do engenheiro (D55)</h4>").Append(Lista(new[]
+        sb.Append("<h4>Escolhas a confirmar com o engenheiro</h4>").Append(Lista(new[]
         {
-            "1 tf = 10 kN na força das cordoalhas (no cálculo e no desenho).", "Fretagem com todas as cordoalhas (Pi = Σ n·Ap·σ1).",
+            "Fretagem com todas as cordoalhas (Pi = Σ n·Ap·σ1), também as isoladas.",
             "Flecha t∞ = imediata × (1 + φ).", "Ancoragem das cordoalhas até o eixo do apoio.",
         }));
-        sb.Append("<h4>Memória da protensão (P1 a P11)</h4>").Append(Passos(x, rp.Memoria));
+        sb.Append("<p class=\"sub\">A memória de cálculo da protensão (P1 a P11), com as contas passo a passo, está na aba MEMORIAL.</p>");
         sb.Append("<h4>Referências</h4>").Append(Lista(new[]
         {
             "ABNT NBR 6118:2023 — Projeto de estruturas de concreto (9.4.5, 9.6, 13.4, 17.2, 17.3, 17.4, 18.3, 21.2).", "ABNT NBR 9062:2017 — Projeto e execução de estruturas de concreto pré-moldado.",
@@ -617,8 +842,24 @@ public static class RelatorioJanelaViga
           .Append(Lista(res["fretagem"]["textos"].Itens.Select(q => q.Texto))).Append("</section>");
         sb.Append("<section class=\"pg\">").Append(res["relatorio"]["cabecalho"].Texto).Append("</section>");
         foreach (var a in res["relatorio"]["abas"].Itens)
-            sb.Append($"<section class=\"pg\"><h2>{H(a["titulo"].Texto)}</h2>{a["html"].Texto}</section>");
+            sb.Append($"<section class=\"pg\"><h2>{H(a["titulo"].Texto)}</h2>{ParaExportar(a["html"].Texto)}</section>");
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// O HTML de uma aba no relatório exportado (sem JavaScript): o passo a passo aberto e, no mapa de cores, só a situação e a seção padrão
+    /// (as outras, escondidas, saem do arquivo).
+    /// </summary>
+    internal static string ParaExportar(string html)
+    {
+        html = html.Replace("<details class=\"passos\">", "<details class=\"passos\" open>");
+        if (html.IndexOf("class=\"mapa\"", StringComparison.Ordinal) < 0) return html;
+        html = System.Text.RegularExpressions.Regex.Replace(html, "<div class=\"mapavar\" data-var=\"[^\"]*\" hidden>.*?<!--fimvar--></div>", "",
+            System.Text.RegularExpressions.RegexOptions.Singleline);
+        html = System.Text.RegularExpressions.Regex.Replace(html, "<div class=\"mapasec\" data-x=\"[^\"]*\" hidden><svg.*?</svg></div>", "",
+            System.Text.RegularExpressions.RegexOptions.Singleline);
+        return System.Text.RegularExpressions.Regex.Replace(html, "<div class=\"mapasel\">.*?</select></label></div>", "<p class=\"sub\">Relatório: a situação e a seção padrão (na janela, escolha outras).</p>",
+            System.Text.RegularExpressions.RegexOptions.Singleline);
     }
 
     /// <summary>Relatório em HTML autônomo (sem recurso externo), para ler e imprimir.</summary>

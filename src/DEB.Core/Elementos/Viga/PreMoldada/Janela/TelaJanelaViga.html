@@ -326,6 +326,36 @@ ul.pos{margin:2px 0 6px;padding-left:16px;columns:2;font-size:11px;color:var(--t
 .mem ol{margin:0 0 6px;padding-left:20px;line-height:1.5}
 .consid{line-height:1.55;padding-left:18px} .consid li{margin-bottom:4px}
 .avisos li{color:var(--conf)}
+/* D71: cores das tabelas (as da aba Verificações), legenda, passo a passo e mapa de cores */
+.tbv td.c-nao,.legcor .c-nao{color:var(--nao);font-weight:700;background:color-mix(in srgb,var(--nao) 13%,transparent)}
+.tbv td.c-conf,.legcor .c-conf{color:var(--conf);font-weight:700;background:color-mix(in srgb,var(--conf) 16%,transparent)}
+.legcor,.legcod{font-size:11px;color:var(--tx2);margin:2px 0 8px;line-height:1.5}
+.legcor span{padding:0 5px;border-radius:3px}
+details.passos{border:1px solid var(--line2);border-radius:4px;margin:8px 0 12px;padding:4px 10px 6px}
+details.passos>summary{cursor:pointer;font-weight:700;font-size:11.5px;color:var(--ac);padding:2px 0}
+.bconta{border-top:1px solid var(--line);margin-top:6px}
+.bconta h5{margin:7px 0 3px;font-size:11.5px}
+ol.contas{margin:0 0 6px;padding-left:22px;line-height:1.45;font-size:11.5px}
+ol.contas li{margin:2px 0}
+ol.contas li.txt{list-style:none;margin-left:-16px;color:var(--tx2)}
+ol.contas .cf{font-style:italic}
+ol.contas .cv{font-variant-numeric:tabular-nums}
+ol.contas .nota,ol.contas .nrm{color:var(--tx2)}
+ol.contas .sub{font-size:10.5px}
+.bconta .tbv{width:auto;margin:2px 0 6px}
+.mapa{margin-top:14px}
+.mapa [hidden]{display:none!important}
+.mapasel{display:flex;gap:14px;flex-wrap:wrap;margin:4px 0 8px;font-size:11.5px}
+.mapasel select{margin-left:4px}
+.mapalin{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.mapasecs{flex:0 0 360px;max-width:100%}
+.mapaelev{flex:1 1 520px;min-width:300px}
+.svgmapa{width:100%;height:auto;max-height:360px;background:#fff;border:1px solid var(--line);display:block}
+.svgelev{width:100%;height:auto;background:#fff;border:1px solid var(--line);display:block}
+.svgleg{width:100%;max-width:560px;height:auto;display:block;margin-top:6px;background:#fff}
+.tbv.fixa1 td:first-child,.tbv.fixa1 th:first-child{position:sticky;left:0;background:var(--bg3);z-index:1}
+.rel details.passos>summary{color:#1f6fd1}
+.tbv.curta{width:auto;min-width:min(640px,100%)}
 /* desenhos do núcleo (CAD) — espessuras em pixels, independentes do zoom */
 .fx line,.fx polyline,.fx polygon,.fx path,.fx rect,.fx circle{vector-effect:non-scaling-stroke;fill:none}
 .fx text{fill:var(--f-tx);font-family:Arial,"Segoe UI",sans-serif;stroke:none}

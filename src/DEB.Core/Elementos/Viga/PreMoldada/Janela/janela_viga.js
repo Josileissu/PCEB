@@ -534,6 +534,19 @@
     box_.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
     if (tab) tab.querySelectorAll('tbody tr').forEach(tr => { tr.hidden = b.dataset.f !== 'todas' && tr.dataset.sit !== b.dataset.f; });
   });
+  // mapa de cores da aba POR SEÇÃO (D71): o núcleo manda todas as variantes em SVG; aqui só mostra a escolhida (modelo, situação, seção x)
+  $('conteudoInf').addEventListener('change', e => {
+    const s = e.target.closest('select[data-mapa]'); if (!s) return;
+    const box = s.closest('.mapa'); if (!box) return;
+    const v = k => { const q = box.querySelector(`select[data-mapa="${k}"]`); return q ? q.value : ''; };
+    const m = v('m'), c = v('c'), xi = v('x');
+    box.querySelectorAll('.mapavar').forEach(d => {
+      const on = d.dataset.var === `${m}|${c}`; d.hidden = !on;
+      if (!on) return;
+      d.querySelectorAll('.mapasec').forEach(q => { q.hidden = q.dataset.x !== xi; });
+      d.querySelectorAll('[data-xm]').forEach(q => { if (q.getAttribute('data-xm') === xi) q.removeAttribute('hidden'); else q.setAttribute('hidden', ''); });
+    });
+  });
 
   // ================================================================== BOTÃO CORRIGIR (D66)
   // O núcleo devolve as estratégias que resolvem a verificação, cada uma com a viga já alterada: uma só é aplicada direto; com
