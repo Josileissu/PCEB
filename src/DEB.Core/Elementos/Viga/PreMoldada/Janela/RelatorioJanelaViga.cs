@@ -601,7 +601,9 @@ public static class RelatorioJanelaViga
                 var kp23 = Item(m, "KP23"); var kp32 = Item(m, "KP32");
                 sb.Append(TabelaC(new[] { "Momento negativo", "Valor" }, new[]
                 {
-                    new Cel[] { "|MSd| ≤ MRd− (KP23)", PorItem(kp23 == null ? "—" : $"{x.M(kp23.Valor, "0.0")} ≤ {x.M(kp23.Limite, "0.0")} (x = {N(kp23.X, "0")} cm)", kp23) },
+                    // D73: com capa não há KP23 (a negativa é a da capa, KP24)
+                    kp23 != null ? new Cel[] { "|MSd| ≤ MRd− (KP23)", PorItem($"{x.M(kp23.Valor, "0.0")} ≤ {x.M(kp23.Limite, "0.0")} (x = {N(kp23.X, "0")} cm)", kp23) }
+                        : new Cel[] { $"Negativa na capa (KP24, d = {N(m.DNegativaCapa, "0.0")} cm)", PorItem(m.AsNecNeg == null ? "—" : $"{N(m.AsNecNeg.Where(a => !double.IsNaN(a)).DefaultIfEmpty(0).Max(), "0.00")} cm²", Item(m, "KP24")) },
                     new Cel[] { "x/d no negativo (KP32)", PorItem(kp32 == null ? "—" : $"{N(kp32.Valor, "0.000")} ≤ {N(kp32.Limite, "0.00")}", kp32) },
                 }, numericas: new[] { false, true }));
             }
@@ -616,14 +618,16 @@ public static class RelatorioJanelaViga
             if (m.Contas != null) sb.Append(PassoAPasso($"ELU de flexão na seção que governa ({m.Nome.ToLowerInvariant()})", new[] { PassoAPassoProtensao.FlexaoQueGoverna(rp, m, k.GamaG, k.GamaQ) }));
         }
         // a armadura passiva: a pior verificação entre os modelos (a mesma da aba Verificações)
-        ItemVerificacao PiorItem(string cod) => rp.Modelos.SelectMany(q => q.Itens).Where(q => q.Codigo == cod).OrderByDescending(q => q.Ok == false ? 1 : 0).ThenByDescending(q => q.Utilizacao).FirstOrDefault();
+        ItemVerificacao PiorItem(string cod) => rp.Modelos.SelectMany(q => q.Itens).Where(q => q.Codigo == cod).OrderByDescending(q => q.Ok == false ? 1 : 0).ThenByDescending(q => q.Utilizacao)
+            .ThenByDescending(q => double.IsNaN(q.Limite) && !double.IsNaN(q.Valor) ? q.Valor : 0).FirstOrDefault();
         var k22 = PiorItem("KP22"); var k7 = PiorItem("KP7"); var k8 = PiorItem("KP8"); var k24 = PiorItem("KP24"); var k33 = PiorItem("KP33");
         sb.Append(TabelaC(new[] { "Armadura passiva necessária (envoltória)", "cm²" }, new[]
         {
             new Cel[] { "Inferior, ELU com as cordoalhas (com Md,mín e construção) — KP22", PorItem($"{N(rp.AsPassivaNec, "0.00")} (tem {N(rp.Passiva.As, "0.00")})", k22) },
             new Cel[] { "Inferior, tração no ato — KP8", PorItem($"{N(rp.AsAtoBase, "0.00")} (tem {N(rp.Passiva.As, "0.00")})", k8) },
             new Cel[] { "Superior, tração no ato — KP7", PorItem($"{N(rp.AsAtoTopo, "0.00")} (tem {N(rp.Passiva.AsSup, "0.00")})", k7) },
-            new Cel[] { "Superior, momento negativo — KP24", PorItem($"{N(rp.AsNegNec, "0.00")} (tem {N(rp.Passiva.AsSup, "0.00")})", k24) },
+            new Cel[] { rp.Capa > 0 ? "Negativa da ligação, na capa (detalhar) — KP24" : "Superior, momento negativo — KP24",
+                PorItem(rp.Capa > 0 ? N(rp.AsNegNec, "0.00") : $"{N(rp.AsNegNec, "0.00")} (tem {N(rp.Passiva.AsSup, "0.00")})", k24) },
             new Cel[] { "Taxa mínima As + Ap ≥ 0,15 %·Ac — KP33", PorItem(k33 == null ? "—" : $"{N(k33.Valor, "0.00")} ≥ {N(k33.Limite, "0.00")}", k33) },
             new Cel[] { "Considerada no cálculo: inferior / superior", new Cel($"{N(rp.Passiva.As, "0.00")} / {N(rp.Passiva.AsSup, "0.00")}", "", "", true) },
         }, numericas: new[] { false, true }));

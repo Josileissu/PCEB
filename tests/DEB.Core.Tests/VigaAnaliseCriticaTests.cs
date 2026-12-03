@@ -210,6 +210,56 @@ public class VigaAnaliseCriticaTests
         Assert.Contains(r.Verificacoes, v => v.Codigo == "KP16" && v.Situacao == SituacaoVerificacao.NaoAtende && v.Dica.Contains("isole cordoalhas"));
     }
 
+    // ------------------------------------------------------------------ item 7: negativa da ligação na capa
+
+    [Fact]
+    public void NegativaNaCapa_Protendida_KP24PropoeAAreaNaCapa()
+    {
+        var v = Protendida(x => { x["SegEstagio"] = "Sim"; x["SegEstagioCapa"] = "10"; });
+        var e = new EntradaAnaliseViga { Rotulado = true, Semirrigido = true, AlfaRE = 0.1, AlfaRD = 0.1, ApoioE = 10, ApoioD = 10, VigaCP = 10, VigaSC = 8 };
+        var r = CalculoViga.Calcular(v, AnaliseViga.CargasParaCalculo(e, v), analise: AnaliseViga.Rodar(v, e));
+        // o porta-estribo da peça não confere mais o negativo com capa (antes: KP23 NÃO ATENDE com 0,62 cm² no topo da peça)
+        Assert.DoesNotContain(r.Verificacoes, q => q.Codigo == "KP23");
+        var kp24 = r.Verificacoes.Single(q => q.Codigo == "KP24");
+        Assert.Equal(SituacaoVerificacao.Conferir, kp24.Situacao);
+        Assert.Contains("capa", kp24.Descricao);
+        double asCapa = Numeros(kp24.Valor)[0];
+        Assert.True(asCapa > 0);
+        var semi = r.Protensao.Modelos.Single(m => m.AsNecNeg != null && m.AsNecNeg.Max() > 0);
+        Assert.Equal(semi.AsNecNeg.Max(), asCapa, 2);
+        // d até a armadura da capa: topo do 2º estágio (70 + 10) − (cobrimento + estribo + ø10/2)
+        double cob = v.Numero("CobTopo"), est = v.Numero("EstBitola") > 0 ? v.Numero("EstBitola") : 6.3;
+        Assert.Equal(80 - (cob + est / 10 + 0.5), semi.DNegativaCapa, 6);
+    }
+
+    [Fact]
+    public void NegativaNaCapa_ConcretoArmado_PropoeAAreaNaCapa()
+    {
+        var v = new ValoresTemplate(new TemplateVigaPreMoldada().Parametros);
+        v["B"] = "25"; v["H"] = "60"; v["L"] = "600"; v["ExtE"] = "Reta"; v["ExtD"] = "Reta"; v["Fck"] = "40";
+        v["SegEstagio"] = "Sim"; v["SegEstagioCapa"] = "10";
+        var e = new EntradaAnaliseViga { Rotulado = true, Semirrigido = true, AlfaRE = 0.5, AlfaRD = 0.5, ApoioE = 15, ApoioD = 15, VigaCP = 10, VigaSC = 8 };
+        var r = CalculoViga.Calcular(v, AnaliseViga.CargasParaCalculo(e, v), analise: AnaliseViga.Rodar(v, e));
+        var k22 = r.Verificacoes.Where(q => q.Codigo == "K22").ToList();
+        Assert.Equal(2, k22.Count);   // antes: só um aviso, sem conta
+        Assert.All(k22, q =>
+        {
+            Assert.Equal(SituacaoVerificacao.Conferir, q.Situacao);
+            Assert.Contains("na capa", q.Descricao);
+            Assert.True(Numeros(q.Valor)[0] > 0);
+        });
+        Assert.Contains(r.Avisos, a => a.StartsWith("Negativa da ligação na capa"));
+        var m5b = r.Memoria.Single(p => p.Titulo.StartsWith("5b.") && p.Titulo.Contains("capa"));
+        // conferência à mão (retângulo 25 cm comprimido no fundo, C40, CA-50): 0,85·fcd·b·0,8x·(d − 0,4x) = Md → As = 0,85·fcd·b·0,8x/fyd
+        var linha = m5b.Linhas.First(l => l.StartsWith("Ponta esquerda"));
+        var nums = Numeros(linha.Substring(linha.IndexOf("a maior área", StringComparison.Ordinal)));   // x, Md−, d, As
+        double md = Math.Abs(nums[1]) * 100, d = nums[2], fcd = 4.0 / 1.4, fyd = 50 / 1.15, b = 25;
+        double y = d - Math.Sqrt(d * d - 2 * md / (0.85 * fcd * b));   // y = 0,8·x, raiz da equação do 2º grau
+        double asMao = 0.85 * fcd * b * y / fyd;   // Md e d da memória já arredondados: 1 % de folga
+        Assert.InRange(nums[3], 0.99 * asMao, 1.01 * asMao);
+        Assert.Equal(60 + 10 - (v.Numero("CobTopo") + (v.Numero("EstBitola") > 0 ? v.Numero("EstBitola") : 6.3) / 10 + 0.5), d, 1);
+    }
+
     // ------------------------------------------------------------------ item 3: tolerância única
 
     [Fact]

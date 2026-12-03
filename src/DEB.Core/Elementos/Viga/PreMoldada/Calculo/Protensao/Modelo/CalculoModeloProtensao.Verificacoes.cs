@@ -212,12 +212,29 @@ internal sealed partial class CalculoModeloProtensao
         if (temNeg)
         {
             int iW2 = 0; double wR = double.PositiveInfinity;
-            for (int i = 0; i < n; i++) if (MSdNeg[i] < 0) { double rr = MRdN[i] / -MSdNeg[i]; if (rr < wR) { wR = rr; iW2 = i; } }
-            Add("KP23", "Flexão (ELU)", "Momento negativo: |MSd| ≤ MRd", -MSdNeg[iW2] / 100, MRdN[iW2] / 100, Ate(-MSdNeg[iW2], MRdN[iW2], true), "kN·m", iW2, "≤",
-                "NBR 6118, 17.2.2", $"Md− = {N(MSdNeg[iW2] / 100, "0.0")} kN·m (ligação semirrígida)", "Aumente a armadura superior (negativa).", "0.0");
             int iN = ArgMax(AsNecN); double needN = AsNecN[iN];
-            Add("KP24", "Flexão (ELU)", "Momento negativo: armadura superior ≥ As,nec", pas.AsSup, double.IsInfinity(needN) ? double.NaN : needN, double.IsInfinity(needN) ? false : Ate(pas.AsSup, needN, false),
-                "cm²", iN, double.IsInfinity(needN) ? "seção insuficiente" : "≥", "NBR 6118, 17.2.2", $"Md− = {N(MSdNeg[iN] / 100, "0.0")} kN·m", "Aumente a armadura superior (negativa).");
+            if (comp)
+            {
+                // D73 (A2.4): com capa, a negativa da ligação é a armadura da CAPA (d do fundo da peça até ela, a compressão no fundo da peça) e o
+                // programa não sabe o que vai detalhado lá — dimensiona e propõe a área (KP24, "conferir"); o porta-estribo da peça não entra (sem KP23).
+                // A ductilidade (KP32) sai com essa área, na seção do maior |Md−|.
+                iW2 = ArgMax(MSdNeg.Select(q => -q).ToArray());
+                Add("KP24", "Flexão (ELU)", $"Momento negativo da ligação: armadura na capa (d = {N(C.H - csCapa, "0.0")} cm, do fundo da peça à armadura da capa)",
+                    double.IsInfinity(needN) ? double.NaN : needN, double.NaN, double.IsInfinity(needN) ? false : (bool?)null, "cm²", iN,
+                    double.IsInfinity(needN) ? "seção insuficiente" : "detalhar na capa", "NBR 6118, 17.2.2 e 14.6.4.3",
+                    $"Md− = {N(MSdNeg[iN] / 100, "0.0")} kN·m (ligação semirrígida)",
+                    double.IsInfinity(needN) ? "A compressão no fundo da peça não equilibra o negativo: diminua o αR ou aumente a seção."
+                        : $"Detalhe As = {N(needN)} cm² de negativa na capa sobre o apoio (até onde o momento negativo acaba + aℓ + ℓb) e ancorada na ligação; " +
+                          "a rigidez da ligação (αR) não é conferida.");
+            }
+            else
+            {
+                for (int i = 0; i < n; i++) if (MSdNeg[i] < 0) { double rr = MRdN[i] / -MSdNeg[i]; if (rr < wR) { wR = rr; iW2 = i; } }
+                Add("KP23", "Flexão (ELU)", "Momento negativo: |MSd| ≤ MRd", -MSdNeg[iW2] / 100, MRdN[iW2] / 100, Ate(-MSdNeg[iW2], MRdN[iW2], true), "kN·m", iW2, "≤",
+                    "NBR 6118, 17.2.2", $"Md− = {N(MSdNeg[iW2] / 100, "0.0")} kN·m (ligação semirrígida)", "Aumente a armadura superior (negativa).", "0.0");
+                Add("KP24", "Flexão (ELU)", "Momento negativo: armadura superior ≥ As,nec", pas.AsSup, double.IsInfinity(needN) ? double.NaN : needN, double.IsInfinity(needN) ? false : Ate(pas.AsSup, needN, false),
+                    "cm²", iN, double.IsInfinity(needN) ? "seção insuficiente" : "≥", "NBR 6118, 17.2.2", $"Md− = {N(MSdNeg[iN] / 100, "0.0")} kN·m", "Aumente a armadura superior (negativa).");
+            }
             // a protensão comprime a zona comprimida do negativo: a ductilidade sai da seção com a menor folga
             Add("KP32", "Flexão (ELU)", "Ductilidade x/d no momento negativo", flexN[iW2].Xd, xdLim, Ate(flexN[iW2].Xd, xdLim, true), "", iW2, "≤", "NBR 6118, 14.6.4.3",
                 $"Md− = {N(MSdNeg[iW2] / 100, "0.0")} kN·m", "Aumente a altura da viga ou diminua a armadura negativa (menos engastamento).", "0.000");

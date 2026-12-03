@@ -210,6 +210,11 @@ public sealed class ProtensaoModelo
     /// <summary>Armadura passiva inferior necessária no ELU (cm²) e a superior do momento negativo (cm²; null sem negativo).</summary>
     public double[] AsNec { get; set; }
     public double[] AsNecNeg { get; set; }
+    /// <summary>
+    /// Com capa (D73): altura útil da negativa da ligação, do fundo da peça à armadura da capa (cm); a <see cref="AsNecNeg"/> é a dessa
+    /// armadura. 0 sem capa (a negativa é a superior da peça).
+    /// </summary>
+    public double DNegativaCapa { get; set; }
     /// <summary>Armadura para a tração no ato (cm²), no topo e na base.</summary>
     public double[] AsAtoTopo { get; set; }
     public double[] AsAtoBase { get; set; }

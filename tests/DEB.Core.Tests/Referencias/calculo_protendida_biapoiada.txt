@@ -4430,6 +4430,7 @@ r.Protensao.ModeloDaFlecha.DEfetiva[400] = 63.551899
 r.Protensao.ModeloDaFlecha.DEfetiva[401] = 63.551899
 r.Protensao.ModeloDaFlecha.DEfetiva[402] = 63.551899
 r.Protensao.ModeloDaFlecha.DEfetiva.Count = 403
+r.Protensao.ModeloDaFlecha.DNegativaCapa = 0
 r.Protensao.ModeloDaFlecha.Excentricidade[0] = 28.3333333
 r.Protensao.ModeloDaFlecha.Excentricidade[1] = 30
 r.Protensao.ModeloDaFlecha.Excentricidade[2] = 30

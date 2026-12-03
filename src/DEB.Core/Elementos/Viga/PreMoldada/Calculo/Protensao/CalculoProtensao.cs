@@ -167,7 +167,8 @@ public static class CalculoProtensao
         });
         foreach (var grp in itens.GroupBy(i => (i.Codigo, i.Descricao)))
         {
-            var pior = grp.OrderByDescending(i => i.Ok == false ? 1 : 0).ThenByDescending(i => i.Utilizacao).First();
+            var pior = grp.OrderByDescending(i => i.Ok == false ? 1 : 0).ThenByDescending(i => i.Utilizacao)
+                .ThenByDescending(i => double.IsNaN(i.Limite) && !double.IsNaN(i.Valor) ? i.Valor : 0).First();   // sem limite (KP24 na capa, D73): a maior área
             r.Verificacoes.Add(Formatar(pior));
         }
         r.Verificacoes.Sort((a1, a2) => Ordem(a1.Codigo).CompareTo(Ordem(a2.Codigo)));
