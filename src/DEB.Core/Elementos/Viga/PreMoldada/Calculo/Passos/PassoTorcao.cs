@@ -150,7 +150,8 @@ internal static class PassoTorcao
             "A torção de equilíbrio precisa de vínculo no apoio: confira a ligação e a estabilidade na montagem."));
         r.Verificacoes.Add(K("K20", "Torção", "Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto", "detalhe da armação", "18.3.4",
             true, "NBR 6118, 18.3.4", SituacaoVerificacao.Conferir,
-            "Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho)."));
+            "O estribo da peça (fechado ou duplo) já sai com ganchos a 45° (ponta reta 5φt ≥ 5 cm, 9.4.6.1 a); confira a barra em cada canto e o " +
+            "gancho dos outros estribos da viga (dente, nervura, aba, ressalto), ainda de 90° no desenho."));
         m10.Linhas.Add($"No meio do Md máximo a torção vale {N(tdMeio / 100, "0.00")} kN·m. " +
                        $"A ligação no apoio deve resistir a Td = {N(r.TdMax, "0.00")} kN·m (NBR 9062).");
         r.Memoria.Add(m10);
@@ -208,6 +209,14 @@ internal static class PassoTorcao
             "NBR 6118, 17.7.2.2", dica: "Aumente a largura da alma — na torção é o mais eficiente; aumentar a altura ajuda pouco."));
     }
 
+    /// <summary>
+    /// Como o estribo da peça entra na torção (memória): fechado ou duplo (D72), os dois com ganchos a 45° — decisão do engenheiro de 03/12/2026,
+    /// NBR 6118 18.3.4 (<see cref="TemplateVigaPreMoldada.GanchoEstriboPeca"/>); o duplo fecha o contorno pelos dois retornos de topo.
+    /// </summary>
+    private static string EstriboDaPecaNaTorcao(ContextoCalculoViga c) => TemplateVigaPreMoldada.EstriboDaPecaDuplo(c.V)
+        ? "o estribo da peça (duplo: fecha o contorno pelos dois retornos de topo, de face a face, com as pontas em ganchos a 45°, 18.3.4)"
+        : "o estribo da peça (fechado, ganchos a 45°, 18.3.4)";
+
     /// <summary>Estribos: por ramo, cortante + torção (17.5.1.6 e 17.7.2.2), nas pontas.</summary>
     private static void Estribos(ContextoCalculoViga c, PassoMemoria m10, double vdCrit, double tdMax)
     {
@@ -219,7 +228,7 @@ internal static class PassoTorcao
         if (c.RamosNervura > 0 || c.EstriboAberto) { EstribosComNervura(c, m10, cortante, tdMax); return; }
         double ramoNec = Math.Max(c.AswMinimo, cortante + nRP * TorcaoViga.As90PorCm(st, tdMax, fywd)) / nRP;
         double ramoTem = A(phiEst) / sP;
-        m10.Linhas.Add($"Estribos (17.5.1.6): A90/s = Td/(2·Ae·fywd) = {N(r.As90, "0.00")} cm²/m por ramo; somado ao cortante (17.7.2.2): " +
+        m10.Linhas.Add($"Estribos (17.5.1.6): {EstriboDaPecaNaTorcao(c)}; A90/s = Td/(2·Ae·fywd) = {N(r.As90, "0.00")} cm²/m por ramo; somado ao cortante (17.7.2.2): " +
                        $"{N(ramoNec * 100, "0.00")} cm²/m por ramo ({nRP} ramos); " +
                        $"ø{N(phiEst, "0.#")} c/{N(sP, "0.#")} = {N(ramoTem * 100, "0.00")} cm²/m por ramo.");
         r.Verificacoes.Add(K("K15", "Torção", "Estribo por ramo nas pontas (cortante + torção)", $"{N(ramoTem * 100, "0.00")} cm²/m",
@@ -250,7 +259,7 @@ internal static class PassoTorcao
         bool cabe = precisaN <= nerv + 1e-12;
         var en = c.EstriboNervura;
         string pecaTxt = c.EstriboAberto ? $"o estribo da peça é {c.NomeEstriboSemTorcao}: não resiste à torção (só o fechado; 17.5.1.2 e 18.3.4), Ot = 0"
-                                         : $"o estribo da peça leva até Ot = {n}·A(ø)/s = {N(peca * 100, "0.00")} cm²/m";
+                                         : $"{EstriboDaPecaNaTorcao(c)} leva até Ot = {n}·A(ø)/s = {N(peca * 100, "0.00")} cm²/m";
         if (nN > 0)
         {
             var pn = c.NervuraNaTorcao(phi);

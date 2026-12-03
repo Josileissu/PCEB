@@ -1174,7 +1174,7 @@ r.Memoria[6].Linhas[2] = Torção presa nos dois apoios (a ligação resiste a e
 r.Memoria[6].Linhas[3] = Seção vazada equivalente da alma (17.5.1.4.1): A/u = 14·40/(2·(14 + 40)) = 5,2 cm; 2c1 = 7,5 cm > A/u: he = A/u = 5,2 cm e Ae pelos eixos das barras dos cantos → Ae = 6,5 × 32,5 = 210,9 cm²; ue = 78,0 cm.
 r.Memoria[6].Linhas[4] = Bielas (θ = 45°, o mesmo do modelo I): TRd,2 = 0,5·αv2·fcd·Ae·he = 13,12 kN·m (17.5.1.5).
 r.Memoria[6].Linhas[5] = Cortante com torção (17.7.2.2): Vd/VRd2 + Td/TRd2 = 328,8/325,4 + 57,83/13,12 = 5,42 ≤ 1.
-r.Memoria[6].Linhas[6] = Estribos (17.5.1.6): A90/s = Td/(2·Ae·fywd) = 31,54 cm²/m por ramo; somado ao cortante (17.7.2.2): 41,37 cm²/m por ramo (2 ramos); ø12,5 c/2,5 = 49,09 cm²/m por ramo.
+r.Memoria[6].Linhas[6] = Estribos (17.5.1.6): o estribo da peça (fechado, ganchos a 45°, 18.3.4); A90/s = Td/(2·Ae·fywd) = 31,54 cm²/m por ramo; somado ao cortante (17.7.2.2): 41,37 cm²/m por ramo (2 ramos); ø12,5 c/2,5 = 49,09 cm²/m por ramo.
 r.Memoria[6].Linhas[7] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 31,54 cm²/m; mínima 0,2·fctm/fywk·he = 0,73 cm²/m → por face: topo e fundo 2,05 cm², laterais 10,25 cm² cada; total 24,59 cm².
 r.Memoria[6].Linhas[8] = Faces laterais: 21 ø10 por face = 16,49 cm² ≥ 10,25 cm² (barras a até 35 cm, 18.3.4; entram como pele).
 r.Memoria[6].Linhas[9] = No meio do Md máximo a torção vale 0,00 kN·m. A ligação no apoio deve resistir a Td = 57,83 kN·m (NBR 9062).
@@ -1513,10 +1513,10 @@ r.Verificacoes[13].Solicitacao = Vd = 328,8 kN; Td = 57,83 kN·m
 r.Verificacoes[13].Valor = Td = 57,83 kN·m
 r.Verificacoes[14].Codigo = K20
 r.Verificacoes[14].Descricao = Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto
-r.Verificacoes[14].Dica = Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho).
+r.Verificacoes[14].Dica = O estribo da peça (fechado ou duplo) já sai com ganchos a 45° (ponta reta 5φt ≥ 5 cm, 9.4.6.1 a); confira a barra em cada canto e o gancho dos outros estribos da viga (dente, nervura, aba, ressalto), ainda de 90° no desenho.
 r.Verificacoes[14].Grupo = Cálculo — Torção
 r.Verificacoes[14].Limite = 18.3.4
-r.Verificacoes[14].Mensagem = Conferir (K20): Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto: detalhe da armação (limite 18.3.4) (NBR 6118, 18.3.4). Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho).
+r.Verificacoes[14].Mensagem = Conferir (K20): Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto: detalhe da armação (limite 18.3.4) (NBR 6118, 18.3.4). O estribo da peça (fechado ou duplo) já sai com ganchos a 45° (ponta reta 5φt ≥ 5 cm, 9.4.6.1 a); confira a barra em cada canto e o gancho dos outros estribos da viga (dente, nervura, aba, ressalto), ainda de 90° no desenho.
 r.Verificacoes[14].Referencia = NBR 6118, 18.3.4
 r.Verificacoes[14].Ressalva = 
 r.Verificacoes[14].Selo = CONFERIR

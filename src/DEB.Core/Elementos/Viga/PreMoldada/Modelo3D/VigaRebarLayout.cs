@@ -102,7 +102,7 @@ public static class VigaRebarLayout
         double ya0 = y0 + cobL + t / 2, ya1 = y0 + b - cobL - t / 2, za0 = z0 + cobF + t / 2;
         double za1 = z0 + h + TemplateVigaPreMoldada.CapaDosEstribos(v) - cobT - t / 2;   // nervura estreita (D70): o da peça fica nela
         bool aberto = TemplateVigaPreMoldada.EstriboDaPecaAberto(v);   // nervura estreita: sempre fechado (D70, 04/12/2026)
-        bool duplo = TemplateVigaPreMoldada.EstriboDaPecaDuplo(v);     // D72: aberto, com os retornos e os ganchos no desenho da barra
+        bool duplo = TemplateVigaPreMoldada.EstriboDaPecaDuplo(v);     // D72: aberto, com os retornos e os ganchos a 45° no desenho da barra
         bool fechado = !aberto && !duplo;
         // ponta das pernas do aberto: a saliência acima do topo; com 2º estágio, o topo da capa menos o cobrimento (D63, item 12)
         double zAberto = z0 + TemplateVigaPreMoldada.TopoEstribo(v, h);
@@ -113,13 +113,13 @@ public static class VigaRebarLayout
             if (aberto) return new List<Loc> { P(x, ea, zAberto), P(x, ea, za0), P(x, eb, za0), P(x, eb, zAberto) };
             if (duplo)
             {
-                // D72: o retorno de baixo (da perna direita) um φ abaixo do de cima, os ganchos de 90° a "afastamento" da perna do outro lado
-                var (lg, dg) = TemplateVigaPreMoldada.MedidasDuplo(v, cfg, eb - ea + t);
-                double zb = za1 - t;
+                // D72 (decisões de 03/12/2026): os dois retornos até o eixo da perna do outro lado (largura inteira), o de baixo (da perna
+                // direita) um φ abaixo do de cima, e os ganchos a 45° (dobra de 135°) para dentro, no eixo: ponta + raio do pino + φ/2
+                double g = (TemplateVigaPreMoldada.GanchoDuplo(v, cfg) - t / 2) * Math.Sqrt(0.5), zb = za1 - t;
                 return new List<Loc>
                 {
-                    P(x, ea + dg, zb - lg + t / 2), P(x, ea + dg, zb), P(x, eb, zb), P(x, eb, za0), P(x, ea, za0), P(x, ea, za1),
-                    P(x, eb - dg, za1), P(x, eb - dg, za1 - lg + t / 2),
+                    P(x, ea + g, zb - g), P(x, ea, zb), P(x, eb, zb), P(x, eb, za0), P(x, ea, za0), P(x, ea, za1),
+                    P(x, eb, za1), P(x, eb - g, za1 - g),
                 };
             }
             return new List<Loc> { P(x, ea, za0), P(x, eb, za0), P(x, eb, za1), P(x, ea, za1) };

@@ -214,7 +214,7 @@ Usa o contexto de desenho do pilar (`TemplatePilarPreMoldado.Ctx`, agora `intern
 - **Etapa 1 (forma, feita)**: planta e elevação com dentes Gerber do catálogo (`TipoDente`), furos de pino, alças, cotas,
   seções de forma, notas e produção. Autoteste: `tools\autoteste_autocad.ps1 -Comando ARMTESTEVIGA`.
 - **Etapa 2** (`ArmadurasViga.cs`): longitudinais em tabela desenhadas fora da forma com o rótulo da função, estribos por zona
-  (`CalculoFaixa`), SEÇÃO X-X - ARMADURA, forma do estribo (fechado, U com saliência para a capa ou duplo — U com os dois retornos de topo traspassados e ganchos, D72).
+  (`CalculoFaixa`), SEÇÃO X-X - ARMADURA, forma do estribo (fechado com ganchos a 45°, U com saliência para a capa ou duplo — U com os dois retornos de topo na largura inteira, um sobre o outro, e ganchos a 45°, D72).
 - **Etapa 3** (`DenteViga.cs`): armadura do dente pelo catálogo (estribos Gerber, suspensão, grampo, costura, tirante com barra
   soldada). **ARMDENTES** (`Paleta/FormConsolos.cs`, `Catalogos.Dentes`; config DataMember 70 `Dentes`; botão "Dentes" na paleta).
 - **Etapa 4** (`ItensViga.cs`): alça CP-190 até o fundo com detalhe 1:20; aviso de estabilidade lateral (NBR 9062 6.1.6);

@@ -4,6 +4,7 @@ using DEB.Core.Configuracao;
 using DEB.Core.Elementos.Viga.PreMoldada;
 using DEB.Core.Elementos.Viga.PreMoldada.Calculo;
 using DEB.Core.Calculo;
+using DEB.Core.Estribos;
 using DEB.Core.Modelo;
 using DEB.Core.Motor;
 using Xunit;
@@ -13,9 +14,10 @@ using VigaRebarLayout = DEB.Core.Elementos.Viga.PreMoldada.Modelo3D.VigaRebarLay
 namespace DEB.Core.Tests;
 
 /// <summary>
-/// D72 (pedido do engenheiro, 03/12/2026): estribo da peça "duplo (retorno)" — U com as duas pernas retornando por cima até o outro lado,
-/// uma sobre a outra, com gancho de 90° na ponta de cada retorno. Conta como fechado no cortante e na torção; com a nervura estreita do 2º
-/// estágio é aceito sem aviso.
+/// D72 (pedido do engenheiro, 03/12/2026): estribo da peça "duplo (retorno)" — U com as duas pernas retornando por cima até a face do outro
+/// lado (largura inteira), uma sobre a outra, com gancho a 45° na ponta de cada retorno, junto à perna do outro lado, por dentro (decisões
+/// do engenheiro de 03/12/2026, que também passam o fechado da peça para ganchos a 45°, NBR 6118 18.3.4). Conta como fechado no cortante e
+/// na torção; com a nervura estreita do 2º estágio é aceito sem aviso.
 /// </summary>
 [Collection("Pilar")]   // os templates usam os catálogos estáticos
 public class VigaEstriboDuploTests
@@ -61,28 +63,37 @@ public class VigaEstriboDuploTests
         var cfg = new ConfiguracaoArmadura();
         var v = Valores(Duplo);
         var e = Estribo(v, cfg, out _);
-        double w = 40 - 2 * v.Numero("CobLateral"), hh = 60 - v.Numero("CobFundo") - v.Numero("CobTopo"), phi = v.Numero("EstBitola") / 10;
-        var (lg, d) = TemplateVigaPreMoldada.MedidasDuplo(v, cfg, w);
-        Assert.True(lg > 0 && d > 0);
+        double w = 40 - 2 * v.Numero("CobLateral"), hh = 60 - v.Numero("CobFundo") - v.Numero("CobTopo"), bit = v.Numero("EstBitola"), phi = bit / 10;
+        double lg = TemplateVigaPreMoldada.GanchoDuplo(v, cfg);
+        // gancho a 45° pela configuração: ponta reta 5φt ≥ 5 cm (NBR 6118 9.4.6.1 a) + raio do pino + φ
+        Assert.Equal(FormatoSegmento.Gancho45, TemplateVigaPreMoldada.GanchoEstriboPeca);
+        Assert.Equal(Math.Max(5 * phi, 5) + cfg.Dobramento.DiametroPino(bit, v["EstAco"], true) / 2 + phi, lg, 6);
         // 0 gancho, 1 retorno de baixo, 2 perna direita, 3 fundo, 4 perna esquerda, 5 retorno de cima, 6 gancho
         Assert.Equal(8, e.Vertices.Count);
-        Assert.Equal(new[] { FormatoSegmento.Gancho90, FormatoSegmento.Linha, FormatoSegmento.Linha, FormatoSegmento.Linha, FormatoSegmento.Linha,
-                             FormatoSegmento.Linha, FormatoSegmento.Gancho90 }, e.Formatos);
+        Assert.Equal(new[] { FormatoSegmento.Gancho45, FormatoSegmento.Linha, FormatoSegmento.Linha, FormatoSegmento.Linha, FormatoSegmento.Linha,
+                             FormatoSegmento.Linha, FormatoSegmento.Gancho45 }, e.Formatos);
         Assert.Empty(e.Sobrepostos);   // os dois retornos contam inteiros
         var p = e.Vertices;
         // fundo e pernas
         Assert.Equal(w, p[2].X - p[4].X, 6);
         Assert.Equal(hh, p[5].Y - p[4].Y, 6);
         Assert.Equal(hh - phi, p[2].Y - p[3].Y, 6);
-        // retornos horizontais, sobrepostos (o de baixo um φ abaixo do de cima), de largura w − d, traspassados
+        // retornos horizontais, um sobre o outro (o de baixo um φ abaixo do de cima), cada um com a largura inteira w (até a face do outro lado)
         Assert.Equal(p[1].Y, p[2].Y, 6); Assert.Equal(p[5].Y, p[6].Y, 6);
         Assert.Equal(phi, p[5].Y - p[1].Y, 6);
-        Assert.Equal(w - d, p[2].X - p[1].X, 6); Assert.Equal(w - d, p[6].X - p[5].X, 6);
-        Assert.True(p[6].X > p[1].X);   // traspasse
-        // ganchos para baixo (para dentro da peça), a d da perna do outro lado, com o comprimento do gancho do fechado
-        Assert.Equal(p[0].X, p[1].X, 6); Assert.Equal(lg, p[1].Y - p[0].Y, 6); Assert.Equal(d, p[1].X - p[4].X, 6);
-        Assert.Equal(p[7].X, p[6].X, 6); Assert.Equal(lg, p[6].Y - p[7].Y, 6); Assert.Equal(d, p[2].X - p[6].X, 6);
-        // cotas: fundo, perna esquerda e retorno de cima
+        Assert.Equal(w, p[2].X - p[1].X, 6); Assert.Equal(w, p[6].X - p[5].X, 6);
+        Assert.Equal(p[4].X, p[1].X, 6); Assert.Equal(p[2].X, p[6].X, 6);
+        // ganchos a 45° (dobra de 135°) do canto da perna do outro lado, para dentro do núcleo, com o comprimento do gancho a 45° do fechado
+        double g = lg * Math.Sqrt(0.5);
+        Assert.Equal(g, p[0].X - p[1].X, 6); Assert.Equal(g, p[1].Y - p[0].Y, 6);
+        Assert.Equal(g, p[6].X - p[7].X, 6); Assert.Equal(g, p[6].Y - p[7].Y, 6);
+        Assert.True(p[0].X > p[4].X && p[0].X < p[2].X && p[0].Y > p[3].Y);
+        Assert.True(p[7].X > p[4].X && p[7].X < p[2].X && p[7].Y > p[3].Y);
+        // o mesmo gancho do fechado (a 45°, com o mesmo comprimento)
+        var f = Estribo(Valores(), cfg, out _);
+        Assert.Equal(new[] { FormatoSegmento.Gancho45, FormatoSegmento.Gancho45 }, f.Formatos.Where(Segmento.EhGancho));
+        Assert.Equal(lg, Math.Sqrt(Math.Pow(f.Vertices[0].X - f.Vertices[1].X, 2) + Math.Pow(f.Vertices[0].Y - f.Vertices[1].Y, 2)), 6);
+        // cotas: fundo, perna esquerda e retorno de cima (a largura inteira)
         Assert.Equal(new[] { 3, 4, 5 }, e.Cotados.OrderBy(i => i));
     }
 
@@ -94,18 +105,22 @@ public class VigaEstriboDuploTests
         var e = Estribo(v, cfg, out _);
         double w = 40 - 2 * v.Numero("CobLateral"), hh = 60 - v.Numero("CobFundo") - v.Numero("CobTopo");
         double bit = v.Numero("EstBitola"), phi = bit / 10;
-        var (lg, d) = TemplateVigaPreMoldada.MedidasDuplo(v, cfg, w);
-        // medidas externas: 2 retornos (w − d), pernas hh e hh − φ, fundo w, 2 ganchos; 4 cantos e 2 ganchos de 90° descontados (como no fechado)
-        double ext = 2 * (w - d) + hh + (hh - phi) + w + 2 * lg;
+        double lg = TemplateVigaPreMoldada.GanchoDuplo(v, cfg);
+        // medidas externas: 2 retornos w, pernas hh e hh − φ, fundo w, 2 ganchos a 45°; 4 cantos de 90° e 2 ganchos de 135° descontados
+        double ext = 3 * w + hh + (hh - phi) + 2 * lg;
         double pino = cfg.Dobramento.DiametroPino(bit, v["EstAco"], true), re = (pino + phi) / 2, re2 = pino / 2 + phi;
-        double desconto = cfg.DescontarDobras ? 6 * (2 * re2 - re * Math.PI / 2) : 0;
-        double esperado = CalculoComprimento.Arredondar(ext - desconto, cfg.CasasDecimais, cfg.Arredondamento);
+        double canto = cfg.DescontarDobras ? 2 * re2 - re * Math.PI / 2 : 0, gancho = cfg.DescontarDobras ? 2 * re2 - re * 3 * Math.PI / 4 : 0;
+        double esperado = CalculoComprimento.Arredondar(ext - 4 * canto - 2 * gancho, cfg.CasasDecimais, cfg.Arredondamento);
         Assert.Equal(esperado, MedidaBarra.Unitario(e, cfg), 6);
-        // frente ao fechado da mesma seção (2w + 2hh + 2 passagens d + 2 ganchos, 5 dobras de canto e 2 de gancho): + w − φ − 4d e uma
+        // frente ao fechado da mesma seção (2w + 2hh + 2 passagens d + 2 ganchos a 45°, 5 dobras de canto e 2 de gancho): + w − φ − 2d e uma
         // dobra de canto a menos
         var f = Estribo(Valores(), cfg, out _);
-        double canto = cfg.DescontarDobras ? 2 * re2 - re * Math.PI / 2 : 0;
-        Assert.InRange(MedidaBarra.Unitario(e, cfg) - MedidaBarra.Unitario(f, cfg) - (w - phi - 4 * d + canto), -1.0, 1.0);
+        double d = GeradorEstribo.PassagemPadrao(cfg.Dobramento, bit, v["EstAco"]);
+        Assert.InRange(MedidaBarra.Unitario(e, cfg) - MedidaBarra.Unitario(f, cfg) - (w - phi - 2 * d + canto), -1.0, 1.0);
+        // exemplo da D72 (viga 40 × 60, ø6,3, configuração de fábrica): duplo 222 cm (era 218 com ganchos de 90° e retornos w − d) e o
+        // fechado 193 cm (era 195 com ganchos de 90°)
+        Assert.Equal(222, MedidaBarra.Unitario(e, cfg), 6);
+        Assert.Equal(193, MedidaBarra.Unitario(f, cfg), 6);
     }
 
     [Fact]
@@ -118,10 +133,20 @@ public class VigaEstriboDuploTests
         // seção X-X - armadura: a polilinha aberta do duplo (8 vértices) no lugar do retângulo do fechado
         Assert.Contains(r.Contornos, k => k.Layer == "ARM-BARRA-DETALHE" && !k.Fechado && k.Vertices.Count == 8);
         Assert.DoesNotContain(rf.Contornos, k => k.Layer == "ARM-BARRA-DETALHE" && !k.Fechado && k.Vertices.Count == 8);
-        // 3D: barra aberta com os retornos e os ganchos (8 pontos), sem os ganchos de 135° do fechado
+        // 3D: barra aberta com os retornos e os ganchos (8 pontos), sem os ganchos de 135° automáticos do fechado: os do duplo estão nos
+        // pontos — retornos de eixo a eixo das pernas e ganchos a 45° para dentro
         var est = VigaRebarLayout.Compute(v, cfg, 0, 0).Where(b => b.Role == BarRole.Stirrup).ToList();
         Assert.NotEmpty(est);
-        Assert.All(est, b => { Assert.False(b.Closed); Assert.False(b.Hooks135); Assert.Equal(8, b.Points.Count); });
+        Assert.All(est, b =>
+        {
+            Assert.False(b.Closed); Assert.False(b.Hooks135); Assert.Equal(8, b.Points.Count);
+            var q = b.Points;
+            Assert.Equal(q[4].B, q[1].B, 9); Assert.Equal(q[2].B, q[6].B, 9);                     // retornos até a perna do outro lado
+            Assert.Equal(q[0].B - q[1].B, q[1].C - q[0].C, 9); Assert.True(q[0].B > q[1].B);    // gancho a 45°, para dentro
+            Assert.Equal(q[6].B - q[7].B, q[6].C - q[7].C, 9); Assert.True(q[7].B < q[6].B);
+        });
+        // o fechado continua fechado com os ganchos de 135° do 3D
+        Assert.All(VigaRebarLayout.Compute(Valores(), cfg, 0, 0).Where(b => b.Role == BarRole.Stirrup), b => { Assert.True(b.Closed); Assert.True(b.Hooks135); });
     }
 
     /// <summary>

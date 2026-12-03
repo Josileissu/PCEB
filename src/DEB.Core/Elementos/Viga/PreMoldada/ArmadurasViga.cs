@@ -95,8 +95,9 @@ public sealed partial class TemplateVigaPreMoldada
 
     /// <summary>
     /// Estribo duplo (D72, pedido do engenheiro de 03/12/2026): um U (uma barra só) cujas duas pernas dobram a 90° no topo e retornam na
-    /// horizontal por cima até o outro lado, uma sobre a outra (os dois ramos de topo traspassam na largura toda), com gancho na ponta de
-    /// cada retorno, para baixo, para dentro da peça. É o fechamento para a nervura estreita do 2º estágio (sem aviso).
+    /// horizontal por cima até a face do outro lado (a largura inteira do estribo, como o fundo), uma sobre a outra, com gancho a 45° na
+    /// ponta de cada retorno, junto à perna do outro lado, por dentro (decisões do engenheiro de 03/12/2026). É o fechamento para a nervura
+    /// estreita do 2º estágio (sem aviso).
     /// </summary>
     public const string EstDuplo = "Duplo (retorno)";
 
@@ -104,11 +105,19 @@ public sealed partial class TemplateVigaPreMoldada
     public static bool EstriboDaPecaDuplo(ValoresTemplate v) => v["EstTipo"] == EstDuplo;
 
     /// <summary>
+    /// Gancho do estribo da peça, fechado e duplo (decisão do engenheiro de 03/12/2026, D72): a 45° — dobra de 135° com a ponta para dentro
+    /// do núcleo —, como pede a NBR 6118:2014, 18.3.4, para o estribo de torção ("fechados em todo o seu contorno ... e com as extremidades
+    /// adequadamente ancoradas por meio de ganchos em ângulo de 45°"). Ponta reta pela configuração (<see cref="Normas.RegrasDobramento.PontaReta"/>:
+    /// 9.4.6.1 a, 5φt e no mínimo 5 cm). O mesmo gancho do estribo do pilar (D30) e do 3D (ganchos de 135°).
+    /// </summary>
+    public const FormatoSegmento GanchoEstriboPeca = FormatoSegmento.Gancho45;
+
+    /// <summary>
     /// D72: o estribo duplo conta como FECHADO na torção? Ponto único para trocar a decisão. NBR 6118:2014, 18.3.4: "os estribos para
     /// torção devem ser fechados em todo o seu contorno, envolvendo as barras das armaduras longitudinais de tração, e com as extremidades
-    /// adequadamente ancoradas por meio de ganchos em ângulo de 45°". O duplo fecha o contorno (os dois ramos de topo traspassam na largura
-    /// toda) e tem as pontas ancoradas por gancho; os ganchos são os de 90° do estribo fechado da viga (a mesma regra — o fechado de hoje
-    /// também não tem os de 45°). Contado como fechado, como o fechado; dúvida registrada na D72 para o engenheiro decidir.
+    /// adequadamente ancoradas por meio de ganchos em ângulo de 45°". O duplo fecha o contorno (os dois retornos de topo vão de uma face à
+    /// outra, um sobre o outro) e tem as duas pontas ancoradas por ganchos a 45° (<see cref="GanchoEstriboPeca"/>, decisão do engenheiro de
+    /// 03/12/2026) — atende ao 18.3.4 como o fechado.
     /// </summary>
     public const bool DuploResisteTorcao = true;
 
@@ -123,30 +132,25 @@ public sealed partial class TemplateVigaPreMoldada
     public static string NomeEstriboSemTorcao(ValoresTemplate v) => EstriboDaPecaDuplo(v) ? "duplo (retorno)" : "aberto (U)";
 
     /// <summary>
-    /// Medidas do estribo duplo (D72), cm: o gancho de 90° do estribo (o mesmo comprimento do fechado, NBR 6118 9.4.6.1) e o afastamento do
-    /// gancho até a perna do outro lado — a passagem do fechado (pino + 2φ, <see cref="GeradorEstribo.PassagemPadrao"/>), no máximo 0,3·w.
+    /// Comprimento (cm, medida externa) do gancho do estribo duplo (D72): o gancho a 45° do estribo da peça (<see cref="GanchoEstriboPeca"/>),
+    /// pela configuração — ponta reta (9.4.6.1 a) + raio do pino + φ, o mesmo do fechado.
     /// </summary>
-    public static (double Gancho, double Afastamento) MedidasDuplo(ValoresTemplate v, ConfiguracaoArmadura cfg, double w)
-    {
-        double phi = v.Numero("EstBitola");
-        string aco = v["EstAco"];
-        double lg = cfg.Dobramento.ComprimentoGancho(FormatoSegmento.Gancho90, phi, aco, estribo: true);
-        double d = Math.Max(0, Math.Min(GeradorEstribo.PassagemPadrao(cfg.Dobramento, phi, aco), 0.3 * w));
-        return (lg, d);
-    }
+    public static double GanchoDuplo(ValoresTemplate v, ConfiguracaoArmadura cfg) =>
+        cfg.Dobramento.ComprimentoGancho(GanchoEstriboPeca, v.Numero("EstBitola"), v["EstAco"], estribo: true);
 
     /// <summary>
     /// Vértices (medidas externas) do estribo duplo com o canto inferior esquerdo em (x, y), largura w e altura hh (D72): gancho do retorno
-    /// de baixo, retorno de baixo (da perna direita para a esquerda, um φ abaixo do de cima, onde ele assenta), perna direita, fundo, perna
-    /// esquerda, retorno de cima (para a direita) e o gancho dele. Os ganchos descem a <paramref name="afast"/> da perna do outro lado.
+    /// de baixo, retorno de baixo (da perna direita até a face da perna esquerda, um φ abaixo do de cima, onde ele assenta), perna direita,
+    /// fundo, perna esquerda, retorno de cima (até a face da perna direita) e o gancho dele. Os dois retornos têm a largura inteira w (como o
+    /// fundo) e cada gancho sai a 45° do canto da perna do outro lado, para dentro (dobra de 135°), com o comprimento <paramref name="gancho"/>.
     /// Segmentos: 0 gancho, 1 retorno de baixo, 2 perna direita, 3 fundo, 4 perna esquerda, 5 retorno de cima, 6 gancho.
     /// </summary>
-    public static List<(double X, double Y)> VerticesDuplo(double x, double y, double w, double hh, double phiCm, double gancho, double afast)
+    public static List<(double X, double Y)> VerticesDuplo(double x, double y, double w, double hh, double phiCm, double gancho)
     {
-        double yc = y + hh, yb = yc - phiCm;
+        double yc = y + hh, yb = yc - phiCm, g = gancho * Math.Sqrt(0.5);
         return new List<(double X, double Y)>
         {
-            (x + afast, yb - gancho), (x + afast, yb), (x + w, yb), (x + w, y), (x, y), (x, yc), (x + w - afast, yc), (x + w - afast, yc - gancho),
+            (x + g, yb - g), (x, yb), (x + w, yb), (x + w, y), (x, y), (x, yc), (x + w, yc), (x + w - g, yc - g),
         };
     }
 
@@ -203,9 +207,9 @@ public sealed partial class TemplateVigaPreMoldada
         P(G8, "EstAco", "Aço", "CA-50", tipo: TipoParametro.Opcao, opcoes: new[] { "CA-50", "CA-60" }),
         P(G8, "EstBitola", "Bitola", "6.3", "mm", TipoParametro.Bitola, 5, 16),
         P(G8, "EstTipo", "Tipo", EstFechado, tipo: TipoParametro.Opcao, opcoes: new[] { EstFechado, EstAberto, EstDuplo },
-          descricao: "Fechado (ganchos num canto), aberto em U (saliência para a capa; com a nervura estreita do 2º estágio vira fechado, com aviso) " +
-                     "ou duplo (D72): U com as duas pernas retornando por cima até o outro lado, uma sobre a outra, com gancho na ponta de cada " +
-                     "retorno — conta como fechado no cortante e na torção."),
+          descricao: "Fechado (ganchos a 45° num canto), aberto em U (saliência para a capa; com a nervura estreita do 2º estágio vira fechado, com " +
+                     "aviso) ou duplo (D72): U com as duas pernas retornando por cima até a face do outro lado, uma sobre a outra, com gancho a 45° " +
+                     "na ponta de cada retorno — conta como fechado no cortante e na torção."),
         P(G8, "EstSaliencia", "Saliência acima do topo (estribo aberto)", "15", "cm", min: 0),
         P(G8, "EstZonaPonta", "Zona das pontas: comprimento", "100", "cm", min: 0,
           descricao: "A partir da face do dente (ou da ponta reta), nas duas pontas. 0 = só o espaçamento do vão."),
@@ -766,9 +770,9 @@ public sealed partial class TemplateVigaPreMoldada
             foreach (var (ex0, ew) in ArranjoEstribos(v, zCorte.Ramos, b, h, longs).Estribos)
             {
                 if (!duplo) { c.Retangulo(sx0 + ex0, sy0 + cobF, sx0 + ex0 + ew, sy1 + capaEst - cobT, "ARM-BARRA-DETALHE"); continue; }
-                // estribo duplo (D72): os dois retornos de topo, o de baixo um φ abaixo do de cima, e os ganchos para dentro (a forma da relação)
-                var (lg, dg) = MedidasDuplo(v, cfg ?? new ConfiguracaoArmadura(), ew);
-                var pd = VerticesDuplo(sx0 + ex0, sy0 + cobF, ew, sy1 + capaEst - cobT - (sy0 + cobF), phiT / 10, lg, dg);
+                // estribo duplo (D72): os dois retornos de topo na largura inteira, o de baixo um φ abaixo do de cima, e os ganchos a 45° para
+                // dentro, junto à perna do outro lado (a forma da relação)
+                var pd = VerticesDuplo(sx0 + ex0, sy0 + cobF, ew, sy1 + capaEst - cobT - (sy0 + cobF), phiT / 10, GanchoDuplo(v, cfg ?? new ConfiguracaoArmadura()));
                 c.R.Contornos.Add(new ContornoTemplate { Layer = "ARM-BARRA-DETALHE", Vertices = pd });
             }
             if (en != null) EstriboNervuraNaSecao(c, en, cp, sx0, sy0, sy1, h, BarraEstriboNervura);
@@ -847,7 +851,7 @@ public sealed partial class TemplateVigaPreMoldada
         DeslocamentoPoligono.FaceDaBarra(eixo.Select(q => (q.X, q.Y)).ToList(), fechada, phi / 20, concreto.Select(q => (q.X, q.Y)).ToList(),
             Math.Max(v.Numero("CobFundo"), Math.Max(v.Numero("CobTopo"), v.Numero("CobLateral"))));
 
-    /// <summary>Forma do estribo (fechado com ganchos, U aberto com a saliência ou duplo, D72) para a relação e a descrição.</summary>
+    /// <summary>Forma do estribo (fechado com ganchos a 45°, U aberto com a saliência ou duplo, D72) para a relação e a descrição.</summary>
     /// <param name="largura">Largura externa (4/6 ramos: a de cada estribo igual, <see cref="ArranjoEstribos"/>); null = b − 2·cobrimento.</param>
     private static BarraTemplate FormaEstribo(ValoresTemplate v, ConfiguracaoArmadura cfg, double b, double h, double x, double y,
         double? largura = null, string nome = "estribo")
@@ -866,17 +870,18 @@ public sealed partial class TemplateVigaPreMoldada
         }
         else if (EstriboDaPecaDuplo(v))
         {
-            // D72: U com os dois retornos de topo traspassados e um gancho de 90° em cada ponta; todos os trechos contam (nenhum sobreposto) e
-            // as cotas vão no fundo, na perna esquerda (a altura toda) e no retorno de cima
-            var (lg, d) = MedidasDuplo(v, cfg, w);
-            bt.Vertices.AddRange(VerticesDuplo(x, y, w, hh, phi / 10, lg, d));
-            bt.Formatos.AddRange(new[] { FormatoSegmento.Gancho90, FormatoSegmento.Linha, FormatoSegmento.Linha, FormatoSegmento.Linha,
-                                         FormatoSegmento.Linha, FormatoSegmento.Linha, FormatoSegmento.Gancho90 });
+            // D72: U com os dois retornos de topo na largura inteira, um sobre o outro, e um gancho a 45° em cada ponta (decisão de 03/12/2026);
+            // todos os trechos contam (nenhum sobreposto) e as cotas vão no fundo, na perna esquerda (a altura toda) e no retorno de cima
+            bt.Vertices.AddRange(VerticesDuplo(x, y, w, hh, phi / 10, GanchoDuplo(v, cfg)));
+            bt.Formatos.AddRange(new[] { GanchoEstriboPeca, FormatoSegmento.Linha, FormatoSegmento.Linha, FormatoSegmento.Linha,
+                                         FormatoSegmento.Linha, FormatoSegmento.Linha, GanchoEstriboPeca });
             bt.Cotados.Add(3); bt.Cotados.Add(4); bt.Cotados.Add(5);
         }
         else
         {
-            var f = GeradorEstribo.FechadoPadrao(new List<(double X, double Y)> { (x, y), (x + w, y), (x + w, y + hh), (x, y + hh) }, phi, aco, cfg.Dobramento);
+            // ganchos a 45° (decisão do engenheiro de 03/12/2026, NBR 6118 18.3.4; até então, 90°)
+            var f = GeradorEstribo.FechadoPadrao(new List<(double X, double Y)> { (x, y), (x + w, y), (x + w, y + hh), (x, y + hh) }, phi, aco, cfg.Dobramento,
+                                                 GanchoEstriboPeca);
             bt.Vertices.AddRange(f.Vertices.Select(p => (p.X, p.Y)));
             bt.Formatos.AddRange(f.Formatos);
             foreach (var s in f.Sobrepostos) bt.Sobrepostos.Add(s);
