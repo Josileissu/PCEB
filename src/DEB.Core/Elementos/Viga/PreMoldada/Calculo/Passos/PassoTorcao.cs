@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Documentacao;
 using DEB.Core.Normas.Verificacao;
@@ -233,7 +234,9 @@ internal static class PassoTorcao
     /// torção T = n·A90 vai primeiro para o estribo da peça (até n·A(ø)/s; 0 se aberto: só o fechado resiste à torção, 17.5.1.2 e 18.3.4) e o
     /// resto, para o da nervura, que precisa de (T − Ot)/k; a soma com o cortante (17.7.2.2) é peça + nervura ≥ máx(mín; Vsw + T) +
     /// (T − Ot)·(1/k − 1). Simplificação registrada: as duas células com a mesma rotação, sem compatibilizar as rigidezes, e a altura de Ae,n
-    /// limitada à da seção vazada da peça (a parte do estribo da nervura no 2º estágio não entra).
+    /// limitada à da seção vazada da peça (a parte do estribo da nervura no 2º estágio não entra). Contorno crítico (D70, 04/12/2026): o da
+    /// nervura só entra se os ramos dele ficarem na parede he da seção vazada da peça (<see cref="ContextoCalculoViga.NervuraNaTorcao"/>);
+    /// fora dela, k = 0 e a torção fica toda no estribo da peça.
     /// </summary>
     private static void EstribosComNervura(ContextoCalculoViga c, PassoMemoria m10, double cortante, double tdMax)
     {
@@ -250,28 +253,62 @@ internal static class PassoTorcao
                                          : $"o estribo da peça leva até Ot = {n}·A(ø)/s = {N(peca * 100, "0.00")} cm²/m";
         if (nN > 0)
         {
-            double bn = en.Largura - c.BitolaNervura(phi) / 10;
-            m10.Linhas.Add($"Torção com os dois estribos (D70, decisão do engenheiro: \"considera o conjunto todo\"): cada estribo fechado resiste " +
-                           $"T = 2·Ae·A90·fywd/s com a área que envolve (17.5.1.6). O da nervura, por dentro, envolve Ae,n = (b,estribo − øn)·hAe = " +
-                           $"{N(bn, "0.0")} × {N(st.LadoH, "0.0")} = {N(bn * st.LadoH, "0.0")} cm² < Ae = {N(st.Ae, "0.0")} cm²: entra na torção com o peso " +
-                           $"k = Ae,n/Ae = {N(k, "0.00")} por unidade de área (no cortante, por inteiro). Simplificação: as duas células com a mesma " +
-                           "rotação, sem compatibilizar as rigidezes, e a altura de Ae,n limitada à da seção vazada da peça (a parte no 2º estágio não entra).");
-            m10.Linhas.Add($"Na ponta: T = {n}·A90 = {N(tor * 100, "0.00")} cm²/m; {pecaTxt}; " +
-                           (falta > 1e-15 ? $"o resto vai para o estribo da nervura, que precisa de (T − Ot)/k = {N(precisaN * 100, "0.00")} cm²/m " +
-                                            $"(tem {nN}·A(øn)/s = {N(nerv * 100, "0.00")} cm²/m)"
-                                          : "o estribo da nervura fica com o cortante") +
+            var pn = c.NervuraNaTorcao(phi);
+            m10.Linhas.AddRange(LinhasPosicaoNervura(pn));
+            if (pn.NaParede)
+                m10.Linhas.Add($"Torção com os dois estribos (D70, decisão do engenheiro: \"considera o conjunto todo\"): cada estribo fechado da parede " +
+                               $"resiste T = 2·Ae·A90·fywd/s com a área que envolve (17.5.1.6). O da nervura, por dentro, envolve Ae,n = (bn − øn)·hAe = " +
+                               $"{N(pn.EntreEixos, "0.0")} × {N(st.LadoH, "0.0")} = {N(pn.AeN, "0.0")} cm² ≤ Ae = {N(st.Ae, "0.0")} cm²: entra na torção com o peso " +
+                               $"k = Ae,n/Ae = {N(pn.AeN, "0.0")}/{N(st.Ae, "0.0")} = {N(k, "0.00")} por unidade de área (no cortante, por inteiro). Simplificação: as " +
+                               "duas células com a mesma rotação, sem compatibilizar as rigidezes, e a altura de Ae,n limitada à da seção vazada da peça (a parte no " +
+                               "2º estágio não entra).");
+            m10.Linhas.Add($"Na ponta: T = {n}·A90 = {n} × {N(a90 * 100, "0.00")} = {N(tor * 100, "0.00")} cm²/m; {pecaTxt}; " +
+                           (falta <= 1e-15 ? "o estribo da nervura fica com o cortante"
+                            : k > 1e-9 ? $"o resto vai para o estribo da nervura, que precisa de (T − Ot)/k = ({N(tor * 100, "0.00")} − {N(ot * 100, "0.00")})/{N(k, "0.00")} = " +
+                                         $"{N(precisaN * 100, "0.00")} cm²/m (tem {nN}·A(øn)/s = {N(nerv * 100, "0.00")} cm²/m)"
+                                       : $"faltam T − Ot = {N(falta * 100, "0.00")} cm²/m e o estribo da nervura, fora da parede, não pode levá-los: a torção " +
+                                         "toda tem de caber no estribo da peça") +
                            $". Soma (17.7.2.2): peça + nervura = {N(peca * 100, "0.00")} + {N(nerv * 100, "0.00")} = {N(tem * 100, "0.00")} cm²/m ≥ " +
-                           $"máx(mín; Vsw + T){(falta > 1e-15 ? " + (T − Ot)·(1/k − 1)" : "")} = {N(nec * 100, "0.00")} cm²/m.");
+                           $"máx(mín; Vsw + T){(falta > 1e-15 && k > 1e-9 ? " + (T − Ot)·(1/k − 1)" : "")} = {N(nec * 100, "0.00")} cm²/m.");
         }
         else
             m10.Linhas.Add($"Estribos (17.5.1.6): A90/s = {N(a90 * 100, "0.00")} cm²/m por ramo; {pecaTxt} e a viga não tem outro estribo fechado " +
                            "(sem a nervura estreita do 2º estágio) — a torção fica sem estribo.");
+        bool naParede = nN > 0 && k > 1e-9;
         r.Verificacoes.Add(K("K15", "Torção",
-            nN > 0 ? "Estribos nas pontas, peça + nervura (cortante + torção pelos dois estribos fechados)" : "Estribo nas pontas (cortante + torção): estribo da peça aberto",
+            !(nN > 0) ? "Estribo nas pontas (cortante + torção): estribo da peça aberto"
+            : naParede ? "Estribos nas pontas, peça + nervura (cortante + torção pelos dois estribos fechados)"
+                       : "Estribos nas pontas, peça + nervura (cortante); torção só no estribo da peça (o da nervura fica fora da parede he)",
             $"{N(tem * 100, "0.00")} cm²/m" + (nN > 0 ? $" (peça {N(peca * 100, "0.00")} + nervura {N(nerv * 100, "0.00")})" : ""),
-            $"≥ {N(nec * 100, "0.00")} cm²/m" + (falta > 1e-15 ? $"; torção na nervura (T − Ot)/k = {(double.IsInfinity(precisaN) ? "∞" : N(precisaN * 100, "0.00"))} ≤ {N(nerv * 100, "0.00")} cm²/m" : ""),
+            $"≥ {N(nec * 100, "0.00")} cm²/m" +
+            (falta <= 1e-15 ? "" : naParede ? $"; torção na nervura (T − Ot)/k = {N(precisaN * 100, "0.00")} ≤ {N(nerv * 100, "0.00")} cm²/m"
+                                            : $"; torção na peça Ot = {N(ot * 100, "0.00")} ≥ T = {N(tor * 100, "0.00")} cm²/m"),
             tem < nec - 1e-12 || !cabe, "NBR 6118, 17.5.1.6 e 17.7.2.2",
             dica: c.EstriboAberto && nN == 0 ? "Use estribo fechado na peça: o aberto não resiste à torção." : "Aumente a bitola do estribo (da peça ou da nervura) ou diminua o espaçamento."));
+    }
+
+    /// <summary>
+    /// Onde o estribo da nervura fica na seção vazada equivalente (D70, 04/12/2026: "precisa avaliar o contorno crítico"), com os números: A, u,
+    /// he, 2·c1, a distância do eixo do ramo à face e se ele fica dentro da parede (17.5.1.4.1) — só então conta na torção (17.5.1.6).
+    /// </summary>
+    internal static IEnumerable<string> LinhasPosicaoNervura(NervuraTorcao p)
+    {
+        bool ret = Math.Abs(p.A - p.B * (p.U / 2 - p.B)) < 1e-6;   // retângulo b × h: u = 2(b + h)
+        double h = p.U / 2 - p.B;
+        string au = ret ? $"A = b·h = {N(p.B, "0.#")} × {N(h, "0.#")} = {N(p.A, "0")} cm², u = 2·(b + h) = {N(p.U, "0")} cm"
+                        : $"A = {N(p.A, "0")} cm², u = {N(p.U, "0.0")} cm (contorno da peça)";
+        string he = p.PelosCantos
+            ? $"A/u = {N(p.A / p.U, "0.0")} cm < 2·c1 = 2 × {N(p.C1, "0.0")} = {N(2 * p.C1, "0.0")} cm → he = {N(p.He, "0.0")} cm (a alternativa da norma, Ae pelos eixos das barras dos cantos)"
+            : $"A/u = {N(p.A / p.U, "0.0")} cm ≥ 2·c1 = 2 × {N(p.C1, "0.0")} = {N(2 * p.C1, "0.0")} cm → he = A/u = {N(p.He, "0.0")} cm";
+        yield return $"Contorno crítico da torção (NBR 6118, 17.5.1.4.1, 17.5.1.6 e 18.3.4: seção vazada equivalente da peça; só são efetivos os ramos " +
+                     $"dos estribos contidos na parede fictícia): {au}; {he}.";
+        yield return $"Estribo da nervura: largura externa bn = {N(p.Largura, "0.0")} cm, øn {N(p.Bitola, "0.#")} mm → eixos dos ramos a bn − øn = " +
+                     $"{N(p.EntreEixos, "0.00")} cm; centrado na peça, o eixo de cada ramo fica a dn = (b − (bn − øn))/2 = ({N(p.B, "0.#")} − {N(p.EntreEixos, "0.00")})/2 = " +
+                     $"{N(p.Dn, "0.0")} cm da face " +
+                     (p.NaParede
+                         ? $"≤ he = {N(p.He, "0.0")} cm: DENTRO da parede — o estribo da nervura conta na torção (17.5.1.6), com o peso abaixo."
+                         : $"> he = {N(p.He, "0.0")} cm: FORA da parede (no núcleo, que a seção vazada equivalente despreza) — o estribo da nervura NÃO conta " +
+                           "na torção (continua contando no cortante, passo 5); a torção fica toda no estribo da peça.");
     }
 
     /// <summary>

@@ -20,6 +20,15 @@ public sealed class SecaoTorcao
     public double Ue => 2 * (LadoB + LadoH);
     /// <summary>A/u &lt; 2c1: he = A/u e Ae pelos eixos das barras dos cantos (a alternativa de 17.5.1.4.1).</summary>
     public bool PelosCantos { get; set; }
+    /// <summary>Área A (cm²) e perímetro u (cm) da seção cheia de onde sai he = A/u (17.5.1.4.1).</summary>
+    public double A { get; set; }
+    public double U { get; set; }
+
+    /// <summary>
+    /// Uma armadura vertical a <paramref name="distanciaFace"/> cm da face (o eixo do ramo) fica contida na parede da seção vazada equivalente
+    /// (NBR 6118, 17.5.1.4.1: "armaduras de torção contidas na parede"): eixo dentro da espessura he.
+    /// </summary>
+    public bool NaParede(double distanciaFace) => distanciaFace <= He + 1e-9;
 }
 
 /// <summary>
@@ -36,7 +45,7 @@ public static class TorcaoViga
     public static SecaoTorcao Secao(double b, double h, double c1)
     {
         double au = b * h / (2 * (b + h));
-        var s = new SecaoTorcao { B = b, H = h, C1 = c1 };
+        var s = new SecaoTorcao { B = b, H = h, C1 = c1, A = b * h, U = 2 * (b + h) };
         if (au >= 2 * c1 - 1e-9)
         {
             s.He = au; s.LadoB = b - au; s.LadoH = h - au;

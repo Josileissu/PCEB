@@ -178,7 +178,10 @@ internal sealed class ContextoCalculoViga
     /// da peça escolhidos no passo 5.
     /// </summary>
     public EstriboNervuraViga EstriboNervura { get; set; }
-    /// <summary>Estribo da peça aberto (U): não resiste à torção (só o fechado; NBR 6118, 17.5.1.2 e 18.3.4; D70, 03/12/2026).</summary>
+    /// <summary>
+    /// Estribo da peça aberto (U): não resiste à torção (só o fechado; NBR 6118, 17.5.1.2 e 18.3.4; D70, 03/12/2026). Com a nervura estreita é
+    /// sempre false: o estribo da peça é fechado (D70, 04/12/2026; <see cref="TemplateVigaPreMoldada.EstriboDaPecaAberto"/>).
+    /// </summary>
     public bool EstriboAberto { get; set; }
 
     /// <summary>Bitola (mm) do estribo da nervura com o estribo da peça ø<paramref name="phi"/>: a própria ou a dele.</summary>
@@ -193,11 +196,35 @@ internal sealed class ContextoCalculoViga
 
     /// <summary>
     /// Peso do estribo da nervura na torção (D70, 03/12/2026): k = Ae,n/Ae — a área envolvida pelo eixo dele, com a altura da seção vazada
-    /// da peça, sobre a Ae da peça (NBR 6118, 17.5.1.6: cada estribo fechado resiste T = 2·Ae·A90·fywd/s com a área que envolve); 0 sem ele.
+    /// da peça, sobre a Ae da peça (NBR 6118, 17.5.1.6: cada estribo fechado resiste T = 2·Ae·A90·fywd/s com a área que envolve); 0 sem ele
+    /// ou com os ramos dele fora da parede he da seção vazada (D70, 04/12/2026; <see cref="NervuraNaTorcao"/>).
     /// </summary>
-    public double KTorcaoNervura(double phi) =>
-        RamosNervura <= 0 || EstriboNervura == null || SecaoTorcao == null || SecaoTorcao.LadoB <= 1e-9 ? 0
-            : Math.Max(0, Math.Min(1, (EstriboNervura.Largura - BitolaNervura(phi) / 10) / SecaoTorcao.LadoB));
+    public double KTorcaoNervura(double phi)
+    {
+        var p = NervuraNaTorcao(phi);
+        return p == null || !p.NaParede ? 0 : p.K;
+    }
+
+    /// <summary>
+    /// Onde o estribo da nervura fica na seção vazada equivalente da peça (D70, decisão do engenheiro de 04/12/2026: "precisa avaliar o
+    /// contorno crítico"): NBR 6118, 17.5.1.4.1 — he = A/u (≥ 2·c1; senão, a alternativa pelos cantos) e as armaduras de torção contidas na
+    /// parede; 17.5.1.6 — cada estribo fechado da parede resiste T = 2·Ae·A90·fywd/s. Os ramos verticais do estribo da nervura (centrado na
+    /// peça) ficam a dn = (b − (bn − øn))/2 da face (eixo do ramo; bn = largura externa); só contam na torção com dn ≤ he — fora da parede o
+    /// estribo está no núcleo, que a seção vazada despreza (continua contando no cortante). null = sem estribo da nervura ou sem torção.
+    /// </summary>
+    public NervuraTorcao NervuraNaTorcao(double phi)
+    {
+        var st = SecaoTorcao; var en = EstriboNervura;
+        if (RamosNervura <= 0 || en == null || st == null || st.LadoB <= 1e-9) return null;
+        double phiN = BitolaNervura(phi) / 10, eixos = Math.Max(0, en.Largura - phiN);
+        return new NervuraTorcao
+        {
+            A = st.A, U = st.U, He = st.He, C1 = st.C1, B = st.B, PelosCantos = st.PelosCantos,
+            Largura = en.Largura, Bitola = BitolaNervura(phi), EntreEixos = eixos,
+            Dn = Math.Max(0, (st.B - eixos) / 2),
+            K = Math.Max(0, Math.Min(1, eixos / st.LadoB)), LadoB = st.LadoB, LadoH = st.LadoH,
+        };
+    }
     /// <summary>Carga da aba subindo pelos estribos da alma (kN/cm, todos os lados).</summary>
     public double FdAbaPorCm { get; set; }
     /// <summary>Bitola (mm) e espaçamentos (cm) dos estribos propostos no passo 5.</summary>
@@ -271,4 +298,24 @@ internal sealed class ContextoCalculoViga
 
     /// <summary>Suspensão da carga da aba (cm²/cm) na seção x: só no trecho da aba.</summary>
     public double SuspensaoAbaEm(double x) => FdAbaPorCm > 0 && Aba.Em(x) ? FdAbaPorCm / Fywd : 0;
+}
+
+/// <summary>
+/// O estribo da nervura na seção vazada equivalente da peça (D70, 04/12/2026; <see cref="ContextoCalculoViga.NervuraNaTorcao"/>). cm, cm².
+/// </summary>
+internal sealed class NervuraTorcao
+{
+    /// <summary>A, u, he = A/u (ou a alternativa pelos cantos), c1 e a largura b da seção da torção da peça.</summary>
+    public double A, U, He, C1, B;
+    public bool PelosCantos;
+    /// <summary>Largura externa do estribo da nervura, bitola (mm) e a distância entre os eixos dos ramos (bn − øn).</summary>
+    public double Largura, Bitola, EntreEixos;
+    /// <summary>Distância do eixo do ramo à face da peça: dn = (b − (bn − øn))/2.</summary>
+    public double Dn;
+    /// <summary>Lados de Ae da peça e o peso k = Ae,n/Ae = (bn − øn)/LadoB (a mesma altura).</summary>
+    public double LadoB, LadoH, K;
+    /// <summary>O eixo do ramo fica dentro da parede de espessura he (17.5.1.4.1): o estribo conta na torção.</summary>
+    public bool NaParede => Dn <= He + 1e-9;
+    public double AeN => EntreEixos * LadoH;
+    public double Ae => LadoB * LadoH;
 }

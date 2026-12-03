@@ -231,7 +231,7 @@ public sealed class ConcretoArmadoSecao
         var c = Secao.Contorno.Contorno;
         if (!Convexo(c)) return null;
         double au = Secao.Area / Secao.Perimetro;
-        var s = new SecaoTorcao { B = B, H = H, C1 = c1 };
+        var s = new SecaoTorcao { B = B, H = H, C1 = c1, A = Secao.Area, U = Secao.Perimetro };
         double dist;
         if (au >= 2 * c1 - 1e-9) { s.He = au; dist = au / 2; }
         else { s.PelosCantos = true; dist = c1; s.He = au; }
