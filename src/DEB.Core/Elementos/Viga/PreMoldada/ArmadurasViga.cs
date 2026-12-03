@@ -159,6 +159,13 @@ public sealed partial class TemplateVigaPreMoldada
                      "NBR 6118 (14.6.2.2), b1 = mín(0,10·a; 0,5·distância à viga vizinha); 0 = sem mesa desse lado. Acima do limite da norma: \"Conferir\"."),
         P(G14, ParMesaD, "b2: largura da mesa (capa) à direita da nervura (vazio = pela norma)", "", "cm", min: 0,
           descricao: "D70: como b1, para a direita (o lado de baixo da planta). Não confundir com a distância livre até a viga vizinha (b2 da norma)."),
+        // D70 (decisão do engenheiro, 03/12/2026): o estribo da nervura estreita com bitola e espaçamento próprios; vazio = os do estribo da peça
+        P(G14, ParNervEstBitola, "Estribo da nervura: bitola (vazio = a do estribo da peça)", "", "mm", TipoParametro.Bitola, 5, 16,
+          descricao: "D70: só com a nervura mais estreita que o estribo da peça (b,2ºestágio < b − 2·cobrimento), que leva estribo próprio, fechado, " +
+                     "do topo do 2º estágio ao fundo da peça. Vazio = a bitola do estribo da peça."),
+        P(G14, ParNervEstEsp, "Estribo da nervura: espaçamento (vazio = os do estribo da peça)", "", "cm", min: 2,
+          descricao: "D70: espaçamento único do estribo da nervura ao longo da viga. Vazio = nas mesmas posições do estribo da peça (as zonas " +
+                     "das pontas e do vão)."),
         // D63 (ajuste do engenheiro, 01/12/2026): "a" escolhido pelo engenheiro e b2 por lado
         P(G14, ParCapaA, "Capa: distância a entre os momentos nulos", CapaAVao, tipo: TipoParametro.Opcao, opcoes: OpcoesCapaA,
           descricao: "NBR 6118, 14.6.2.2: a = ℓ (vão biapoiado), 0,75ℓ (tramo com momento numa só ponta), 0,60ℓ (momento nas duas pontas) " +
@@ -203,6 +210,9 @@ public sealed partial class TemplateVigaPreMoldada
 
     /// <summary>Seção do 2º estágio pelo croqui (D70): as chaves de h,laje, b,2ºestágio e das mesas b1 (esquerda) e b2 (direita).</summary>
     public const string ParHLaje = "SegEstagioHLaje", ParBNervura = "SegEstagioBNervura", ParMesaE = "SegEstagioMesaE", ParMesaD = "SegEstagioMesaD";
+
+    /// <summary>Estribo da nervura estreita (D70, 03/12/2026): bitola (mm) e espaçamento (cm) próprios; vazio = os do estribo da peça.</summary>
+    public const string ParNervEstBitola = "NervEstBitola", ParNervEstEsp = "NervEstEsp";
 
     /// <summary>e,laje (D70): espessura da capa — a mesa colaborante (cm); 0 = sem 2º estágio. Sem laje (h,laje = 0), a altura do 2º estágio.</summary>
     public static double EspessuraCapa(ValoresTemplate v) =>
@@ -447,11 +457,12 @@ public sealed partial class TemplateVigaPreMoldada
         double topoEst = yB + TopoEstribo(v, h);
         foreach (var x in zonas.SelectMany(z => z.Posicoes))
             c.Linha(x, yB + cobF, x, topoEst, "ARM-BARRA-DETALHE");
-        // estribo da nervura (D70, 03/12/2026): nas mesmas posições, do fundo da peça ao topo do 2º estágio (cobre o da peça na elevação)
+        // estribo da nervura (D70, 03/12/2026): nas mesmas posições (ou no espaçamento próprio), do fundo da peça ao topo do 2º estágio
+        // (cobre o da peça na elevação)
         var en = EstriboNervura(v);
-        if (en != null)
-            foreach (var x in zonas.SelectMany(z => z.Posicoes))
-                c.Linha(x, yB + en.Y0, x, yB + en.Y1, "ARM-BARRA-DETALHE");
+        var zonasN = ZonasNervura(en, zonas, cfg);
+        foreach (var x in zonasN.SelectMany(z => z.Posicoes))
+            c.Linha(x, yB + en.Y0, x, yB + en.Y1, "ARM-BARRA-DETALHE");
         // longitudinais também dentro da forma (pedido do usuário, 25/11/2026): cada linha na altura dela na seção (a mesma das
         // SEÇÕES - ARMADURA), de onde começa até onde termina
         double cobLat = v.Numero("CobLateral"), phiEstL = v.Numero("EstBitola");
@@ -474,12 +485,15 @@ public sealed partial class TemplateVigaPreMoldada
         void Desce() { yLinha -= folga; folga = 4.5 * hv; }
         int linhasCurtos = CadeiaEstribos(c, v, cfg, zonas, abs, h, yF, yF - folga);
         if (linhasCurtos > 0) { Desce(); yLinha -= (linhasCurtos - 1) * 4.5 * hv; }
-        if (en != null && zonas.Count > 0)
+        if (en != null && zonasN.Count > 0)
         {
             // estribo da nervura (D70): a mesma cadeia das zonas numa linha própria, com o rótulo embaixo
             // o texto das faixas fica acima da linha (até duas linhas nas zonas estreitas): abaixo do comprimento das de cima
             double yN = yLinha - folga - 3 * hv;
-            CadeiaEstribosNervura(c, cfg, zonas, yN);
+            CadeiaEstribosNervura(c, cfg, zonasN, yN);
+            // no trecho do dente (D70, 03/12/2026: "param no topo da capa"): o estribo da nervura sobre o dente e a suspensão
+            NervuraNoDente(c, v, cfg, L, e, true, en, yT, yB, yN);
+            NervuraNoDente(c, v, cfg, L, d, false, en, yT, yB, yN);
             c.Texto(string.Join(" / ", c.Linhas("ESTRIBO DA NERVURA (2º ESTÁGIO)", "RIB STIRRUP (2ND STAGE)")), (zonas[0].X1 + zonas[zonas.Count - 1].X2) / 2,
                 yN - 3.2 * hv, 0.6 * hv, 1);
             Desce();
@@ -674,7 +688,7 @@ public sealed partial class TemplateVigaPreMoldada
             double capaEst = en != null ? 0 : capa;
             foreach (var (ex0, ew) in ArranjoEstribos(v, zCorte.Ramos, b, h, longs).Estribos)
                 c.Retangulo(sx0 + ex0, sy0 + cobF, sx0 + ex0 + ew, sy1 + capaEst - cobT, "ARM-BARRA-DETALHE");
-            if (en != null) EstriboNervuraNaSecao(c, en, cp, sx0, sy0, sy1);
+            if (en != null) EstriboNervuraNaSecao(c, en, cp, sx0, sy0, sy1, h, BarraEstriboNervura);
             int nPorta = capa > 0 ? Math.Max(0, v.Inteiro("PortaEstriboQtd")) : 0;
             if (nPorta > 0)
             {
@@ -688,6 +702,9 @@ public sealed partial class TemplateVigaPreMoldada
             }
         }
         if (ext?.TemDente == true) DenteNaSecao(c, v, ext.Dente, xCorte < L / 2, b, sx0, sy0, sy1);
+        // no dente (D70, 03/12/2026): o estribo da nervura sobre o dente, do fundo do dente ao topo do 2º estágio
+        if (ext?.TemDente == true && ext.Dente.EstGerberQtd > 0 && ext.Dente.EstGerberBitola > 0 && cp != null && cp.Existe && EstriboNervura(v) is { } enD)
+            EstriboNervuraNaSecao(c, enD, cp, sx0, sy0, sy1, h, BarraNervuraDente(xCorte < L / 2));
         if (aba != null) AbaNaSecaoArmadura(c, v, aba, b, hSec, sx0, sy0, comRess ? ress : null);
         if (comRess) RessaltoNaSecaoArmadura(c, v, ress, b, hSec, sx0, sy0);
         // barras em ponto e uma indicação por linha (inferiores embaixo, superiores em cima, pele à direita)

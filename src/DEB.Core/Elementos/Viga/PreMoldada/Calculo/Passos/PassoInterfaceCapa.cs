@@ -39,9 +39,12 @@ internal static class PassoInterfaceCapa
         // no topo dela
         bool nerv = c.RamosNervura > 0;
         double phiI = r.EstBitola > 0 ? r.EstBitola : c.BitolaEstriboPadrao;
+        // D70 (03/12/2026): o estribo da nervura com bitola e espaçamento próprios, se digitados
+        bool espProprio = nerv && c.EstriboNervura.Espacamento > 0;
+        if (nerv) phiI = c.BitolaNervura(phiI);
         int nI = nerv ? c.RamosNervura : r.RamosVao > 0 ? r.RamosVao : 2;
         double TauRd(double s) => InterfaceCapa.TensaoResistente(nI * A(phiI), bInt, s, c.Fyd, fctdInt);
-        double sAtual = r.EspVao > 0 ? r.EspVao : c.EspPadraoVao;
+        double sAtual = espProprio ? c.EstriboNervura.Espacamento : r.EspVao > 0 ? r.EspVao : c.EspPadraoVao;
         double sUsado = sAtual;
         while (TauRd(sUsado) < r.TauSd - 1e-12 && sUsado > 5 + 1e-9) sUsado -= 2.5;
         r.TauRd = TauRd(sUsado);
@@ -63,13 +66,23 @@ internal static class PassoInterfaceCapa
                        (nerv ? " D70: na nervura estreita o estribo da peça fecha no topo dela e não atravessa a interface — atravessa o da nervura." : ""));
         if (sUsado < sAtual - 1e-9)
         {
-            m11.Linhas.Add($"Para atender a interface, o espaçamento dos estribos do vão passa de {N(sAtual, "0.#")} para {N(sUsado, "0.#")} cm" +
-                           (nerv ? " (o da peça e o da nervura, que andam juntos)." : "."));
-            r.EspVao = sUsado; if (r.EspPonta > sUsado) r.EspPonta = sUsado;
+            if (espProprio)
+            {
+                // espaçamento próprio do estribo da nervura (D70): a proposta muda só ele
+                m11.Linhas.Add($"Para atender a interface, o espaçamento próprio do estribo da nervura passa de {N(sAtual, "0.#")} para {N(sUsado, "0.#")} cm.");
+                r.EspNervuraProposta = sUsado;
+            }
+            else
+            {
+                m11.Linhas.Add($"Para atender a interface, o espaçamento dos estribos do vão passa de {N(sAtual, "0.#")} para {N(sUsado, "0.#")} cm" +
+                               (nerv ? " (o da peça e o da nervura, que andam juntos)." : "."));
+                r.EspVao = sUsado; if (r.EspPonta > sUsado) r.EspPonta = sUsado;
+            }
         }
         r.Verificacoes.Add(K("K33", "Capa", "Cisalhamento na interface viga–capa", $"τsd = {N(r.TauSd * 10, "0.000")} MPa",
             $"≤ τRd = {N(r.TauRd * 10, "0.000")} MPa", r.TauSd > r.TauRd + 1e-12, "NBR 9062, 6.3.3",
-            dica: nerv ? "Reduza o espaçamento dos estribos da nervura (e da peça, que andam juntos) ou acrescente barras de ligação."
+            dica: espProprio ? "Reduza o espaçamento próprio do estribo da nervura (ou aumente a bitola dele) ou acrescente barras de ligação."
+                : nerv ? "Reduza o espaçamento dos estribos da nervura (e da peça, que andam juntos) ou acrescente barras de ligação."
                        : "Reduza o espaçamento dos estribos que sobem na capa ou acrescente barras de ligação."));
         r.Verificacoes.Add(K("K34", "Capa", "Limite da tensão na interface", $"τsd = {N(r.TauSd * 10, "0.000")} MPa",
             $"< 0,25·fcd = {N(limite * 10, "0.00")} MPa", r.TauSd >= limite, "NBR 9062, 6.3.3",

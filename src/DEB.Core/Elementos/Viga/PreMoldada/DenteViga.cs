@@ -133,6 +133,42 @@ public sealed partial class TemplateVigaPreMoldada
         }
     }
 
+    /// <summary>Barra do estribo da nervura sobre o dente (D70): desce até o fundo do dente, mais curto que o do vão.</summary>
+    public static string BarraNervuraDente(bool esquerda) => "estribonervdente" + Sufixo(esquerda);
+
+    /// <summary>
+    /// Estribo da nervura no trecho do dente (D70, decisão do engenheiro de 03/12/2026 sobre os estribos do dente: "Param no topo da capa"):
+    /// com a nervura estreita, os estribos do dente e da suspensão (na largura da peça) fecham no topo da peça e quem sobe até o topo do 2º
+    /// estágio é o estribo da nervura — um em cada posição do estribo do dente (do fundo do dente, a cobrimento, ao topo do 2º estágio:
+    /// barra própria, <see cref="BarraNervuraDente"/>) e um em cada posição da suspensão (do fundo da peça: o mesmo do vão,
+    /// <see cref="BarraEstriboNervura"/>). Na elevação, as linhas e as faixas contadas na linha <paramref name="yN"/> das faixas da nervura.
+    /// </summary>
+    private static void NervuraNoDente(Ctx c, ValoresTemplate v, ConfiguracaoArmadura cfg, double L, ExtremidadeViga x, bool esquerda,
+        EstriboNervuraViga en, double yT, double yB, double yN)
+    {
+        if (!x.TemDente || en == null) return;
+        var t = x.Dente;
+        double hv = c.hV, cobF = v.Numero("CobFundo"), cob = v.Numero("CobPontas");
+        double X(double dd) => esquerda ? dd : L - dd;
+        var g = t.EstGerberQtd > 0 && t.EstGerberBitola > 0 ? PosicoesGerber(t, cob, esquerda, L) : new List<double>();
+        foreach (var xx in g) c.Linha(xx, yT - t.Altura + cobF, xx, yB + en.Y1, "ARM-BARRA-DETALHE");
+        if (g.Count > 0)
+        {
+            var fg = FaixaContada(BarraNervuraDente(esquerda), X(0), X(x.CompDente), yN, g.Count, yN + 0.8 * hv, c.escV, cfg);
+            fg.TextoCentrado = true;
+            c.R.Faixas.Add(fg);
+        }
+        var s = t.SuspQtd > 0 && t.SuspBitola > 0 ? PosicoesSuspensao(t, cob, esquerda, L, x.TrechoSuspensao) : new List<double>();
+        foreach (var xx in s) c.Linha(xx, yB + en.Y0, xx, yB + en.Y1, "ARM-BARRA-DETALHE");
+        if (s.Count > 0)
+        {
+            double fim = x.CompDente + ExtensaoSuspensao(x, cob, v.Numero("EstBitola") / 10) + cob + v.Numero("EstBitola") / 20;
+            var fs = FaixaContada(BarraEstriboNervura, X(x.CompDente), X(fim), yN, s.Count, yN + 0.8 * hv, c.escV, cfg);
+            fs.TextoCentrado = true;
+            c.R.Faixas.Add(fs);
+        }
+    }
+
     /// <summary>
     /// Faixa com cota de <paramref name="n"/> barras exatamente entre xa e xb (estribos do dente, suspensão): o espaçamento é o que dá
     /// <paramref name="n"/> pela regra de faixas da configuração, e ele não aparece no texto ("4 N4", não "4 N4 c/6.7").
@@ -322,6 +358,18 @@ public sealed partial class TemplateVigaPreMoldada
         double capa = CapaDosEstribos(v);
         if (t.EstGerberQtd > 0 && t.EstGerberBitola > 0) r.Add(Fechado("gerber" + Sufixo(esquerda), t.EstGerberBitola, t.Altura + capa - cobF - cobT, t.EstGerberQtd));
         if (t.SuspQtd > 0 && t.SuspBitola > 0) r.Add(Fechado("suspensao" + Sufixo(esquerda), t.SuspBitola, TopoTransversal(v, h) - cobF, t.SuspQtd));
+        // estribo da nervura sobre o dente (D70, 03/12/2026): do fundo do dente ao topo do 2º estágio, na largura dele (um por estribo do dente)
+        if (t.EstGerberQtd > 0 && t.EstGerberBitola > 0 && EstriboNervura(v) is { } en)
+        {
+            var f = GeradorEstribo.FechadoPadrao(new List<(double X, double Y)> { (0, 0), (en.Largura, 0), (en.Largura, en.Y1 - (h - t.Altura) - cobF),
+                (0, en.Y1 - (h - t.Altura) - cobF) }, en.Bitola, en.Aco, cfg.Dobramento);
+            var bt = new BarraTemplate { Nome = BarraNervuraDente(esquerda), Bitola = en.Bitola, Aco = en.Aco, Estribo = true, Quantidade = Math.Max(1, t.EstGerberQtd) };
+            bt.Vertices.AddRange(f.Vertices.Select(p => (p.X, p.Y)));
+            bt.Formatos.AddRange(f.Formatos);
+            foreach (var s in f.Sobrepostos) bt.Sobrepostos.Add(s);
+            foreach (var s in f.Cotados) bt.Cotados.Add(s);
+            r.Add(bt);
+        }
         return r;
     }
 }

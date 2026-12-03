@@ -1,4 +1,4 @@
-DETALHAMENTO VN1 escala 50 RA 1565,0 detalhes [raio_curvatura_emendas_comprimento; solda_tirante] coluna 2365,25
+DETALHAMENTO VN1 escala 50 RA 1675,0 detalhes [raio_curvatura_emendas_comprimento; solda_tirante] coluna 2475,25
 AVISO Conferir (D6): suspensão da ponta esquerda: 5 estribos ø10 no trecho de 16 cm (cobrimento + dvig/4) ficam a 2,6 cm, com 1,6 cm livres (mínimo 2,0 cm, NBR 6118 18.3.2.2); use menos estribos de bitola maior ou ramos duplos.
 AVISO Conferir (D6): suspensão da ponta direita: 5 estribos ø10 no trecho de 16 cm (cobrimento + dvig/4) ficam a 2,6 cm, com 1,6 cm livres (mínimo 2,0 cm, NBR 6118 18.3.2.2); use menos estribos de bitola maior ou ramos duplos.
 CONTORNO ARM-FORMA fechado 0,-240 600,-240 600,-200 0,-200
@@ -121,6 +121,24 @@ CONTORNO ARM-CORTE aberto 300,-972 300,-964 306,-964
 CONTORNO ARM-CORTE aberto 300,-1038 300,-1046 306,-1046
 CONTORNO ARM-CORTE aberto 587.5,-972 587.5,-964 593.5,-964
 CONTORNO ARM-CORTE aberto 587.5,-1038 587.5,-1046 593.5,-1046
+CONTORNO ARM-BARRA-DETALHE aberto 2.9,-1017.5 2.9,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 9.3,-1017.5 9.3,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 15.7,-1017.5 15.7,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 22.1,-1017.5 22.1,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 28,-1032.5 28,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 30.6,-1032.5 30.6,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 33.2,-1032.5 33.2,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 35.8,-1032.5 35.8,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 38.4,-1032.5 38.4,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 597.1,-1017.5 597.1,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 590.7,-1017.5 590.7,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 584.3,-1017.5 584.3,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 577.9,-1017.5 577.9,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 572,-1032.5 572,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 569.4,-1032.5 569.4,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 566.8,-1032.5 566.8,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 564.2,-1032.5 564.2,-952.5
+CONTORNO ARM-BARRA-DETALHE aberto 561.6,-1032.5 561.6,-952.5
 CONTORNO ARM-BARRA-DETALHE aberto 2.9,-1017.5 2.9,-977.5
 CONTORNO ARM-BARRA-DETALHE aberto 9.3,-1017.5 9.3,-977.5
 CONTORNO ARM-BARRA-DETALHE aberto 15.7,-1017.5 15.7,-977.5
@@ -160,6 +178,7 @@ CONTORNO ARM-NIVEL aberto 600,-790 600,-1812 tipo DASHED ciclo 25
 CONTORNO ARM-FORMA fechado 1125,-120 1165,-120 1165,-75 1125,-75
 CONTORNO ARM-FURO-OCULTO aberto 1130,-75 1130,-55 1100,-55 1100,-50 1205,-50 1205,-55 1160,-55 1160,-75
 CONTORNO ARM-BARRA-DETALHE fechado 1127.5,-117.5 1162.5,-117.5 1162.5,-77.5 1127.5,-77.5
+CONTORNO ARM-BARRA-DETALHE fechado 1132.5,-117.5 1157.5,-117.5 1157.5,-52.5 1132.5,-52.5
 CONTORNO ARM-PILAR-SECAO fechado 895,-120 935,-120 935,-75 895,-75
 CONTORNO ARM-FORMA fechado 895,-135 935,-135 935,-120 895,-120
 CONTORNO ARM-FURO-OCULTO aberto 900,-75 900,-55 870,-55 870,-50 975,-50 975,-55 930,-55 930,-75
@@ -172,6 +191,7 @@ CONTORNO ARM-FURO-OCULTO aberto 900,-280 900,-260 870,-260 870,-255 975,-255 975
 CONTORNO ARM-FORMA fechado 1125,-530 1165,-530 1165,-485 1125,-485
 CONTORNO ARM-FURO-OCULTO aberto 1130,-485 1130,-465 1100,-465 1100,-460 1205,-460 1205,-465 1160,-465 1160,-485
 CONTORNO ARM-BARRA-DETALHE fechado 1127.5,-527.5 1162.5,-527.5 1162.5,-487.5 1127.5,-487.5
+CONTORNO ARM-BARRA-DETALHE fechado 1132.5,-527.5 1157.5,-527.5 1157.5,-462.5 1132.5,-462.5
 CONTORNO ARM-PILAR-SECAO fechado 895,-530 935,-530 935,-485 895,-485
 CONTORNO ARM-FORMA fechado 895,-545 935,-545 935,-530 895,-530
 CONTORNO ARM-FURO-OCULTO aberto 900,-485 900,-465 870,-465 870,-460 975,-460 975,-465 930,-465 930,-485
@@ -235,10 +255,12 @@ BARRA costura_E ø10 CA-50 q3 x1 e0 esc 50 [102.5,-1677 2.5,-1677 2.5,-1712 102.
 BARRA costura_D ø10 CA-50 q3 x1 e0 esc 50 [497.5,-1677 597.5,-1677 597.5,-1712 497.5,-1712] fmt 000 cot 1,2 desc 547.5,-1665 rot 0
 BARRA gerber_E ø8 CA-50 q4 x1 e0 esc 25 estribo [1305,-39 1295,-39 1295,-35 1330,-35 1330,-75 1295,-75 1295,-35 1299,-35 1299,-45] fmt 20000002 sob 1,6 cot 2,5 desc 1312.5,-90 rot 0
 BARRA suspensao_E ø10 CA-50 q5 x1 e0 esc 25 estribo [1417.5,-40 1405,-40 1405,-35 1440,-35 1440,-90 1405,-90 1405,-35 1410,-35 1410,-47.5] fmt 20000002 sob 1,6 cot 2,5 desc 1422.5,-105 rot 0
+BARRA estribonervdente_E ø6.3 CA-50 q4 x1 e0 esc 25 estribo [1523.58,-38.15 1515,-38.15 1515,-35 1540,-35 1540,-100 1515,-100 1515,-35 1518.15,-35 1518.15,-43.58] fmt 20000002 sob 1,6 cot 2,5 desc 1527.5,-115 rot 0
 BARRA estribo ø6.3 CA-50 q1 x1 e0 esc 25 estribo [1303.58,-243.15 1295,-243.15 1295,-240 1330,-240 1330,-295 1295,-295 1295,-240 1298.15,-240 1298.15,-248.58] fmt 20000002 sob 1,6 cot 2,5 desc 1312.5,-310 rot 0
 BARRA estribonerv ø6.3 CA-50 q1 x1 e0 esc 25 estribo [1413.58,-243.15 1405,-243.15 1405,-240 1430,-240 1430,-320 1405,-320 1405,-240 1408.15,-240 1408.15,-248.58] fmt 20000002 sob 1,6 cot 2,5 desc 1417.5,-335 rot 0
 BARRA gerber_D ø8 CA-50 q4 x1 e0 esc 25 estribo [1305,-449 1295,-449 1295,-445 1330,-445 1330,-485 1295,-485 1295,-445 1299,-445 1299,-455] fmt 20000002 sob 1,6 cot 2,5 desc 1312.5,-500 rot 0
 BARRA suspensao_D ø10 CA-50 q5 x1 e0 esc 25 estribo [1417.5,-450 1405,-450 1405,-445 1440,-445 1440,-500 1405,-500 1405,-445 1410,-445 1410,-457.5] fmt 20000002 sob 1,6 cot 2,5 desc 1422.5,-515 rot 0
+BARRA estribonervdente_D ø6.3 CA-50 q4 x1 e0 esc 25 estribo [1523.58,-448.15 1515,-448.15 1515,-445 1540,-445 1540,-510 1515,-510 1515,-445 1518.15,-445 1518.15,-453.58] fmt 20000002 sob 1,6 cot 2,5 desc 1527.5,-525 rot 0
 BARRA alca ø12.7 CP-190 q2 x2 e0 esc 20 [858,-731.5 878,-731.5 878,-664 888,-664 888,-731.5 908,-731.5] bulges 0 0 -1 0 0 0 fmt  desc 883,-743.5 rot 0
 FAIXA estribo Ortogonal 41,-1125 141,-1125 pos 91,-1117 e10 esc 50 x1 centrado chamada Esquerda aff 10
 FAIXA estribo Ortogonal 141,-1125 449,-1125 pos 295,-1117 e15 esc 50 x1 centrado chamada Esquerda
@@ -246,6 +268,10 @@ FAIXA estribo Ortogonal 449,-1125 559,-1125 pos 504,-1117 e10 esc 50 x1 centrado
 FAIXA estribonerv Ortogonal 41,-1225 141,-1225 pos 91,-1217 e10 esc 50 x1 centrado chamada Esquerda aff 10
 FAIXA estribonerv Ortogonal 141,-1225 449,-1225 pos 295,-1217 e15 esc 50 x1 centrado chamada Esquerda
 FAIXA estribonerv Ortogonal 449,-1225 559,-1225 pos 504,-1217 e10 esc 50 x1 centrado chamada Direita
+FAIXA estribonervdente_E Ortogonal 0,-1225 25,-1225 pos 12.5,-1217 e8.33 esc 50 x1 centrado chamada Esquerda
+FAIXA estribonerv Ortogonal 25,-1225 41,-1225 pos 33,-1217 e4 esc 50 x1 centrado chamada Esquerda nivel 1 avanco 2.5
+FAIXA estribonervdente_D Ortogonal 575,-1225 600,-1225 pos 587.5,-1217 e8.33 esc 50 x1 centrado chamada Direita
+FAIXA estribonerv Ortogonal 559,-1225 575,-1225 pos 567,-1217 e4 esc 50 x1 centrado chamada Direita nivel 1 avanco 2.5
 FAIXA gerber_E Ortogonal 0,-1125 25,-1125 pos 12.5,-1117 e8.33 esc 50 x1 centrado chamada Esquerda
 FAIXA suspensao_E Ortogonal 25,-1125 41,-1125 pos 33,-1117 e4 esc 50 x1 centrado chamada Esquerda nivel 1 avanco 2.5
 FAIXA gerber_D Ortogonal 575,-1125 600,-1125 pos 587.5,-1117 e8.33 esc 50 x1 centrado chamada Direita
@@ -253,6 +279,7 @@ FAIXA suspensao_D Ortogonal 559,-1125 575,-1125 pos 567,-1117 e4 esc 50 x1 centr
 FAIXA gerber_E Indicacao 0,0 0,0 pos 1100,-97.5 e15 esc 25 x1 refs [1127.5,-97.5]
 FAIXA tirante_E Indicacao 0,0 0,0 pos 1145,-135 e15 esc 25 x1 refs [1129.1,-115.9 1145,-115.9 1160.9,-115.9]
 FAIXA costura_E Indicacao 0,0 0,0 pos 1190,-97.72 e15 esc 25 x1 refs [1161.2,-106.81 1161.2,-97.72 1161.2,-88.63]
+FAIXA estribonervdente_E Indicacao 0,0 0,0 pos 1080,-65 e15 esc 25 x1 refs [1132.5,-65]
 FAIXA long2 Indicacao 0,0 0,0 pos 1185,-96.21 e15 esc 25 x1 refs [1162,-96.21]
 FAIXA long2 Indicacao 0,0 0,0 pos 1185,-113.79 e15 esc 25 x1 refs [1162,-113.79]
 FAIXA estribonerv Indicacao 0,0 0,0 pos 1080,-270 e15 esc 25 x1 refs [1132.5,-270]
@@ -263,6 +290,7 @@ FAIXA long2 Indicacao 0,0 0,0 pos 1185,-318.79 e15 esc 25 x1 refs [1161.37,-318.
 FAIXA gerber_D Indicacao 0,0 0,0 pos 1100,-507.5 e15 esc 25 x1 refs [1127.5,-507.5]
 FAIXA tirante_D Indicacao 0,0 0,0 pos 1145,-545 e15 esc 25 x1 refs [1129.1,-525.9 1145,-525.9 1160.9,-525.9]
 FAIXA costura_D Indicacao 0,0 0,0 pos 1190,-507.72 e15 esc 25 x1 refs [1161.2,-516.81 1161.2,-507.72 1161.2,-498.63]
+FAIXA estribonervdente_D Indicacao 0,0 0,0 pos 1080,-475 e15 esc 25 x1 refs [1132.5,-475]
 FAIXA long2 Indicacao 0,0 0,0 pos 1185,-506.21 e15 esc 25 x1 refs [1162,-506.21]
 FAIXA long2 Indicacao 0,0 0,0 pos 1185,-523.79 e15 esc 25 x1 refs [1162,-523.79]
 TEXTO ARM-TEXTO-FORMA 0,0 h 25 ang 0 al 0 «VN1 (40 x 60+25)»
@@ -331,13 +359,13 @@ TEXTO ARM-TEXTO-FORMA 842,-464.5 h 4 ang 0 al 2 «e,laje»
 TEXTO ARM-TEXTO-FORMA 850,-635 h 4.8 ang 0 al 0 «ALÇA DE IÇAMENTO»
 TEXTO ARM-TEXTO-FORMA 850,-643 h 3.2 ang 0 al 0 «ESC. 1:20»
 TEXTO ARM-TEXTO-FORMA 883,-759.5 h 3.2 ang 0 al 1 «(cordoalha CP-190)»
-TEXTO ARM-TEXTO-FORMA 1565,0 h 9 ang 0 al 0 grupo NOTAS «NOTAS:»
-TEXTO ARM-TEXTO-FORMA 1565,-14.4 h 9 ang 0 al 0 grupo NOTAS «1) DIMENSÕES EM cm;»
-TEXTO ARM-TEXTO-FORMA 1565,-28.8 h 9 ang 0 al 0 grupo NOTAS «2) COBRIMENTOS: FUNDO = 2,5; TOPO = 2,5; LATERAIS = 2,5; PONTAS = 2,5 cm;»
-TEXTO ARM-TEXTO-FORMA 1565,-43.2 h 9 ang 0 al 0 grupo NOTAS «3) TOLERÂNCIAS DE FABRICAÇÃO (NBR 9062, TAB. 2): COMPRIMENTO ±15 mm; SEÇÃO -5/+10 mm;»
-TEXTO ARM-TEXTO-FORMA 1565,-57.6 h 9 ang 0 al 0 grupo NOTAS «    DISTORÇÃO ±5 mm; LINEARIDADE ±L/1000; POSIÇÃO DOS INSERTOS ±15 mm;»
-TEXTO ARM-TEXTO-FORMA 1565,-72 h 9 ang 0 al 0 grupo NOTAS «4) UTILIZAR NEOPRENE 15 mm;»
-TEXTO ARM-TEXTO-FORMA 1565,-86.4 h 9 ang 0 al 0 grupo NOTAS «5) ESTOCAGEM E TRANSPORTE: APOIAR NA POSIÇÃO DAS ALÇAS;»
+TEXTO ARM-TEXTO-FORMA 1675,0 h 9 ang 0 al 0 grupo NOTAS «NOTAS:»
+TEXTO ARM-TEXTO-FORMA 1675,-14.4 h 9 ang 0 al 0 grupo NOTAS «1) DIMENSÕES EM cm;»
+TEXTO ARM-TEXTO-FORMA 1675,-28.8 h 9 ang 0 al 0 grupo NOTAS «2) COBRIMENTOS: FUNDO = 2,5; TOPO = 2,5; LATERAIS = 2,5; PONTAS = 2,5 cm;»
+TEXTO ARM-TEXTO-FORMA 1675,-43.2 h 9 ang 0 al 0 grupo NOTAS «3) TOLERÂNCIAS DE FABRICAÇÃO (NBR 9062, TAB. 2): COMPRIMENTO ±15 mm; SEÇÃO -5/+10 mm;»
+TEXTO ARM-TEXTO-FORMA 1675,-57.6 h 9 ang 0 al 0 grupo NOTAS «    DISTORÇÃO ±5 mm; LINEARIDADE ±L/1000; POSIÇÃO DOS INSERTOS ±15 mm;»
+TEXTO ARM-TEXTO-FORMA 1675,-72 h 9 ang 0 al 0 grupo NOTAS «4) UTILIZAR NEOPRENE 15 mm;»
+TEXTO ARM-TEXTO-FORMA 1675,-86.4 h 9 ang 0 al 0 grupo NOTAS «5) ESTOCAGEM E TRANSPORTE: APOIAR NA POSIÇÃO DAS ALÇAS;»
 COTA 0,-240 0,-226.67 pos -15,-233.33 ang 1.57 esc 30
 COTA 0,-226.67 0,-213.33 pos -37,-220 ang 1.57 esc 30
 COTA 0,-213.33 0,-200 pos -15,-206.67 ang 1.57 esc 30
@@ -390,7 +418,7 @@ COTA 930,-460 975,-460 pos 952.5,-445 ang 0 esc 25 «b2 = 45»
 COTA 870,-460 975,-460 pos 922.5,-432.5 ang 0 esc 25 «bf = 105»
 COTA 912,-731.5 912,-674 pos 918,-702.75 ang 1.57 esc 20
 COTA 912,-674 912,-659 pos 918,-666.5 ang 1.57 esc 20
-TABELA 1565,-109.8 esc 50 grupo PRODUCAO «INFORMAÇÕES PARA PRODUÇÃO» larguras 24 11 alinh 02
+TABELA 1675,-109.8 esc 50 grupo PRODUCAO «INFORMAÇÕES PARA PRODUÇÃO» larguras 24 11 alinh 02
   | RESISTÊNCIA AO SAQUE: | fcj = 30 MPa
   | RESISTÊNCIA NA MONTAGEM: | fcj = 35 MPa
   | RESISTÊNCIA 28 DIAS: | fck = 40 MPa

@@ -162,6 +162,60 @@
           "legenda": "ARMADURAS EM ELEVAÇÃO: estribos e as faixas (com a nervura estreita, a faixa do estribo da nervura numa linha própria)"
         }
       ]
+    },
+    {
+      "nome": "dente_nervura_estreita",
+      "legenda": "D70, item 3 (\"Param no topo da capa\"): peça 40 × 75 com dentes Gerber DG 45x25, nervura b,2ºestágio = 25 (estreita), h,laje = 20, e,laje = 5. Os estribos do dente e da suspensão (na largura da peça) fecham no topo da peça; o estribo da nervura passa a existir também sobre o trecho do dente — um por estribo do dente, do fundo do dente ao topo do 2º estágio (barra própria, N2 na relação), e um por estribo da suspensão, do fundo da peça (a mesma barra do vão, N4).",
+      "valores": {
+        "Nome": "VN5", "B": "40", "H": "75", "L": "700", "ExtE": "DG 45x25", "ExtD": "DG 45x25",
+        "SegEstagio": "Sim", "SegEstagioCapa": "5", "SegEstagioHLaje": "20", "SegEstagioBNervura": "25",
+        "Longitudinais": "Inferior|4|16|1|0|0||;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        { "nome": "secao_dente", "caixa": [1080, 20, 2000, 330], "legenda": "SEÇÃO A-A (no dente): o estribo do dente fecha no topo da peça e o estribo da nervura (N2) vai do fundo do dente ao topo do 2º estágio; as formas ao lado" },
+        { "nome": "elevacao_dente", "caixa": [0, 1080, 900, 1480], "legenda": "ARMADURAS EM ELEVAÇÃO perto do dente esquerdo: as linhas da nervura sobre o dente e a suspensão e a faixa dela (4 N2 no dente, 5 N4 na suspensão, depois as zonas)" }
+      ]
+    },
+    {
+      "nome": "secao_I_nervura_estreita",
+      "legenda": "D70, item 4: I com mísulas (bw 12, bs 40, h 140) com nervura b,2ºestágio = 30, h,laje = 20, e,laje = 5. As peças do padrão (par de C) fecham no topo do polígono; o estribo da nervura desce até o fundo e, como a alma (12) é mais estreita que a nervura, passa por dentro das peças da alma: largura externa = bw − 2·cobrimento − 2·øt = 12 − 5 − 1,6 = 5,4 cm (critério registrado na D70).",
+      "valores": {
+        "Nome": "VN6", "L": "1500", "ExtE": "Reta", "ExtD": "Reta", "SecaoForma": "I com mísulas",
+        "SecaoParametros": "bw=12;h=140;bs=40;hs=12;ms=8;bi=40;hi=18;mi=8", "EstBitola": "8",
+        "SegEstagio": "Sim", "SegEstagioCapa": "5", "SegEstagioHLaje": "20", "SegEstagioBNervura": "30",
+        "Longitudinais": "Inferior|4|12.5|1|0|0||;Pele|5|8|1|0|0||"
+      },
+      "recortes": [
+        { "nome": "secoes", "caixa": [1000, 10, 2000, 260], "legenda": "SEÇÃO A-A e SEÇÃO A-A - ARMADURA: o estribo da nervura (N4) na alma, do fundo ao topo do 2º estágio; as formas do C e do estribo da nervura" },
+        { "nome": "faixas", "caixa": [0, 590, 1170, 790], "legenda": "ARMADURAS EM ELEVAÇÃO: estribos do padrão (N3) e a faixa do estribo da nervura (N4)" }
+      ]
+    },
+    {
+      "nome": "nervura_estribo_proprio",
+      "legenda": "D70, item 2: estribo da nervura com parâmetro próprio — ø8 c/12,5 (\"Estribo da nervura: bitola\" e \"espaçamento\", grupo 14), com o estribo da peça ø6,3 nas zonas c/10 e c/15. Vazios = a bitola e as posições do estribo da peça.",
+      "valores": {
+        "Nome": "VN7", "B": "40", "H": "60", "L": "600", "ExtE": "Reta", "ExtD": "Reta",
+        "SegEstagio": "Sim", "SegEstagioCapa": "5", "SegEstagioHLaje": "20", "SegEstagioBNervura": "25",
+        "NervEstBitola": "8", "NervEstEsp": "12.5",
+        "Longitudinais": "Inferior|4|16|1|0|0||;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        { "nome": "secoes", "caixa": [1080, 20, 2000, 330], "legenda": "SEÇÃO A-A - ARMADURA e as formas: estribo da peça ø6,3 (N2) e estribo da nervura ø8 c/12,5 (N3)" },
+        { "nome": "faixas", "caixa": [0, 1080, 900, 1480], "legenda": "ARMADURAS EM ELEVAÇÃO: as zonas do estribo da peça e a faixa única do estribo da nervura c/12,5" }
+      ]
+    },
+    {
+      "nome": "estribo_aberto_nervura",
+      "legenda": "D70, item 6 (sem decisão — só para mostrar): estribo da peça aberto (U) com a nervura estreita (b,2ºestágio = 25). Hoje: o U fecha as pernas no topo da peça (h − cobrimento, a saliência não entra com o 2º estágio) e o estribo da nervura, fechado, sobe até o topo do 2º estágio; na seção de armadura o U aparece como retângulo (o desenho de sempre da seção). Na torção o U não conta (só o fechado).",
+      "valores": {
+        "Nome": "VN8", "B": "40", "H": "60", "L": "600", "ExtE": "Reta", "ExtD": "Reta",
+        "EstTipo": "Aberto (U) com saliência para a capa",
+        "SegEstagio": "Sim", "SegEstagioCapa": "5", "SegEstagioHLaje": "20", "SegEstagioBNervura": "25",
+        "Longitudinais": "Inferior|4|16|1|0|0||;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        { "nome": "secao_armadura", "caixa": [1350, 60, 1900, 300], "legenda": "SEÇÃO A-A - ARMADURA ampliada e as formas: o U da peça (N2, pernas até o topo da peça) e o estribo da nervura (N3)" }
+      ]
     }
   ]
 }

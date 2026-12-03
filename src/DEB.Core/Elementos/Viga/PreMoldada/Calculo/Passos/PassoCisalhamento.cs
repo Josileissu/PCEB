@@ -90,8 +90,10 @@ internal static class PassoCisalhamento
         c.RamosPonta = poligonalTpl ? 2 : TemplateVigaPreMoldada.RamosEstribo(c.V, true);
         c.RamosVao = poligonalTpl ? 2 : TemplateVigaPreMoldada.RamosEstribo(c.V, false);
         r.RamosPonta = c.RamosPonta; r.RamosVao = c.RamosVao;
-        // D70 (03/12/2026): o estribo próprio da nervura estreita, 2 ramos (mesma bitola e espaçamentos do estribo da peça)
-        c.RamosNervura = c.Capa > 0 && TemplateVigaPreMoldada.EstriboNervura(c.V) != null ? 2 : 0;
+        // D70 (03/12/2026): o estribo próprio da nervura estreita, 2 ramos (bitola e espaçamento próprios ou os do estribo da peça)
+        c.EstriboNervura = c.Capa > 0 ? TemplateVigaPreMoldada.EstriboNervura(c.V) : null;
+        c.RamosNervura = c.EstriboNervura != null ? 2 : 0;
+        c.EstriboAberto = c.V["EstTipo"] == TemplateVigaPreMoldada.EstAberto;
     }
 
     /// <summary>
@@ -135,18 +137,76 @@ internal static class PassoCisalhamento
         Math.Max(AswFinal(c, vd, x, n), AswTrans(c, t, x, n));
 
     /// <summary>
-    /// Com o estribo da nervura (D70, 03/12/2026): o maior espaçamento (cm) que atende às duas fases com n ramos da peça e ø
-    /// <paramref name="phi"/> — fase final com a peça + a nervura, (n + 2)·A/s ≥ Asw/s final; transitória só com a peça, n·A/s ≥ Asw/s transitória.
+    /// Torção com os dois estribos (D70, decisão do engenheiro de 03/12/2026: "Considera o conjunto todo"), em x, com n ramos da peça ø
+    /// <paramref name="phi"/> c/<paramref name="s"/>: a parcela da torção T = n·A90 (a do cortante + torção, 17.7.2.2) vai primeiro para o
+    /// estribo da peça, até Ot = n·A(ø)/s (0 se ele for aberto: só o fechado resiste à torção); o que falta vai para o da nervura, que vale k
+    /// (<see cref="ContextoCalculoViga.KTorcaoNervura"/>) por unidade de área — precisa de (T − Ot)/k dele. Devolve o que isso pede a mais
+    /// na soma, (T − Ot)·(1/k − 1) (cm²/cm), e se o estribo da nervura dá conta, (T − Ot)/k ≤ Asw,n/s.
+    /// </summary>
+    internal static (double Extra, double Falta, bool Cabe) TorcaoNaNervura(ContextoCalculoViga c, double x, int n, double phi, double s)
+    {
+        double tor = n * c.As90Em(x);
+        if (tor <= 1e-15) return (0, 0, true);
+        double falta = Math.Max(0, tor - (c.EstriboAberto ? 0 : n * A(phi) / s));
+        if (falta <= 1e-15) return (0, 0, true);
+        double k = c.KTorcaoNervura(phi);
+        if (k <= 1e-9) return (double.PositiveInfinity, falta, false);
+        return (falta * (1 / k - 1), falta, falta / k <= c.AswNervura(phi, s) + 1e-12);
+    }
+
+    /// <summary>Com o estribo da nervura: peça + nervura (cm²/cm) com os estribos da peça ø<paramref name="phi"/> c/<paramref name="s"/>.</summary>
+    internal static double TemFinal(ContextoCalculoViga c, int n, double phi, double s) =>
+        NervuraComoAPeca(c) ? (n + c.RamosNervura) * A(phi) / s : n * A(phi) / s + c.AswNervura(phi, s);
+
+    /// <summary>O estribo da nervura com a bitola e as posições do estribo da peça (os parâmetros próprios vazios) — 0 ramos = sem ele.</summary>
+    internal static bool NervuraComoAPeca(ContextoCalculoViga c) =>
+        c.EstriboNervura == null || !c.EstriboNervura.BitolaPropria && c.EstriboNervura.Espacamento <= 0;
+
+    /// <summary>A conta do Asw/s de peça + nervura para a memória: "(2 + 2)·A(ø)/s" ou, com bitola/espaçamento próprios, "2·A(ø)/s + 2·A(øn)/sn".</summary>
+    internal static string FormulaFinal(ContextoCalculoViga c, int n) =>
+        NervuraComoAPeca(c) ? $"({n} + {c.RamosNervura})·A(ø)/s"
+            : $"{n}·A(ø)/s + {c.RamosNervura}·A(øn)/{(c.EstriboNervura.Espacamento > 0 ? "sn" : "s")}";
+
+    /// <summary>Com o estribo da nervura: o Asw/s da fase final em x com a torção que passa ao estribo da nervura (cm²/cm).</summary>
+    private static double NecFinal(ContextoCalculoViga c, double vd, double x, int n, double phi, double s) =>
+        AswFinal(c, vd, x, n) + TorcaoNaNervura(c, x, n, phi, s).Extra;
+
+    /// <summary>
+    /// Com o estribo da nervura (D70, 03/12/2026): os estribos da peça ø<paramref name="phi"/> c/<paramref name="s"/> atendem às duas fases em x
+    /// — fase final com a peça + a nervura (bitola e espaçamento próprios ou os da peça) e a torção pelos dois; transitória só com a peça.
+    /// </summary>
+    private static bool AtendeComNervura(ContextoCalculoViga c, Transitoria t, double vd, double x, int n, double phi, double s)
+    {
+        var tn = TorcaoNaNervura(c, x, n, phi, s);
+        return tn.Cabe && AswFinal(c, vd, x, n) + tn.Extra <= TemFinal(c, n, phi, s) + 1e-12 && AswTrans(c, t, x, n) <= n * A(phi) / s + 1e-12;
+    }
+
+    /// <summary>
+    /// Com o estribo da nervura (D70, 03/12/2026): o maior espaçamento (cm) dos estribos da peça (n ramos, ø <paramref name="phi"/>) que atende às
+    /// duas fases — fase final com a peça + a nervura, n·A/s + Asw,n/s ≥ Asw/s final; transitória só com a peça, n·A/s ≥ Asw/s transitória.
+    /// Sem torção, direto; com torção (a parte que passa à nervura depende de s), pela bisseção de <see cref="AtendeComNervura"/>.
     /// </summary>
     private static double SComNervura(ContextoCalculoViga c, Transitoria t, double vd, double x, int n, double phi)
     {
-        double fin = AswFinal(c, vd, x, n), tr = AswTrans(c, t, x, n), sF = (n + c.RamosNervura) * A(phi) / fin;
+        if (c.As90Em(x) > 1e-15)
+        {
+            double lo = 0.1, hi = 1000;
+            if (AtendeComNervura(c, t, vd, x, n, phi, hi)) return hi;
+            if (!AtendeComNervura(c, t, vd, x, n, phi, lo)) return lo;
+            for (int i = 0; i < 80; i++) { double m = (lo + hi) / 2; if (AtendeComNervura(c, t, vd, x, n, phi, m)) lo = m; else hi = m; }
+            return lo;
+        }
+        double fin = AswFinal(c, vd, x, n), tr = AswTrans(c, t, x, n), sF;
+        var en = c.EstriboNervura;
+        if (en.Espacamento > 0)
+        {
+            // espaçamento próprio: a nervura dá Asw,n/s fixo e a peça leva o resto
+            double resto = fin - c.AswNervura(phi, 1);
+            sF = resto > 1e-12 ? n * A(phi) / resto : 1000;
+        }
+        else sF = (en.BitolaPropria ? n * A(phi) + c.RamosNervura * A(en.Bitola) : (n + c.RamosNervura) * A(phi)) / fin;
         return tr > 1e-12 ? Math.Min(sF, n * A(phi) / tr) : sF;
     }
-
-    /// <summary>Com o estribo da nervura: os estribos ø<paramref name="phi"/> c/<paramref name="s"/> atendem às duas fases em x.</summary>
-    private static bool AtendeComNervura(ContextoCalculoViga c, Transitoria t, double vd, double x, int n, double phi, double s) =>
-        AswFinal(c, vd, x, n) <= (n + c.RamosNervura) * A(phi) / s + 1e-12 && AswTrans(c, t, x, n) <= n * A(phi) / s + 1e-12;
 
     /// <summary>Bitola e espaçamentos: o Asw/s da ponta, s,máx (18.3.3.2) e o padrão do escritório (o mínimo).</summary>
     private static Estribos EscolherEstribos(ContextoCalculoViga c, Transitoria t)
@@ -181,6 +241,9 @@ internal static class PassoCisalhamento
                          (nRP < 6 ? $"usar {nRP + 2} ramos ou aumentar a seção." : "aumentar a seção."));
             sP = Math.Max(sP, 2.5);
         }
+        // D70: com a torção pelos dois estribos, o Asw/s final pede a parte da torção que passa à nervura (depende de ø e s)
+        if (nerv)
+            s.AswFinalPonta = Math.Max(NecFinal(c, r.VdE, xa + 1e-6, nRP, phiEst, sP), NecFinal(c, r.VdD, xb - 1e-6, nRP, phiEst, sP));
         double sV = Math.Min(Math.Min(Alojamento.ArredondarEspacamento(nRV * A(phiEst) / c.AswMinimo), s.SMax), c.EspPadraoVao);
         if (sV < sP && nRV == nRP) sV = sP;
         s.Phi = phiEst; s.SP = sP; s.SV = sV;
@@ -250,16 +313,22 @@ internal static class PassoCisalhamento
         if (nN > 0)
         {
             // D70 (03/12/2026): o estribo da nervura estreita e onde cada estribo conta
-            var en = TemplateVigaPreMoldada.EstriboNervura(c.V);
+            var en = c.EstriboNervura;
+            // D70 (03/12/2026): bitola e espaçamento próprios (parâmetros) ou os do estribo da peça
+            string proprio = NervuraComoAPeca(c) ? "com a bitola e os espaçamentos dele"
+                : (en.BitolaPropria ? $"com bitola própria øn = {N(en.Bitola, "0.#")}" : "com a bitola dele") +
+                  (en.Espacamento > 0 ? $" e espaçamento próprio sn = {N(en.Espacamento, "0.#")} cm" : " e os espaçamentos dele");
             m5.Linhas.Add($"Estribo da nervura (D70): b,2ºestágio = {N(en.BNervura, "0.#")} cm < b − 2·cobrimento = {N(en.LarguraPeca, "0.#")} cm — o estribo " +
                           "da peça não cabe na nervura: fecha no topo da peça (h − cobrimento), e a nervura leva estribo próprio, fechado, " +
                           $"{N(en.Largura, "0.#")} × {N(en.Altura, "0.#")} cm (medidas externas), do fundo da peça ao topo do 2º estágio, por dentro do " +
-                          $"estribo da peça, com a bitola e os espaçamentos dele ({nN} ramos por posição).");
+                          $"estribo da peça, {proprio} ({nN} ramos por posição)." +
+                          (en.LimitadoPelaAlma ? $" Seção poligonal: a alma ({N(en.LarguraAlma, "0.#")} cm) é mais estreita que a nervura — o estribo passa por " +
+                                                 "dentro das peças da alma (bw − 2·cobrimento − 2·øt)." : ""));
             m5.Linhas.Add("Onde cada estribo conta: na fase final (seção composta, d com o 2º estágio inteiro) o estribo da nervura fecha em volta das " +
                           "barras de baixo (banzo tracionado) e da mesa (banzo comprimido) — ancorado nos dois banzos da treliça, os 2 ramos dele somam " +
-                          $"aos {nRP} da peça: Asw/s = ({nRP} + {nN})·A(ø)/s. Na fase transitória (peça sozinha, capa fresca) a parte de cima dele " +
+                          $"aos {nRP} da peça: Asw/s = {FormulaFinal(c, nRP)}. Na fase transitória (peça sozinha, capa fresca) a parte de cima dele " +
                           $"ainda está fora do concreto e ele não fecha no banzo comprimido da peça: conta só o estribo da peça, {nRP}·A(ø)/s.");
-            double tFin = (nRP + nN) * A(phiEst) / sP, tPeca = nRP * A(phiEst) / sP;
+            double tFin = TemFinal(c, nRP, phiEst, sP), tPeca = nRP * A(phiEst) / sP;
             m5.Linhas.Add($"Na ponta: fase final Asw/s = {N(s.AswFinalPonta * 100, "0.00")} cm²/m" +
                           (torcao || c.FdAbaPorCm > 0
                               ? $" (cortante {N(AswCortante(c, vdMax) * 100, "0.00")}" +
@@ -267,10 +336,12 @@ internal static class PassoCisalhamento
                                 (susp > 0 ? $" + suspensão da aba {N(susp * 100, "0.00")}" : "") + ")"
                               : "") +
                           (capa > 0 ? $"; fase transitória {N(s.AswTransPonta * 100, "0.00")} cm²/m" : "") +
-                          $" → ø{N(phiEst, "0.#")} c/{N(sP, "0.#")}: peça + nervura ({nRP} + {nN})·A(ø)/s = {N(tFin * 100, "0.00")} cm²/m; " +
+                          $" → ø{N(phiEst, "0.#")} c/{N(sP, "0.#")}" +
+                          (NervuraComoAPeca(c) ? "" : $" e a nervura ø{N(c.BitolaNervura(phiEst), "0.#")} c/{N(c.EspacamentoNervura(sP), "0.#")}") +
+                          $": peça + nervura {FormulaFinal(c, nRP)} = {N(tFin * 100, "0.00")} cm²/m; " +
                           $"só a peça {nRP}·A(ø)/s = {N(tPeca * 100, "0.00")} cm²/m.");
             m5.Linhas.Add($"No vão: ø{N(phiEst, "0.#")} c/{N(sV, "0.#")} (peça {nRV} ramos = {N(nRV * A(phiEst) / sV * 100, "0.00")} cm²/m, o mínimo da peça " +
-                          $"sozinha; + nervura {nN} = {N((nRV + nN) * A(phiEst) / sV * 100, "0.00")} cm²/m na seção composta); " +
+                          $"sozinha; + nervura {nN} = {N(TemFinal(c, nRV, phiEst, sV) * 100, "0.00")} cm²/m na seção composta); " +
                           $"s,máx = {(s.Rigoroso ? "0,3d ≤ 20 cm" : "0,6d ≤ 30 cm")} = {N(s.SMax, "0.#")} cm (18.3.3.2)" +
                           (zona > 0 ? $"; zona das pontas: {N(zona, "0")} cm a partir da face do dente (ou da ponta)." : "."));
         }
@@ -292,8 +363,8 @@ internal static class PassoCisalhamento
         r.Memoria.Add(m5);
         // para a janela: VRd3 dos estribos propostos, zona das pontas e decalagem aℓ (modelo I)
         // D70: na seção composta, o estribo da nervura soma (nN = 0 sem ele)
-        r.VRd3Ponta = Cisalhamento.VRd3(r.Vc, (nRP + nN) * A(phiEst) / sP, dV, fywd);
-        r.VRd3Vao = Cisalhamento.VRd3(r.Vc, (nRV + nN) * A(phiEst) / sV, dV, fywd);
+        r.VRd3Ponta = Cisalhamento.VRd3(r.Vc, TemFinal(c, nRP, phiEst, sP), dV, fywd);
+        r.VRd3Vao = Cisalhamento.VRd3(r.Vc, TemFinal(c, nRV, phiEst, sV), dV, fywd);
         r.XZonaE = zona > 0 ? s.X0E + zona : c.L / 2; r.XZonaD = zona > 0 ? c.L - s.X0D - zona : c.L / 2;
         r.Al = Cisalhamento.Decalagem(vdMax, r.Vc, dV);
         m5.Linhas.Add($"VRd3 = Vc + Vsw: pontas {N(r.VRd3Ponta, "0.0")} kN, vão {N(r.VRd3Vao, "0.0")} kN. " +
@@ -316,12 +387,14 @@ internal static class PassoCisalhamento
         if (nN > 0)
         {
             // D70 (03/12/2026): peça + nervura na fase final; só a peça na transitória
-            double tFin = (nRP + nN) * A(phiEst) / sP, tPeca = nRP * A(phiEst) / sP;
+            double tFin = TemFinal(c, nRP, phiEst, sP), tPeca = nRP * A(phiEst) / sP;
+            // D70: a torção que passa à nervura tem de caber nela (passo 10)
+            bool cabe = TorcaoNaNervura(c, c.Xa + 1e-6, nRP, phiEst, sP).Cabe && TorcaoNaNervura(c, c.Xb - 1e-6, nRP, phiEst, sP).Cabe;
             r.Verificacoes.Add(K("K6", "Cisalhamento",
                 (torcao ? "Estribos nas pontas (Asw/s, cortante + torção)" : "Estribos nas pontas (Asw/s)") + ": peça + nervura na seção composta; só a peça na fase transitória",
                 $"{N(tFin * 100, "0.00")} cm²/m (peça {nRP} + nervura {nN} ramos); {N(tPeca * 100, "0.00")} cm²/m (peça)",
                 $"≥ {N(s.AswFinalPonta * 100, "0.00")}; ≥ {N(s.AswTransPonta * 100, "0.00")} cm²/m",
-                tFin < s.AswFinalPonta - 1e-12 || tPeca < s.AswTransPonta - 1e-12, torcao ? "NBR 6118, 17.4.2.2 e 17.7.2.2" : "NBR 6118, 17.4.2.2"));
+                tFin < s.AswFinalPonta - 1e-12 || tPeca < s.AswTransPonta - 1e-12 || !cabe, torcao ? "NBR 6118, 17.4.2.2 e 17.7.2.2" : "NBR 6118, 17.4.2.2"));
         }
         else
             r.Verificacoes.Add(K("K6", "Cisalhamento", torcao ? "Estribos nas pontas (Asw/s, cortante + torção)" : "Estribos nas pontas (Asw/s)",
@@ -341,10 +414,12 @@ internal static class PassoCisalhamento
         double pior = double.PositiveInfinity, xPior = xa, tem = 0, nec = 0;
         foreach (double xx in rp.Modelos[0].X.Where(q => q >= xa - 1e-6 && q <= xb + 1e-6))
         {
-            // D70: o estribo da nervura soma na seção composta (RamosNervura = 0 sem ele)
-            double sx = s.Zona > 0 && (xx <= r.XZonaE || xx >= r.XZonaD) ? s.SP : s.SV, t = (2 + c.RamosNervura) * A(s.Phi) / sx * 100;
-            double nn = rp.AswNec(xx) + 2 * c.As90Em(xx) * 100 + c.SuspensaoAbaEm(xx) * 100;
-            if (nn > 1e-9 && t / nn < pior) { pior = t / nn; xPior = xx; tem = t; nec = nn; }
+            // D70: o estribo da nervura soma na seção composta (RamosNervura = 0 sem ele), com a torção pelos dois estribos (passo 10)
+            double sx = s.Zona > 0 && (xx <= r.XZonaE || xx >= r.XZonaD) ? s.SP : s.SV, t = TemFinal(c, 2, s.Phi, sx) * 100;
+            var tn = c.RamosNervura > 0 ? TorcaoNaNervura(c, xx, 2, s.Phi, sx) : (Extra: 0.0, Falta: 0.0, Cabe: true);
+            double nn = rp.AswNec(xx) + 2 * c.As90Em(xx) * 100 + c.SuspensaoAbaEm(xx) * 100 + (tn.Cabe ? tn.Extra * 100 : 0);
+            double razao = tn.Cabe ? t / nn : 0;
+            if (nn > 1e-9 && razao < pior) { pior = razao; xPior = xx; tem = t; nec = nn; }
         }
         if (double.IsInfinity(pior)) return;
         r.Verificacoes.Add(new ResultadoVerificacao

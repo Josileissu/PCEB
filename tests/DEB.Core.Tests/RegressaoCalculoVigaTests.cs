@@ -221,6 +221,13 @@ public class RegressaoCalculoVigaTests
             v["B"] = "40"; v["SegEstagioCapa"] = "5"; v[TemplateVigaPreMoldada.ParHLaje] = "20"; v[TemplateVigaPreMoldada.ParBNervura] = "30";
             v[TemplateVigaPreMoldada.ParMesaE] = "30"; v[TemplateVigaPreMoldada.ParMesaD] = "45"; v["SegEstagioB2D"] = "60";
         }), new CargasViga { G = 15, Q = 8 }),
+        // D70 (03/12/2026): nervura estreita com o estribo próprio (ø8 c/12,5) e torção da aba (K15 com os dois estribos)
+        ["segundo_estagio_nervura_torcao"] = () => CalculoViga.Calcular(Capa(v =>
+        {
+            v["B"] = "40"; v["SegEstagioCapa"] = "5"; v[TemplateVigaPreMoldada.ParHLaje] = "20"; v[TemplateVigaPreMoldada.ParBNervura] = "30";
+            v[TemplateVigaPreMoldada.ParNervEstBitola] = "8"; v[TemplateVigaPreMoldada.ParNervEstEsp] = "12.5";
+            v["Aba"] = TemplateVigaPreMoldada.AbaDir; v["AbaLargura"] = "15"; v["AbaAltura"] = "20";
+        }), new CargasViga { GAba = 15, QAba = 5, ApoioE = 15, ApoioD = 15 }),
         ["protendida_segundo_estagio_nervura"] = () => CalculoViga.Calcular(Protendida(x =>
         {
             x["SegEstagio"] = "Sim"; x["SegEstagioCapa"] = "5"; x[TemplateVigaPreMoldada.ParHLaje] = "15"; x[TemplateVigaPreMoldada.ParMesaE] = "40";

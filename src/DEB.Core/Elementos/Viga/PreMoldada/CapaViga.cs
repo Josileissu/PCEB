@@ -30,9 +30,19 @@ public sealed class EstriboNervuraViga
     public double Y0 { get; set; }
     public double Y1 { get; set; }
     public double Altura => Y1 - Y0;
-    /// <summary>Bitola (mm) e aço: os do estribo da peça.</summary>
+    /// <summary>Bitola (mm) e aço: a bitola própria (parâmetro <c>NervEstBitola</c>, D70) ou a do estribo da peça; o aço do estribo da peça.</summary>
     public double Bitola { get; set; }
     public string Aco { get; set; } = "CA-50";
+    /// <summary>Bitola própria digitada (D70, 03/12/2026: "parâmetro próprio"); false = a do estribo da peça.</summary>
+    public bool BitolaPropria { get; set; }
+    /// <summary>Espaçamento próprio (cm, um só ao longo da viga; D70); 0 = nas posições do estribo da peça (as zonas das pontas e do vão).</summary>
+    public double Espacamento { get; set; }
+    /// <summary>
+    /// Seção poligonal (D70, item 4 de 03/12/2026): a largura da alma onde o estribo passa (a menor largura do polígono entre o fundo e o
+    /// topo, cm) quando ela limita o estribo (mais estreita que a nervura); 0 = limitado só pela nervura.
+    /// </summary>
+    public double LarguraAlma { get; set; }
+    public bool LimitadoPelaAlma => LarguraAlma > 0;
 }
 
 /// <summary>
@@ -251,13 +261,20 @@ public sealed partial class TemplateVigaPreMoldada
         Balancos(c, v, vao ?? VaoAutomatico(L, e, d));
         if (comRess) { if (ress.Esquerda) c.RessE = ress.Largura; else c.RessD = ress.Largura; }
         AvisosNervura(c);
-        // D70 (03/12/2026): a nervura mais estreita que o estribo da peça leva estribo próprio (EstriboNervura); só a nervura estreita
-        // demais para ele fica com aviso
+        AvisoEstriboNervura(c, v);
+        return c;
+    }
+
+    /// <summary>
+    /// D70 (03/12/2026): a nervura mais estreita que o estribo da peça leva estribo próprio (<see cref="EstriboNervura"/>); só a nervura
+    /// estreita demais para ele fica com aviso.
+    /// </summary>
+    private static void AvisoEstriboNervura(CapaViga c, ValoresTemplate v)
+    {
         var en = EstriboNervura(v);
         if (en != null && en.Largura < 4 * en.Bitola / 10 + 2 - 1e-6)
             c.Avisos.Add($"2º estágio: a nervura (b,2ºestágio = {Num(c.BNervura, "0.#")} cm) deixa só {Num(en.Largura, "0.#")} cm para o estribo dela " +
-                         "(b,2ºestágio − 2·cobrimento) — conferir.");
-        return c;
+                         (en.LimitadoPelaAlma ? $"(limitado pela alma de {Num(en.LarguraAlma, "0.#")} cm)" : "(b,2ºestágio − 2·cobrimento)") + " — conferir.");
     }
 
     /// <summary>
@@ -291,6 +308,7 @@ public sealed partial class TemplateVigaPreMoldada
         if (c.ComNervura) c.LajeEsq = c.LajeDir = true;   // D70: nervura entre as pontas das lajes
         Balancos(c, v, vao ?? VaoAutomatico(L, e, d));
         AvisosNervura(c);
+        AvisoEstriboNervura(c, v);   // D70, item 4 de 03/12/2026
         return c;
     }
 
@@ -386,36 +404,108 @@ public sealed partial class TemplateVigaPreMoldada
     public static double CapaDosEstribos(ValoresTemplate v) => EstriboNervura(v) != null ? 0 : Capa(v);
 
     /// <summary>
-    /// Estribo próprio da nervura do 2º estágio (D70, decisão do engenheiro de 03/12/2026) — null quando não há: sem h,laje, nervura com a
-    /// largura da peça (b,2ºestágio ≥ b − 2·cobrimento: o estribo da peça cabe nela e sobe, como antes) ou seção poligonal (o padrão da
-    /// família, ainda sem a nervura estreita). Critério do detalhe (o mais próximo do que o template já faz — o estribo do ressalto, a faixa
-    /// estreita acima da alma, desce "até o fundo da viga" e é ligado lá embaixo; pedido do usuário de 11/11/2026): estribo FECHADO na largura
-    /// da nervura (b,2ºestágio − 2·cobrimento, centrado nela), do topo do 2º estágio (h + h,laje + e,laje − cobrimento) ATÉ O FUNDO DA PEÇA
-    /// (cobrimento), por dentro do estribo da peça — ancorado nos dois banzos da treliça: fecha em volta das barras de baixo (banzo tracionado)
-    /// e da mesa (banzo comprimido da seção composta). Bitola, aço e espaçamentos: os do estribo da peça (as mesmas posições das zonas; dois
-    /// ramos por posição).
+    /// Estribo próprio da nervura do 2º estágio (D70, decisão do engenheiro de 03/12/2026) — null quando não há: sem h,laje ou nervura com a
+    /// largura da peça (b,2ºestágio ≥ b − 2·cobrimento: o estribo da peça cabe nela e sobe, como antes). Critério do detalhe (o mais próximo
+    /// do que o template já faz — o estribo do ressalto, a faixa estreita acima da alma, desce "até o fundo da viga" e é ligado lá embaixo;
+    /// pedido do usuário de 11/11/2026): estribo FECHADO na largura da nervura (b,2ºestágio − 2·cobrimento, centrado nela), do topo do 2º
+    /// estágio (h + h,laje + e,laje − cobrimento) ATÉ O FUNDO DA PEÇA (cobrimento), por dentro do estribo da peça — ancorado nos dois banzos
+    /// da treliça: fecha em volta das barras de baixo (banzo tracionado) e da mesa (banzo comprimido da seção composta). Bitola e espaçamento:
+    /// os próprios (<see cref="ParNervEstBitola"/>, <see cref="ParNervEstEsp"/>; decisão de 03/12/2026) ou, vazios, os do estribo da peça (as
+    /// mesmas posições das zonas); dois ramos por posição. Seção poligonal (I, terça, vértices; item 4 de 03/12/2026): o mesmo estribo, com a
+    /// nervura no topo do polígono e a largura limitada também pela alma onde ele passa (<see cref="EstriboNervuraPoligono"/>).
     /// </summary>
     public static EstriboNervuraViga EstriboNervura(ValoresTemplate v)
     {
         double capa = Capa(v), hl = AlturaLaje(v);
         if (capa <= 0 || hl <= 1e-9) return null;
-        try { if (SecaoPoligonalEm(v) != null) return null; }
+        SecaoViga sp;
+        try { sp = SecaoPoligonalEm(v); }
         catch (ArgumentException) { return null; }
-        double b = v.Numero("B"), h = v.Numero("H"), cobL = v.Numero("CobLateral");
-        // a nervura como na CapaViga: b,2ºestágio digitado centrado no topo da peça (sem o ressalto), ou o topo inteiro
-        var rs = LerRessalto(v, b, h, null);
-        double t0 = rs.Existe && rs.Esquerda ? rs.Largura : 0, t1 = b - (rs.Existe && !rs.Esquerda ? rs.Largura : 0);
+        EstriboNervuraViga r;
+        if (sp != null) r = EstriboNervuraPoligono(v, sp, capa);
+        else
+        {
+            double b = v.Numero("B"), h = v.Numero("H"), cobL = v.Numero("CobLateral");
+            // a nervura como na CapaViga: b,2ºestágio digitado centrado no topo da peça (sem o ressalto), ou o topo inteiro
+            var rs = LerRessalto(v, b, h, null);
+            double t0 = rs.Existe && rs.Esquerda ? rs.Largura : 0, t1 = b - (rs.Existe && !rs.Esquerda ? rs.Largura : 0);
+            double bd = Math.Max(0, v.Numero(ParBNervura));
+            double x0 = bd > 1e-9 ? (t0 + t1 - bd) / 2 : t0, x1 = bd > 1e-9 ? (t0 + t1 + bd) / 2 : t1;
+            double wPeca = b - 2 * cobL;
+            if (x1 - x0 >= wPeca - 1e-6) return null;
+            r = new EstriboNervuraViga
+            {
+                XNervIni = x0, XNervFim = x1, LarguraPeca = wPeca,
+                X0 = x0 + cobL, Largura = Math.Max(0.5, x1 - x0 - 2 * cobL),
+                Y0 = v.Numero("CobFundo"), Y1 = h + capa - v.Numero("CobTopo"),
+            };
+        }
+        if (r == null) return null;
+        double phiN = v.Numero(ParNervEstBitola);
+        r.BitolaPropria = phiN > 0;
+        r.Bitola = phiN > 0 ? phiN : v.Numero("EstBitola");
+        r.Aco = v["EstAco"];
+        r.Espacamento = Math.Max(0, v.Numero(ParNervEstEsp));
+        return r;
+    }
+
+    /// <summary>
+    /// Estribo da nervura na seção poligonal (D70, item 4 da decisão de 03/12/2026): a nervura b,2ºestágio centrada no topo do polígono (como
+    /// na <see cref="CapaPoligono"/>) é estreita quando b,2ºestágio &lt; topo − 2·cobrimento (a peça que chega ao topo não cabe nela); então
+    /// as peças do padrão fecham no topo do polígono e a nervura leva o estribo fechado, do topo do 2º estágio ao fundo da peça. Largura
+    /// (critério registrado na D70): a da nervura menos os cobrimentos e, onde a alma for mais estreita que ela, a da alma por dentro das
+    /// peças do padrão — face externa a cobrimento + øt da face da alma (bw,mín − 2·cobrimento − 2·øt), na menor largura do polígono
+    /// entre o fundo e o topo que contém o meio da nervura. Coordenadas: x a partir da esquerda da caixa do polígono.
+    /// </summary>
+    private static EstriboNervuraViga EstriboNervuraPoligono(ValoresTemplate v, SecaoViga s, double capa)
+    {
+        if (s.Familia == FamiliaSecaoViga.U) return null;
+        double cobL = v.Numero("CobLateral"), cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo");
+        double tP = (v.Numero("EstBitola") > 0 ? v.Numero("EstBitola") : 6.3) / 10;
+        var pts = s.Contorno.Contorno;
+        var topo = pts.Where(q => q.Z >= s.H - 1e-6).Select(q => q.Y).ToList();
+        double yt0 = topo.Count >= 2 ? topo.Min() : s.YMin, yt1 = topo.Count >= 2 ? topo.Max() : s.YMax;
         double bd = Math.Max(0, v.Numero(ParBNervura));
-        double x0 = bd > 1e-9 ? (t0 + t1 - bd) / 2 : t0, x1 = bd > 1e-9 ? (t0 + t1 + bd) / 2 : t1;
-        double wPeca = b - 2 * cobL;
-        if (x1 - x0 >= wPeca - 1e-6) return null;
+        if (bd <= 1e-9) return null;   // vazio = o topo inteiro: a peça cabe nela
+        double n0 = (yt0 + yt1 - bd) / 2, n1 = (yt0 + yt1 + bd) / 2, wTopo = yt1 - yt0 - 2 * cobL, ym = (n0 + n1) / 2;
+        if (n1 - n0 >= wTopo - 1e-6) return null;
+        // a alma onde o estribo passa: a parte do polígono que contém o meio da nervura, em cada altura (nos vértices e entre eles)
+        double a0 = double.NegativeInfinity, a1 = double.PositiveInfinity;
+        var zs = pts.Select(q => q.Z).SelectMany(z => new[] { z - 0.01, z + 0.01 })
+            .Concat(Enumerable.Range(0, 41).Select(i => cobF + i * (s.H - cobT - cobF) / 40))
+            .Where(z => z >= cobF - 1e-9 && z <= s.H - cobT + 1e-9);
+        foreach (double z in zs)
+        {
+            var c = s.Contorno.CortesHorizontais(z);
+            for (int i = 0; i + 1 < c.Count; i += 2)
+                if (c[i] <= ym + 1e-9 && c[i + 1] >= ym - 1e-9) { a0 = Math.Max(a0, c[i]); a1 = Math.Min(a1, c[i + 1]); break; }
+        }
+        double e0 = n0 + cobL, e1 = n1 - cobL, bwMin = 0;
+        if (!double.IsInfinity(a0) && !double.IsInfinity(a1) && (a0 + cobL + tP > e0 + 1e-6 || a1 - cobL - tP < e1 - 1e-6))
+        {
+            bwMin = a1 - a0;
+            e0 = Math.Max(e0, a0 + cobL + tP);
+            e1 = Math.Min(e1, a1 - cobL - tP);
+        }
         return new EstriboNervuraViga
         {
-            XNervIni = x0, XNervFim = x1, LarguraPeca = wPeca,
-            X0 = x0 + cobL, Largura = Math.Max(0.5, x1 - x0 - 2 * cobL),
-            Y0 = v.Numero("CobFundo"), Y1 = h + capa - v.Numero("CobTopo"),
-            Bitola = v.Numero("EstBitola"), Aco = v["EstAco"],
+            XNervIni = n0 - s.YMin, XNervFim = n1 - s.YMin, LarguraPeca = wTopo,
+            X0 = e0 - s.YMin, Largura = Math.Max(0.5, e1 - e0), LarguraAlma = bwMin,
+            Y0 = cobF, Y1 = s.H + capa - cobT,
         };
+    }
+
+    /// <summary>
+    /// Zonas do estribo da nervura (D70): vazio o espaçamento próprio, as zonas do estribo da peça (as mesmas posições); com ele, uma zona só
+    /// do começo da primeira ao fim da última, com o espaçamento próprio. A barra é <see cref="BarraEstriboNervura"/>.
+    /// </summary>
+    public static List<ZonaEstriboViga> ZonasNervura(EstriboNervuraViga en, List<ZonaEstriboViga> zonas, ConfiguracaoArmadura cfg)
+    {
+        if (en == null || zonas.Count == 0) return new List<ZonaEstriboViga>();
+        if (en.Espacamento <= 1e-9) return zonas;
+        var z = new ZonaEstriboViga { Nome = "nervura", X1 = zonas[0].X1, X2 = zonas[zonas.Count - 1].X2, Esp = en.Espacamento, Barra = BarraEstriboNervura };
+        z.Posicionar(true, cfg);
+        return new List<ZonaEstriboViga> { z };
     }
 
     /// <summary>Nome da barra do estribo da nervura (D70, 03/12/2026).</summary>
@@ -458,16 +548,17 @@ public sealed partial class TemplateVigaPreMoldada
     }
 
     /// <summary>
-    /// Na SEÇÃO - ARMADURA (alma de sx0 a sx0 + b, fundo em sy0): o estribo da nervura pela face (a cobrimento do concreto) e a indicação
-    /// dele à esquerda, na altura da nervura (fora da mesa e do lado oposto ao das peles).
+    /// Na SEÇÃO - ARMADURA (alma de sx0 a sx0 + b, fundo em sy0, topo da peça em sy1, altura h da peça): o estribo da nervura pela face (a
+    /// cobrimento do concreto), do fundo da seção (no dente, o fundo do dente) ao topo do 2º estágio, e a indicação dele à esquerda, na
+    /// altura da nervura (fora da mesa e do lado oposto ao das peles).
     /// </summary>
-    private static void EstriboNervuraNaSecao(Ctx c, EstriboNervuraViga en, CapaViga cp, double sx0, double sy0, double sy1)
+    private static void EstriboNervuraNaSecao(Ctx c, EstriboNervuraViga en, CapaViga cp, double sx0, double sy0, double sy1, double h, string barra)
     {
-        double hc = c.hC, xa = sx0 + en.X0, xb = xa + en.Largura;
-        c.Retangulo(xa, sy0 + en.Y0, xb, sy0 + en.Y1, "ARM-BARRA-DETALHE");
-        double yr = sy1 + (cp != null && cp.ComNervura ? cp.HLaje / 2 : (sy0 + en.Y1 - sy1) / 2);
+        double hc = c.hC, xa = sx0 + en.X0, xb = xa + en.Largura, yTopo = sy1 + en.Y1 - h;
+        c.Retangulo(xa, sy0 + en.Y0, xb, yTopo, "ARM-BARRA-DETALHE");
+        double yr = sy1 + (cp != null && cp.ComNervura ? cp.HLaje / 2 : (yTopo - sy1) / 2);
         double xEsq = sx0 + Math.Min(0, cp?.XIni ?? 0);
-        c.R.Faixas.Add(new FaixaTemplate { Barra = BarraEstriboNervura, Tipo = TipoFaixa.Indicacao, Referencias = { (xa, yr) },
+        c.R.Faixas.Add(new FaixaTemplate { Barra = barra, Tipo = TipoFaixa.Indicacao, Referencias = { (xa, yr) },
             Posicao = (xEsq - 4 * hc, yr), Escala = c.escC });
     }
 
