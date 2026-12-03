@@ -25,8 +25,55 @@ internal static class PassoNegativa
             if (m5b.Linhas.Count > 0) r.Memoria.Add(m5b);
         }
         else if (r.DiagramaNegativo.Count > 0 && c.Capa > 0)
-            r.Avisos.Add("Momento negativo nas pontas com 2º estágio: a negativa vai no detalhe do capeamento da laje (não entra na peça).");
+        {
+            if (c.Protendida)
+                r.Avisos.Add("Momento negativo nas pontas com 2º estágio: a negativa da ligação vai na capa — área necessária na verificação KP24 (não entra na peça).");
+            else NaCapa(c);
+        }
     }
+
+    /// <summary>
+    /// Com capa (D73, item A2.4 da análise crítica): a negativa da ligação semirrígida é a armadura da CAPA — d do fundo da peça (no dente, do
+    /// fundo do dente) até ela, compressão no fundo da peça. O programa não sabe o que vai detalhado na capa: dimensiona e propõe a área
+    /// (K22 "conferir", memória e aviso). Hipótese: armadura da capa a cobrimento do topo + estribo + meia barra de ø10 do topo do 2º estágio.
+    /// Não confere a rigidez da ligação (o αR é dado de entrada).
+    /// </summary>
+    private static void NaCapa(ContextoCalculoViga c)
+    {
+        var r = c.R; var e = c.ExtremidadeE; var dd = c.ExtremidadeD;
+        double h = c.H, L = c.L, phiTcm = c.BitolaEstriboCm, cs = CobrimentoNaCapa(c);
+        var m5b = new PassoMemoria { Titulo = "5b. Armadura negativa nas pontas — na capa (ligação semirrígida; NBR 6118, 17.2)" };
+        m5b.Linhas.Add($"Com o 2º estágio a negativa da ligação fica na capa: d = altura da seção em x (no dente, a do dente) + capa {N(c.Capa, "0.#")} − " +
+                       $"(cobrimento {N(c.CobTopo, "0.#")} + estribo {N(phiTcm * 10, "0.#")} mm + ø10/2) do topo; compressão no fundo da peça. " +
+                       "Área proposta para o detalhe do capeamento; a rigidez da ligação (αR) não é conferida.");
+        foreach (var (lado, noLado) in new (string, Func<double, bool>)[] { ("esquerda", x => x <= L / 2), ("direita", x => x > L / 2) })
+        {
+            var pts = r.DiagramaNegativo.Where(p => noLado(p.X)).ToList();
+            if (pts.Count == 0) continue;
+            double Nec(double x, double md, out double dx)
+            {
+                double hx = e.TemDente && x < e.CompDente ? e.Dente.Altura : dd.TemDente && x > L - dd.CompDente ? dd.Dente.Altura : h;
+                dx = hx + c.Capa - cs;
+                return hx < h - 1e-6
+                    ? c.Material.Armadura(Math.Abs(md) * 100, c.B, dx, c.CobFundo + phiTcm + 0.8).As
+                    : c.SecaoPeca.Armadura(c.Material, Math.Abs(md) * 100, dx, c.CobFundo + phiTcm + 0.8, topo: false).As;
+            }
+            var pior = pts.Select(p => (p.X, p.Md, As: Nec(p.X, p.Md, out double dx), D: dx)).OrderByDescending(q => q.As).First();
+            double mdPico = pts.Min(p => p.Md);
+            m5b.Linhas.Add($"Ponta {lado}: Md− = {N(mdPico, "0.0")} kN·m (envoltória: {r.ModelosAnalise}); a maior área sai em x = {N(pior.X, "0")} cm, " +
+                           $"Md− = {N(pior.Md, "0.0")} kN·m, d = {N(pior.D, "0.0")} cm → As,nec = {N(pior.As)} cm² na capa.");
+            r.NegativasNaCapa.Add((lado, pior.As, pior.D));
+            r.Avisos.Add($"Negativa da ligação na capa, ponta {lado}: As,nec = {N(pior.As)} cm² (d = {N(pior.D, "0.0")} cm, Md− = {N(pior.Md, "0.0")} kN·m) — " +
+                         "detalhar no capeamento, ancorada na ligação e além do momento negativo (+ aℓ + ℓb).");
+            r.Verificacoes.Add(K("K22", "Negativa", $"Armadura negativa da ponta {lado}, na capa (ligação semirrígida)", $"As,nec = {N(pior.As)} cm²",
+                "detalhar na capa", true, "NBR 6118, 17.2.2", SituacaoVerificacao.Conferir,
+                "Detalhe essa área de negativa na capa sobre o apoio; o programa não confere a rigidez da ligação (αR)."));
+        }
+        if (m5b.Linhas.Count > 1) r.Memoria.Add(m5b);
+    }
+
+    /// <summary>Distância (cm) do topo do 2º estágio ao eixo da negativa da capa — hipótese da D73: cobrimento do topo + estribo + ø10/2.</summary>
+    internal static double CobrimentoNaCapa(ContextoCalculoViga c) => c.CobTopo + c.BitolaEstriboCm + 0.5;
 
     private static double PhiSupCanto(ContextoCalculoViga c) =>
         c.Padrao.Where(l => l.Funcao == TemplateVigaPreMoldada.FSuperior).Select(l => l.Bitola).DefaultIfEmpty(10).Max();

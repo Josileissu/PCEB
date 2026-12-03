@@ -424,9 +424,10 @@ public static class RelatorioJanelaViga
         m.Itens.FirstOrDefault(i => i.Codigo == cod && (f == null || f(i)));
 
     /// <summary>Classe de uma tensão diante dos limites que valem para a combinação e a fibra (o pior deles), com a dica dos códigos.</summary>
-    private static Cel PorLimites(string texto, ProtensaoModelo m, CombinacaoProtensao cb, FibraTensao fib, double v, bool? tracao)
+    private static Cel PorLimites(string texto, ProtensaoModelo m, CombinacaoProtensao cb, FibraTensao fib, double v, bool? tracao, int i = -1)
     {
-        var lims = m.LimitesTensao.Where(l => l.Vale(cb, fib) && (tracao == null || l.Tracao == tracao.Value)).ToList();
+        // D73: só os limites que se aplicam na estação (o ELS-D, onde há protensão transferida)
+        var lims = m.LimitesTensao.Where(l => l.Vale(cb, fib) && (tracao == null || l.Tracao == tracao.Value) && l.AplicaEm(i)).ToList();
         if (lims.Count == 0 || double.IsNaN(v)) return new Cel(texto, "", "", true);
         var k = lims.Select(l => l.Classe(v)).Aggregate(ClasseLimite.Neutro, CriterioLimite.Pior);
         string tit = string.Join("; ", lims.Select(l => $"{l.Codigo} {(l.Tracao ? "≤" : "≥")} {N(l.Limite, "0.00")} (uso {CriterioLimite.UsoTexto(l.Uso(v))})"));
@@ -538,12 +539,12 @@ public static class RelatorioJanelaViga
             {
                 if (!m.Tensoes.TryGetValue(cb, out var t)) continue;
                 int iTmax = Arg(t.Topo, true), iBmax = Arg(t.Base, true), iTmin = Arg(t.Topo, false), iBmin = Arg(t.Base, false);
-                Cel V(double[] a, int k, FibraTensao f, bool tracao) => PorLimites($"{N(a[k])} (x = {N(m.X[k], "0")})", m, cb, f, a[k], tracao);
+                Cel V(double[] a, int k, FibraTensao f, bool tracao) => PorLimites($"{N(a[k])} (x = {N(m.X[k], "0")})", m, cb, f, a[k], tracao, k);
                 Cel capa = new Cel("—", "", "", true);
                 if (t.TopoCapa != null && t.TopoCapa.Any(v => !double.IsNaN(v)))
                 {
                     int iC = Arg(t.TopoCapa, false);
-                    capa = PorLimites($"{N(t.TopoCapa[iC])} (x = {N(m.X[iC], "0")})", m, cb, FibraTensao.TopoCapa, t.TopoCapa[iC], false);
+                    capa = PorLimites($"{N(t.TopoCapa[iC])} (x = {N(m.X[iC], "0")})", m, cb, FibraTensao.TopoCapa, t.TopoCapa[iC], false, iC);
                 }
                 lin.Add(new[] { (Cel)nome, V(t.Topo, iTmax, FibraTensao.Topo, true), V(t.Topo, iTmin, FibraTensao.Topo, false), V(t.Base, iBmax, FibraTensao.Base, true), V(t.Base, iBmin, FibraTensao.Base, false), capa });
             }
@@ -554,7 +555,7 @@ public static class RelatorioJanelaViga
             {
                 var (cb, i, v) = PassoAPassoProtensao.Governante(m, l);
                 if (i < 0) continue;
-                var k = l.Classe(v);
+                var k = l.Classe(v, i);
                 lims.Add(new[]
                 {
                     (Cel)l.Codigo, l.Rotulo, PassoAPassoProtensao.NomeFibra(l.Fibra), string.Join(", ", l.Combinacoes.Select(PassoAPassoProtensao.NomeCombinacao)),
@@ -608,7 +609,9 @@ public static class RelatorioJanelaViga
                 var kp23 = Item(m, "KP23"); var kp32 = Item(m, "KP32");
                 sb.Append(TabelaC(new[] { "Momento negativo", "Valor" }, new[]
                 {
-                    new Cel[] { "|MSd| ≤ MRd− (KP23)", PorItem(kp23 == null ? "—" : $"{x.M(kp23.Valor, "0.0")} ≤ {x.M(kp23.Limite, "0.0")} (x = {N(kp23.X, "0")} cm)", kp23) },
+                    // D73: com capa não há KP23 (a negativa é a da capa, KP24)
+                    kp23 != null ? new Cel[] { "|MSd| ≤ MRd− (KP23)", PorItem($"{x.M(kp23.Valor, "0.0")} ≤ {x.M(kp23.Limite, "0.0")} (x = {N(kp23.X, "0")} cm)", kp23) }
+                        : new Cel[] { $"Negativa na capa (KP24, d = {N(m.DNegativaCapa, "0.0")} cm)", PorItem(m.AsNecNeg == null ? "—" : $"{N(m.AsNecNeg.Where(a => !double.IsNaN(a)).DefaultIfEmpty(0).Max(), "0.00")} cm²", Item(m, "KP24")) },
                     new Cel[] { "x/d no negativo (KP32)", PorItem(kp32 == null ? "—" : $"{N(kp32.Valor, "0.000")} ≤ {N(kp32.Limite, "0.00")}", kp32) },
                 }, numericas: new[] { false, true }));
             }
@@ -623,14 +626,16 @@ public static class RelatorioJanelaViga
             if (m.Contas != null) sb.Append(PassoAPasso($"ELU de flexão na seção que governa ({m.Nome.ToLowerInvariant()})", new[] { PassoAPassoProtensao.FlexaoQueGoverna(rp, m, k.GamaG, k.GamaQ) }));
         }
         // a armadura passiva: a pior verificação entre os modelos (a mesma da aba Verificações)
-        ItemVerificacao PiorItem(string cod) => rp.Modelos.SelectMany(q => q.Itens).Where(q => q.Codigo == cod).OrderByDescending(q => q.Ok == false ? 1 : 0).ThenByDescending(q => q.Utilizacao).FirstOrDefault();
+        ItemVerificacao PiorItem(string cod) => rp.Modelos.SelectMany(q => q.Itens).Where(q => q.Codigo == cod).OrderByDescending(q => q.Ok == false ? 1 : 0).ThenByDescending(q => q.Utilizacao)
+            .ThenByDescending(q => double.IsNaN(q.Limite) && !double.IsNaN(q.Valor) ? q.Valor : 0).FirstOrDefault();
         var k22 = PiorItem("KP22"); var k7 = PiorItem("KP7"); var k8 = PiorItem("KP8"); var k24 = PiorItem("KP24"); var k33 = PiorItem("KP33");
         sb.Append(TabelaC(new[] { "Armadura passiva necessária (envoltória)", "cm²" }, new[]
         {
             new Cel[] { "Inferior, ELU com as cordoalhas (com Md,mín e construção) — KP22", PorItem($"{N(rp.AsPassivaNec, "0.00")} (tem {N(rp.Passiva.As, "0.00")})", k22) },
             new Cel[] { "Inferior, tração no ato — KP8", PorItem($"{N(rp.AsAtoBase, "0.00")} (tem {N(rp.Passiva.As, "0.00")})", k8) },
             new Cel[] { "Superior, tração no ato — KP7", PorItem($"{N(rp.AsAtoTopo, "0.00")} (tem {N(rp.Passiva.AsSup, "0.00")})", k7) },
-            new Cel[] { "Superior, momento negativo — KP24", PorItem($"{N(rp.AsNegNec, "0.00")} (tem {N(rp.Passiva.AsSup, "0.00")})", k24) },
+            new Cel[] { rp.Capa > 0 ? "Negativa da ligação, na capa (detalhar) — KP24" : "Superior, momento negativo — KP24",
+                PorItem(rp.Capa > 0 ? N(rp.AsNegNec, "0.00") : $"{N(rp.AsNegNec, "0.00")} (tem {N(rp.Passiva.AsSup, "0.00")})", k24) },
             new Cel[] { "Taxa mínima As + Ap ≥ 0,15 %·Ac — KP33", PorItem(k33 == null ? "—" : $"{N(k33.Valor, "0.00")} ≥ {N(k33.Limite, "0.00")}", k33) },
             new Cel[] { "Considerada no cálculo: inferior / superior", new Cel($"{N(rp.Passiva.As, "0.00")} / {N(rp.Passiva.AsSup, "0.00")}", "", "", true) },
         }, numericas: new[] { false, true }));
@@ -650,7 +655,7 @@ public static class RelatorioJanelaViga
     private static Cel PorBielas(string texto, ProtensaoModelo m, int i)
     {
         double uso = m.VSd[i] / m.VRd2[i];
-        var k = CriterioLimite.Classe(m.VSd[i] <= m.VRd2[i], uso);
+        var k = CriterioLimite.Classe(ToleranciaVerificacao.Atende(m.VSd[i], m.VRd2[i], true), uso);
         return new Cel(texto, CriterioLimite.Css(k), $"KP26: VSd/VRd2 = {N(uso, "0.00")} — {CriterioLimite.Rotulo(k)}", true);
     }
 
@@ -700,7 +705,7 @@ public static class RelatorioJanelaViga
                 {
                     (Cel)(f.Nome + (f.Negativo ? " (negativo)" : "")), N(f.X, "0"), N(f.SigmaS, "0"), N(f.Acr, "0"), N(f.Rho, "0.0000"),
                     kp19 == null ? (Cel)N(f.Wk, "0.000")
-                                 : new Cel(N(f.Wk, "0.000"), CriterioLimite.Css(CriterioLimite.Classe(f.Wk <= 0.2 + 1e-9, f.Wk / 0.2)), "KP19: wk ≤ 0,2 mm", true),
+                                 : new Cel(N(f.Wk, "0.000"), CriterioLimite.Css(CriterioLimite.Classe(ToleranciaVerificacao.Atende(f.Wk, 0.2, true), f.Wk / 0.2)), "KP19: wk ≤ 0,2 mm", true),
                 }), numericas: new[] { false, true, true, true, true, true }));
             if (m.FissuraCritica.Count > 0) sb.Append(PassoAPasso($"abertura de fissuras ({m.Nome.ToLowerInvariant()})", new[] { PassoAPassoProtensao.Fissuras(m) }));
         }
@@ -791,15 +796,15 @@ public static class RelatorioJanelaViga
             var s = m.NaSecao(i);
             var l = new List<Cel> { N(s.X, "0"), x.F(s.P0, "0.0"), x.F(s.PInf, "0.0"), N(s.Excentricidade, "0.0") };
             double Tn(CombinacaoProtensao cb, bool topo) => s.Tensoes.TryGetValue(cb, out var t) ? (topo ? t.Topo : t.Base) : double.NaN;
-            Cel Sg(CombinacaoProtensao cb, bool topo) { double v = Tn(cb, topo); return PorLimites(N(v), m, cb, topo ? FibraTensao.Topo : FibraTensao.Base, v, null); }
+            Cel Sg(CombinacaoProtensao cb, bool topo) { double v = Tn(cb, topo); return PorLimites(N(v), m, cb, topo ? FibraTensao.Topo : FibraTensao.Base, v, null, i); }
             l.AddRange(new[] { Sg(CombinacaoProtensao.Ato, true), Sg(CombinacaoProtensao.Ato, false), Sg(CombinacaoProtensao.Frequente, true), Sg(CombinacaoProtensao.Frequente, false) });
             // MSd ≤ MRd com o critério da KP20 (estações com MSd > 0, a partir da 2ª)
-            var kM = i >= 1 && m.MSd[i] > 0 ? CriterioLimite.Classe(m.MSd[i] <= m.MRd[i], m.MSd[i] / m.MRd[i]) : ClasseLimite.Neutro;
+            var kM = i >= 1 && m.MSd[i] > 0 ? CriterioLimite.Classe(ToleranciaVerificacao.Atende(m.MSd[i], m.MRd[i], true), m.MSd[i] / m.MRd[i]) : ClasseLimite.Neutro;
             string tM = kM == ClasseLimite.Neutro ? "" : $"KP20: MSd/MRd = {N(m.MSd[i] / m.MRd[i], "0.00")} — {CriterioLimite.Rotulo(kM)}";
             l.AddRange(new[] { new Cel(x.M(s.MSd, "0.0"), CriterioLimite.Css(kM), tM, true), new Cel(x.M(s.MRd, "0.0"), CriterioLimite.Css(kM), tM, true), (Cel)N(s.Xd, "0.000") });
             l.AddRange(s.SigmaPdPorGrupo.Select(q => (Cel)N(q, "0")));
             l.AddRange(new[] { PorBielas(x.F(s.VSd, "0.0"), m, i), PorBielas(x.F(s.VRd2, "0.0"), m, i), (Cel)x.F(s.Vc0, "0.0"), x.M(s.M0, "0.0"), x.F(s.Vc, "0.0"), N(s.Asw, "0.00"),
-                kp19 == null || double.IsNaN(s.Wk) ? (Cel)N(s.Wk, "0.000") : new Cel(N(s.Wk, "0.000"), CriterioLimite.Css(CriterioLimite.Classe(s.Wk <= 0.2 + 1e-9, s.Wk / 0.2)), "KP19: wk ≤ 0,2 mm", true),
+                kp19 == null || double.IsNaN(s.Wk) ? (Cel)N(s.Wk, "0.000") : new Cel(N(s.Wk, "0.000"), CriterioLimite.Css(CriterioLimite.Classe(ToleranciaVerificacao.Atende(s.Wk, 0.2, true), s.Wk / 0.2)), "KP19: wk ≤ 0,2 mm", true),
                 N(s.FlechaAto * 10, "0.0"), N(s.FlechaInfinita * 10, "0.0") });
             return (IEnumerable<Cel>)l;
         });

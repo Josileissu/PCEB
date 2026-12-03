@@ -775,6 +775,7 @@ r.Memoria[6].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
 r.Memoria.Count = 7
 r.ModelosAnalise = (null)
 r.Negativas.Count = 0
+r.NegativasNaCapa.Count = 0
 r.Pele.Item1 = 0
 r.Pele.Item2 = 0
 r.Proposta[Aba] = Sem aba
@@ -1020,8 +1021,8 @@ r.Verificacoes[7].Codigo = K34
 r.Verificacoes[7].Descricao = Limite da tensão na interface
 r.Verificacoes[7].Dica = 
 r.Verificacoes[7].Grupo = Cálculo — Capa
-r.Verificacoes[7].Limite = < 0,25·fcd = 7,14 MPa
-r.Verificacoes[7].Mensagem = OK (K34): Limite da tensão na interface: τsd = 0,631 MPa (limite < 0,25·fcd = 7,14 MPa) (NBR 9062, 6.3.3).
+r.Verificacoes[7].Limite = ≤ 0,25·fcd = 7,14 MPa
+r.Verificacoes[7].Mensagem = OK (K34): Limite da tensão na interface: τsd = 0,631 MPa (limite ≤ 0,25·fcd = 7,14 MPa) (NBR 9062, 6.3.3).
 r.Verificacoes[7].Referencia = NBR 9062, 6.3.3
 r.Verificacoes[7].Ressalva = 
 r.Verificacoes[7].Selo = OK

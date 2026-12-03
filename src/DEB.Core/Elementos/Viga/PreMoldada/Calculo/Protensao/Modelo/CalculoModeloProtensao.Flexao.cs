@@ -12,7 +12,7 @@ internal sealed partial class CalculoModeloProtensao
     private const int NF = 180, FS = 4;   // fatias da zona comprimida; passo das estações com o ELU resolvido (as outras interpolam)
     private const double epu = 0.035;
     private readonly LeiConcreto lawB, lawL;
-    private readonly double ys, csSup, AsMax;
+    private readonly double ys, csSup, csCapa, AsMax;
     private List<(double G, double Q, double H)> combos;
     private double[] MSd, MSdNeg, MRd, MRdC, AsNec, MRdN, AsNecN;
     private Flex[] flexAt, flexN;
@@ -53,7 +53,8 @@ internal sealed partial class CalculoModeloProtensao
             double epR = 0.9 * si / Ep + (Pn / A + Pen * (S.Yc - yy) / I) / Ecs;
             lay.Add((gr.Ap, Depth(yy), true, cap, epR));
         }
-        if (AsU > 0) lay.Add((AsU, neg ? S.H - csSup : Htop - ys, false, 0, 0));
+        // negativo na seção final com capa (D73, A2.4): a armadura é a da capa, a csCapa do topo do 2º estágio; sem capa, o porta-estribo da peça
+        if (AsU > 0) lay.Add((AsU, neg ? (final && comp ? C.H - csCapa : S.H - csSup) : Htop - ys, false, 0, 0));
         double dmax = lay.Max(l => l.D), x23 = ecu / (ecu + 0.010) * dmax;
         (double F, double M, double SigP, double CcL, double Cc, double Mc) Estado(double xn)
         {
@@ -218,10 +219,13 @@ internal sealed partial class CalculoModeloProtensao
         temNeg = MSdNeg.Any(q => q < -1e-6 * refM);
         if (temNeg)
         {
-            (MRdN, flexN) = Amostrar(i => Flexao(i, true, null, true));
             AsNecN = new double[n];
             Interpolar(stIdx.Select(i => (i, AsReq(i, true, -MSdNeg[i], true))).ToList(), AsNecN);
+            // D73 (A2.4): com capa, a negativa da ligação vai na capa — o MRd e a ductilidade saem com a área necessária nela (a proposta), não com o
+            // porta-estribo da peça; sem capa, com a superior da peça, como antes
+            (MRdN, flexN) = comp ? Amostrar(i => Flexao(i, true, double.IsInfinity(AsNecN[i]) ? AsMax : AsNecN[i], true)) : Amostrar(i => Flexao(i, true, null, true));
             m.MRdNeg = MRdN.Select(q => q / 100).ToArray(); m.AsNecNeg = AsNecN;
+            m.DNegativaCapa = comp ? C.H - csCapa : 0;
         }
     }
 }

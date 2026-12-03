@@ -102,6 +102,8 @@ public static class VigaRebarLayout
         double ya0 = y0 + cobL + t / 2, ya1 = y0 + b - cobL - t / 2, za0 = z0 + cobF + t / 2;
         double za1 = z0 + h + TemplateVigaPreMoldada.CapaDosEstribos(v) - cobT - t / 2;   // nervura estreita (D70): o da peça fica nela
         bool aberto = TemplateVigaPreMoldada.EstriboDaPecaAberto(v);   // nervura estreita: sempre fechado (D70, 04/12/2026)
+        bool duplo = TemplateVigaPreMoldada.EstriboDaPecaDuplo(v);     // D72: aberto, com os retornos e os ganchos a 45° no desenho da barra
+        bool fechado = !aberto && !duplo;
         // ponta das pernas do aberto: a saliência acima do topo; com 2º estágio, o topo da capa menos o cobrimento (D63, item 12)
         double zAberto = z0 + TemplateVigaPreMoldada.TopoEstribo(v, h);
         // eixos dos ramos do estribo de face externa em x0 e largura w (seção); null = o estribo de 2 ramos da largura toda
@@ -109,6 +111,17 @@ public static class VigaRebarLayout
         {
             double ea = e0 is { } q ? y0 + q.X0 + t / 2 : ya0, eb = e0 is { } q2 ? y0 + q2.X0 + q2.W - t / 2 : ya1;
             if (aberto) return new List<Loc> { P(x, ea, zAberto), P(x, ea, za0), P(x, eb, za0), P(x, eb, zAberto) };
+            if (duplo)
+            {
+                // D72 (decisões de 03/12/2026): os dois retornos até o eixo da perna do outro lado (largura inteira), o de baixo (da perna
+                // direita) um φ abaixo do de cima, e os ganchos a 45° (dobra de 135°) para dentro, no eixo: ponta + raio do pino + φ/2
+                double g = (TemplateVigaPreMoldada.GanchoDuplo(v, cfg) - t / 2) * Math.Sqrt(0.5), zb = za1 - t;
+                return new List<Loc>
+                {
+                    P(x, ea + g, zb - g), P(x, ea, zb), P(x, eb, zb), P(x, eb, za0), P(x, ea, za0), P(x, ea, za1),
+                    P(x, eb, za1), P(x, eb - g, za1 - g),
+                };
+            }
             return new List<Loc> { P(x, ea, za0), P(x, eb, za0), P(x, eb, za1), P(x, ea, za1) };
         }
         foreach (var z in zonas)
@@ -118,7 +131,7 @@ public static class VigaRebarLayout
             foreach (var est in TemplateVigaPreMoldada.ArranjoEstribos(v, z.Ramos, b, h, longs).Estribos)
                 AdicionarConjuntos(bars, z.Posicoes, x => new BarDef
                 {
-                    Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x, est), Closed = !aberto, Hooks135 = !aberto, Normal = Loc.UnitA,
+                    Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x, est), Closed = fechado, Hooks135 = fechado, Normal = Loc.UnitA,
                 });
         }
         // estribo da nervura (D70, 03/12/2026): fechado, na largura da nervura, do fundo da peça ao topo do 2º estágio, nas posições do estribo
@@ -144,7 +157,7 @@ public static class VigaRebarLayout
             var zc = zonas.FirstOrDefault(q => (x0c + x1c) / 2 >= q.X1 - 1e-6 && (x0c + x1c) / 2 <= q.X2 + 1e-6);
             foreach (var est in TemplateVigaPreMoldada.ArranjoEstribos(v, zc?.Ramos ?? 2, b, h, longs).Estribos)
                 AdicionarConjuntos(bars, nExtra == 1 ? new List<double> { (x0c + x1c) / 2 } : Enumerable.Range(0, nExtra).Select(i => x0c + i * (x1c - x0c) / (nExtra - 1)).ToList(),
-                    x => new BarDef { Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x, est), Closed = !aberto, Hooks135 = !aberto, Normal = Loc.UnitA });
+                    x => new BarDef { Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x, est), Closed = fechado, Hooks135 = fechado, Normal = Loc.UnitA });
         }
 
         // ---------------- aba e ressalto (as mesmas funções da seção do CAD) ----------------

@@ -18,8 +18,9 @@ r.AsSuspConsolo = 0
 r.AsTirAba = 1.5535488
 r.AsTirConsolo = 0
 r.AslPorM = 4.16413568
-r.Avisos[0] = Momento negativo nas pontas com 2º estágio: a negativa vai no detalhe do capeamento da laje (não entra na peça).
-r.Avisos.Count = 1
+r.Avisos[0] = Negativa da ligação na capa, ponta esquerda: As,nec = 2,53 cm² (d = 81,4 cm, Md− = -87,8 kN·m) — detalhar no capeamento, ancorada na ligação e além do momento negativo (+ aℓ + ℓb).
+r.Avisos[1] = Negativa da ligação na capa, ponta direita: As,nec = 2,53 cm² (d = 81,4 cm, Md− = -87,8 kN·m) — detalhar no capeamento, ancorada na ligação e além do momento negativo (+ aℓ + ℓb).
+r.Avisos.Count = 2
 r.B = 19
 r.Bw = 19
 r.Capa = 10
@@ -624,71 +625,84 @@ r.Memoria[4].Linhas[14] = O padrão do escritório é o mínimo: espaçamentos a
 r.Memoria[4].Linhas[15] = VRd3 = Vc + Vsw: pontas 1063,9 kN, vão 659,3 kN. Decalagem do diagrama de Md: aℓ = 154,3 cm (17.4.2.2 c).
 r.Memoria[4].Linhas.Count = 16
 r.Memoria[4].Titulo = 5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)
-r.Memoria[5].Linhas[0] = Carga na aba (por lado): Fd = γg·(g,laje + peso da aba) + γq·q,laje = 92,3 kN/m, a 10,0 cm da face da alma; Hd = 0,16·Fd = 14,8 kN/m (elastômero).
-r.Memoria[5].Linhas[1] = d da aba na face da alma = 20,6 cm; a/d = 0,49 (consolo muito curto: atrito-cisalhamento, μ = 1,4).
-r.Memoria[5].Linhas[2] = Tirante (ramo de cima do estribo da aba): As = 0,8·Fd/(fyd·μ) + Hd/fyd = 1,55 cm²/m → ø8 c/15 = 3,35 cm²/m (padrão do escritório: ø8 c/15, o mínimo).
+r.Memoria[5].Linhas[0] = Com o 2º estágio a negativa da ligação fica na capa: d = altura da seção em x (no dente, a do dente) + capa 10 − (cobrimento 2,5 + estribo 6,3 mm + ø10/2) do topo; compressão no fundo da peça. Área proposta para o detalhe do capeamento; a rigidez da ligação (αR) não é conferida.
+r.Memoria[5].Linhas[1] = Ponta esquerda: Md− = -87,8 kN·m (envoltória: Rotulado + Semirrígido (αR = 0,2)); a maior área sai em x = 0 cm, Md− = -87,8 kN·m, d = 81,4 cm → As,nec = 2,53 cm² na capa.
+r.Memoria[5].Linhas[2] = Ponta direita: Md− = -87,8 kN·m (envoltória: Rotulado + Semirrígido (αR = 0,2)); a maior área sai em x = 602 cm, Md− = -87,8 kN·m, d = 81,4 cm → As,nec = 2,53 cm² na capa.
 r.Memoria[5].Linhas.Count = 3
-r.Memoria[5].Titulo = 5c. Aba de laje — consolo corrido (NBR 9062, 7.3) e suspensão na alma (NBR 6118, 18.3.6)
-r.Memoria[6].Linhas[0] = Ponta esquerda: dente Gerber — a força no apoio vai para o tirante e a suspensão (item 7).
-r.Memoria[6].Linhas[1] = Ponta direita: dente Gerber — a força no apoio vai para o tirante e a suspensão (item 7).
-r.Memoria[6].Linhas.Count = 2
-r.Memoria[6].Titulo = 6. Armadura inferior no apoio (NBR 6118, 18.3.2.4)
-r.Memoria[7].Linhas[0] = Dente da ponta esquerda, DG 75x25: Fd = Vd = 348,5 kN; Hd = 0,16·Fd = 55,8 kN (elastômero, 7.3.9); a = 27,5 cm (do eixo do apoio à face do recorte); d = 80,9 cm (dente 70,9 + capa 10, D62) → a/d = 0,34 (muito curto: μ = 1,4).
-r.Memoria[7].Linhas[1] = Tirante, fase final com a capa (d = 80,9 cm, a/d = 0,34): fórmula As = 0,8·Fd/(fyd·μ) + Hd/fyd = 0,8 × 348,5/(435/10 × 1,4) + 55,8/(435/10) = 5,86 cm²; mínimo ω ≥ 0,04 (7.3.5.2): As,mín = 0,04·b·d·fck/fyk = 0,04 × 19 × 80,9 × 30/500 = 3,69 cm² → vale 5,86 cm² (governa a fórmula).
-r.Memoria[7].Linhas[2] = Tirante, fase transitória, só a peça (d = 70,9 cm, a/d = 0,39): fórmula As = 0,8·Fd/(fyd·μ) + Hd/fyd = 0,8 × 140,2/(435/10 × 1,4) + 22,4/(435/10) = 2,36 cm²; mínimo ω ≥ 0,04 (7.3.5.2): As,mín = 0,04·b·d·fck/fyk = 0,04 × 19 × 70,9 × 30/500 = 3,23 cm² → vale 3,23 cm² (governa o mínimo).
-r.Memoria[7].Linhas[3] = Tirante: As,nec = 5,86 cm² (o maior das duas fases) → 3 ø16 = 6,03 cm² (ø ≤ 25 mm, 7.3.3.7; junto da face de baixo do dente, sobre o apoio: 7.3.3.11 e Fig. 23). Comprimento: dente 25 + (dvig − d) = 75 + lb,nec = 74 cm (má aderência, 7.4.4.2) → C = 175 cm, ancorado na ponta pela barra transversal soldada (7.4.4.1).
-r.Memoria[7].Linhas[4] = Suspensão: As = Fd/fyd = 8,01 cm² em estribos fechados no trecho de 39 cm junto da face (≤ dvig/4, 7.4.6) → 6 ø10 (2 ramos) = 9,42 cm².
-r.Memoria[7].Linhas[5] = Costura: (As/s) ≥ 0,5·As,tir/d numa faixa de 2/3·d = 47 cm acima do eixo do tirante (Fig. 23), mínimo 0,15 %·b → 2,01 cm²; espaçamento ≤ 10 cm e ≤ a (5 níveis), ø ≤ 12,7 mm → 5 U ø6,3 (2 ramos) = 3,12 cm²; pernas = dente + 1,5·lb = 70 cm (7.4.5.1).
-r.Memoria[7].Linhas[6] = Estribos verticais do dente: Asv = 0,25·As,tir = 0,25·6,03 = 1,51 cm² (mínimo 0,15 %·b·h com a capa = 2,42 cm², 7.3.7.2) → 2,42 cm² → 4 ø6,3 (2 ramos) = 2,49 cm². Grampo no canto do recorte (opção conservadora): As ≥ ((aℓ/d)·Vd + Hd)/fyd = (154/154·348,5 + 55,8)/435 = 9,3 cm² (NBR 6118 18.3.2.4), sem contar a barra soldada da inferior → 4 U ø12,5 (2 ramos) = 9,82 cm²; pernas = traspasse com a inferior = 90 cm.
-r.Memoria[7].Linhas[7] = Bielas e tirantes do dente — fase final, com a capa (NBR 6118, 22.3.2): Fd = 348,5 kN; A = apoio (5,0 cm da ponta, comprimento 10 cm, no eixo do tirante, 3,9 cm acima do fundo do dente); B = topo do dente na linha da suspensão (x = 43,0 cm), banzo c = 6,6 cm; braço z = 77,8 cm, a = 38,0 cm → θ = 64,0°. Forças: biela AB = Fd/sen θ = 387,8 kN; tirante T = Fd·cot θ + Hd = 226,0 kN (As = 5,2 cm², adotado 6,03 cm²); suspensão S = Fd = 348,5 kN (As = 8,01 cm², adotado 9,42 cm²); C = fundo da viga na suspensão: biela CE a 45° = 492,8 kN e inferior + grampo = 348,5 kN.
-r.Memoria[7].Linhas[8] = Resistências (αv2 = 0,880): fcd2 = 0,60·αv2·fcd = 11,31 MPa; fcd3 = 0,72·αv2·fcd = 13,58 MPa. Apoio (nó A, CCT): Fd na área do aparelho de apoio: 348,5 kN / (10,0 × 19) = 18,34 MPa > 13,58 MPa; Biela AB no nó A (CCT): 387,8 kN / (12,4 × 19) = 16,41 MPa > 13,58 MPa; Biela AB atravessada pela costura (região com tração transversal): 387,8 kN / (12,4 × 19) = 16,41 MPa > 11,31 MPa; Nó B (CCT): banzo comprimido no topo do dente: 170,3 kN / (6,6 × 19) = 13,58 MPa ≤ 13,58 MPa; Biela CE no nó C (CTT: suspensão + inferior): 492,8 kN / (26,8 × 19) = 9,69 MPa ≤ 11,31 MPa.
-r.Memoria[7].Linhas[9] = Bielas e tirantes do dente — fase transitória, peça sozinha (NBR 6118, 22.3.2): Fd = 140,2 kN; A = apoio (5,0 cm da ponta, comprimento 10 cm, no eixo do tirante, 3,9 cm acima do fundo do dente); B = topo do dente na linha da suspensão (x = 43,0 cm), banzo c = 3,0 cm; braço z = 69,6 cm, a = 38,0 cm → θ = 61,4°. Forças: biela AB = Fd/sen θ = 159,7 kN; tirante T = Fd·cot θ + Hd = 99,0 kN (As = 2,28 cm², adotado 6,03 cm²); suspensão S = Fd = 140,2 kN (As = 3,22 cm², adotado 9,42 cm²); C = fundo da viga na suspensão: biela CE a 45° = 198,3 kN e inferior + grampo = 140,2 kN.
-r.Memoria[7].Linhas[10] = Resistências (αv2 = 0,880): fcd2 = 0,60·αv2·fcd = 11,31 MPa; fcd3 = 0,72·αv2·fcd = 13,58 MPa. Apoio (nó A, CCT): Fd na área do aparelho de apoio: 140,2 kN / (10,0 × 19) = 7,38 MPa ≤ 13,58 MPa; Biela AB no nó A (CCT): 159,7 kN / (12,5 × 19) = 6,70 MPa ≤ 13,58 MPa; Biela AB atravessada pela costura (região com tração transversal): 159,7 kN / (12,5 × 19) = 6,70 MPa ≤ 11,31 MPa; Nó B (CCT): banzo comprimido no topo do dente: 76,6 kN / (3,0 × 19) = 13,58 MPa ≤ 13,58 MPa; Biela CE no nó C (CTT: suspensão + inferior): 198,3 kN / (26,8 × 19) = 3,90 MPa ≤ 11,31 MPa.
-r.Memoria[7].Linhas[11] = Dente da ponta direita, DG 75x25: Fd = Vd = 348,5 kN; Hd = 0,16·Fd = 55,8 kN (elastômero, 7.3.9); a = 27,5 cm (do eixo do apoio à face do recorte); d = 80,9 cm (dente 70,9 + capa 10, D62) → a/d = 0,34 (muito curto: μ = 1,4).
-r.Memoria[7].Linhas[12] = Tirante, fase final com a capa (d = 80,9 cm, a/d = 0,34): fórmula As = 0,8·Fd/(fyd·μ) + Hd/fyd = 0,8 × 348,5/(435/10 × 1,4) + 55,8/(435/10) = 5,86 cm²; mínimo ω ≥ 0,04 (7.3.5.2): As,mín = 0,04·b·d·fck/fyk = 0,04 × 19 × 80,9 × 30/500 = 3,69 cm² → vale 5,86 cm² (governa a fórmula).
-r.Memoria[7].Linhas[13] = Tirante, fase transitória, só a peça (d = 70,9 cm, a/d = 0,39): fórmula As = 0,8·Fd/(fyd·μ) + Hd/fyd = 0,8 × 140,2/(435/10 × 1,4) + 22,4/(435/10) = 2,36 cm²; mínimo ω ≥ 0,04 (7.3.5.2): As,mín = 0,04·b·d·fck/fyk = 0,04 × 19 × 70,9 × 30/500 = 3,23 cm² → vale 3,23 cm² (governa o mínimo).
-r.Memoria[7].Linhas[14] = Tirante: As,nec = 5,86 cm² (o maior das duas fases) → 3 ø16 = 6,03 cm² (ø ≤ 25 mm, 7.3.3.7; junto da face de baixo do dente, sobre o apoio: 7.3.3.11 e Fig. 23). Comprimento: dente 25 + (dvig − d) = 75 + lb,nec = 74 cm (má aderência, 7.4.4.2) → C = 175 cm, ancorado na ponta pela barra transversal soldada (7.4.4.1).
-r.Memoria[7].Linhas[15] = Suspensão: As = Fd/fyd = 8,01 cm² em estribos fechados no trecho de 39 cm junto da face (≤ dvig/4, 7.4.6) → 6 ø10 (2 ramos) = 9,42 cm².
-r.Memoria[7].Linhas[16] = Costura: (As/s) ≥ 0,5·As,tir/d numa faixa de 2/3·d = 47 cm acima do eixo do tirante (Fig. 23), mínimo 0,15 %·b → 2,01 cm²; espaçamento ≤ 10 cm e ≤ a (5 níveis), ø ≤ 12,7 mm → 5 U ø6,3 (2 ramos) = 3,12 cm²; pernas = dente + 1,5·lb = 70 cm (7.4.5.1).
-r.Memoria[7].Linhas[17] = Estribos verticais do dente: Asv = 0,25·As,tir = 0,25·6,03 = 1,51 cm² (mínimo 0,15 %·b·h com a capa = 2,42 cm², 7.3.7.2) → 2,42 cm² → 4 ø6,3 (2 ramos) = 2,49 cm². Grampo no canto do recorte (opção conservadora): As ≥ ((aℓ/d)·Vd + Hd)/fyd = (154/154·348,5 + 55,8)/435 = 9,3 cm² (NBR 6118 18.3.2.4), sem contar a barra soldada da inferior → 4 U ø12,5 (2 ramos) = 9,82 cm²; pernas = traspasse com a inferior = 90 cm.
-r.Memoria[7].Linhas[18] = Bielas e tirantes do dente — fase final, com a capa (NBR 6118, 22.3.2): Fd = 348,5 kN; A = apoio (5,0 cm da ponta, comprimento 10 cm, no eixo do tirante, 3,9 cm acima do fundo do dente); B = topo do dente na linha da suspensão (x = 43,0 cm), banzo c = 6,6 cm; braço z = 77,8 cm, a = 38,0 cm → θ = 64,0°. Forças: biela AB = Fd/sen θ = 387,8 kN; tirante T = Fd·cot θ + Hd = 226,0 kN (As = 5,2 cm², adotado 6,03 cm²); suspensão S = Fd = 348,5 kN (As = 8,01 cm², adotado 9,42 cm²); C = fundo da viga na suspensão: biela CE a 45° = 492,8 kN e inferior + grampo = 348,5 kN.
-r.Memoria[7].Linhas[19] = Resistências (αv2 = 0,880): fcd2 = 0,60·αv2·fcd = 11,31 MPa; fcd3 = 0,72·αv2·fcd = 13,58 MPa. Apoio (nó A, CCT): Fd na área do aparelho de apoio: 348,5 kN / (10,0 × 19) = 18,34 MPa > 13,58 MPa; Biela AB no nó A (CCT): 387,8 kN / (12,4 × 19) = 16,41 MPa > 13,58 MPa; Biela AB atravessada pela costura (região com tração transversal): 387,8 kN / (12,4 × 19) = 16,41 MPa > 11,31 MPa; Nó B (CCT): banzo comprimido no topo do dente: 170,3 kN / (6,6 × 19) = 13,58 MPa ≤ 13,58 MPa; Biela CE no nó C (CTT: suspensão + inferior): 492,8 kN / (26,8 × 19) = 9,69 MPa ≤ 11,31 MPa.
-r.Memoria[7].Linhas[20] = Bielas e tirantes do dente — fase transitória, peça sozinha (NBR 6118, 22.3.2): Fd = 140,2 kN; A = apoio (5,0 cm da ponta, comprimento 10 cm, no eixo do tirante, 3,9 cm acima do fundo do dente); B = topo do dente na linha da suspensão (x = 43,0 cm), banzo c = 3,0 cm; braço z = 69,6 cm, a = 38,0 cm → θ = 61,4°. Forças: biela AB = Fd/sen θ = 159,7 kN; tirante T = Fd·cot θ + Hd = 99,0 kN (As = 2,28 cm², adotado 6,03 cm²); suspensão S = Fd = 140,2 kN (As = 3,22 cm², adotado 9,42 cm²); C = fundo da viga na suspensão: biela CE a 45° = 198,3 kN e inferior + grampo = 140,2 kN.
-r.Memoria[7].Linhas[21] = Resistências (αv2 = 0,880): fcd2 = 0,60·αv2·fcd = 11,31 MPa; fcd3 = 0,72·αv2·fcd = 13,58 MPa. Apoio (nó A, CCT): Fd na área do aparelho de apoio: 140,2 kN / (10,0 × 19) = 7,38 MPa ≤ 13,58 MPa; Biela AB no nó A (CCT): 159,7 kN / (12,5 × 19) = 6,70 MPa ≤ 13,58 MPa; Biela AB atravessada pela costura (região com tração transversal): 159,7 kN / (12,5 × 19) = 6,70 MPa ≤ 11,31 MPa; Nó B (CCT): banzo comprimido no topo do dente: 76,6 kN / (3,0 × 19) = 13,58 MPa ≤ 13,58 MPa; Biela CE no nó C (CTT: suspensão + inferior): 198,3 kN / (26,8 × 19) = 3,90 MPa ≤ 11,31 MPa.
-r.Memoria[7].Linhas.Count = 22
-r.Memoria[7].Titulo = 7. Dentes Gerber (NBR 9062, 7.4: consolo, 7.3; suspensão, 7.4.6)
-r.Memoria[8].Linhas[0] = h = 150 cm > 60 cm: 0,10 %·b·h = 2,85 cm² por face, espaçamento ≤ d/3 e ≤ 20 cm → 7 ø8 por face.
-r.Memoria[8].Linhas.Count = 1
-r.Memoria[8].Titulo = 8. Armadura de pele (NBR 6118, 17.3.5.2.3)
-r.Memoria[9].Linhas[0] = Ecs = αi·Eci = 26838 MPa; Ic = 5343750 cm⁴; Mr = 1,5·fctm·Ic/yt = 309,6 kN·m (17.3.1).
-r.Memoria[9].Linhas[1] = Quase permanente (ψ2 = 0,3): Ma = 281,6 kN·m; estádio II: x = 27,8 cm, III = 989723 cm⁴; Branson: Ie = 5343750 cm⁴.
-r.Memoria[9].Linhas[2] = Flecha imediata = 0,07 cm; fluência: αf = Δξ/(1 + 50ρ') = 1,32 (t0 = 1 mês) → total = 0,17 cm; limite ℓ/250 = 2,41 cm.
-r.Memoria[9].Linhas[3] = Frequente (ψ1 = 0,4): Md,ser = 295,2 kN·m ≤ Mr: a seção não fissura.
-r.Memoria[9].Linhas.Count = 4
-r.Memoria[9].Titulo = 9. Estados-limite de serviço (NBR 6118, 17.3)
-r.Memoria[10].Linhas[0] = Excentricidade da carga da aba: e = 19,5 cm do eixo da alma (b/2 + meio do balanço da aba); peso da aba 0,96 kN/m com o CG a 18,8 cm.
-r.Memoria[10].Linhas[1] = Seção L: mt = γg·(g·e + g,aba·e,aba) + γq·q·e = 1,4·7,01 + 1,4·5,85 = 18,00 kN·m/m.
-r.Memoria[10].Linhas[2] = Torção presa nos dois apoios (a ligação resiste a ela): Td = 54,17 kN·m no apoio esquerdo e 54,17 kN·m no direito, diminuindo até o meio do trecho com aba.
-r.Memoria[10].Linhas[3] = Seção vazada equivalente da alma (17.5.1.4.1): A/u = 19·150/(2·(19 + 150)) = 8,4 cm; 2c1 = 7,9 cm: he = A/u = 8,4 cm → Ae = 10,6 × 141,6 = 1496,1 cm²; ue = 304,3 cm.
-r.Memoria[10].Linhas[4] = Bielas (θ = 45°, o mesmo do modelo I): TRd,2 = 0,5·αv2·fcd·Ae·he = 118,94 kN·m (17.5.1.5).
-r.Memoria[10].Linhas[5] = Cortante com torção (17.7.2.2): Vd/VRd2 + Td/TRd2 = 348,5/1492,4 + 54,17/118,94 = 0,69 ≤ 1.
-r.Memoria[10].Linhas[6] = Estribos (17.5.1.6): A90/s = Td/(2·Ae·fywd) = 4,16 cm²/m por ramo; somado ao cortante (17.7.2.2): 4,94 cm²/m por ramo (2 ramos); ø8 c/7,5 = 6,70 cm²/m por ramo.
-r.Memoria[10].Linhas[7] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 4,16 cm²/m; mínima 0,2·fctm/fywk·he = 0,98 cm²/m → por face: topo e fundo 0,44 cm², laterais 5,9 cm² cada; total 12,67 cm².
-r.Memoria[10].Linhas[8] = Faces laterais: 12 ø8 por face = 6,03 cm² ≥ 5,9 cm² (barras a até 35 cm, 18.3.4; entram como pele).
-r.Memoria[10].Linhas[9] = No meio do Md máximo a torção vale 1,34 kN·m. A ligação no apoio deve resistir a Td = 54,17 kN·m (NBR 9062).
-r.Memoria[10].Linhas.Count = 10
-r.Memoria[10].Titulo = 10. Torção de equilíbrio — laje apoiada na aba (NBR 6118, 17.5.1, 17.7.2 e 18.3.4)
-r.Memoria[11].Linhas[0] = Md do 2º estágio (γg·CP + γq·SC) = 316,3 kN·m em x = 308 cm; z = 0,9·d = 0,9·154,3 = 138,8 cm → Fmd = Md/z = 227,8 kN (compressão na capa).
-r.Memoria[11].Linhas[1] = av = 294 cm (do momento nulo ao máximo); b = 19 cm → τsd = Fmd/(av·b) = 0,408 MPa.
-r.Memoria[11].Linhas[2] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos ø8 c/15 atravessando (2 ramos, ρ = As/(b·s) = 2 × 0,503/(19 × 15) = 0,353 %) → Tabela 10, interpolando entre 0,2 % (βs = 0; βc = 0,3) e 0,5 % (βs = 0,9; βc = 0,6): βs = 0,458, βc = 0,453 → τRd = βs·ρ·fyd + βc·fctd = 0,458 × 0,00353 × 434,8 + 0,453 × 1,282 = 1,283 MPa; limite 0,25·fcd = 5,36 MPa.
-r.Memoria[11].Linhas.Count = 3
-r.Memoria[11].Titulo = 11. Ligação viga–capa: cisalhamento na interface (NBR 9062, 6.3.3 a 6.3.5)
-r.Memoria[12].Linhas[0] = L/bf = 602/19 = 31,7 ≤ 50 e L·h/bf² = 602·150/19² = 250 ≤ 500 (peça sozinha, bf = largura do topo): atende.
-r.Memoria[12].Linhas.Count = 1
-r.Memoria[12].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
-r.Memoria.Count = 13
+r.Memoria[5].Titulo = 5b. Armadura negativa nas pontas — na capa (ligação semirrígida; NBR 6118, 17.2)
+r.Memoria[6].Linhas[0] = Carga na aba (por lado): Fd = γg·(g,laje + peso da aba) + γq·q,laje = 92,3 kN/m, a 10,0 cm da face da alma; Hd = 0,16·Fd = 14,8 kN/m (elastômero).
+r.Memoria[6].Linhas[1] = d da aba na face da alma = 20,6 cm; a/d = 0,49 (consolo muito curto: atrito-cisalhamento, μ = 1,4).
+r.Memoria[6].Linhas[2] = Tirante (ramo de cima do estribo da aba): As = 0,8·Fd/(fyd·μ) + Hd/fyd = 1,55 cm²/m → ø8 c/15 = 3,35 cm²/m (padrão do escritório: ø8 c/15, o mínimo).
+r.Memoria[6].Linhas.Count = 3
+r.Memoria[6].Titulo = 5c. Aba de laje — consolo corrido (NBR 9062, 7.3) e suspensão na alma (NBR 6118, 18.3.6)
+r.Memoria[7].Linhas[0] = Ponta esquerda: dente Gerber — a força no apoio vai para o tirante e a suspensão (item 7).
+r.Memoria[7].Linhas[1] = Ponta direita: dente Gerber — a força no apoio vai para o tirante e a suspensão (item 7).
+r.Memoria[7].Linhas.Count = 2
+r.Memoria[7].Titulo = 6. Armadura inferior no apoio (NBR 6118, 18.3.2.4)
+r.Memoria[8].Linhas[0] = Dente da ponta esquerda, DG 75x25: Fd = Vd = 348,5 kN; Hd = 0,16·Fd = 55,8 kN (elastômero, 7.3.9); a = 27,5 cm (do eixo do apoio à face do recorte); d = 80,9 cm (dente 70,9 + capa 10, D62) → a/d = 0,34 (muito curto: μ = 1,4).
+r.Memoria[8].Linhas[1] = Tirante, fase final com a capa (d = 80,9 cm, a/d = 0,34): fórmula As = 0,8·Fd/(fyd·μ) + Hd/fyd = 0,8 × 348,5/(435/10 × 1,4) + 55,8/(435/10) = 5,86 cm²; mínimo ω ≥ 0,04 (7.3.5.2): As,mín = 0,04·b·d·fck/fyk = 0,04 × 19 × 80,9 × 30/500 = 3,69 cm² → vale 5,86 cm² (governa a fórmula).
+r.Memoria[8].Linhas[2] = Tirante, fase transitória, só a peça (d = 70,9 cm, a/d = 0,39): fórmula As = 0,8·Fd/(fyd·μ) + Hd/fyd = 0,8 × 140,2/(435/10 × 1,4) + 22,4/(435/10) = 2,36 cm²; mínimo ω ≥ 0,04 (7.3.5.2): As,mín = 0,04·b·d·fck/fyk = 0,04 × 19 × 70,9 × 30/500 = 3,23 cm² → vale 3,23 cm² (governa o mínimo).
+r.Memoria[8].Linhas[3] = Tirante: As,nec = 5,86 cm² (o maior das duas fases) → 3 ø16 = 6,03 cm² (ø ≤ 25 mm, 7.3.3.7; junto da face de baixo do dente, sobre o apoio: 7.3.3.11 e Fig. 23). Comprimento: dente 25 + (dvig − d) = 75 + lb,nec = 74 cm (má aderência, 7.4.4.2) → C = 175 cm, ancorado na ponta pela barra transversal soldada (7.4.4.1).
+r.Memoria[8].Linhas[4] = Suspensão: As = Fd/fyd = 8,01 cm² em estribos fechados no trecho de 39 cm junto da face (≤ dvig/4, 7.4.6) → 6 ø10 (2 ramos) = 9,42 cm².
+r.Memoria[8].Linhas[5] = Costura: (As/s) ≥ 0,5·As,tir/d numa faixa de 2/3·d = 47 cm acima do eixo do tirante (Fig. 23), mínimo 0,15 %·b → 2,01 cm²; espaçamento ≤ 10 cm e ≤ a (5 níveis), ø ≤ 12,7 mm → 5 U ø6,3 (2 ramos) = 3,12 cm²; pernas = dente + 1,5·lb = 70 cm (7.4.5.1).
+r.Memoria[8].Linhas[6] = Estribos verticais do dente: Asv = 0,25·As,tir = 0,25·6,03 = 1,51 cm² (mínimo 0,15 %·b·h com a capa = 2,42 cm², 7.3.7.2) → 2,42 cm² → 4 ø6,3 (2 ramos) = 2,49 cm². Grampo no canto do recorte (opção conservadora): As ≥ ((aℓ/d)·Vd + Hd)/fyd = (154/154·348,5 + 55,8)/435 = 9,3 cm² (NBR 6118 18.3.2.4), sem contar a barra soldada da inferior → 4 U ø12,5 (2 ramos) = 9,82 cm²; pernas = traspasse com a inferior = 90 cm.
+r.Memoria[8].Linhas[7] = Bielas e tirantes do dente — fase final, com a capa (NBR 6118, 22.3.2): Fd = 348,5 kN; A = apoio (5,0 cm da ponta, comprimento 10 cm, no eixo do tirante, 3,9 cm acima do fundo do dente); B = topo do dente na linha da suspensão (x = 43,0 cm), banzo c = 6,6 cm; braço z = 77,8 cm, a = 38,0 cm → θ = 64,0°. Forças: biela AB = Fd/sen θ = 387,8 kN; tirante T = Fd·cot θ + Hd = 226,0 kN (As = 5,2 cm², adotado 6,03 cm²); suspensão S = Fd = 348,5 kN (As = 8,01 cm², adotado 9,42 cm²); C = fundo da viga na suspensão: biela CE a 45° = 492,8 kN e inferior + grampo = 348,5 kN.
+r.Memoria[8].Linhas[8] = Resistências (αv2 = 0,880): fcd2 = 0,60·αv2·fcd = 11,31 MPa; fcd3 = 0,72·αv2·fcd = 13,58 MPa. Apoio (nó A, CCT): Fd na área do aparelho de apoio: 348,5 kN / (10,0 × 19) = 18,34 MPa > 13,58 MPa; Biela AB no nó A (CCT): 387,8 kN / (12,4 × 19) = 16,41 MPa > 13,58 MPa; Biela AB atravessada pela costura (região com tração transversal): 387,8 kN / (12,4 × 19) = 16,41 MPa > 11,31 MPa; Nó B (CCT): banzo comprimido no topo do dente: 170,3 kN / (6,6 × 19) = 13,58 MPa ≤ 13,58 MPa; Biela CE no nó C (CTT: suspensão + inferior): 492,8 kN / (26,8 × 19) = 9,69 MPa ≤ 11,31 MPa.
+r.Memoria[8].Linhas[9] = Bielas e tirantes do dente — fase transitória, peça sozinha (NBR 6118, 22.3.2): Fd = 140,2 kN; A = apoio (5,0 cm da ponta, comprimento 10 cm, no eixo do tirante, 3,9 cm acima do fundo do dente); B = topo do dente na linha da suspensão (x = 43,0 cm), banzo c = 3,0 cm; braço z = 69,6 cm, a = 38,0 cm → θ = 61,4°. Forças: biela AB = Fd/sen θ = 159,7 kN; tirante T = Fd·cot θ + Hd = 99,0 kN (As = 2,28 cm², adotado 6,03 cm²); suspensão S = Fd = 140,2 kN (As = 3,22 cm², adotado 9,42 cm²); C = fundo da viga na suspensão: biela CE a 45° = 198,3 kN e inferior + grampo = 140,2 kN.
+r.Memoria[8].Linhas[10] = Resistências (αv2 = 0,880): fcd2 = 0,60·αv2·fcd = 11,31 MPa; fcd3 = 0,72·αv2·fcd = 13,58 MPa. Apoio (nó A, CCT): Fd na área do aparelho de apoio: 140,2 kN / (10,0 × 19) = 7,38 MPa ≤ 13,58 MPa; Biela AB no nó A (CCT): 159,7 kN / (12,5 × 19) = 6,70 MPa ≤ 13,58 MPa; Biela AB atravessada pela costura (região com tração transversal): 159,7 kN / (12,5 × 19) = 6,70 MPa ≤ 11,31 MPa; Nó B (CCT): banzo comprimido no topo do dente: 76,6 kN / (3,0 × 19) = 13,58 MPa ≤ 13,58 MPa; Biela CE no nó C (CTT: suspensão + inferior): 198,3 kN / (26,8 × 19) = 3,90 MPa ≤ 11,31 MPa.
+r.Memoria[8].Linhas[11] = Dente da ponta direita, DG 75x25: Fd = Vd = 348,5 kN; Hd = 0,16·Fd = 55,8 kN (elastômero, 7.3.9); a = 27,5 cm (do eixo do apoio à face do recorte); d = 80,9 cm (dente 70,9 + capa 10, D62) → a/d = 0,34 (muito curto: μ = 1,4).
+r.Memoria[8].Linhas[12] = Tirante, fase final com a capa (d = 80,9 cm, a/d = 0,34): fórmula As = 0,8·Fd/(fyd·μ) + Hd/fyd = 0,8 × 348,5/(435/10 × 1,4) + 55,8/(435/10) = 5,86 cm²; mínimo ω ≥ 0,04 (7.3.5.2): As,mín = 0,04·b·d·fck/fyk = 0,04 × 19 × 80,9 × 30/500 = 3,69 cm² → vale 5,86 cm² (governa a fórmula).
+r.Memoria[8].Linhas[13] = Tirante, fase transitória, só a peça (d = 70,9 cm, a/d = 0,39): fórmula As = 0,8·Fd/(fyd·μ) + Hd/fyd = 0,8 × 140,2/(435/10 × 1,4) + 22,4/(435/10) = 2,36 cm²; mínimo ω ≥ 0,04 (7.3.5.2): As,mín = 0,04·b·d·fck/fyk = 0,04 × 19 × 70,9 × 30/500 = 3,23 cm² → vale 3,23 cm² (governa o mínimo).
+r.Memoria[8].Linhas[14] = Tirante: As,nec = 5,86 cm² (o maior das duas fases) → 3 ø16 = 6,03 cm² (ø ≤ 25 mm, 7.3.3.7; junto da face de baixo do dente, sobre o apoio: 7.3.3.11 e Fig. 23). Comprimento: dente 25 + (dvig − d) = 75 + lb,nec = 74 cm (má aderência, 7.4.4.2) → C = 175 cm, ancorado na ponta pela barra transversal soldada (7.4.4.1).
+r.Memoria[8].Linhas[15] = Suspensão: As = Fd/fyd = 8,01 cm² em estribos fechados no trecho de 39 cm junto da face (≤ dvig/4, 7.4.6) → 6 ø10 (2 ramos) = 9,42 cm².
+r.Memoria[8].Linhas[16] = Costura: (As/s) ≥ 0,5·As,tir/d numa faixa de 2/3·d = 47 cm acima do eixo do tirante (Fig. 23), mínimo 0,15 %·b → 2,01 cm²; espaçamento ≤ 10 cm e ≤ a (5 níveis), ø ≤ 12,7 mm → 5 U ø6,3 (2 ramos) = 3,12 cm²; pernas = dente + 1,5·lb = 70 cm (7.4.5.1).
+r.Memoria[8].Linhas[17] = Estribos verticais do dente: Asv = 0,25·As,tir = 0,25·6,03 = 1,51 cm² (mínimo 0,15 %·b·h com a capa = 2,42 cm², 7.3.7.2) → 2,42 cm² → 4 ø6,3 (2 ramos) = 2,49 cm². Grampo no canto do recorte (opção conservadora): As ≥ ((aℓ/d)·Vd + Hd)/fyd = (154/154·348,5 + 55,8)/435 = 9,3 cm² (NBR 6118 18.3.2.4), sem contar a barra soldada da inferior → 4 U ø12,5 (2 ramos) = 9,82 cm²; pernas = traspasse com a inferior = 90 cm.
+r.Memoria[8].Linhas[18] = Bielas e tirantes do dente — fase final, com a capa (NBR 6118, 22.3.2): Fd = 348,5 kN; A = apoio (5,0 cm da ponta, comprimento 10 cm, no eixo do tirante, 3,9 cm acima do fundo do dente); B = topo do dente na linha da suspensão (x = 43,0 cm), banzo c = 6,6 cm; braço z = 77,8 cm, a = 38,0 cm → θ = 64,0°. Forças: biela AB = Fd/sen θ = 387,8 kN; tirante T = Fd·cot θ + Hd = 226,0 kN (As = 5,2 cm², adotado 6,03 cm²); suspensão S = Fd = 348,5 kN (As = 8,01 cm², adotado 9,42 cm²); C = fundo da viga na suspensão: biela CE a 45° = 492,8 kN e inferior + grampo = 348,5 kN.
+r.Memoria[8].Linhas[19] = Resistências (αv2 = 0,880): fcd2 = 0,60·αv2·fcd = 11,31 MPa; fcd3 = 0,72·αv2·fcd = 13,58 MPa. Apoio (nó A, CCT): Fd na área do aparelho de apoio: 348,5 kN / (10,0 × 19) = 18,34 MPa > 13,58 MPa; Biela AB no nó A (CCT): 387,8 kN / (12,4 × 19) = 16,41 MPa > 13,58 MPa; Biela AB atravessada pela costura (região com tração transversal): 387,8 kN / (12,4 × 19) = 16,41 MPa > 11,31 MPa; Nó B (CCT): banzo comprimido no topo do dente: 170,3 kN / (6,6 × 19) = 13,58 MPa ≤ 13,58 MPa; Biela CE no nó C (CTT: suspensão + inferior): 492,8 kN / (26,8 × 19) = 9,69 MPa ≤ 11,31 MPa.
+r.Memoria[8].Linhas[20] = Bielas e tirantes do dente — fase transitória, peça sozinha (NBR 6118, 22.3.2): Fd = 140,2 kN; A = apoio (5,0 cm da ponta, comprimento 10 cm, no eixo do tirante, 3,9 cm acima do fundo do dente); B = topo do dente na linha da suspensão (x = 43,0 cm), banzo c = 3,0 cm; braço z = 69,6 cm, a = 38,0 cm → θ = 61,4°. Forças: biela AB = Fd/sen θ = 159,7 kN; tirante T = Fd·cot θ + Hd = 99,0 kN (As = 2,28 cm², adotado 6,03 cm²); suspensão S = Fd = 140,2 kN (As = 3,22 cm², adotado 9,42 cm²); C = fundo da viga na suspensão: biela CE a 45° = 198,3 kN e inferior + grampo = 140,2 kN.
+r.Memoria[8].Linhas[21] = Resistências (αv2 = 0,880): fcd2 = 0,60·αv2·fcd = 11,31 MPa; fcd3 = 0,72·αv2·fcd = 13,58 MPa. Apoio (nó A, CCT): Fd na área do aparelho de apoio: 140,2 kN / (10,0 × 19) = 7,38 MPa ≤ 13,58 MPa; Biela AB no nó A (CCT): 159,7 kN / (12,5 × 19) = 6,70 MPa ≤ 13,58 MPa; Biela AB atravessada pela costura (região com tração transversal): 159,7 kN / (12,5 × 19) = 6,70 MPa ≤ 11,31 MPa; Nó B (CCT): banzo comprimido no topo do dente: 76,6 kN / (3,0 × 19) = 13,58 MPa ≤ 13,58 MPa; Biela CE no nó C (CTT: suspensão + inferior): 198,3 kN / (26,8 × 19) = 3,90 MPa ≤ 11,31 MPa.
+r.Memoria[8].Linhas.Count = 22
+r.Memoria[8].Titulo = 7. Dentes Gerber (NBR 9062, 7.4: consolo, 7.3; suspensão, 7.4.6)
+r.Memoria[9].Linhas[0] = h = 150 cm > 60 cm: 0,10 %·b·h = 2,85 cm² por face, espaçamento ≤ d/3 e ≤ 20 cm → 7 ø8 por face.
+r.Memoria[9].Linhas.Count = 1
+r.Memoria[9].Titulo = 8. Armadura de pele (NBR 6118, 17.3.5.2.3)
+r.Memoria[10].Linhas[0] = Ecs = αi·Eci = 26838 MPa; Ic = 5343750 cm⁴; Mr = 1,5·fctm·Ic/yt = 309,6 kN·m (17.3.1).
+r.Memoria[10].Linhas[1] = Quase permanente (ψ2 = 0,3): Ma = 281,6 kN·m; estádio II: x = 27,8 cm, III = 989723 cm⁴; Branson: Ie = 5343750 cm⁴.
+r.Memoria[10].Linhas[2] = Flecha imediata = 0,07 cm; fluência: αf = Δξ/(1 + 50ρ') = 1,32 (t0 = 1 mês) → total = 0,17 cm; limite ℓ/250 = 2,41 cm.
+r.Memoria[10].Linhas[3] = Frequente (ψ1 = 0,4): Md,ser = 295,2 kN·m ≤ Mr: a seção não fissura.
+r.Memoria[10].Linhas.Count = 4
+r.Memoria[10].Titulo = 9. Estados-limite de serviço (NBR 6118, 17.3)
+r.Memoria[11].Linhas[0] = Excentricidade da carga da aba: e = 19,5 cm do eixo da alma (b/2 + meio do balanço da aba); peso da aba 0,96 kN/m com o CG a 18,8 cm.
+r.Memoria[11].Linhas[1] = Seção L: mt = γg·(g·e + g,aba·e,aba) + γq·q·e = 1,4·7,01 + 1,4·5,85 = 18,00 kN·m/m.
+r.Memoria[11].Linhas[2] = Torção presa nos dois apoios (a ligação resiste a ela): Td = 54,17 kN·m no apoio esquerdo e 54,17 kN·m no direito, diminuindo até o meio do trecho com aba.
+r.Memoria[11].Linhas[3] = Seção vazada equivalente da alma (17.5.1.4.1): A/u = 19·150/(2·(19 + 150)) = 8,4 cm; 2c1 = 7,9 cm: he = A/u = 8,4 cm → Ae = 10,6 × 141,6 = 1496,1 cm²; ue = 304,3 cm.
+r.Memoria[11].Linhas[4] = Bielas (θ = 45°, o mesmo do modelo I): TRd,2 = 0,5·αv2·fcd·Ae·he = 118,94 kN·m (17.5.1.5).
+r.Memoria[11].Linhas[5] = Cortante com torção (17.7.2.2): Vd/VRd2 + Td/TRd2 = 348,5/1492,4 + 54,17/118,94 = 0,69 ≤ 1.
+r.Memoria[11].Linhas[6] = Estribos (17.5.1.6): o estribo da peça (fechado, ganchos a 45°, 18.3.4); A90/s = Td/(2·Ae·fywd) = 4,16 cm²/m por ramo; somado ao cortante (17.7.2.2): 4,94 cm²/m por ramo (2 ramos); ø8 c/7,5 = 6,70 cm²/m por ramo.
+r.Memoria[11].Linhas[7] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 4,16 cm²/m; mínima 0,2·fctm/fywk·he = 0,98 cm²/m → por face: topo e fundo 0,44 cm², laterais 5,9 cm² cada; total 12,67 cm².
+r.Memoria[11].Linhas[8] = Longitudinal do fundo no apoio (K16): não se aplica — as duas pontas têm dente Gerber, e lá a força do apoio vai ao tirante e à suspensão do dente (passo 7); a parcela da torção no fundo fica com as barras que chegam ao dente.
+r.Memoria[11].Linhas[9] = Faces laterais: 12 ø8 por face = 6,03 cm² ≥ 5,9 cm² (barras a até 35 cm, 18.3.4; entram como pele).
+r.Memoria[11].Linhas[10] = No meio do Md máximo a torção vale 1,34 kN·m. A ligação no apoio deve resistir a Td = 54,17 kN·m (NBR 9062).
+r.Memoria[11].Linhas.Count = 11
+r.Memoria[11].Titulo = 10. Torção de equilíbrio — laje apoiada na aba (NBR 6118, 17.5.1, 17.7.2 e 18.3.4)
+r.Memoria[12].Linhas[0] = Md do 2º estágio (γg·CP + γq·SC) = 316,3 kN·m em x = 308 cm; z = 0,9·d = 0,9·154,3 = 138,8 cm → Fmd = Md/z = 227,8 kN (compressão na capa).
+r.Memoria[12].Linhas[1] = av = 294 cm (do momento nulo ao máximo); b = 19 cm → τsd = Fmd/(av·b) = 0,408 MPa.
+r.Memoria[12].Linhas[2] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos ø8 c/15 atravessando (2 ramos, ρ = As/(b·s) = 2 × 0,503/(19 × 15) = 0,353 %) → Tabela 10, interpolando entre 0,2 % (βs = 0; βc = 0,3) e 0,5 % (βs = 0,9; βc = 0,6): βs = 0,458, βc = 0,453 → τRd = βs·ρ·fyd + βc·fctd = 0,458 × 0,00353 × 434,8 + 0,453 × 1,282 = 1,283 MPa; limite 0,25·fcd = 5,36 MPa.
+r.Memoria[12].Linhas.Count = 3
+r.Memoria[12].Titulo = 11. Ligação viga–capa: cisalhamento na interface (NBR 9062, 6.3.3 a 6.3.5)
+r.Memoria[13].Linhas[0] = L/bf = 602/19 = 31,7 ≤ 50 e L·h/bf² = 602·150/19² = 250 ≤ 500 (peça sozinha, bf = largura do topo): atende.
+r.Memoria[13].Linhas.Count = 1
+r.Memoria[13].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
+r.Memoria.Count = 14
 r.ModelosAnalise = Rotulado + Semirrígido (αR = 0,2)
 r.Negativas.Count = 0
+r.NegativasNaCapa[0].Item1 = esquerda
+r.NegativasNaCapa[0].Item2 = 2.53069994
+r.NegativasNaCapa[0].Item3 = 81.37
+r.NegativasNaCapa[1].Item1 = direita
+r.NegativasNaCapa[1].Item2 = 2.53069994
+r.NegativasNaCapa[1].Item3 = 81.37
+r.NegativasNaCapa.Count = 2
 r.Pele.Item1 = 12
 r.Pele.Item2 = 8
 r.Proposta[Aba] = Esquerda (L)
@@ -942,451 +956,463 @@ r.Verificacoes[7].Selo = OK
 r.Verificacoes[7].Situacao = Ok
 r.Verificacoes[7].Solicitacao = Vd = 348,5 kN
 r.Verificacoes[7].Valor = 15 cm
-r.Verificacoes[8].Codigo = K24
-r.Verificacoes[8].Descricao = Tirante da aba de laje (estribo da aba, por metro)
-r.Verificacoes[8].Dica = 
-r.Verificacoes[8].Grupo = Cálculo — Aba
-r.Verificacoes[8].Limite = ≥ 1,55 cm²/m
-r.Verificacoes[8].Mensagem = OK (K24): Tirante da aba de laje (estribo da aba, por metro): 3,35 cm²/m (limite ≥ 1,55 cm²/m) (NBR 9062, 7.3).
-r.Verificacoes[8].Referencia = NBR 9062, 7.3
+r.Verificacoes[8].Codigo = K22
+r.Verificacoes[8].Descricao = Armadura negativa da ponta esquerda, na capa (ligação semirrígida)
+r.Verificacoes[8].Dica = Detalhe essa área de negativa na capa sobre o apoio; o programa não confere a rigidez da ligação (αR).
+r.Verificacoes[8].Grupo = Cálculo — Negativa
+r.Verificacoes[8].Limite = detalhar na capa
+r.Verificacoes[8].Mensagem = Conferir (K22): Armadura negativa da ponta esquerda, na capa (ligação semirrígida): As,nec = 2,53 cm² (limite detalhar na capa) (NBR 6118, 17.2.2). Detalhe essa área de negativa na capa sobre o apoio; o programa não confere a rigidez da ligação (αR).
+r.Verificacoes[8].Referencia = NBR 6118, 17.2.2
 r.Verificacoes[8].Ressalva = 
-r.Verificacoes[8].Selo = OK
-r.Verificacoes[8].Situacao = Ok
-r.Verificacoes[8].Solicitacao = Fd = 92,3 kN/m por lado (carga na aba: g = 35 kN/m, q = 30 kN/m)
-r.Verificacoes[8].Valor = 3,35 cm²/m
-r.Verificacoes[9].Codigo = K25
-r.Verificacoes[9].Descricao = Biela da aba (estimativa: VRd2 por metro com o d da aba)
-r.Verificacoes[9].Dica = 
-r.Verificacoes[9].Grupo = Cálculo — Aba
-r.Verificacoes[9].Limite = ≤ 1048,8 kN/m
-r.Verificacoes[9].Mensagem = OK (K25): Biela da aba (estimativa: VRd2 por metro com o d da aba): Fd = 92,3 kN/m (limite ≤ 1048,8 kN/m) (NBR 9062, 7.3).
-r.Verificacoes[9].Referencia = NBR 9062, 7.3
+r.Verificacoes[8].Selo = CONFERIR
+r.Verificacoes[8].Situacao = Conferir
+r.Verificacoes[8].Solicitacao = Md− = -87,8 kN·m (esq.)
+r.Verificacoes[8].Valor = As,nec = 2,53 cm²
+r.Verificacoes[9].Codigo = K22
+r.Verificacoes[9].Descricao = Armadura negativa da ponta direita, na capa (ligação semirrígida)
+r.Verificacoes[9].Dica = Detalhe essa área de negativa na capa sobre o apoio; o programa não confere a rigidez da ligação (αR).
+r.Verificacoes[9].Grupo = Cálculo — Negativa
+r.Verificacoes[9].Limite = detalhar na capa
+r.Verificacoes[9].Mensagem = Conferir (K22): Armadura negativa da ponta direita, na capa (ligação semirrígida): As,nec = 2,53 cm² (limite detalhar na capa) (NBR 6118, 17.2.2). Detalhe essa área de negativa na capa sobre o apoio; o programa não confere a rigidez da ligação (αR).
+r.Verificacoes[9].Referencia = NBR 6118, 17.2.2
 r.Verificacoes[9].Ressalva = 
-r.Verificacoes[9].Selo = OK
-r.Verificacoes[9].Situacao = Ok
-r.Verificacoes[9].Solicitacao = Fd = 92,3 kN/m por lado (carga na aba: g = 35 kN/m, q = 30 kN/m)
-r.Verificacoes[9].Valor = Fd = 92,3 kN/m
-r.Verificacoes[10].Codigo = K26
-r.Verificacoes[10].Descricao = Suspensão da carga da aba pelos estribos da alma (somada ao cortante)
+r.Verificacoes[9].Selo = CONFERIR
+r.Verificacoes[9].Situacao = Conferir
+r.Verificacoes[9].Solicitacao = Md− = -87,8 kN·m (dir.)
+r.Verificacoes[9].Valor = As,nec = 2,53 cm²
+r.Verificacoes[10].Codigo = K24
+r.Verificacoes[10].Descricao = Tirante da aba de laje (estribo da aba, por metro)
 r.Verificacoes[10].Dica = 
 r.Verificacoes[10].Grupo = Cálculo — Aba
-r.Verificacoes[10].Limite = nos estribos da alma (passo 5)
-r.Verificacoes[10].Mensagem = OK (K26): Suspensão da carga da aba pelos estribos da alma (somada ao cortante): 2,12 cm²/m (limite nos estribos da alma (passo 5)) (NBR 6118, 18.3.6).
-r.Verificacoes[10].Referencia = NBR 6118, 18.3.6
+r.Verificacoes[10].Limite = ≥ 1,55 cm²/m
+r.Verificacoes[10].Mensagem = OK (K24): Tirante da aba de laje (estribo da aba, por metro): 3,35 cm²/m (limite ≥ 1,55 cm²/m) (NBR 9062, 7.3).
+r.Verificacoes[10].Referencia = NBR 9062, 7.3
 r.Verificacoes[10].Ressalva = 
 r.Verificacoes[10].Selo = OK
 r.Verificacoes[10].Situacao = Ok
 r.Verificacoes[10].Solicitacao = Fd = 92,3 kN/m por lado (carga na aba: g = 35 kN/m, q = 30 kN/m)
-r.Verificacoes[10].Valor = 2,12 cm²/m
-r.Verificacoes[11].Codigo = K9
-r.Verificacoes[11].Descricao = Tirante do dente da ponta esquerda
+r.Verificacoes[10].Valor = 3,35 cm²/m
+r.Verificacoes[11].Codigo = K25
+r.Verificacoes[11].Descricao = Biela da aba (estimativa: VRd2 por metro com o d da aba)
 r.Verificacoes[11].Dica = 
-r.Verificacoes[11].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
-r.Verificacoes[11].Limite = ≥ 5,86 cm²
-r.Verificacoes[11].Mensagem = OK (K9): Tirante do dente da ponta esquerda: 3 ø16 = 6,03 cm² (limite ≥ 5,86 cm²) (NBR 9062, 7.3.5 e 7.4.4).
-r.Verificacoes[11].Referencia = NBR 9062, 7.3.5 e 7.4.4
+r.Verificacoes[11].Grupo = Cálculo — Aba
+r.Verificacoes[11].Limite = ≤ 1048,8 kN/m
+r.Verificacoes[11].Mensagem = OK (K25): Biela da aba (estimativa: VRd2 por metro com o d da aba): Fd = 92,3 kN/m (limite ≤ 1048,8 kN/m) (NBR 9062, 7.3).
+r.Verificacoes[11].Referencia = NBR 9062, 7.3
 r.Verificacoes[11].Ressalva = 
 r.Verificacoes[11].Selo = OK
 r.Verificacoes[11].Situacao = Ok
-r.Verificacoes[11].Solicitacao = Fd = Vd = 348,5 kN (esq.)
-r.Verificacoes[11].Valor = 3 ø16 = 6,03 cm²
-r.Verificacoes[12].Codigo = K10
-r.Verificacoes[12].Descricao = Armadura de suspensão do dente da ponta esquerda
+r.Verificacoes[11].Solicitacao = Fd = 92,3 kN/m por lado (carga na aba: g = 35 kN/m, q = 30 kN/m)
+r.Verificacoes[11].Valor = Fd = 92,3 kN/m
+r.Verificacoes[12].Codigo = K26
+r.Verificacoes[12].Descricao = Suspensão da carga da aba pelos estribos da alma (somada ao cortante)
 r.Verificacoes[12].Dica = 
-r.Verificacoes[12].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
-r.Verificacoes[12].Limite = ≥ 8,01 cm²
-r.Verificacoes[12].Mensagem = OK (K10): Armadura de suspensão do dente da ponta esquerda: 9,42 cm² (limite ≥ 8,01 cm²) (NBR 9062, 7.4.6).
-r.Verificacoes[12].Referencia = NBR 9062, 7.4.6
+r.Verificacoes[12].Grupo = Cálculo — Aba
+r.Verificacoes[12].Limite = nos estribos da alma (passo 5)
+r.Verificacoes[12].Mensagem = OK (K26): Suspensão da carga da aba pelos estribos da alma (somada ao cortante): 2,12 cm²/m (limite nos estribos da alma (passo 5)) (NBR 6118, 18.3.6).
+r.Verificacoes[12].Referencia = NBR 6118, 18.3.6
 r.Verificacoes[12].Ressalva = 
 r.Verificacoes[12].Selo = OK
 r.Verificacoes[12].Situacao = Ok
-r.Verificacoes[12].Solicitacao = Fd = Vd = 348,5 kN (esq.)
-r.Verificacoes[12].Valor = 9,42 cm²
-r.Verificacoes[13].Codigo = K11
-r.Verificacoes[13].Descricao = Biela do dente da ponta esquerda (bielas e tirantes: biela AB atravessada pela costura) — fase final, com a capa
-r.Verificacoes[13].Dica = Aumente a altura ou a largura do dente.
+r.Verificacoes[12].Solicitacao = Fd = 92,3 kN/m por lado (carga na aba: g = 35 kN/m, q = 30 kN/m)
+r.Verificacoes[12].Valor = 2,12 cm²/m
+r.Verificacoes[13].Codigo = K9
+r.Verificacoes[13].Descricao = Tirante do dente da ponta esquerda
+r.Verificacoes[13].Dica = 
 r.Verificacoes[13].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
-r.Verificacoes[13].Limite = ≤ fcd2 = 11,31 MPa
-r.Verificacoes[13].Mensagem = Não atende (K11): Biela do dente da ponta esquerda (bielas e tirantes: biela AB atravessada pela costura) — fase final, com a capa: σ = 16,41 MPa (limite ≤ fcd2 = 11,31 MPa) (NBR 6118, 22.3.2; NBR 9062, 7.4). Aumente a altura ou a largura do dente.
-r.Verificacoes[13].Referencia = NBR 6118, 22.3.2; NBR 9062, 7.4
+r.Verificacoes[13].Limite = ≥ 5,86 cm²
+r.Verificacoes[13].Mensagem = OK (K9): Tirante do dente da ponta esquerda: 3 ø16 = 6,03 cm² (limite ≥ 5,86 cm²) (NBR 9062, 7.3.5 e 7.4.4).
+r.Verificacoes[13].Referencia = NBR 9062, 7.3.5 e 7.4.4
 r.Verificacoes[13].Ressalva = 
-r.Verificacoes[13].Selo = NÃO ATENDE
-r.Verificacoes[13].Situacao = NaoAtende
+r.Verificacoes[13].Selo = OK
+r.Verificacoes[13].Situacao = Ok
 r.Verificacoes[13].Solicitacao = Fd = Vd = 348,5 kN (esq.)
-r.Verificacoes[13].Valor = σ = 16,41 MPa
-r.Verificacoes[14].Codigo = K43
-r.Verificacoes[14].Descricao = Nó do apoio do dente da ponta esquerda (CCT: aparelho de apoio e biela) — fase final, com a capa
-r.Verificacoes[14].Dica = Aumente o comprimento do apoio (neoprene) ou a largura da viga.
+r.Verificacoes[13].Valor = 3 ø16 = 6,03 cm²
+r.Verificacoes[14].Codigo = K10
+r.Verificacoes[14].Descricao = Armadura de suspensão do dente da ponta esquerda
+r.Verificacoes[14].Dica = 
 r.Verificacoes[14].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
-r.Verificacoes[14].Limite = ≤ fcd3 = 13,58 MPa
-r.Verificacoes[14].Mensagem = Não atende (K43): Nó do apoio do dente da ponta esquerda (CCT: aparelho de apoio e biela) — fase final, com a capa: σ = 18,34 MPa (limite ≤ fcd3 = 13,58 MPa) (NBR 6118, 22.3.2). Aumente o comprimento do apoio (neoprene) ou a largura da viga.
-r.Verificacoes[14].Referencia = NBR 6118, 22.3.2
+r.Verificacoes[14].Limite = ≥ 8,01 cm²
+r.Verificacoes[14].Mensagem = OK (K10): Armadura de suspensão do dente da ponta esquerda: 9,42 cm² (limite ≥ 8,01 cm²) (NBR 9062, 7.4.6).
+r.Verificacoes[14].Referencia = NBR 9062, 7.4.6
 r.Verificacoes[14].Ressalva = 
-r.Verificacoes[14].Selo = NÃO ATENDE
-r.Verificacoes[14].Situacao = NaoAtende
+r.Verificacoes[14].Selo = OK
+r.Verificacoes[14].Situacao = Ok
 r.Verificacoes[14].Solicitacao = Fd = Vd = 348,5 kN (esq.)
-r.Verificacoes[14].Valor = σ = 18,34 MPa
-r.Verificacoes[15].Codigo = K44
-r.Verificacoes[15].Descricao = Nó do topo do dente da ponta esquerda (CCT: banzo comprimido junto da suspensão) — fase final, com a capa
-r.Verificacoes[15].Dica = 
+r.Verificacoes[14].Valor = 9,42 cm²
+r.Verificacoes[15].Codigo = K11
+r.Verificacoes[15].Descricao = Biela do dente da ponta esquerda (bielas e tirantes: biela AB atravessada pela costura) — fase final, com a capa
+r.Verificacoes[15].Dica = Aumente a altura ou a largura do dente.
 r.Verificacoes[15].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
-r.Verificacoes[15].Limite = ≤ 77,1 cm
-r.Verificacoes[15].Mensagem = OK (K44): Nó do topo do dente da ponta esquerda (CCT: banzo comprimido junto da suspensão) — fase final, com a capa: c = 6,6 cm (limite ≤ 77,1 cm) (NBR 6118, 22.3.2).
-r.Verificacoes[15].Referencia = NBR 6118, 22.3.2
+r.Verificacoes[15].Limite = ≤ fcd2 = 11,31 MPa
+r.Verificacoes[15].Mensagem = Não atende (K11): Biela do dente da ponta esquerda (bielas e tirantes: biela AB atravessada pela costura) — fase final, com a capa: σ = 16,41 MPa (limite ≤ fcd2 = 11,31 MPa) (NBR 6118, 22.3.2; NBR 9062, 7.4). Aumente a altura ou a largura do dente.
+r.Verificacoes[15].Referencia = NBR 6118, 22.3.2; NBR 9062, 7.4
 r.Verificacoes[15].Ressalva = 
-r.Verificacoes[15].Selo = OK
-r.Verificacoes[15].Situacao = Ok
+r.Verificacoes[15].Selo = NÃO ATENDE
+r.Verificacoes[15].Situacao = NaoAtende
 r.Verificacoes[15].Solicitacao = Fd = Vd = 348,5 kN (esq.)
-r.Verificacoes[15].Valor = c = 6,6 cm
-r.Verificacoes[16].Codigo = K45
-r.Verificacoes[16].Descricao = Biela que leva a reação da ponta esquerda para a viga (nó C, CTT) — fase final, com a capa
-r.Verificacoes[16].Dica = 
+r.Verificacoes[15].Valor = σ = 16,41 MPa
+r.Verificacoes[16].Codigo = K43
+r.Verificacoes[16].Descricao = Nó do apoio do dente da ponta esquerda (CCT: aparelho de apoio e biela) — fase final, com a capa
+r.Verificacoes[16].Dica = Aumente o comprimento do apoio (neoprene) ou a largura da viga.
 r.Verificacoes[16].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
-r.Verificacoes[16].Limite = ≤ fcd2 = 11,31 MPa
-r.Verificacoes[16].Mensagem = OK (K45): Biela que leva a reação da ponta esquerda para a viga (nó C, CTT) — fase final, com a capa: σ = 9,69 MPa (limite ≤ fcd2 = 11,31 MPa) (NBR 6118, 22.3.2).
+r.Verificacoes[16].Limite = ≤ fcd3 = 13,58 MPa
+r.Verificacoes[16].Mensagem = Não atende (K43): Nó do apoio do dente da ponta esquerda (CCT: aparelho de apoio e biela) — fase final, com a capa: σ = 18,34 MPa (limite ≤ fcd3 = 13,58 MPa) (NBR 6118, 22.3.2). Aumente o comprimento do apoio (neoprene) ou a largura da viga.
 r.Verificacoes[16].Referencia = NBR 6118, 22.3.2
 r.Verificacoes[16].Ressalva = 
-r.Verificacoes[16].Selo = OK
-r.Verificacoes[16].Situacao = Ok
+r.Verificacoes[16].Selo = NÃO ATENDE
+r.Verificacoes[16].Situacao = NaoAtende
 r.Verificacoes[16].Solicitacao = Fd = Vd = 348,5 kN (esq.)
-r.Verificacoes[16].Valor = σ = 9,69 MPa
-r.Verificacoes[17].Codigo = K46
-r.Verificacoes[17].Descricao = Tirante do dente da ponta esquerda pelo modelo de bielas e tirantes — fase final, com a capa
+r.Verificacoes[16].Valor = σ = 18,34 MPa
+r.Verificacoes[17].Codigo = K44
+r.Verificacoes[17].Descricao = Nó do topo do dente da ponta esquerda (CCT: banzo comprimido junto da suspensão) — fase final, com a capa
 r.Verificacoes[17].Dica = 
 r.Verificacoes[17].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
-r.Verificacoes[17].Limite = ≥ T/fyd = 5,2 cm²
-r.Verificacoes[17].Mensagem = OK (K46): Tirante do dente da ponta esquerda pelo modelo de bielas e tirantes — fase final, com a capa: 6,03 cm² (limite ≥ T/fyd = 5,2 cm²) (NBR 6118, 22.3.1).
-r.Verificacoes[17].Referencia = NBR 6118, 22.3.1
+r.Verificacoes[17].Limite = ≤ 77,1 cm
+r.Verificacoes[17].Mensagem = OK (K44): Nó do topo do dente da ponta esquerda (CCT: banzo comprimido junto da suspensão) — fase final, com a capa: c = 6,6 cm (limite ≤ 77,1 cm) (NBR 6118, 22.3.2).
+r.Verificacoes[17].Referencia = NBR 6118, 22.3.2
 r.Verificacoes[17].Ressalva = 
 r.Verificacoes[17].Selo = OK
 r.Verificacoes[17].Situacao = Ok
 r.Verificacoes[17].Solicitacao = Fd = Vd = 348,5 kN (esq.)
-r.Verificacoes[17].Valor = 6,03 cm²
-r.Verificacoes[18].Codigo = K27
-r.Verificacoes[18].Descricao = Costura do dente da ponta esquerda
+r.Verificacoes[17].Valor = c = 6,6 cm
+r.Verificacoes[18].Codigo = K45
+r.Verificacoes[18].Descricao = Biela que leva a reação da ponta esquerda para a viga (nó C, CTT) — fase final, com a capa
 r.Verificacoes[18].Dica = 
 r.Verificacoes[18].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
-r.Verificacoes[18].Limite = ≥ 2,01 cm²
-r.Verificacoes[18].Mensagem = OK (K27): Costura do dente da ponta esquerda: 3,12 cm² (limite ≥ 2,01 cm²) (NBR 9062, 7.3.6 e 7.4.5).
-r.Verificacoes[18].Referencia = NBR 9062, 7.3.6 e 7.4.5
+r.Verificacoes[18].Limite = ≤ fcd2 = 11,31 MPa
+r.Verificacoes[18].Mensagem = OK (K45): Biela que leva a reação da ponta esquerda para a viga (nó C, CTT) — fase final, com a capa: σ = 9,69 MPa (limite ≤ fcd2 = 11,31 MPa) (NBR 6118, 22.3.2).
+r.Verificacoes[18].Referencia = NBR 6118, 22.3.2
 r.Verificacoes[18].Ressalva = 
 r.Verificacoes[18].Selo = OK
 r.Verificacoes[18].Situacao = Ok
 r.Verificacoes[18].Solicitacao = Fd = Vd = 348,5 kN (esq.)
-r.Verificacoes[18].Valor = 3,12 cm²
-r.Verificacoes[19].Codigo = K42
-r.Verificacoes[19].Descricao = Estribos verticais do dente da ponta esquerda (Asv = 0,25·As,tir)
+r.Verificacoes[18].Valor = σ = 9,69 MPa
+r.Verificacoes[19].Codigo = K46
+r.Verificacoes[19].Descricao = Tirante do dente da ponta esquerda pelo modelo de bielas e tirantes — fase final, com a capa
 r.Verificacoes[19].Dica = 
 r.Verificacoes[19].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
-r.Verificacoes[19].Limite = ≥ 2,42 cm²
-r.Verificacoes[19].Mensagem = OK (K42): Estribos verticais do dente da ponta esquerda (Asv = 0,25·As,tir): 4 ø6,3 = 2,49 cm² (limite ≥ 2,42 cm²) (NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)).
-r.Verificacoes[19].Referencia = NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)
+r.Verificacoes[19].Limite = ≥ T/fyd = 5,2 cm²
+r.Verificacoes[19].Mensagem = OK (K46): Tirante do dente da ponta esquerda pelo modelo de bielas e tirantes — fase final, com a capa: 6,03 cm² (limite ≥ T/fyd = 5,2 cm²) (NBR 6118, 22.3.1).
+r.Verificacoes[19].Referencia = NBR 6118, 22.3.1
 r.Verificacoes[19].Ressalva = 
 r.Verificacoes[19].Selo = OK
 r.Verificacoes[19].Situacao = Ok
 r.Verificacoes[19].Solicitacao = Fd = Vd = 348,5 kN (esq.)
-r.Verificacoes[19].Valor = 4 ø6,3 = 2,49 cm²
-r.Verificacoes[20].Codigo = K28
-r.Verificacoes[20].Descricao = Grampo no canto do recorte (ponta esquerda), ancorando sozinho a força do canto
+r.Verificacoes[19].Valor = 6,03 cm²
+r.Verificacoes[20].Codigo = K27
+r.Verificacoes[20].Descricao = Costura do dente da ponta esquerda
 r.Verificacoes[20].Dica = 
 r.Verificacoes[20].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
-r.Verificacoes[20].Limite = ≥ 9,3 cm²
-r.Verificacoes[20].Mensagem = OK (K28): Grampo no canto do recorte (ponta esquerda), ancorando sozinho a força do canto: 9,82 cm² (limite ≥ 9,3 cm²) (NBR 6118, 18.3.2.4).
-r.Verificacoes[20].Referencia = NBR 6118, 18.3.2.4
+r.Verificacoes[20].Limite = ≥ 2,01 cm²
+r.Verificacoes[20].Mensagem = OK (K27): Costura do dente da ponta esquerda: 3,12 cm² (limite ≥ 2,01 cm²) (NBR 9062, 7.3.6 e 7.4.5).
+r.Verificacoes[20].Referencia = NBR 9062, 7.3.6 e 7.4.5
 r.Verificacoes[20].Ressalva = 
 r.Verificacoes[20].Selo = OK
 r.Verificacoes[20].Situacao = Ok
 r.Verificacoes[20].Solicitacao = Fd = Vd = 348,5 kN (esq.)
-r.Verificacoes[20].Valor = 9,82 cm²
-r.Verificacoes[21].Codigo = K9
-r.Verificacoes[21].Descricao = Tirante do dente da ponta direita
+r.Verificacoes[20].Valor = 3,12 cm²
+r.Verificacoes[21].Codigo = K42
+r.Verificacoes[21].Descricao = Estribos verticais do dente da ponta esquerda (Asv = 0,25·As,tir)
 r.Verificacoes[21].Dica = 
-r.Verificacoes[21].Grupo = Cálculo — Dente ponta direita, DG 75x25
-r.Verificacoes[21].Limite = ≥ 5,86 cm²
-r.Verificacoes[21].Mensagem = OK (K9): Tirante do dente da ponta direita: 3 ø16 = 6,03 cm² (limite ≥ 5,86 cm²) (NBR 9062, 7.3.5 e 7.4.4).
-r.Verificacoes[21].Referencia = NBR 9062, 7.3.5 e 7.4.4
+r.Verificacoes[21].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
+r.Verificacoes[21].Limite = ≥ 2,42 cm²
+r.Verificacoes[21].Mensagem = OK (K42): Estribos verticais do dente da ponta esquerda (Asv = 0,25·As,tir): 4 ø6,3 = 2,49 cm² (limite ≥ 2,42 cm²) (NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)).
+r.Verificacoes[21].Referencia = NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)
 r.Verificacoes[21].Ressalva = 
 r.Verificacoes[21].Selo = OK
 r.Verificacoes[21].Situacao = Ok
-r.Verificacoes[21].Solicitacao = Fd = Vd = 348,5 kN (dir.)
-r.Verificacoes[21].Valor = 3 ø16 = 6,03 cm²
-r.Verificacoes[22].Codigo = K10
-r.Verificacoes[22].Descricao = Armadura de suspensão do dente da ponta direita
+r.Verificacoes[21].Solicitacao = Fd = Vd = 348,5 kN (esq.)
+r.Verificacoes[21].Valor = 4 ø6,3 = 2,49 cm²
+r.Verificacoes[22].Codigo = K28
+r.Verificacoes[22].Descricao = Grampo no canto do recorte (ponta esquerda), ancorando sozinho a força do canto
 r.Verificacoes[22].Dica = 
-r.Verificacoes[22].Grupo = Cálculo — Dente ponta direita, DG 75x25
-r.Verificacoes[22].Limite = ≥ 8,01 cm²
-r.Verificacoes[22].Mensagem = OK (K10): Armadura de suspensão do dente da ponta direita: 9,42 cm² (limite ≥ 8,01 cm²) (NBR 9062, 7.4.6).
-r.Verificacoes[22].Referencia = NBR 9062, 7.4.6
+r.Verificacoes[22].Grupo = Cálculo — Dente ponta esquerda, DG 75x25
+r.Verificacoes[22].Limite = ≥ 9,3 cm²
+r.Verificacoes[22].Mensagem = OK (K28): Grampo no canto do recorte (ponta esquerda), ancorando sozinho a força do canto: 9,82 cm² (limite ≥ 9,3 cm²) (NBR 6118, 18.3.2.4).
+r.Verificacoes[22].Referencia = NBR 6118, 18.3.2.4
 r.Verificacoes[22].Ressalva = 
 r.Verificacoes[22].Selo = OK
 r.Verificacoes[22].Situacao = Ok
-r.Verificacoes[22].Solicitacao = Fd = Vd = 348,5 kN (dir.)
-r.Verificacoes[22].Valor = 9,42 cm²
-r.Verificacoes[23].Codigo = K11
-r.Verificacoes[23].Descricao = Biela do dente da ponta direita (bielas e tirantes: biela AB atravessada pela costura) — fase final, com a capa
-r.Verificacoes[23].Dica = Aumente a altura ou a largura do dente.
+r.Verificacoes[22].Solicitacao = Fd = Vd = 348,5 kN (esq.)
+r.Verificacoes[22].Valor = 9,82 cm²
+r.Verificacoes[23].Codigo = K9
+r.Verificacoes[23].Descricao = Tirante do dente da ponta direita
+r.Verificacoes[23].Dica = 
 r.Verificacoes[23].Grupo = Cálculo — Dente ponta direita, DG 75x25
-r.Verificacoes[23].Limite = ≤ fcd2 = 11,31 MPa
-r.Verificacoes[23].Mensagem = Não atende (K11): Biela do dente da ponta direita (bielas e tirantes: biela AB atravessada pela costura) — fase final, com a capa: σ = 16,41 MPa (limite ≤ fcd2 = 11,31 MPa) (NBR 6118, 22.3.2; NBR 9062, 7.4). Aumente a altura ou a largura do dente.
-r.Verificacoes[23].Referencia = NBR 6118, 22.3.2; NBR 9062, 7.4
+r.Verificacoes[23].Limite = ≥ 5,86 cm²
+r.Verificacoes[23].Mensagem = OK (K9): Tirante do dente da ponta direita: 3 ø16 = 6,03 cm² (limite ≥ 5,86 cm²) (NBR 9062, 7.3.5 e 7.4.4).
+r.Verificacoes[23].Referencia = NBR 9062, 7.3.5 e 7.4.4
 r.Verificacoes[23].Ressalva = 
-r.Verificacoes[23].Selo = NÃO ATENDE
-r.Verificacoes[23].Situacao = NaoAtende
+r.Verificacoes[23].Selo = OK
+r.Verificacoes[23].Situacao = Ok
 r.Verificacoes[23].Solicitacao = Fd = Vd = 348,5 kN (dir.)
-r.Verificacoes[23].Valor = σ = 16,41 MPa
-r.Verificacoes[24].Codigo = K43
-r.Verificacoes[24].Descricao = Nó do apoio do dente da ponta direita (CCT: aparelho de apoio e biela) — fase final, com a capa
-r.Verificacoes[24].Dica = Aumente o comprimento do apoio (neoprene) ou a largura da viga.
+r.Verificacoes[23].Valor = 3 ø16 = 6,03 cm²
+r.Verificacoes[24].Codigo = K10
+r.Verificacoes[24].Descricao = Armadura de suspensão do dente da ponta direita
+r.Verificacoes[24].Dica = 
 r.Verificacoes[24].Grupo = Cálculo — Dente ponta direita, DG 75x25
-r.Verificacoes[24].Limite = ≤ fcd3 = 13,58 MPa
-r.Verificacoes[24].Mensagem = Não atende (K43): Nó do apoio do dente da ponta direita (CCT: aparelho de apoio e biela) — fase final, com a capa: σ = 18,34 MPa (limite ≤ fcd3 = 13,58 MPa) (NBR 6118, 22.3.2). Aumente o comprimento do apoio (neoprene) ou a largura da viga.
-r.Verificacoes[24].Referencia = NBR 6118, 22.3.2
+r.Verificacoes[24].Limite = ≥ 8,01 cm²
+r.Verificacoes[24].Mensagem = OK (K10): Armadura de suspensão do dente da ponta direita: 9,42 cm² (limite ≥ 8,01 cm²) (NBR 9062, 7.4.6).
+r.Verificacoes[24].Referencia = NBR 9062, 7.4.6
 r.Verificacoes[24].Ressalva = 
-r.Verificacoes[24].Selo = NÃO ATENDE
-r.Verificacoes[24].Situacao = NaoAtende
+r.Verificacoes[24].Selo = OK
+r.Verificacoes[24].Situacao = Ok
 r.Verificacoes[24].Solicitacao = Fd = Vd = 348,5 kN (dir.)
-r.Verificacoes[24].Valor = σ = 18,34 MPa
-r.Verificacoes[25].Codigo = K44
-r.Verificacoes[25].Descricao = Nó do topo do dente da ponta direita (CCT: banzo comprimido junto da suspensão) — fase final, com a capa
-r.Verificacoes[25].Dica = 
+r.Verificacoes[24].Valor = 9,42 cm²
+r.Verificacoes[25].Codigo = K11
+r.Verificacoes[25].Descricao = Biela do dente da ponta direita (bielas e tirantes: biela AB atravessada pela costura) — fase final, com a capa
+r.Verificacoes[25].Dica = Aumente a altura ou a largura do dente.
 r.Verificacoes[25].Grupo = Cálculo — Dente ponta direita, DG 75x25
-r.Verificacoes[25].Limite = ≤ 77,1 cm
-r.Verificacoes[25].Mensagem = OK (K44): Nó do topo do dente da ponta direita (CCT: banzo comprimido junto da suspensão) — fase final, com a capa: c = 6,6 cm (limite ≤ 77,1 cm) (NBR 6118, 22.3.2).
-r.Verificacoes[25].Referencia = NBR 6118, 22.3.2
+r.Verificacoes[25].Limite = ≤ fcd2 = 11,31 MPa
+r.Verificacoes[25].Mensagem = Não atende (K11): Biela do dente da ponta direita (bielas e tirantes: biela AB atravessada pela costura) — fase final, com a capa: σ = 16,41 MPa (limite ≤ fcd2 = 11,31 MPa) (NBR 6118, 22.3.2; NBR 9062, 7.4). Aumente a altura ou a largura do dente.
+r.Verificacoes[25].Referencia = NBR 6118, 22.3.2; NBR 9062, 7.4
 r.Verificacoes[25].Ressalva = 
-r.Verificacoes[25].Selo = OK
-r.Verificacoes[25].Situacao = Ok
+r.Verificacoes[25].Selo = NÃO ATENDE
+r.Verificacoes[25].Situacao = NaoAtende
 r.Verificacoes[25].Solicitacao = Fd = Vd = 348,5 kN (dir.)
-r.Verificacoes[25].Valor = c = 6,6 cm
-r.Verificacoes[26].Codigo = K45
-r.Verificacoes[26].Descricao = Biela que leva a reação da ponta direita para a viga (nó C, CTT) — fase final, com a capa
-r.Verificacoes[26].Dica = 
+r.Verificacoes[25].Valor = σ = 16,41 MPa
+r.Verificacoes[26].Codigo = K43
+r.Verificacoes[26].Descricao = Nó do apoio do dente da ponta direita (CCT: aparelho de apoio e biela) — fase final, com a capa
+r.Verificacoes[26].Dica = Aumente o comprimento do apoio (neoprene) ou a largura da viga.
 r.Verificacoes[26].Grupo = Cálculo — Dente ponta direita, DG 75x25
-r.Verificacoes[26].Limite = ≤ fcd2 = 11,31 MPa
-r.Verificacoes[26].Mensagem = OK (K45): Biela que leva a reação da ponta direita para a viga (nó C, CTT) — fase final, com a capa: σ = 9,69 MPa (limite ≤ fcd2 = 11,31 MPa) (NBR 6118, 22.3.2).
+r.Verificacoes[26].Limite = ≤ fcd3 = 13,58 MPa
+r.Verificacoes[26].Mensagem = Não atende (K43): Nó do apoio do dente da ponta direita (CCT: aparelho de apoio e biela) — fase final, com a capa: σ = 18,34 MPa (limite ≤ fcd3 = 13,58 MPa) (NBR 6118, 22.3.2). Aumente o comprimento do apoio (neoprene) ou a largura da viga.
 r.Verificacoes[26].Referencia = NBR 6118, 22.3.2
 r.Verificacoes[26].Ressalva = 
-r.Verificacoes[26].Selo = OK
-r.Verificacoes[26].Situacao = Ok
+r.Verificacoes[26].Selo = NÃO ATENDE
+r.Verificacoes[26].Situacao = NaoAtende
 r.Verificacoes[26].Solicitacao = Fd = Vd = 348,5 kN (dir.)
-r.Verificacoes[26].Valor = σ = 9,69 MPa
-r.Verificacoes[27].Codigo = K46
-r.Verificacoes[27].Descricao = Tirante do dente da ponta direita pelo modelo de bielas e tirantes — fase final, com a capa
+r.Verificacoes[26].Valor = σ = 18,34 MPa
+r.Verificacoes[27].Codigo = K44
+r.Verificacoes[27].Descricao = Nó do topo do dente da ponta direita (CCT: banzo comprimido junto da suspensão) — fase final, com a capa
 r.Verificacoes[27].Dica = 
 r.Verificacoes[27].Grupo = Cálculo — Dente ponta direita, DG 75x25
-r.Verificacoes[27].Limite = ≥ T/fyd = 5,2 cm²
-r.Verificacoes[27].Mensagem = OK (K46): Tirante do dente da ponta direita pelo modelo de bielas e tirantes — fase final, com a capa: 6,03 cm² (limite ≥ T/fyd = 5,2 cm²) (NBR 6118, 22.3.1).
-r.Verificacoes[27].Referencia = NBR 6118, 22.3.1
+r.Verificacoes[27].Limite = ≤ 77,1 cm
+r.Verificacoes[27].Mensagem = OK (K44): Nó do topo do dente da ponta direita (CCT: banzo comprimido junto da suspensão) — fase final, com a capa: c = 6,6 cm (limite ≤ 77,1 cm) (NBR 6118, 22.3.2).
+r.Verificacoes[27].Referencia = NBR 6118, 22.3.2
 r.Verificacoes[27].Ressalva = 
 r.Verificacoes[27].Selo = OK
 r.Verificacoes[27].Situacao = Ok
 r.Verificacoes[27].Solicitacao = Fd = Vd = 348,5 kN (dir.)
-r.Verificacoes[27].Valor = 6,03 cm²
-r.Verificacoes[28].Codigo = K27
-r.Verificacoes[28].Descricao = Costura do dente da ponta direita
+r.Verificacoes[27].Valor = c = 6,6 cm
+r.Verificacoes[28].Codigo = K45
+r.Verificacoes[28].Descricao = Biela que leva a reação da ponta direita para a viga (nó C, CTT) — fase final, com a capa
 r.Verificacoes[28].Dica = 
 r.Verificacoes[28].Grupo = Cálculo — Dente ponta direita, DG 75x25
-r.Verificacoes[28].Limite = ≥ 2,01 cm²
-r.Verificacoes[28].Mensagem = OK (K27): Costura do dente da ponta direita: 3,12 cm² (limite ≥ 2,01 cm²) (NBR 9062, 7.3.6 e 7.4.5).
-r.Verificacoes[28].Referencia = NBR 9062, 7.3.6 e 7.4.5
+r.Verificacoes[28].Limite = ≤ fcd2 = 11,31 MPa
+r.Verificacoes[28].Mensagem = OK (K45): Biela que leva a reação da ponta direita para a viga (nó C, CTT) — fase final, com a capa: σ = 9,69 MPa (limite ≤ fcd2 = 11,31 MPa) (NBR 6118, 22.3.2).
+r.Verificacoes[28].Referencia = NBR 6118, 22.3.2
 r.Verificacoes[28].Ressalva = 
 r.Verificacoes[28].Selo = OK
 r.Verificacoes[28].Situacao = Ok
 r.Verificacoes[28].Solicitacao = Fd = Vd = 348,5 kN (dir.)
-r.Verificacoes[28].Valor = 3,12 cm²
-r.Verificacoes[29].Codigo = K42
-r.Verificacoes[29].Descricao = Estribos verticais do dente da ponta direita (Asv = 0,25·As,tir)
+r.Verificacoes[28].Valor = σ = 9,69 MPa
+r.Verificacoes[29].Codigo = K46
+r.Verificacoes[29].Descricao = Tirante do dente da ponta direita pelo modelo de bielas e tirantes — fase final, com a capa
 r.Verificacoes[29].Dica = 
 r.Verificacoes[29].Grupo = Cálculo — Dente ponta direita, DG 75x25
-r.Verificacoes[29].Limite = ≥ 2,42 cm²
-r.Verificacoes[29].Mensagem = OK (K42): Estribos verticais do dente da ponta direita (Asv = 0,25·As,tir): 4 ø6,3 = 2,49 cm² (limite ≥ 2,42 cm²) (NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)).
-r.Verificacoes[29].Referencia = NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)
+r.Verificacoes[29].Limite = ≥ T/fyd = 5,2 cm²
+r.Verificacoes[29].Mensagem = OK (K46): Tirante do dente da ponta direita pelo modelo de bielas e tirantes — fase final, com a capa: 6,03 cm² (limite ≥ T/fyd = 5,2 cm²) (NBR 6118, 22.3.1).
+r.Verificacoes[29].Referencia = NBR 6118, 22.3.1
 r.Verificacoes[29].Ressalva = 
 r.Verificacoes[29].Selo = OK
 r.Verificacoes[29].Situacao = Ok
 r.Verificacoes[29].Solicitacao = Fd = Vd = 348,5 kN (dir.)
-r.Verificacoes[29].Valor = 4 ø6,3 = 2,49 cm²
-r.Verificacoes[30].Codigo = K28
-r.Verificacoes[30].Descricao = Grampo no canto do recorte (ponta direita), ancorando sozinho a força do canto
+r.Verificacoes[29].Valor = 6,03 cm²
+r.Verificacoes[30].Codigo = K27
+r.Verificacoes[30].Descricao = Costura do dente da ponta direita
 r.Verificacoes[30].Dica = 
 r.Verificacoes[30].Grupo = Cálculo — Dente ponta direita, DG 75x25
-r.Verificacoes[30].Limite = ≥ 9,3 cm²
-r.Verificacoes[30].Mensagem = OK (K28): Grampo no canto do recorte (ponta direita), ancorando sozinho a força do canto: 9,82 cm² (limite ≥ 9,3 cm²) (NBR 6118, 18.3.2.4).
-r.Verificacoes[30].Referencia = NBR 6118, 18.3.2.4
+r.Verificacoes[30].Limite = ≥ 2,01 cm²
+r.Verificacoes[30].Mensagem = OK (K27): Costura do dente da ponta direita: 3,12 cm² (limite ≥ 2,01 cm²) (NBR 9062, 7.3.6 e 7.4.5).
+r.Verificacoes[30].Referencia = NBR 9062, 7.3.6 e 7.4.5
 r.Verificacoes[30].Ressalva = 
 r.Verificacoes[30].Selo = OK
 r.Verificacoes[30].Situacao = Ok
 r.Verificacoes[30].Solicitacao = Fd = Vd = 348,5 kN (dir.)
-r.Verificacoes[30].Valor = 9,82 cm²
-r.Verificacoes[31].Codigo = K12
-r.Verificacoes[31].Descricao = Flecha total (imediata + diferida)
+r.Verificacoes[30].Valor = 3,12 cm²
+r.Verificacoes[31].Codigo = K42
+r.Verificacoes[31].Descricao = Estribos verticais do dente da ponta direita (Asv = 0,25·As,tir)
 r.Verificacoes[31].Dica = 
-r.Verificacoes[31].Grupo = Cálculo — Serviço
-r.Verificacoes[31].Limite = ≤ ℓ/250 = 2,41 cm
-r.Verificacoes[31].Mensagem = OK (K12): Flecha total (imediata + diferida): 0,17 cm (limite ≤ ℓ/250 = 2,41 cm) (NBR 6118, 17.3.2.1 e 13.3).
-r.Verificacoes[31].Referencia = NBR 6118, 17.3.2.1 e 13.3
+r.Verificacoes[31].Grupo = Cálculo — Dente ponta direita, DG 75x25
+r.Verificacoes[31].Limite = ≥ 2,42 cm²
+r.Verificacoes[31].Mensagem = OK (K42): Estribos verticais do dente da ponta direita (Asv = 0,25·As,tir): 4 ø6,3 = 2,49 cm² (limite ≥ 2,42 cm²) (NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)).
+r.Verificacoes[31].Referencia = NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)
 r.Verificacoes[31].Ressalva = 
 r.Verificacoes[31].Selo = OK
 r.Verificacoes[31].Situacao = Ok
-r.Verificacoes[31].Solicitacao = g = 53,17 kN/m (peso próprio 8,27 + permanentes 44,9); q = 30 kN/m — quase permanente (ψ2 = 0,3)
-r.Verificacoes[31].Valor = 0,17 cm
-r.Verificacoes[32].Codigo = K13
-r.Verificacoes[32].Descricao = Abertura de fissuras (combinação frequente)
+r.Verificacoes[31].Solicitacao = Fd = Vd = 348,5 kN (dir.)
+r.Verificacoes[31].Valor = 4 ø6,3 = 2,49 cm²
+r.Verificacoes[32].Codigo = K28
+r.Verificacoes[32].Descricao = Grampo no canto do recorte (ponta direita), ancorando sozinho a força do canto
 r.Verificacoes[32].Dica = 
-r.Verificacoes[32].Grupo = Cálculo — Serviço
-r.Verificacoes[32].Limite = ≤ 0,3 mm (Tabela 13.4)
-r.Verificacoes[32].Mensagem = OK (K13): Abertura de fissuras (combinação frequente): wk = 0,00 mm (limite ≤ 0,3 mm (Tabela 13.4)) (NBR 6118, 17.3.3.2).
-r.Verificacoes[32].Referencia = NBR 6118, 17.3.3.2
+r.Verificacoes[32].Grupo = Cálculo — Dente ponta direita, DG 75x25
+r.Verificacoes[32].Limite = ≥ 9,3 cm²
+r.Verificacoes[32].Mensagem = OK (K28): Grampo no canto do recorte (ponta direita), ancorando sozinho a força do canto: 9,82 cm² (limite ≥ 9,3 cm²) (NBR 6118, 18.3.2.4).
+r.Verificacoes[32].Referencia = NBR 6118, 18.3.2.4
 r.Verificacoes[32].Ressalva = 
 r.Verificacoes[32].Selo = OK
 r.Verificacoes[32].Situacao = Ok
-r.Verificacoes[32].Solicitacao = g = 53,17 kN/m (peso próprio 8,27 + permanentes 44,9); q = 30 kN/m — frequente (ψ1 = 0,4)
-r.Verificacoes[32].Valor = wk = 0,00 mm
-r.Verificacoes[33].Codigo = K14
-r.Verificacoes[33].Descricao = Bielas com cortante e torção (Vd/VRd2 + Td/TRd2)
+r.Verificacoes[32].Solicitacao = Fd = Vd = 348,5 kN (dir.)
+r.Verificacoes[32].Valor = 9,82 cm²
+r.Verificacoes[33].Codigo = K12
+r.Verificacoes[33].Descricao = Flecha total (imediata + diferida)
 r.Verificacoes[33].Dica = 
-r.Verificacoes[33].Grupo = Cálculo — Torção
-r.Verificacoes[33].Limite = ≤ 1
-r.Verificacoes[33].Mensagem = OK (K14): Bielas com cortante e torção (Vd/VRd2 + Td/TRd2): 0,69 (limite ≤ 1) (NBR 6118, 17.7.2.2).
-r.Verificacoes[33].Referencia = NBR 6118, 17.7.2.2
+r.Verificacoes[33].Grupo = Cálculo — Serviço
+r.Verificacoes[33].Limite = ≤ ℓ/250 = 2,41 cm
+r.Verificacoes[33].Mensagem = OK (K12): Flecha total (imediata + diferida): 0,17 cm (limite ≤ ℓ/250 = 2,41 cm) (NBR 6118, 17.3.2.1 e 13.3).
+r.Verificacoes[33].Referencia = NBR 6118, 17.3.2.1 e 13.3
 r.Verificacoes[33].Ressalva = 
 r.Verificacoes[33].Selo = OK
 r.Verificacoes[33].Situacao = Ok
-r.Verificacoes[33].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
-r.Verificacoes[33].Valor = 0,69
-r.Verificacoes[34].Codigo = K15
-r.Verificacoes[34].Descricao = Estribo por ramo nas pontas (cortante + torção)
+r.Verificacoes[33].Solicitacao = g = 53,17 kN/m (peso próprio 8,27 + permanentes 44,9); q = 30 kN/m — quase permanente (ψ2 = 0,3)
+r.Verificacoes[33].Valor = 0,17 cm
+r.Verificacoes[34].Codigo = K13
+r.Verificacoes[34].Descricao = Abertura de fissuras (combinação frequente)
 r.Verificacoes[34].Dica = 
-r.Verificacoes[34].Grupo = Cálculo — Torção
-r.Verificacoes[34].Limite = ≥ 4,94 cm²/m
-r.Verificacoes[34].Mensagem = OK (K15): Estribo por ramo nas pontas (cortante + torção): 6,70 cm²/m (limite ≥ 4,94 cm²/m) (NBR 6118, 17.5.1.6 e 17.7.2.2).
-r.Verificacoes[34].Referencia = NBR 6118, 17.5.1.6 e 17.7.2.2
+r.Verificacoes[34].Grupo = Cálculo — Serviço
+r.Verificacoes[34].Limite = ≤ 0,3 mm (Tabela 13.4)
+r.Verificacoes[34].Mensagem = OK (K13): Abertura de fissuras (combinação frequente): wk = 0,00 mm (limite ≤ 0,3 mm (Tabela 13.4)) (NBR 6118, 17.3.3.2).
+r.Verificacoes[34].Referencia = NBR 6118, 17.3.3.2
 r.Verificacoes[34].Ressalva = 
 r.Verificacoes[34].Selo = OK
 r.Verificacoes[34].Situacao = Ok
-r.Verificacoes[34].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
-r.Verificacoes[34].Valor = 6,70 cm²/m
-r.Verificacoes[35].Codigo = K16
-r.Verificacoes[35].Descricao = Longitudinal do fundo no apoio (ancoragem + torção)
-r.Verificacoes[35].Dica = Leve mais barras inferiores até os apoios.
+r.Verificacoes[34].Solicitacao = g = 53,17 kN/m (peso próprio 8,27 + permanentes 44,9); q = 30 kN/m — frequente (ψ1 = 0,4)
+r.Verificacoes[34].Valor = wk = 0,00 mm
+r.Verificacoes[35].Codigo = K14
+r.Verificacoes[35].Descricao = Bielas com cortante e torção (Vd/VRd2 + Td/TRd2)
+r.Verificacoes[35].Dica = 
 r.Verificacoes[35].Grupo = Cálculo — Torção
-r.Verificacoes[35].Limite = ≥ 8,45 cm²
-r.Verificacoes[35].Mensagem = Não atende (K16): Longitudinal do fundo no apoio (ancoragem + torção): 8,04 cm² (limite ≥ 8,45 cm²) (NBR 6118, 17.7.1.2). Leve mais barras inferiores até os apoios.
-r.Verificacoes[35].Referencia = NBR 6118, 17.7.1.2
+r.Verificacoes[35].Limite = ≤ 1
+r.Verificacoes[35].Mensagem = OK (K14): Bielas com cortante e torção (Vd/VRd2 + Td/TRd2): 0,69 (limite ≤ 1) (NBR 6118, 17.7.2.2).
+r.Verificacoes[35].Referencia = NBR 6118, 17.7.2.2
 r.Verificacoes[35].Ressalva = 
-r.Verificacoes[35].Selo = NÃO ATENDE
-r.Verificacoes[35].Situacao = NaoAtende
+r.Verificacoes[35].Selo = OK
+r.Verificacoes[35].Situacao = Ok
 r.Verificacoes[35].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
-r.Verificacoes[35].Valor = 8,04 cm²
-r.Verificacoes[36].Codigo = K21
-r.Verificacoes[36].Descricao = Longitudinal do fundo no Md máximo (flexão + torção)
+r.Verificacoes[35].Valor = 0,69
+r.Verificacoes[36].Codigo = K15
+r.Verificacoes[36].Descricao = Estribo por ramo nas pontas (cortante + torção)
 r.Verificacoes[36].Dica = 
 r.Verificacoes[36].Grupo = Cálculo — Torção
-r.Verificacoes[36].Limite = ≥ 8 cm²
-r.Verificacoes[36].Mensagem = OK (K21): Longitudinal do fundo no Md máximo (flexão + torção): 8,04 cm² (limite ≥ 8 cm²) (NBR 6118, 17.7.1.2).
-r.Verificacoes[36].Referencia = NBR 6118, 17.7.1.2
+r.Verificacoes[36].Limite = ≥ 4,94 cm²/m
+r.Verificacoes[36].Mensagem = OK (K15): Estribo por ramo nas pontas (cortante + torção): 6,70 cm²/m (limite ≥ 4,94 cm²/m) (NBR 6118, 17.5.1.6 e 17.7.2.2).
+r.Verificacoes[36].Referencia = NBR 6118, 17.5.1.6 e 17.7.2.2
 r.Verificacoes[36].Ressalva = 
 r.Verificacoes[36].Selo = OK
 r.Verificacoes[36].Situacao = Ok
-r.Verificacoes[36].Solicitacao = Md = 525,8 kN·m (x = 308 cm); Td = 54,17 kN·m
-r.Verificacoes[36].Valor = 8,04 cm²
-r.Verificacoes[37].Codigo = K17
-r.Verificacoes[37].Descricao = Longitudinal do topo no apoio (porta-estribo da peça)
+r.Verificacoes[36].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
+r.Verificacoes[36].Valor = 6,70 cm²/m
+r.Verificacoes[37].Codigo = K21
+r.Verificacoes[37].Descricao = Longitudinal do fundo no Md máximo (flexão + torção)
 r.Verificacoes[37].Dica = 
 r.Verificacoes[37].Grupo = Cálculo — Torção
-r.Verificacoes[37].Limite = ≥ 0,44 cm²
-r.Verificacoes[37].Mensagem = OK (K17): Longitudinal do topo no apoio (porta-estribo da peça): 0,62 cm² (limite ≥ 0,44 cm²) (NBR 6118, 17.5.1.6).
-r.Verificacoes[37].Referencia = NBR 6118, 17.5.1.6
+r.Verificacoes[37].Limite = ≥ 8 cm²
+r.Verificacoes[37].Mensagem = OK (K21): Longitudinal do fundo no Md máximo (flexão + torção): 8,04 cm² (limite ≥ 8 cm²) (NBR 6118, 17.7.1.2).
+r.Verificacoes[37].Referencia = NBR 6118, 17.7.1.2
 r.Verificacoes[37].Ressalva = 
 r.Verificacoes[37].Selo = OK
 r.Verificacoes[37].Situacao = Ok
-r.Verificacoes[37].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
-r.Verificacoes[37].Valor = 0,62 cm²
-r.Verificacoes[38].Codigo = K18
-r.Verificacoes[38].Descricao = Longitudinal das faces laterais (por face)
+r.Verificacoes[37].Solicitacao = Md = 525,8 kN·m (x = 308 cm); Td = 54,17 kN·m
+r.Verificacoes[37].Valor = 8,04 cm²
+r.Verificacoes[38].Codigo = K17
+r.Verificacoes[38].Descricao = Longitudinal do topo no apoio (porta-estribo da peça)
 r.Verificacoes[38].Dica = 
 r.Verificacoes[38].Grupo = Cálculo — Torção
-r.Verificacoes[38].Limite = ≥ 5,9 cm²
-r.Verificacoes[38].Mensagem = OK (K18): Longitudinal das faces laterais (por face): 6,03 cm² (limite ≥ 5,9 cm²) (NBR 6118, 17.5.1.6 e 18.3.4).
-r.Verificacoes[38].Referencia = NBR 6118, 17.5.1.6 e 18.3.4
+r.Verificacoes[38].Limite = ≥ 0,44 cm²
+r.Verificacoes[38].Mensagem = OK (K17): Longitudinal do topo no apoio (porta-estribo da peça): 0,62 cm² (limite ≥ 0,44 cm²) (NBR 6118, 17.5.1.6).
+r.Verificacoes[38].Referencia = NBR 6118, 17.5.1.6
 r.Verificacoes[38].Ressalva = 
 r.Verificacoes[38].Selo = OK
 r.Verificacoes[38].Situacao = Ok
 r.Verificacoes[38].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
-r.Verificacoes[38].Valor = 6,03 cm²
-r.Verificacoes[39].Codigo = K19
-r.Verificacoes[39].Descricao = Ligação no apoio resiste à torção (pino, chumbador, consolo)
-r.Verificacoes[39].Dica = A torção de equilíbrio precisa de vínculo no apoio: confira a ligação e a estabilidade na montagem.
+r.Verificacoes[38].Valor = 0,62 cm²
+r.Verificacoes[39].Codigo = K18
+r.Verificacoes[39].Descricao = Longitudinal das faces laterais (por face)
+r.Verificacoes[39].Dica = 
 r.Verificacoes[39].Grupo = Cálculo — Torção
-r.Verificacoes[39].Limite = dimensionar a ligação
-r.Verificacoes[39].Mensagem = Conferir (K19): Ligação no apoio resiste à torção (pino, chumbador, consolo): Td = 54,17 kN·m (limite dimensionar a ligação) (NBR 9062, 7). A torção de equilíbrio precisa de vínculo no apoio: confira a ligação e a estabilidade na montagem.
-r.Verificacoes[39].Referencia = NBR 9062, 7
+r.Verificacoes[39].Limite = ≥ 5,9 cm²
+r.Verificacoes[39].Mensagem = OK (K18): Longitudinal das faces laterais (por face): 6,03 cm² (limite ≥ 5,9 cm²) (NBR 6118, 17.5.1.6 e 18.3.4).
+r.Verificacoes[39].Referencia = NBR 6118, 17.5.1.6 e 18.3.4
 r.Verificacoes[39].Ressalva = 
-r.Verificacoes[39].Selo = CONFERIR
-r.Verificacoes[39].Situacao = Conferir
+r.Verificacoes[39].Selo = OK
+r.Verificacoes[39].Situacao = Ok
 r.Verificacoes[39].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
-r.Verificacoes[39].Valor = Td = 54,17 kN·m
-r.Verificacoes[40].Codigo = K20
-r.Verificacoes[40].Descricao = Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto
-r.Verificacoes[40].Dica = Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho).
+r.Verificacoes[39].Valor = 6,03 cm²
+r.Verificacoes[40].Codigo = K19
+r.Verificacoes[40].Descricao = Ligação no apoio resiste à torção (pino, chumbador, consolo)
+r.Verificacoes[40].Dica = A torção de equilíbrio precisa de vínculo no apoio: confira a ligação e a estabilidade na montagem.
 r.Verificacoes[40].Grupo = Cálculo — Torção
-r.Verificacoes[40].Limite = 18.3.4
-r.Verificacoes[40].Mensagem = Conferir (K20): Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto: detalhe da armação (limite 18.3.4) (NBR 6118, 18.3.4). Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho).
-r.Verificacoes[40].Referencia = NBR 6118, 18.3.4
+r.Verificacoes[40].Limite = dimensionar a ligação
+r.Verificacoes[40].Mensagem = Conferir (K19): Ligação no apoio resiste à torção (pino, chumbador, consolo): Td = 54,17 kN·m (limite dimensionar a ligação) (NBR 9062, 7). A torção de equilíbrio precisa de vínculo no apoio: confira a ligação e a estabilidade na montagem.
+r.Verificacoes[40].Referencia = NBR 9062, 7
 r.Verificacoes[40].Ressalva = 
 r.Verificacoes[40].Selo = CONFERIR
 r.Verificacoes[40].Situacao = Conferir
-r.Verificacoes[40].Solicitacao = 
-r.Verificacoes[40].Valor = detalhe da armação
-r.Verificacoes[41].Codigo = K33
-r.Verificacoes[41].Descricao = Cisalhamento na interface viga–capa
-r.Verificacoes[41].Dica = 
-r.Verificacoes[41].Grupo = Cálculo — Capa
-r.Verificacoes[41].Limite = ≤ τRd = 1,283 MPa
-r.Verificacoes[41].Mensagem = OK (K33): Cisalhamento na interface viga–capa: τsd = 0,408 MPa (limite ≤ τRd = 1,283 MPa) (NBR 9062, 6.3.3).
-r.Verificacoes[41].Referencia = NBR 9062, 6.3.3
+r.Verificacoes[40].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
+r.Verificacoes[40].Valor = Td = 54,17 kN·m
+r.Verificacoes[41].Codigo = K20
+r.Verificacoes[41].Descricao = Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto
+r.Verificacoes[41].Dica = O estribo da peça (fechado ou duplo) já sai com ganchos a 45° (ponta reta 5φt ≥ 5 cm, 9.4.6.1 a); confira a barra em cada canto e o gancho dos outros estribos da viga (dente, nervura, aba, ressalto), ainda de 90° no desenho.
+r.Verificacoes[41].Grupo = Cálculo — Torção
+r.Verificacoes[41].Limite = 18.3.4
+r.Verificacoes[41].Mensagem = Conferir (K20): Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto: detalhe da armação (limite 18.3.4) (NBR 6118, 18.3.4). O estribo da peça (fechado ou duplo) já sai com ganchos a 45° (ponta reta 5φt ≥ 5 cm, 9.4.6.1 a); confira a barra em cada canto e o gancho dos outros estribos da viga (dente, nervura, aba, ressalto), ainda de 90° no desenho.
+r.Verificacoes[41].Referencia = NBR 6118, 18.3.4
 r.Verificacoes[41].Ressalva = 
-r.Verificacoes[41].Selo = OK
-r.Verificacoes[41].Situacao = Ok
-r.Verificacoes[41].Solicitacao = Vd = 348,5 kN
-r.Verificacoes[41].Valor = τsd = 0,408 MPa
-r.Verificacoes[42].Codigo = K34
-r.Verificacoes[42].Descricao = Limite da tensão na interface
+r.Verificacoes[41].Selo = CONFERIR
+r.Verificacoes[41].Situacao = Conferir
+r.Verificacoes[41].Solicitacao = 
+r.Verificacoes[41].Valor = detalhe da armação
+r.Verificacoes[42].Codigo = K33
+r.Verificacoes[42].Descricao = Cisalhamento na interface viga–capa
 r.Verificacoes[42].Dica = 
 r.Verificacoes[42].Grupo = Cálculo — Capa
-r.Verificacoes[42].Limite = < 0,25·fcd = 5,36 MPa
-r.Verificacoes[42].Mensagem = OK (K34): Limite da tensão na interface: τsd = 0,408 MPa (limite < 0,25·fcd = 5,36 MPa) (NBR 9062, 6.3.3).
+r.Verificacoes[42].Limite = ≤ τRd = 1,283 MPa
+r.Verificacoes[42].Mensagem = OK (K33): Cisalhamento na interface viga–capa: τsd = 0,408 MPa (limite ≤ τRd = 1,283 MPa) (NBR 9062, 6.3.3).
 r.Verificacoes[42].Referencia = NBR 9062, 6.3.3
 r.Verificacoes[42].Ressalva = 
 r.Verificacoes[42].Selo = OK
 r.Verificacoes[42].Situacao = Ok
 r.Verificacoes[42].Solicitacao = Vd = 348,5 kN
 r.Verificacoes[42].Valor = τsd = 0,408 MPa
-r.Verificacoes[43].Codigo = K35
-r.Verificacoes[43].Descricao = Superfície da interface intencionalmente áspera (≥ 0,5 cm em 3 cm), limpa e saturada
-r.Verificacoes[43].Dica = Os coeficientes βs e βc da Tabela 10 valem para a superfície áspera: confirme a nota na prancha.
+r.Verificacoes[43].Codigo = K34
+r.Verificacoes[43].Descricao = Limite da tensão na interface
+r.Verificacoes[43].Dica = 
 r.Verificacoes[43].Grupo = Cálculo — Capa
-r.Verificacoes[43].Limite = 6.3.4 e 6.3.5 e)
-r.Verificacoes[43].Mensagem = Conferir (K35): Superfície da interface intencionalmente áspera (≥ 0,5 cm em 3 cm), limpa e saturada: nota no desenho (limite 6.3.4 e 6.3.5 e)) (NBR 9062, 6.3.4). Os coeficientes βs e βc da Tabela 10 valem para a superfície áspera: confirme a nota na prancha.
-r.Verificacoes[43].Referencia = NBR 9062, 6.3.4
+r.Verificacoes[43].Limite = ≤ 0,25·fcd = 5,36 MPa
+r.Verificacoes[43].Mensagem = OK (K34): Limite da tensão na interface: τsd = 0,408 MPa (limite ≤ 0,25·fcd = 5,36 MPa) (NBR 9062, 6.3.3).
+r.Verificacoes[43].Referencia = NBR 9062, 6.3.3
 r.Verificacoes[43].Ressalva = 
-r.Verificacoes[43].Selo = CONFERIR
-r.Verificacoes[43].Situacao = Conferir
-r.Verificacoes[43].Solicitacao = 
-r.Verificacoes[43].Valor = nota no desenho
-r.Verificacoes[44].Codigo = K48
-r.Verificacoes[44].Descricao = Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500
-r.Verificacoes[44].Dica = 
-r.Verificacoes[44].Grupo = Cálculo — Estabilidade lateral
-r.Verificacoes[44].Limite = ≤ 50 e ≤ 500
-r.Verificacoes[44].Mensagem = OK (K48): Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500: 31,7 e 250 (limite ≤ 50 e ≤ 500) (NBR 9062, 6.1.6).
-r.Verificacoes[44].Referencia = NBR 9062, 6.1.6
+r.Verificacoes[43].Selo = OK
+r.Verificacoes[43].Situacao = Ok
+r.Verificacoes[43].Solicitacao = Vd = 348,5 kN
+r.Verificacoes[43].Valor = τsd = 0,408 MPa
+r.Verificacoes[44].Codigo = K35
+r.Verificacoes[44].Descricao = Superfície da interface intencionalmente áspera (≥ 0,5 cm em 3 cm), limpa e saturada
+r.Verificacoes[44].Dica = Os coeficientes βs e βc da Tabela 10 valem para a superfície áspera: confirme a nota na prancha.
+r.Verificacoes[44].Grupo = Cálculo — Capa
+r.Verificacoes[44].Limite = 6.3.4 e 6.3.5 e)
+r.Verificacoes[44].Mensagem = Conferir (K35): Superfície da interface intencionalmente áspera (≥ 0,5 cm em 3 cm), limpa e saturada: nota no desenho (limite 6.3.4 e 6.3.5 e)) (NBR 9062, 6.3.4). Os coeficientes βs e βc da Tabela 10 valem para a superfície áspera: confirme a nota na prancha.
+r.Verificacoes[44].Referencia = NBR 9062, 6.3.4
 r.Verificacoes[44].Ressalva = 
-r.Verificacoes[44].Selo = OK
-r.Verificacoes[44].Situacao = Ok
+r.Verificacoes[44].Selo = CONFERIR
+r.Verificacoes[44].Situacao = Conferir
 r.Verificacoes[44].Solicitacao = 
-r.Verificacoes[44].Valor = 31,7 e 250
-r.Verificacoes.Count = 45
+r.Verificacoes[44].Valor = nota no desenho
+r.Verificacoes[45].Codigo = K48
+r.Verificacoes[45].Descricao = Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500
+r.Verificacoes[45].Dica = 
+r.Verificacoes[45].Grupo = Cálculo — Estabilidade lateral
+r.Verificacoes[45].Limite = ≤ 50 e ≤ 500
+r.Verificacoes[45].Mensagem = OK (K48): Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500: 31,7 e 250 (limite ≤ 50 e ≤ 500) (NBR 9062, 6.1.6).
+r.Verificacoes[45].Referencia = NBR 9062, 6.1.6
+r.Verificacoes[45].Ressalva = 
+r.Verificacoes[45].Selo = OK
+r.Verificacoes[45].Situacao = Ok
+r.Verificacoes[45].Solicitacao = 
+r.Verificacoes[45].Valor = 31,7 e 250
+r.Verificacoes.Count = 46
 r.Wk = 0
 r.XLn = 2.97648788
 r.XMdMax = 308.460459

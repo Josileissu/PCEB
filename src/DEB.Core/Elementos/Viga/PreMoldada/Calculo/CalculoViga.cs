@@ -187,6 +187,15 @@ public static class CalculoViga
     /// <summary>Valores ocultos: Vd (kN) junto a cada apoio — o Fd das regras do dente (D7).</summary>
     public const string ChaveVdE = "CalcVdE", ChaveVdD = "CalcVdD";
 
+    /// <summary>Passa do limite superior, com a tolerância única das verificações (D73, <see cref="ToleranciaVerificacao"/>).</summary>
+    internal static bool Excede(double valor, double limite) => ToleranciaVerificacao.Excede(valor, limite);
+
+    /// <summary>Fica abaixo do limite inferior, com a tolerância única das verificações (D73).</summary>
+    internal static bool Falta(double valor, double limite) => ToleranciaVerificacao.Falta(valor, limite);
+
+    /// <summary>Valor e limite em texto, com as casas que decidem quando saem iguais (D73).</summary>
+    internal static (string V, string L) VL(double valor, double limite, string f = "0.##") => ToleranciaVerificacao.Textos(valor, limite, f);
+
     internal static ResultadoVerificacao K(string cod, string grupo, string desc, string valor, string limite, bool falha, string refer,
         SituacaoVerificacao seFalha = SituacaoVerificacao.NaoAtende, string dica = "") => new ResultadoVerificacao
     {

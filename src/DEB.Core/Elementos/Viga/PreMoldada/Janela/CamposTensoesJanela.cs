@@ -26,9 +26,12 @@ internal static class CamposTensoesJanela
 
     // ------------------------------------------------------------------ cores (a convenção da D74)
 
-    /// <summary>Classe do aproveitamento (a das tabelas, D71): &gt; 100 % não atende, ≥ 90 % atenção.</summary>
+    /// <summary>
+    /// Classe do aproveitamento (a das tabelas, D71): passa de 100 % além da tolerância única (<see cref="ToleranciaVerificacao"/>, 0,1 % do
+    /// limite, D73) não atende, ≥ 90 % atenção.
+    /// </summary>
     internal static ClasseLimite Classe(double uso) =>
-        double.IsNaN(uso) ? ClasseLimite.Neutro : CriterioLimite.Classe(uso <= 1 + 1e-9, uso);
+        double.IsNaN(uso) ? ClasseLimite.Neutro : CriterioLimite.Classe(ToleranciaVerificacao.Atende(uso, 1, true), uso);
 
     private const string Vermelho = "#d92d20", Laranja = "#f08c00", Tirante = "#0f766e";
 
@@ -345,7 +348,8 @@ internal static class CamposTensoesJanela
         if (neg.Count > 1)
         {
             double fN = Math.Max(1e-6, neg.Max(q => double.IsNaN(q.FsSupR) ? q.FsSup : Math.Max(q.FsSup, q.FsSupR)));
-            double yS = Y(cm.HPeca - 4);
+            // na altura da armadura do negativo (a superior da peça ou, com capa, a da capa — D73, item 7)
+            double yS = Y(neg.Average(q => q.ZTiranteSup > 0 ? q.ZTiranteSup : cm.HPeca - 4));
             var sup = est.Select(q => (X(q.X), Y0: yS - tMax * Math.Min(1.3, q.FsSup / fN), Y1: yS + tMax * Math.Min(1.3, q.FsSup / fN), Cor: q.FsSup > 1e-6 ? CorTirante(Q(q.UsoTiranteSup)) : null)).ToList();
             Faixas(sb, sup, " fill-opacity=\"0.8\"");
         }

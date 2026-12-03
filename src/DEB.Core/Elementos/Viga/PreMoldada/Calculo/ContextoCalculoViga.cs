@@ -180,9 +180,13 @@ internal sealed class ContextoCalculoViga
     public EstriboNervuraViga EstriboNervura { get; set; }
     /// <summary>
     /// Estribo da peça aberto (U): não resiste à torção (só o fechado; NBR 6118, 17.5.1.2 e 18.3.4; D70, 03/12/2026). Com a nervura estreita é
-    /// sempre false: o estribo da peça é fechado (D70, 04/12/2026; <see cref="TemplateVigaPreMoldada.EstriboDaPecaAberto"/>).
+    /// sempre false: o estribo da peça é fechado (D70, 04/12/2026; <see cref="TemplateVigaPreMoldada.EstriboDaPecaAberto"/>). O duplo (D72)
+    /// conta como fechado, salvo se <see cref="TemplateVigaPreMoldada.DuploResisteTorcao"/> mudar (<see cref="TemplateVigaPreMoldada.EstriboDaPecaSemTorcao"/>).
     /// </summary>
     public bool EstriboAberto { get; set; }
+
+    /// <summary>Nome do estribo da peça fora da torção, para a memória ("aberto (U)"; "duplo (retorno)" se a decisão da D72 mudar).</summary>
+    public string NomeEstriboSemTorcao { get; set; } = "aberto (U)";
 
     /// <summary>Bitola (mm) do estribo da nervura com o estribo da peça ø<paramref name="phi"/>: a própria ou a dele.</summary>
     public double BitolaNervura(double phi) => EstriboNervura != null && EstriboNervura.BitolaPropria ? EstriboNervura.Bitola : phi;

@@ -52,7 +52,7 @@ public static class BielasTirantesDente
         public double Tensao { get; set; }        // kN/cm²
         public double Limite { get; set; }        // kN/cm²
         public string Regra { get; set; } = "";
-        public bool Atende => Tensao <= Limite + 1e-9;
+        public bool Atende => ToleranciaVerificacao.Atende(Tensao, Limite, true);   // D73: a tolerância única
     }
 
     public sealed class Resultado

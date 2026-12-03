@@ -52,6 +52,8 @@ public sealed class ResultadoCalculoViga
     public List<(double X, double Md)> DiagramaNegativo { get; set; } = new List<(double, double)>();
     /// <summary>Armadura negativa proposta em cada ponta (D51): barras, bitola, trecho (cm da ponta esquerda) e área necessária (cm²).</summary>
     public List<(string Lado, int N, double Bitola, double Ini, double Fim, double AsNec, int Camada)> Negativas { get; } = new List<(string, int, double, double, double, double, int)>();
+    /// <summary>Com capa (D73, item 7): a negativa da ligação proposta na capa em cada ponta — área (cm², a da K22) e d (cm, do fundo da peça).</summary>
+    public List<(string Lado, double AsNec, double D)> NegativasNaCapa { get; } = new List<(string, double, double)>();
     /// <summary>Dentes calculados (D51, parte 3): tipos NOVOS para o catálogo ("DG 75x25 – V101") e o tipo de cada ponta na proposta.</summary>
     public List<TipoDente> DentesPropostos { get; } = new List<TipoDente>();
     public string DenteE { get; set; }

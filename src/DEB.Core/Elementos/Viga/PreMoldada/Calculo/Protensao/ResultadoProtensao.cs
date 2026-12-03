@@ -210,6 +210,11 @@ public sealed class ProtensaoModelo
     /// <summary>Armadura passiva inferior necessária no ELU (cm²) e a superior do momento negativo (cm²; null sem negativo).</summary>
     public double[] AsNec { get; set; }
     public double[] AsNecNeg { get; set; }
+    /// <summary>
+    /// Com capa (D73): altura útil da negativa da ligação, do fundo da peça à armadura da capa (cm); a <see cref="AsNecNeg"/> é a dessa
+    /// armadura. 0 sem capa (a negativa é a superior da peça).
+    /// </summary>
+    public double DNegativaCapa { get; set; }
     /// <summary>Armadura para a tração no ato (cm²), no topo e na base.</summary>
     public double[] AsAtoTopo { get; set; }
     public double[] AsAtoBase { get; set; }
@@ -265,6 +270,12 @@ public sealed class ProtensaoModelo
     public double XMRdSobreMSdMin { get; set; }
     public double VSdSobreVRd2Max { get; set; }
     public double XVSdSobreVRd2Max { get; set; }
+    /// <summary>
+    /// Trecho do cisalhamento da viga (cm, D73): das faces dos recortes dos dentes (sem dente, as pontas); dentro do dente vale o cálculo do
+    /// dente. KP26, KP27 e a pior seção do P8 ficam neste trecho.
+    /// </summary>
+    public double XIniCortante { get; set; }
+    public double XFimCortante { get; set; }
     /// <summary>Concretagem da capa (sem escoramento): MSd e MRd da seção pré-moldada (kN·m); null sem capa.</summary>
     public double[] MSdConstrucao { get; set; }
     public double[] MRdConstrucao { get; set; }
@@ -398,6 +409,14 @@ public sealed class ResultadoProtensao
 
     /// <summary>Asw/s necessário (cm²/m) em x, o maior dos modelos.</summary>
     public double AswNec(double x) => Modelos.Count == 0 ? 0 : Modelos.Max(m => Valor(m.X, m.Asw, x));
+
+    /// <summary>
+    /// Asw/s (cm²/cm) pelo cortante (Vc com M0) e o mínimo ρsw·bw,méd do modelo em x — as parcelas que a regra única dos estribos
+    /// (<see cref="Cisalhamento.EstribosNecessarios"/>, D73) junta com a torção e a suspensão, na KP27 e no campo de tensões (D74). Sem os
+    /// termos guardados, o Asw do modelo como cortante.
+    /// </summary>
+    internal static (double Cortante, double Minimo) AswParcelasDe(ProtensaoModelo m, double x) =>
+        m.Contas?.AswCortante != null ? (Valor(m.X, m.Contas.AswCortante, x), Valor(m.X, m.Contas.AswMinimo, x)) : (Valor(m.X, m.Asw, x) / 100, 0.0);
 
     /// <summary>Valor de uma série nas estações (interpolação linear em x).</summary>
     public static double Valor(double[] xs, double[] ys, double x)

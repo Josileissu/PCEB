@@ -764,8 +764,8 @@ r.Memoria[4].Linhas[9] = O padrão do escritório é o mínimo: espaçamentos at
 r.Memoria[4].Linhas[10] = VRd3 = Vc + Vsw: pontas 371,5 kN, vão 339,1 kN. Decalagem do diagrama de Md: aℓ = 66,4 cm (17.4.2.2 c).
 r.Memoria[4].Linhas.Count = 11
 r.Memoria[4].Titulo = 5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)
-r.Memoria[5].Linhas[0] = Ponta esquerda: aℓ = 66,4 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 3,66 cm²; chegam 1,57 cm² (toda a inferior).
-r.Memoria[5].Linhas[1] = Ponta direita: aℓ = 66,4 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 3,66 cm²; chegam 1,57 cm² (toda a inferior).
+r.Memoria[5].Linhas[0] = Ponta esquerda (protendida, modelo Biapoiada): Rst = (aℓ/d)·Vd = 159,0 kN; as cordoalhas aderentes ancoram até o eixo do apoio Fp = 42,4 kN (9.4.5) → As,apoio ≥ máx(0; Rst − Fp)/fyd = 2,68 cm²; chegam 1,57 cm² (toda a inferior). Verificação: KP31 (a mesma conta).
+r.Memoria[5].Linhas[1] = Ponta direita (protendida, modelo Biapoiada): Rst = (aℓ/d)·Vd = 159,0 kN; as cordoalhas aderentes ancoram até o eixo do apoio Fp = 42,4 kN (9.4.5) → As,apoio ≥ máx(0; Rst − Fp)/fyd = 2,68 cm²; chegam 1,57 cm² (toda a inferior). Verificação: KP31 (a mesma conta).
 r.Memoria[5].Linhas.Count = 2
 r.Memoria[5].Titulo = 6. Armadura inferior no apoio (NBR 6118, 18.3.2.4)
 r.Memoria[6].Linhas[0] = h = 70 cm > 60 cm: 0,10 %·b·h = 2,1 cm² por face, espaçamento ≤ d/3 e ≤ 20 cm → 3 ø10 por face.
@@ -868,8 +868,8 @@ r.Memoria[14].Linhas[5] = KP4 base da peça: o extremo é σ = 0 em x = 0 cm (at
 r.Memoria[14].Linhas[6] = KP6 base da peça, ato da protensão, x = 215 cm: σ = −σP − σPe + σM = −4,08 − 9,91 + 1,69 = -12,31 MPa (NBR 6118, 17.2.4.3.2 a) — Compressão no ato: 0,7·fcj: ≥ -17,50 MPa; uso 70 % — atende [biapoiada]
 r.Memoria[14].Linhas[7] = KP14 topo da peça, permanente (P∞), x = 113 cm: σ = −σP + σPe − σM − σMc = −2,16 + 5,51 − 0,95 − 1,80 = 0,60 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-F (frequente): tração ≤ α·fctk,inf: ≤ 3,68 MPa; uso 16 % — atende [biapoiada]
 r.Memoria[14].Linhas[8] = KP15 base da peça: o extremo é σ = 0 em x = 0 cm (frequente; ponta sem protensão transferida e sem momento) — ELS-F (frequente): tração ≤ α·fctk,inf: ≤ 3,68 MPa, atende. [biapoiada]
-r.Memoria[14].Linhas[9] = KP16 topo da peça, permanente (P∞), x = 113 cm: σ = −σP + σPe − σM − σMc = −2,16 + 5,51 − 0,95 − 1,80 = 0,60 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-D (quase permanente): sem tração: ≤ 0,00 MPa; uso 116 % — NÃO ATENDE [biapoiada]
-r.Memoria[14].Linhas[10] = KP17 base da peça: o extremo é σ = 0 em x = 0 cm (quase permanente; ponta sem protensão transferida e sem momento) — ELS-D (quase permanente): sem tração: ≤ 0,00 MPa, atende. [biapoiada]
+r.Memoria[14].Linhas[9] = KP16 topo da peça, permanente (P∞), x = 113 cm: σ = −σP + σPe − σM − σMc = −2,16 + 5,51 − 0,95 − 1,80 = 0,60 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-D (quase permanente): sem tração onde há protensão: ≤ 0,00 MPa; uso 116 % — NÃO ATENDE [biapoiada]
+r.Memoria[14].Linhas[10] = KP17 base da peça, permanente (P∞), x = 3 cm: σ = −σP − σPe + σM + σMc = −0,05 − 0,13 + 0,00 + 0,00 = -0,18 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-D (quase permanente): sem tração onde há protensão: ≤ 0,00 MPa; uso 94 % — atende (atenção) [biapoiada]
 r.Memoria[14].Linhas[11] = KP18 topo da peça, quase permanente, x = 500 cm: σ = −σP + σPe − σM − σMc = −3,02 + 7,32 − 2,56 − 6,04 = -4,29 MPa (NBR 6118, 17.2.4.4.1) — Compressão (quase permanente): 0,45·fck: ≥ -18,00 MPa; uso 23 % — atende [biapoiada]
 r.Memoria[14].Linhas[12] = KP18 base da peça, permanente (P∞), x = 213 cm: σ = −σP − σPe + σM + σMc = −2,97 − 7,20 + 1,67 + 3,18 = -5,32 MPa (NBR 6118, 17.2.4.4.1) — Compressão (quase permanente): 0,45·fck: ≥ -18,00 MPa; uso 29 % — atende [biapoiada]
 r.Memoria[14].Linhas[13] = KP18 topo da peça, frequente, x = 500 cm: σ = −σP + σPe − σM − σMc = −3,02 + 7,32 − 2,56 − 6,42 = -4,68 MPa (NBR 6118, 17.2.4.4.1) — Compressão (frequente): 0,6·fck: ≥ -24,00 MPa; uso 19 % — atende [biapoiada]
@@ -895,7 +895,7 @@ r.Memoria[15].Linhas[14] =   As passiva | 1,571 | 66,37 | — | 10,000 | 10,000 
 r.Memoria[15].Linhas[15] = Armadura passiva considerada: inferior 1,57 cm² (y = 3,6 cm); superior 9,42 cm² (a 4,1 cm do topo).
 r.Memoria[15].Linhas.Count = 16
 r.Memoria[15].Titulo = P7. ELU de flexão com o pré-alongamento de cada camada (NBR 6118, 17.2.2)
-r.Memoria[16].Linhas[0] = d = máx(d das camadas tracionadas; 0,8·h) com armadura passiva; bw = menor largura ao longo de d; VRd2 = 0,27·αv2·fcd·bw·d; Vc = Vc0·(1 + M0/MSd,máx) ≤ 2·Vc0, M0 = 0,9·P∞·(1/A + e/Wi)·W0 (descompressão da base); cordoalhas retas (Vp = 0).
+r.Memoria[16].Linhas[0] = d = máx(d das camadas tracionadas; 0,8·h) com armadura passiva; bw = menor largura ao longo de d; VRd2 = 0,27·αv2·fcd·bw·d; Vc = Vc0·(1 + M0/MSd,máx) ≤ 2·Vc0, M0 = 0,9·P∞·(1/A + e/Wi)·W0 (descompressão da base); MSd,máx = o maior MSd do semitramo da seção (17.4.2.2 b: "pode ser tomado como o de maior valor no semitramo considerado"), do sinal que traciona a borda dela; cordoalhas retas (Vp = 0).
 r.Memoria[16].Linhas[1] = Biapoiada: pior seção x = 12 cm: VSd = 159,0 kN; VRd2 = 1235,4 kN; Vc = 200,7 kN; Asw/s = 4,21 cm²/m.
 r.Memoria[16].Linhas[2] = Cisalhamento na seção de maior VSd/VRd2: x = 12 cm (biapoiada):
 r.Memoria[16].Linhas[3] =   d = máx(d,ef; 0,8·h) = máx(63,55; 0,8·70) = 63,55 cm (com armadura passiva; d,ef das camadas tracionadas no ELU)
@@ -904,7 +904,7 @@ r.Memoria[16].Linhas[5] =   VRd2 = 0,27·αv2·fcd·bw·d/10 = 0,27·0,840·28,5
 r.Memoria[16].Linhas[6] =   Vc0 = 0,6·fctd·bw·d/10 = 0,6·1,754·30,0·63,55/10 = 200,7 kN (NBR 6118, 17.4.2.2 b)
 r.Memoria[16].Linhas[7] =   σp,descomp. = 0,9·(P∞/A − P∞·e/Ws) × 10 = 0,9·(49,4/2100 − 1482/24500) × 10 = -0,33 MPa (compressão da protensão no topo (o momento negativo domina), γp = 0,9)
 r.Memoria[16].Linhas[8] =   M0 = máx(0; σp·W0/1000) = máx(0; (-0,333)·24500/1000) = 0,00 kN·m (momento de descompressão, W0 da seção final)
-r.Memoria[16].Linhas[9] =   Vc = mín(Vc0·(1 + M0/MSd,máx); 2·Vc0) = mín(200,69·(1 + 0,00/0,22); 2·200,69) = 200,7 kN (NBR 6118, 17.4.2.2 b; MSd,máx da própria seção)
+r.Memoria[16].Linhas[9] =   Vc = mín(Vc0·(1 + M0/MSd,máx); 2·Vc0) = mín(200,69·(1 + 0,00/0,22); 2·200,69) = 200,7 kN (NBR 6118, 17.4.2.2 b; MSd,máx = o maior do semitramo da seção)
 r.Memoria[16].Linhas[10] =   Asw/s (cortante) = máx(0; VSd − Vc)·1000/(0,9·d·fywd) = máx(0; 159,0 − 200,7)·1000/(0,9·63,55·435) = 0,00 cm²/m
 r.Memoria[16].Linhas[11] =   Asw/s (mínimo) = ρsw,mín·bw,méd = 0,1404·30,0 = 4,21 cm²/m (NBR 6118, 17.4.1.1.1: 0,2·fctm/fywk; bw médio da alma ao longo de d)
 r.Memoria[16].Linhas[12] =   Asw/s = máx(cortante; mínimo) = máx(0,00; 4,21) = 4,21 cm²/m — sem torção e suspensão; com elas, ver a verificação KP27
@@ -915,8 +915,8 @@ r.Memoria[16].Linhas[16] =   VRd2 = 0,27·αv2·fcd·bw·d/10 = 0,27·0,840·28,
 r.Memoria[16].Linhas[17] =   Vc0 = 0,6·fctd·bw·d/10 = 0,6·1,754·30,0·63,55/10 = 200,7 kN (NBR 6118, 17.4.2.2 b)
 r.Memoria[16].Linhas[18] =   σp,descomp. = 0,9·(P∞/A + P∞·e/Wi) × 10 = 0,9·(300,9/2100 + 9028/24500) × 10 = 4,61 MPa (compressão da protensão no base, γp = 0,9)
 r.Memoria[16].Linhas[19] =   M0 = máx(0; σp·W0/1000) = máx(0; 4,606·24500/1000) = 112,85 kN·m (momento de descompressão, W0 da seção final)
-r.Memoria[16].Linhas[20] =   Vc = mín(Vc0·(1 + M0/MSd,máx); 2·Vc0) = mín(200,69·(1 + 112,85/94,19); 2·200,69) = 401,4 kN (NBR 6118, 17.4.2.2 b; MSd,máx da própria seção)
-r.Memoria[16].Linhas[21] =   Asw/s (cortante) = máx(0; VSd − Vc)·1000/(0,9·d·fywd) = máx(0; 138,3 − 401,4)·1000/(0,9·63,55·435) = 0,00 cm²/m
+r.Memoria[16].Linhas[20] =   Vc = mín(Vc0·(1 + M0/MSd,máx); 2·Vc0) = mín(200,69·(1 + 112,85/388,16); 2·200,69) = 259,0 kN (NBR 6118, 17.4.2.2 b; MSd,máx = o maior do semitramo da seção)
+r.Memoria[16].Linhas[21] =   Asw/s (cortante) = máx(0; VSd − Vc)·1000/(0,9·d·fywd) = máx(0; 138,3 − 259,0)·1000/(0,9·63,55·435) = 0,00 cm²/m
 r.Memoria[16].Linhas[22] =   Asw/s (mínimo) = ρsw,mín·bw,méd = 0,1404·30,0 = 4,21 cm²/m (NBR 6118, 17.4.1.1.1: 0,2·fctm/fywk; bw médio da alma ao longo de d)
 r.Memoria[16].Linhas[23] =   Asw/s = máx(cortante; mínimo) = máx(0,00; 4,21) = 4,21 cm²/m — sem torção e suspensão; com elas, ver a verificação KP27
 r.Memoria[16].Linhas.Count = 24
@@ -943,6 +943,7 @@ r.Memoria[19].Titulo = P11. Adotado no cálculo (para conferência do engenheiro
 r.Memoria.Count = 20
 r.ModelosAnalise = (null)
 r.Negativas.Count = 0
+r.NegativasNaCapa.Count = 0
 r.Pele.Item1 = 3
 r.Pele.Item2 = 10
 r.Proposta[Aba] = Sem aba
@@ -4430,6 +4431,7 @@ r.Protensao.ModeloDaFlecha.DEfetiva[400] = 63.551899
 r.Protensao.ModeloDaFlecha.DEfetiva[401] = 63.551899
 r.Protensao.ModeloDaFlecha.DEfetiva[402] = 63.551899
 r.Protensao.ModeloDaFlecha.DEfetiva.Count = 403
+r.Protensao.ModeloDaFlecha.DNegativaCapa = 0
 r.Protensao.ModeloDaFlecha.Excentricidade[0] = 28.3333333
 r.Protensao.ModeloDaFlecha.Excentricidade[1] = 30
 r.Protensao.ModeloDaFlecha.Excentricidade[2] = 30
@@ -26297,397 +26299,397 @@ r.Protensao.ModeloDaFlecha.Vc[2] = 200.69303
 r.Protensao.ModeloDaFlecha.Vc[3] = 200.69303
 r.Protensao.ModeloDaFlecha.Vc[4] = 200.69303
 r.Protensao.ModeloDaFlecha.Vc[5] = 200.69303
-r.Protensao.ModeloDaFlecha.Vc[6] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[7] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[8] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[9] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[10] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[11] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[12] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[13] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[14] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[15] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[16] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[17] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[18] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[19] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[20] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[21] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[22] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[23] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[24] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[25] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[26] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[27] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[28] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[29] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[30] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[31] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[32] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[33] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[34] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[35] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[36] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[37] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[38] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[39] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[40] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[41] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[42] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[43] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[44] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[45] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[46] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[47] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[48] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[49] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[50] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[51] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[52] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[53] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[54] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[55] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[56] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[57] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[58] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[59] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[60] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[61] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[62] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[63] = 401.076647
-r.Protensao.ModeloDaFlecha.Vc[64] = 399.604169
-r.Protensao.ModeloDaFlecha.Vc[65] = 398.189649
-r.Protensao.ModeloDaFlecha.Vc[66] = 396.83013
-r.Protensao.ModeloDaFlecha.Vc[67] = 395.522989
-r.Protensao.ModeloDaFlecha.Vc[68] = 394.265774
-r.Protensao.ModeloDaFlecha.Vc[69] = 393.056187
-r.Protensao.ModeloDaFlecha.Vc[70] = 391.892074
-r.Protensao.ModeloDaFlecha.Vc[71] = 390.771413
-r.Protensao.ModeloDaFlecha.Vc[72] = 389.692308
-r.Protensao.ModeloDaFlecha.Vc[73] = 388.652971
-r.Protensao.ModeloDaFlecha.Vc[74] = 387.651725
-r.Protensao.ModeloDaFlecha.Vc[75] = 386.686986
-r.Protensao.ModeloDaFlecha.Vc[76] = 385.757264
-r.Protensao.ModeloDaFlecha.Vc[77] = 384.861152
-r.Protensao.ModeloDaFlecha.Vc[78] = 383.997322
-r.Protensao.ModeloDaFlecha.Vc[79] = 383.164519
-r.Protensao.ModeloDaFlecha.Vc[80] = 382.361556
-r.Protensao.ModeloDaFlecha.Vc[81] = 381.587311
-r.Protensao.ModeloDaFlecha.Vc[82] = 380.840721
-r.Protensao.ModeloDaFlecha.Vc[83] = 380.120778
-r.Protensao.ModeloDaFlecha.Vc[84] = 379.426527
-r.Protensao.ModeloDaFlecha.Vc[85] = 378.757063
-r.Protensao.ModeloDaFlecha.Vc[86] = 378.111525
-r.Protensao.ModeloDaFlecha.Vc[87] = 377.033226
-r.Protensao.ModeloDaFlecha.Vc[88] = 375.496649
-r.Protensao.ModeloDaFlecha.Vc[89] = 374.000484
-r.Protensao.ModeloDaFlecha.Vc[90] = 372.543327
-r.Protensao.ModeloDaFlecha.Vc[91] = 371.123842
-r.Protensao.ModeloDaFlecha.Vc[92] = 369.740754
-r.Protensao.ModeloDaFlecha.Vc[93] = 368.392847
-r.Protensao.ModeloDaFlecha.Vc[94] = 367.078962
-r.Protensao.ModeloDaFlecha.Vc[95] = 365.79799
-r.Protensao.ModeloDaFlecha.Vc[96] = 364.548873
-r.Protensao.ModeloDaFlecha.Vc[97] = 363.330599
-r.Protensao.ModeloDaFlecha.Vc[98] = 362.142202
-r.Protensao.ModeloDaFlecha.Vc[99] = 360.982756
-r.Protensao.ModeloDaFlecha.Vc[100] = 359.851376
-r.Protensao.ModeloDaFlecha.Vc[101] = 358.747213
-r.Protensao.ModeloDaFlecha.Vc[102] = 357.669455
-r.Protensao.ModeloDaFlecha.Vc[103] = 356.617323
-r.Protensao.ModeloDaFlecha.Vc[104] = 355.590072
-r.Protensao.ModeloDaFlecha.Vc[105] = 354.586986
-r.Protensao.ModeloDaFlecha.Vc[106] = 353.607377
-r.Protensao.ModeloDaFlecha.Vc[107] = 352.650587
-r.Protensao.ModeloDaFlecha.Vc[108] = 351.715983
-r.Protensao.ModeloDaFlecha.Vc[109] = 350.802956
-r.Protensao.ModeloDaFlecha.Vc[110] = 349.910923
-r.Protensao.ModeloDaFlecha.Vc[111] = 349.039322
-r.Protensao.ModeloDaFlecha.Vc[112] = 348.187614
-r.Protensao.ModeloDaFlecha.Vc[113] = 347.355278
-r.Protensao.ModeloDaFlecha.Vc[114] = 346.541816
-r.Protensao.ModeloDaFlecha.Vc[115] = 345.746747
-r.Protensao.ModeloDaFlecha.Vc[116] = 344.969608
-r.Protensao.ModeloDaFlecha.Vc[117] = 344.209954
-r.Protensao.ModeloDaFlecha.Vc[118] = 343.467355
-r.Protensao.ModeloDaFlecha.Vc[119] = 342.741398
-r.Protensao.ModeloDaFlecha.Vc[120] = 342.031684
-r.Protensao.ModeloDaFlecha.Vc[121] = 341.337829
-r.Protensao.ModeloDaFlecha.Vc[122] = 340.659462
-r.Protensao.ModeloDaFlecha.Vc[123] = 339.996227
-r.Protensao.ModeloDaFlecha.Vc[124] = 339.347779
-r.Protensao.ModeloDaFlecha.Vc[125] = 338.713786
-r.Protensao.ModeloDaFlecha.Vc[126] = 338.093926
-r.Protensao.ModeloDaFlecha.Vc[127] = 337.48789
-r.Protensao.ModeloDaFlecha.Vc[128] = 336.895379
-r.Protensao.ModeloDaFlecha.Vc[129] = 336.316104
-r.Protensao.ModeloDaFlecha.Vc[130] = 335.749787
-r.Protensao.ModeloDaFlecha.Vc[131] = 335.196158
-r.Protensao.ModeloDaFlecha.Vc[132] = 334.654958
-r.Protensao.ModeloDaFlecha.Vc[133] = 334.125934
-r.Protensao.ModeloDaFlecha.Vc[134] = 333.608844
-r.Protensao.ModeloDaFlecha.Vc[135] = 333.103453
-r.Protensao.ModeloDaFlecha.Vc[136] = 332.609534
-r.Protensao.ModeloDaFlecha.Vc[137] = 332.126868
-r.Protensao.ModeloDaFlecha.Vc[138] = 331.655243
-r.Protensao.ModeloDaFlecha.Vc[139] = 331.194454
-r.Protensao.ModeloDaFlecha.Vc[140] = 330.744302
-r.Protensao.ModeloDaFlecha.Vc[141] = 330.304596
-r.Protensao.ModeloDaFlecha.Vc[142] = 329.87515
-r.Protensao.ModeloDaFlecha.Vc[143] = 329.455786
-r.Protensao.ModeloDaFlecha.Vc[144] = 329.046329
-r.Protensao.ModeloDaFlecha.Vc[145] = 328.646612
-r.Protensao.ModeloDaFlecha.Vc[146] = 328.256473
-r.Protensao.ModeloDaFlecha.Vc[147] = 327.875755
-r.Protensao.ModeloDaFlecha.Vc[148] = 327.504306
-r.Protensao.ModeloDaFlecha.Vc[149] = 327.141979
-r.Protensao.ModeloDaFlecha.Vc[150] = 326.788632
-r.Protensao.ModeloDaFlecha.Vc[151] = 326.444129
-r.Protensao.ModeloDaFlecha.Vc[152] = 326.108336
-r.Protensao.ModeloDaFlecha.Vc[153] = 325.781125
-r.Protensao.ModeloDaFlecha.Vc[154] = 325.462372
-r.Protensao.ModeloDaFlecha.Vc[155] = 325.151957
-r.Protensao.ModeloDaFlecha.Vc[156] = 324.849764
-r.Protensao.ModeloDaFlecha.Vc[157] = 324.555681
-r.Protensao.ModeloDaFlecha.Vc[158] = 324.2696
-r.Protensao.ModeloDaFlecha.Vc[159] = 323.991416
-r.Protensao.ModeloDaFlecha.Vc[160] = 323.721029
-r.Protensao.ModeloDaFlecha.Vc[161] = 323.458341
-r.Protensao.ModeloDaFlecha.Vc[162] = 323.203258
-r.Protensao.ModeloDaFlecha.Vc[163] = 322.955689
-r.Protensao.ModeloDaFlecha.Vc[164] = 322.715546
-r.Protensao.ModeloDaFlecha.Vc[165] = 322.482745
-r.Protensao.ModeloDaFlecha.Vc[166] = 322.257205
-r.Protensao.ModeloDaFlecha.Vc[167] = 322.038848
-r.Protensao.ModeloDaFlecha.Vc[168] = 321.827598
-r.Protensao.ModeloDaFlecha.Vc[169] = 321.623382
-r.Protensao.ModeloDaFlecha.Vc[170] = 321.42613
-r.Protensao.ModeloDaFlecha.Vc[171] = 321.235777
-r.Protensao.ModeloDaFlecha.Vc[172] = 321.052256
-r.Protensao.ModeloDaFlecha.Vc[173] = 320.875506
-r.Protensao.ModeloDaFlecha.Vc[174] = 320.705469
-r.Protensao.ModeloDaFlecha.Vc[175] = 320.542087
-r.Protensao.ModeloDaFlecha.Vc[176] = 320.385305
-r.Protensao.ModeloDaFlecha.Vc[177] = 320.235073
-r.Protensao.ModeloDaFlecha.Vc[178] = 320.09134
-r.Protensao.ModeloDaFlecha.Vc[179] = 319.95406
-r.Protensao.ModeloDaFlecha.Vc[180] = 319.823187
-r.Protensao.ModeloDaFlecha.Vc[181] = 319.698678
-r.Protensao.ModeloDaFlecha.Vc[182] = 319.580494
-r.Protensao.ModeloDaFlecha.Vc[183] = 319.468596
-r.Protensao.ModeloDaFlecha.Vc[184] = 319.362948
-r.Protensao.ModeloDaFlecha.Vc[185] = 319.263515
-r.Protensao.ModeloDaFlecha.Vc[186] = 319.170266
-r.Protensao.ModeloDaFlecha.Vc[187] = 319.083171
-r.Protensao.ModeloDaFlecha.Vc[188] = 319.002202
-r.Protensao.ModeloDaFlecha.Vc[189] = 318.927333
-r.Protensao.ModeloDaFlecha.Vc[190] = 318.858541
-r.Protensao.ModeloDaFlecha.Vc[191] = 318.795803
-r.Protensao.ModeloDaFlecha.Vc[192] = 318.7391
-r.Protensao.ModeloDaFlecha.Vc[193] = 318.688414
-r.Protensao.ModeloDaFlecha.Vc[194] = 318.643728
-r.Protensao.ModeloDaFlecha.Vc[195] = 318.605029
-r.Protensao.ModeloDaFlecha.Vc[196] = 318.572304
-r.Protensao.ModeloDaFlecha.Vc[197] = 318.545543
-r.Protensao.ModeloDaFlecha.Vc[198] = 318.524738
-r.Protensao.ModeloDaFlecha.Vc[199] = 318.509882
-r.Protensao.ModeloDaFlecha.Vc[200] = 318.50097
+r.Protensao.ModeloDaFlecha.Vc[6] = 211.09386
+r.Protensao.ModeloDaFlecha.Vc[7] = 213.141243
+r.Protensao.ModeloDaFlecha.Vc[8] = 215.177732
+r.Protensao.ModeloDaFlecha.Vc[9] = 217.203341
+r.Protensao.ModeloDaFlecha.Vc[10] = 219.218085
+r.Protensao.ModeloDaFlecha.Vc[11] = 221.221979
+r.Protensao.ModeloDaFlecha.Vc[12] = 223.215036
+r.Protensao.ModeloDaFlecha.Vc[13] = 225.197271
+r.Protensao.ModeloDaFlecha.Vc[14] = 227.168698
+r.Protensao.ModeloDaFlecha.Vc[15] = 229.129331
+r.Protensao.ModeloDaFlecha.Vc[16] = 231.079184
+r.Protensao.ModeloDaFlecha.Vc[17] = 233.018271
+r.Protensao.ModeloDaFlecha.Vc[18] = 234.946607
+r.Protensao.ModeloDaFlecha.Vc[19] = 236.864205
+r.Protensao.ModeloDaFlecha.Vc[20] = 238.771079
+r.Protensao.ModeloDaFlecha.Vc[21] = 240.667243
+r.Protensao.ModeloDaFlecha.Vc[22] = 242.55271
+r.Protensao.ModeloDaFlecha.Vc[23] = 244.427495
+r.Protensao.ModeloDaFlecha.Vc[24] = 246.291611
+r.Protensao.ModeloDaFlecha.Vc[25] = 248.145072
+r.Protensao.ModeloDaFlecha.Vc[26] = 249.987891
+r.Protensao.ModeloDaFlecha.Vc[27] = 251.820083
+r.Protensao.ModeloDaFlecha.Vc[28] = 253.641659
+r.Protensao.ModeloDaFlecha.Vc[29] = 255.452635
+r.Protensao.ModeloDaFlecha.Vc[30] = 257.253022
+r.Protensao.ModeloDaFlecha.Vc[31] = 259.042836
+r.Protensao.ModeloDaFlecha.Vc[32] = 260.822088
+r.Protensao.ModeloDaFlecha.Vc[33] = 262.590792
+r.Protensao.ModeloDaFlecha.Vc[34] = 264.348962
+r.Protensao.ModeloDaFlecha.Vc[35] = 266.096611
+r.Protensao.ModeloDaFlecha.Vc[36] = 267.833751
+r.Protensao.ModeloDaFlecha.Vc[37] = 269.560396
+r.Protensao.ModeloDaFlecha.Vc[38] = 271.276559
+r.Protensao.ModeloDaFlecha.Vc[39] = 272.982253
+r.Protensao.ModeloDaFlecha.Vc[40] = 274.677491
+r.Protensao.ModeloDaFlecha.Vc[41] = 276.362285
+r.Protensao.ModeloDaFlecha.Vc[42] = 278.764257
+r.Protensao.ModeloDaFlecha.Vc[43] = 281.144617
+r.Protensao.ModeloDaFlecha.Vc[44] = 283.503419
+r.Protensao.ModeloDaFlecha.Vc[45] = 285.840716
+r.Protensao.ModeloDaFlecha.Vc[46] = 288.156559
+r.Protensao.ModeloDaFlecha.Vc[47] = 289.700996
+r.Protensao.ModeloDaFlecha.Vc[48] = 290.424421
+r.Protensao.ModeloDaFlecha.Vc[49] = 291.146733
+r.Protensao.ModeloDaFlecha.Vc[50] = 291.867293
+r.Protensao.ModeloDaFlecha.Vc[51] = 292.5861
+r.Protensao.ModeloDaFlecha.Vc[52] = 293.303149
+r.Protensao.ModeloDaFlecha.Vc[53] = 294.018439
+r.Protensao.ModeloDaFlecha.Vc[54] = 294.731965
+r.Protensao.ModeloDaFlecha.Vc[55] = 295.443725
+r.Protensao.ModeloDaFlecha.Vc[56] = 296.153716
+r.Protensao.ModeloDaFlecha.Vc[57] = 296.861936
+r.Protensao.ModeloDaFlecha.Vc[58] = 297.56838
+r.Protensao.ModeloDaFlecha.Vc[59] = 298.273047
+r.Protensao.ModeloDaFlecha.Vc[60] = 298.975934
+r.Protensao.ModeloDaFlecha.Vc[61] = 299.677036
+r.Protensao.ModeloDaFlecha.Vc[62] = 300.376353
+r.Protensao.ModeloDaFlecha.Vc[63] = 301.07388
+r.Protensao.ModeloDaFlecha.Vc[64] = 301.769705
+r.Protensao.ModeloDaFlecha.Vc[65] = 302.463825
+r.Protensao.ModeloDaFlecha.Vc[66] = 303.156161
+r.Protensao.ModeloDaFlecha.Vc[67] = 303.846712
+r.Protensao.ModeloDaFlecha.Vc[68] = 304.535474
+r.Protensao.ModeloDaFlecha.Vc[69] = 305.222444
+r.Protensao.ModeloDaFlecha.Vc[70] = 305.907619
+r.Protensao.ModeloDaFlecha.Vc[71] = 306.590997
+r.Protensao.ModeloDaFlecha.Vc[72] = 307.272576
+r.Protensao.ModeloDaFlecha.Vc[73] = 307.952351
+r.Protensao.ModeloDaFlecha.Vc[74] = 308.630321
+r.Protensao.ModeloDaFlecha.Vc[75] = 309.306482
+r.Protensao.ModeloDaFlecha.Vc[76] = 309.980832
+r.Protensao.ModeloDaFlecha.Vc[77] = 310.653368
+r.Protensao.ModeloDaFlecha.Vc[78] = 311.324087
+r.Protensao.ModeloDaFlecha.Vc[79] = 311.992987
+r.Protensao.ModeloDaFlecha.Vc[80] = 312.660065
+r.Protensao.ModeloDaFlecha.Vc[81] = 313.325318
+r.Protensao.ModeloDaFlecha.Vc[82] = 313.988744
+r.Protensao.ModeloDaFlecha.Vc[83] = 314.650339
+r.Protensao.ModeloDaFlecha.Vc[84] = 315.310101
+r.Protensao.ModeloDaFlecha.Vc[85] = 315.968027
+r.Protensao.ModeloDaFlecha.Vc[86] = 316.624114
+r.Protensao.ModeloDaFlecha.Vc[87] = 316.977744
+r.Protensao.ModeloDaFlecha.Vc[88] = 317.004317
+r.Protensao.ModeloDaFlecha.Vc[89] = 317.030654
+r.Protensao.ModeloDaFlecha.Vc[90] = 317.056757
+r.Protensao.ModeloDaFlecha.Vc[91] = 317.082626
+r.Protensao.ModeloDaFlecha.Vc[92] = 317.108259
+r.Protensao.ModeloDaFlecha.Vc[93] = 317.133658
+r.Protensao.ModeloDaFlecha.Vc[94] = 317.158822
+r.Protensao.ModeloDaFlecha.Vc[95] = 317.183752
+r.Protensao.ModeloDaFlecha.Vc[96] = 317.208447
+r.Protensao.ModeloDaFlecha.Vc[97] = 317.232907
+r.Protensao.ModeloDaFlecha.Vc[98] = 317.257132
+r.Protensao.ModeloDaFlecha.Vc[99] = 317.281123
+r.Protensao.ModeloDaFlecha.Vc[100] = 317.30488
+r.Protensao.ModeloDaFlecha.Vc[101] = 317.328402
+r.Protensao.ModeloDaFlecha.Vc[102] = 317.351689
+r.Protensao.ModeloDaFlecha.Vc[103] = 317.374742
+r.Protensao.ModeloDaFlecha.Vc[104] = 317.39756
+r.Protensao.ModeloDaFlecha.Vc[105] = 317.420144
+r.Protensao.ModeloDaFlecha.Vc[106] = 317.442493
+r.Protensao.ModeloDaFlecha.Vc[107] = 317.464608
+r.Protensao.ModeloDaFlecha.Vc[108] = 317.486488
+r.Protensao.ModeloDaFlecha.Vc[109] = 317.508134
+r.Protensao.ModeloDaFlecha.Vc[110] = 317.529545
+r.Protensao.ModeloDaFlecha.Vc[111] = 317.550723
+r.Protensao.ModeloDaFlecha.Vc[112] = 317.571665
+r.Protensao.ModeloDaFlecha.Vc[113] = 317.592373
+r.Protensao.ModeloDaFlecha.Vc[114] = 317.612847
+r.Protensao.ModeloDaFlecha.Vc[115] = 317.633087
+r.Protensao.ModeloDaFlecha.Vc[116] = 317.653092
+r.Protensao.ModeloDaFlecha.Vc[117] = 317.672863
+r.Protensao.ModeloDaFlecha.Vc[118] = 317.692399
+r.Protensao.ModeloDaFlecha.Vc[119] = 317.711701
+r.Protensao.ModeloDaFlecha.Vc[120] = 317.730769
+r.Protensao.ModeloDaFlecha.Vc[121] = 317.749602
+r.Protensao.ModeloDaFlecha.Vc[122] = 317.768202
+r.Protensao.ModeloDaFlecha.Vc[123] = 317.786567
+r.Protensao.ModeloDaFlecha.Vc[124] = 317.804697
+r.Protensao.ModeloDaFlecha.Vc[125] = 317.822594
+r.Protensao.ModeloDaFlecha.Vc[126] = 317.840256
+r.Protensao.ModeloDaFlecha.Vc[127] = 317.857684
+r.Protensao.ModeloDaFlecha.Vc[128] = 317.874878
+r.Protensao.ModeloDaFlecha.Vc[129] = 317.891838
+r.Protensao.ModeloDaFlecha.Vc[130] = 317.908563
+r.Protensao.ModeloDaFlecha.Vc[131] = 317.925054
+r.Protensao.ModeloDaFlecha.Vc[132] = 317.941311
+r.Protensao.ModeloDaFlecha.Vc[133] = 317.957334
+r.Protensao.ModeloDaFlecha.Vc[134] = 317.973123
+r.Protensao.ModeloDaFlecha.Vc[135] = 317.988678
+r.Protensao.ModeloDaFlecha.Vc[136] = 318.003998
+r.Protensao.ModeloDaFlecha.Vc[137] = 318.019085
+r.Protensao.ModeloDaFlecha.Vc[138] = 318.033937
+r.Protensao.ModeloDaFlecha.Vc[139] = 318.048556
+r.Protensao.ModeloDaFlecha.Vc[140] = 318.06294
+r.Protensao.ModeloDaFlecha.Vc[141] = 318.07709
+r.Protensao.ModeloDaFlecha.Vc[142] = 318.091006
+r.Protensao.ModeloDaFlecha.Vc[143] = 318.104688
+r.Protensao.ModeloDaFlecha.Vc[144] = 318.118136
+r.Protensao.ModeloDaFlecha.Vc[145] = 318.13135
+r.Protensao.ModeloDaFlecha.Vc[146] = 318.144329
+r.Protensao.ModeloDaFlecha.Vc[147] = 318.157075
+r.Protensao.ModeloDaFlecha.Vc[148] = 318.169587
+r.Protensao.ModeloDaFlecha.Vc[149] = 318.181865
+r.Protensao.ModeloDaFlecha.Vc[150] = 318.193909
+r.Protensao.ModeloDaFlecha.Vc[151] = 318.205718
+r.Protensao.ModeloDaFlecha.Vc[152] = 318.217294
+r.Protensao.ModeloDaFlecha.Vc[153] = 318.228636
+r.Protensao.ModeloDaFlecha.Vc[154] = 318.239744
+r.Protensao.ModeloDaFlecha.Vc[155] = 318.250618
+r.Protensao.ModeloDaFlecha.Vc[156] = 318.261258
+r.Protensao.ModeloDaFlecha.Vc[157] = 318.271664
+r.Protensao.ModeloDaFlecha.Vc[158] = 318.281836
+r.Protensao.ModeloDaFlecha.Vc[159] = 318.291774
+r.Protensao.ModeloDaFlecha.Vc[160] = 318.301478
+r.Protensao.ModeloDaFlecha.Vc[161] = 318.310949
+r.Protensao.ModeloDaFlecha.Vc[162] = 318.320185
+r.Protensao.ModeloDaFlecha.Vc[163] = 318.329188
+r.Protensao.ModeloDaFlecha.Vc[164] = 318.337956
+r.Protensao.ModeloDaFlecha.Vc[165] = 318.346491
+r.Protensao.ModeloDaFlecha.Vc[166] = 318.354792
+r.Protensao.ModeloDaFlecha.Vc[167] = 318.362858
+r.Protensao.ModeloDaFlecha.Vc[168] = 318.370691
+r.Protensao.ModeloDaFlecha.Vc[169] = 318.378291
+r.Protensao.ModeloDaFlecha.Vc[170] = 318.385656
+r.Protensao.ModeloDaFlecha.Vc[171] = 318.392787
+r.Protensao.ModeloDaFlecha.Vc[172] = 318.399685
+r.Protensao.ModeloDaFlecha.Vc[173] = 318.406349
+r.Protensao.ModeloDaFlecha.Vc[174] = 318.412778
+r.Protensao.ModeloDaFlecha.Vc[175] = 318.418974
+r.Protensao.ModeloDaFlecha.Vc[176] = 318.424937
+r.Protensao.ModeloDaFlecha.Vc[177] = 318.430665
+r.Protensao.ModeloDaFlecha.Vc[178] = 318.436159
+r.Protensao.ModeloDaFlecha.Vc[179] = 318.44142
+r.Protensao.ModeloDaFlecha.Vc[180] = 318.446447
+r.Protensao.ModeloDaFlecha.Vc[181] = 318.45124
+r.Protensao.ModeloDaFlecha.Vc[182] = 318.455799
+r.Protensao.ModeloDaFlecha.Vc[183] = 318.460124
+r.Protensao.ModeloDaFlecha.Vc[184] = 318.464216
+r.Protensao.ModeloDaFlecha.Vc[185] = 318.468073
+r.Protensao.ModeloDaFlecha.Vc[186] = 318.471697
+r.Protensao.ModeloDaFlecha.Vc[187] = 318.475087
+r.Protensao.ModeloDaFlecha.Vc[188] = 318.478244
+r.Protensao.ModeloDaFlecha.Vc[189] = 318.481166
+r.Protensao.ModeloDaFlecha.Vc[190] = 318.483855
+r.Protensao.ModeloDaFlecha.Vc[191] = 318.48631
+r.Protensao.ModeloDaFlecha.Vc[192] = 318.488531
+r.Protensao.ModeloDaFlecha.Vc[193] = 318.490518
+r.Protensao.ModeloDaFlecha.Vc[194] = 318.492271
+r.Protensao.ModeloDaFlecha.Vc[195] = 318.493791
+r.Protensao.ModeloDaFlecha.Vc[196] = 318.495077
+r.Protensao.ModeloDaFlecha.Vc[197] = 318.496129
+r.Protensao.ModeloDaFlecha.Vc[198] = 318.496947
+r.Protensao.ModeloDaFlecha.Vc[199] = 318.497532
+r.Protensao.ModeloDaFlecha.Vc[200] = 318.497882
 r.Protensao.ModeloDaFlecha.Vc[201] = 318.497999
-r.Protensao.ModeloDaFlecha.Vc[202] = 318.50097
-r.Protensao.ModeloDaFlecha.Vc[203] = 318.509882
-r.Protensao.ModeloDaFlecha.Vc[204] = 318.524738
-r.Protensao.ModeloDaFlecha.Vc[205] = 318.545543
-r.Protensao.ModeloDaFlecha.Vc[206] = 318.572304
-r.Protensao.ModeloDaFlecha.Vc[207] = 318.605029
-r.Protensao.ModeloDaFlecha.Vc[208] = 318.643728
-r.Protensao.ModeloDaFlecha.Vc[209] = 318.688414
-r.Protensao.ModeloDaFlecha.Vc[210] = 318.7391
-r.Protensao.ModeloDaFlecha.Vc[211] = 318.795803
-r.Protensao.ModeloDaFlecha.Vc[212] = 318.858541
-r.Protensao.ModeloDaFlecha.Vc[213] = 318.927333
-r.Protensao.ModeloDaFlecha.Vc[214] = 319.002202
-r.Protensao.ModeloDaFlecha.Vc[215] = 319.083171
-r.Protensao.ModeloDaFlecha.Vc[216] = 319.170266
-r.Protensao.ModeloDaFlecha.Vc[217] = 319.263515
-r.Protensao.ModeloDaFlecha.Vc[218] = 319.362948
-r.Protensao.ModeloDaFlecha.Vc[219] = 319.468596
-r.Protensao.ModeloDaFlecha.Vc[220] = 319.580494
-r.Protensao.ModeloDaFlecha.Vc[221] = 319.698678
-r.Protensao.ModeloDaFlecha.Vc[222] = 319.823187
-r.Protensao.ModeloDaFlecha.Vc[223] = 319.95406
-r.Protensao.ModeloDaFlecha.Vc[224] = 320.09134
-r.Protensao.ModeloDaFlecha.Vc[225] = 320.235073
-r.Protensao.ModeloDaFlecha.Vc[226] = 320.385305
-r.Protensao.ModeloDaFlecha.Vc[227] = 320.542087
-r.Protensao.ModeloDaFlecha.Vc[228] = 320.705469
-r.Protensao.ModeloDaFlecha.Vc[229] = 320.875506
-r.Protensao.ModeloDaFlecha.Vc[230] = 321.052256
-r.Protensao.ModeloDaFlecha.Vc[231] = 321.235777
-r.Protensao.ModeloDaFlecha.Vc[232] = 321.42613
-r.Protensao.ModeloDaFlecha.Vc[233] = 321.623382
-r.Protensao.ModeloDaFlecha.Vc[234] = 321.827598
-r.Protensao.ModeloDaFlecha.Vc[235] = 322.038848
-r.Protensao.ModeloDaFlecha.Vc[236] = 322.257205
-r.Protensao.ModeloDaFlecha.Vc[237] = 322.482745
-r.Protensao.ModeloDaFlecha.Vc[238] = 322.715546
-r.Protensao.ModeloDaFlecha.Vc[239] = 322.955689
-r.Protensao.ModeloDaFlecha.Vc[240] = 323.203258
-r.Protensao.ModeloDaFlecha.Vc[241] = 323.458341
-r.Protensao.ModeloDaFlecha.Vc[242] = 323.721029
-r.Protensao.ModeloDaFlecha.Vc[243] = 323.991416
-r.Protensao.ModeloDaFlecha.Vc[244] = 324.2696
-r.Protensao.ModeloDaFlecha.Vc[245] = 324.555681
-r.Protensao.ModeloDaFlecha.Vc[246] = 324.849764
-r.Protensao.ModeloDaFlecha.Vc[247] = 325.151957
-r.Protensao.ModeloDaFlecha.Vc[248] = 325.462372
-r.Protensao.ModeloDaFlecha.Vc[249] = 325.781125
-r.Protensao.ModeloDaFlecha.Vc[250] = 326.108336
-r.Protensao.ModeloDaFlecha.Vc[251] = 326.444129
-r.Protensao.ModeloDaFlecha.Vc[252] = 326.788632
-r.Protensao.ModeloDaFlecha.Vc[253] = 327.141979
-r.Protensao.ModeloDaFlecha.Vc[254] = 327.504306
-r.Protensao.ModeloDaFlecha.Vc[255] = 327.875755
-r.Protensao.ModeloDaFlecha.Vc[256] = 328.256473
-r.Protensao.ModeloDaFlecha.Vc[257] = 328.646612
-r.Protensao.ModeloDaFlecha.Vc[258] = 329.046329
-r.Protensao.ModeloDaFlecha.Vc[259] = 329.455786
-r.Protensao.ModeloDaFlecha.Vc[260] = 329.87515
-r.Protensao.ModeloDaFlecha.Vc[261] = 330.304596
-r.Protensao.ModeloDaFlecha.Vc[262] = 330.744302
-r.Protensao.ModeloDaFlecha.Vc[263] = 331.194454
-r.Protensao.ModeloDaFlecha.Vc[264] = 331.655243
-r.Protensao.ModeloDaFlecha.Vc[265] = 332.126868
-r.Protensao.ModeloDaFlecha.Vc[266] = 332.609534
-r.Protensao.ModeloDaFlecha.Vc[267] = 333.103453
-r.Protensao.ModeloDaFlecha.Vc[268] = 333.608844
-r.Protensao.ModeloDaFlecha.Vc[269] = 334.125934
-r.Protensao.ModeloDaFlecha.Vc[270] = 334.654958
-r.Protensao.ModeloDaFlecha.Vc[271] = 335.196158
-r.Protensao.ModeloDaFlecha.Vc[272] = 335.749787
-r.Protensao.ModeloDaFlecha.Vc[273] = 336.316104
-r.Protensao.ModeloDaFlecha.Vc[274] = 336.895379
-r.Protensao.ModeloDaFlecha.Vc[275] = 337.48789
-r.Protensao.ModeloDaFlecha.Vc[276] = 338.093926
-r.Protensao.ModeloDaFlecha.Vc[277] = 338.713786
-r.Protensao.ModeloDaFlecha.Vc[278] = 339.347779
-r.Protensao.ModeloDaFlecha.Vc[279] = 339.996227
-r.Protensao.ModeloDaFlecha.Vc[280] = 340.659462
-r.Protensao.ModeloDaFlecha.Vc[281] = 341.337829
-r.Protensao.ModeloDaFlecha.Vc[282] = 342.031684
-r.Protensao.ModeloDaFlecha.Vc[283] = 342.741398
-r.Protensao.ModeloDaFlecha.Vc[284] = 343.467355
-r.Protensao.ModeloDaFlecha.Vc[285] = 344.209954
-r.Protensao.ModeloDaFlecha.Vc[286] = 344.969608
-r.Protensao.ModeloDaFlecha.Vc[287] = 345.746747
-r.Protensao.ModeloDaFlecha.Vc[288] = 346.541816
-r.Protensao.ModeloDaFlecha.Vc[289] = 347.355278
-r.Protensao.ModeloDaFlecha.Vc[290] = 348.187614
-r.Protensao.ModeloDaFlecha.Vc[291] = 349.039322
-r.Protensao.ModeloDaFlecha.Vc[292] = 349.910923
-r.Protensao.ModeloDaFlecha.Vc[293] = 350.802956
-r.Protensao.ModeloDaFlecha.Vc[294] = 351.715983
-r.Protensao.ModeloDaFlecha.Vc[295] = 352.650587
-r.Protensao.ModeloDaFlecha.Vc[296] = 353.607377
-r.Protensao.ModeloDaFlecha.Vc[297] = 354.586986
-r.Protensao.ModeloDaFlecha.Vc[298] = 355.590072
-r.Protensao.ModeloDaFlecha.Vc[299] = 356.617323
-r.Protensao.ModeloDaFlecha.Vc[300] = 357.669455
-r.Protensao.ModeloDaFlecha.Vc[301] = 358.747213
-r.Protensao.ModeloDaFlecha.Vc[302] = 359.851376
-r.Protensao.ModeloDaFlecha.Vc[303] = 360.982756
-r.Protensao.ModeloDaFlecha.Vc[304] = 362.142202
-r.Protensao.ModeloDaFlecha.Vc[305] = 363.330599
-r.Protensao.ModeloDaFlecha.Vc[306] = 364.548873
-r.Protensao.ModeloDaFlecha.Vc[307] = 365.79799
-r.Protensao.ModeloDaFlecha.Vc[308] = 367.078962
-r.Protensao.ModeloDaFlecha.Vc[309] = 368.392847
-r.Protensao.ModeloDaFlecha.Vc[310] = 369.740754
-r.Protensao.ModeloDaFlecha.Vc[311] = 371.123842
-r.Protensao.ModeloDaFlecha.Vc[312] = 372.543327
-r.Protensao.ModeloDaFlecha.Vc[313] = 374.000484
-r.Protensao.ModeloDaFlecha.Vc[314] = 375.496649
-r.Protensao.ModeloDaFlecha.Vc[315] = 377.033226
-r.Protensao.ModeloDaFlecha.Vc[316] = 378.111525
-r.Protensao.ModeloDaFlecha.Vc[317] = 378.757063
-r.Protensao.ModeloDaFlecha.Vc[318] = 379.426527
-r.Protensao.ModeloDaFlecha.Vc[319] = 380.120778
-r.Protensao.ModeloDaFlecha.Vc[320] = 380.840721
-r.Protensao.ModeloDaFlecha.Vc[321] = 381.587311
-r.Protensao.ModeloDaFlecha.Vc[322] = 382.361556
-r.Protensao.ModeloDaFlecha.Vc[323] = 383.164519
-r.Protensao.ModeloDaFlecha.Vc[324] = 383.997322
-r.Protensao.ModeloDaFlecha.Vc[325] = 384.861152
-r.Protensao.ModeloDaFlecha.Vc[326] = 385.757264
-r.Protensao.ModeloDaFlecha.Vc[327] = 386.686986
-r.Protensao.ModeloDaFlecha.Vc[328] = 387.651725
-r.Protensao.ModeloDaFlecha.Vc[329] = 388.652971
-r.Protensao.ModeloDaFlecha.Vc[330] = 389.692308
-r.Protensao.ModeloDaFlecha.Vc[331] = 390.771413
-r.Protensao.ModeloDaFlecha.Vc[332] = 391.892074
-r.Protensao.ModeloDaFlecha.Vc[333] = 393.056187
-r.Protensao.ModeloDaFlecha.Vc[334] = 394.265774
-r.Protensao.ModeloDaFlecha.Vc[335] = 395.522989
-r.Protensao.ModeloDaFlecha.Vc[336] = 396.83013
-r.Protensao.ModeloDaFlecha.Vc[337] = 398.189649
-r.Protensao.ModeloDaFlecha.Vc[338] = 399.604169
-r.Protensao.ModeloDaFlecha.Vc[339] = 401.076647
-r.Protensao.ModeloDaFlecha.Vc[340] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[341] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[342] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[343] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[344] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[345] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[346] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[347] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[348] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[349] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[350] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[351] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[352] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[353] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[354] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[355] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[356] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[357] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[358] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[359] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[360] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[361] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[362] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[363] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[364] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[365] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[366] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[367] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[368] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[369] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[370] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[371] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[372] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[373] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[374] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[375] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[376] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[377] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[378] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[379] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[380] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[381] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[382] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[383] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[384] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[385] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[386] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[387] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[388] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[389] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[390] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[391] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[392] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[393] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[394] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[395] = 401.386061
-r.Protensao.ModeloDaFlecha.Vc[396] = 401.386061
+r.Protensao.ModeloDaFlecha.Vc[202] = 318.497882
+r.Protensao.ModeloDaFlecha.Vc[203] = 318.497532
+r.Protensao.ModeloDaFlecha.Vc[204] = 318.496947
+r.Protensao.ModeloDaFlecha.Vc[205] = 318.496129
+r.Protensao.ModeloDaFlecha.Vc[206] = 318.495077
+r.Protensao.ModeloDaFlecha.Vc[207] = 318.493791
+r.Protensao.ModeloDaFlecha.Vc[208] = 318.492271
+r.Protensao.ModeloDaFlecha.Vc[209] = 318.490518
+r.Protensao.ModeloDaFlecha.Vc[210] = 318.488531
+r.Protensao.ModeloDaFlecha.Vc[211] = 318.48631
+r.Protensao.ModeloDaFlecha.Vc[212] = 318.483855
+r.Protensao.ModeloDaFlecha.Vc[213] = 318.481166
+r.Protensao.ModeloDaFlecha.Vc[214] = 318.478244
+r.Protensao.ModeloDaFlecha.Vc[215] = 318.475087
+r.Protensao.ModeloDaFlecha.Vc[216] = 318.471697
+r.Protensao.ModeloDaFlecha.Vc[217] = 318.468073
+r.Protensao.ModeloDaFlecha.Vc[218] = 318.464216
+r.Protensao.ModeloDaFlecha.Vc[219] = 318.460124
+r.Protensao.ModeloDaFlecha.Vc[220] = 318.455799
+r.Protensao.ModeloDaFlecha.Vc[221] = 318.45124
+r.Protensao.ModeloDaFlecha.Vc[222] = 318.446447
+r.Protensao.ModeloDaFlecha.Vc[223] = 318.44142
+r.Protensao.ModeloDaFlecha.Vc[224] = 318.436159
+r.Protensao.ModeloDaFlecha.Vc[225] = 318.430665
+r.Protensao.ModeloDaFlecha.Vc[226] = 318.424937
+r.Protensao.ModeloDaFlecha.Vc[227] = 318.418974
+r.Protensao.ModeloDaFlecha.Vc[228] = 318.412778
+r.Protensao.ModeloDaFlecha.Vc[229] = 318.406349
+r.Protensao.ModeloDaFlecha.Vc[230] = 318.399685
+r.Protensao.ModeloDaFlecha.Vc[231] = 318.392787
+r.Protensao.ModeloDaFlecha.Vc[232] = 318.385656
+r.Protensao.ModeloDaFlecha.Vc[233] = 318.378291
+r.Protensao.ModeloDaFlecha.Vc[234] = 318.370691
+r.Protensao.ModeloDaFlecha.Vc[235] = 318.362858
+r.Protensao.ModeloDaFlecha.Vc[236] = 318.354792
+r.Protensao.ModeloDaFlecha.Vc[237] = 318.346491
+r.Protensao.ModeloDaFlecha.Vc[238] = 318.337956
+r.Protensao.ModeloDaFlecha.Vc[239] = 318.329188
+r.Protensao.ModeloDaFlecha.Vc[240] = 318.320185
+r.Protensao.ModeloDaFlecha.Vc[241] = 318.310949
+r.Protensao.ModeloDaFlecha.Vc[242] = 318.301478
+r.Protensao.ModeloDaFlecha.Vc[243] = 318.291774
+r.Protensao.ModeloDaFlecha.Vc[244] = 318.281836
+r.Protensao.ModeloDaFlecha.Vc[245] = 318.271664
+r.Protensao.ModeloDaFlecha.Vc[246] = 318.261258
+r.Protensao.ModeloDaFlecha.Vc[247] = 318.250618
+r.Protensao.ModeloDaFlecha.Vc[248] = 318.239744
+r.Protensao.ModeloDaFlecha.Vc[249] = 318.228636
+r.Protensao.ModeloDaFlecha.Vc[250] = 318.217294
+r.Protensao.ModeloDaFlecha.Vc[251] = 318.205718
+r.Protensao.ModeloDaFlecha.Vc[252] = 318.193909
+r.Protensao.ModeloDaFlecha.Vc[253] = 318.181865
+r.Protensao.ModeloDaFlecha.Vc[254] = 318.169587
+r.Protensao.ModeloDaFlecha.Vc[255] = 318.157075
+r.Protensao.ModeloDaFlecha.Vc[256] = 318.144329
+r.Protensao.ModeloDaFlecha.Vc[257] = 318.13135
+r.Protensao.ModeloDaFlecha.Vc[258] = 318.118136
+r.Protensao.ModeloDaFlecha.Vc[259] = 318.104688
+r.Protensao.ModeloDaFlecha.Vc[260] = 318.091006
+r.Protensao.ModeloDaFlecha.Vc[261] = 318.07709
+r.Protensao.ModeloDaFlecha.Vc[262] = 318.06294
+r.Protensao.ModeloDaFlecha.Vc[263] = 318.048556
+r.Protensao.ModeloDaFlecha.Vc[264] = 318.033937
+r.Protensao.ModeloDaFlecha.Vc[265] = 318.019085
+r.Protensao.ModeloDaFlecha.Vc[266] = 318.003998
+r.Protensao.ModeloDaFlecha.Vc[267] = 317.988678
+r.Protensao.ModeloDaFlecha.Vc[268] = 317.973123
+r.Protensao.ModeloDaFlecha.Vc[269] = 317.957334
+r.Protensao.ModeloDaFlecha.Vc[270] = 317.941311
+r.Protensao.ModeloDaFlecha.Vc[271] = 317.925054
+r.Protensao.ModeloDaFlecha.Vc[272] = 317.908563
+r.Protensao.ModeloDaFlecha.Vc[273] = 317.891838
+r.Protensao.ModeloDaFlecha.Vc[274] = 317.874878
+r.Protensao.ModeloDaFlecha.Vc[275] = 317.857684
+r.Protensao.ModeloDaFlecha.Vc[276] = 317.840256
+r.Protensao.ModeloDaFlecha.Vc[277] = 317.822594
+r.Protensao.ModeloDaFlecha.Vc[278] = 317.804697
+r.Protensao.ModeloDaFlecha.Vc[279] = 317.786567
+r.Protensao.ModeloDaFlecha.Vc[280] = 317.768202
+r.Protensao.ModeloDaFlecha.Vc[281] = 317.749602
+r.Protensao.ModeloDaFlecha.Vc[282] = 317.730769
+r.Protensao.ModeloDaFlecha.Vc[283] = 317.711701
+r.Protensao.ModeloDaFlecha.Vc[284] = 317.692399
+r.Protensao.ModeloDaFlecha.Vc[285] = 317.672863
+r.Protensao.ModeloDaFlecha.Vc[286] = 317.653092
+r.Protensao.ModeloDaFlecha.Vc[287] = 317.633087
+r.Protensao.ModeloDaFlecha.Vc[288] = 317.612847
+r.Protensao.ModeloDaFlecha.Vc[289] = 317.592373
+r.Protensao.ModeloDaFlecha.Vc[290] = 317.571665
+r.Protensao.ModeloDaFlecha.Vc[291] = 317.550723
+r.Protensao.ModeloDaFlecha.Vc[292] = 317.529545
+r.Protensao.ModeloDaFlecha.Vc[293] = 317.508134
+r.Protensao.ModeloDaFlecha.Vc[294] = 317.486488
+r.Protensao.ModeloDaFlecha.Vc[295] = 317.464608
+r.Protensao.ModeloDaFlecha.Vc[296] = 317.442493
+r.Protensao.ModeloDaFlecha.Vc[297] = 317.420144
+r.Protensao.ModeloDaFlecha.Vc[298] = 317.39756
+r.Protensao.ModeloDaFlecha.Vc[299] = 317.374742
+r.Protensao.ModeloDaFlecha.Vc[300] = 317.351689
+r.Protensao.ModeloDaFlecha.Vc[301] = 317.328402
+r.Protensao.ModeloDaFlecha.Vc[302] = 317.30488
+r.Protensao.ModeloDaFlecha.Vc[303] = 317.281123
+r.Protensao.ModeloDaFlecha.Vc[304] = 317.257132
+r.Protensao.ModeloDaFlecha.Vc[305] = 317.232907
+r.Protensao.ModeloDaFlecha.Vc[306] = 317.208447
+r.Protensao.ModeloDaFlecha.Vc[307] = 317.183752
+r.Protensao.ModeloDaFlecha.Vc[308] = 317.158822
+r.Protensao.ModeloDaFlecha.Vc[309] = 317.133658
+r.Protensao.ModeloDaFlecha.Vc[310] = 317.108259
+r.Protensao.ModeloDaFlecha.Vc[311] = 317.082626
+r.Protensao.ModeloDaFlecha.Vc[312] = 317.056757
+r.Protensao.ModeloDaFlecha.Vc[313] = 317.030654
+r.Protensao.ModeloDaFlecha.Vc[314] = 317.004317
+r.Protensao.ModeloDaFlecha.Vc[315] = 316.977744
+r.Protensao.ModeloDaFlecha.Vc[316] = 316.624114
+r.Protensao.ModeloDaFlecha.Vc[317] = 315.968027
+r.Protensao.ModeloDaFlecha.Vc[318] = 315.310101
+r.Protensao.ModeloDaFlecha.Vc[319] = 314.650339
+r.Protensao.ModeloDaFlecha.Vc[320] = 313.988744
+r.Protensao.ModeloDaFlecha.Vc[321] = 313.325318
+r.Protensao.ModeloDaFlecha.Vc[322] = 312.660065
+r.Protensao.ModeloDaFlecha.Vc[323] = 311.992987
+r.Protensao.ModeloDaFlecha.Vc[324] = 311.324087
+r.Protensao.ModeloDaFlecha.Vc[325] = 310.653368
+r.Protensao.ModeloDaFlecha.Vc[326] = 309.980832
+r.Protensao.ModeloDaFlecha.Vc[327] = 309.306482
+r.Protensao.ModeloDaFlecha.Vc[328] = 308.630321
+r.Protensao.ModeloDaFlecha.Vc[329] = 307.952351
+r.Protensao.ModeloDaFlecha.Vc[330] = 307.272576
+r.Protensao.ModeloDaFlecha.Vc[331] = 306.590997
+r.Protensao.ModeloDaFlecha.Vc[332] = 305.907619
+r.Protensao.ModeloDaFlecha.Vc[333] = 305.222444
+r.Protensao.ModeloDaFlecha.Vc[334] = 304.535474
+r.Protensao.ModeloDaFlecha.Vc[335] = 303.846712
+r.Protensao.ModeloDaFlecha.Vc[336] = 303.156161
+r.Protensao.ModeloDaFlecha.Vc[337] = 302.463825
+r.Protensao.ModeloDaFlecha.Vc[338] = 301.769705
+r.Protensao.ModeloDaFlecha.Vc[339] = 301.07388
+r.Protensao.ModeloDaFlecha.Vc[340] = 300.376353
+r.Protensao.ModeloDaFlecha.Vc[341] = 299.677036
+r.Protensao.ModeloDaFlecha.Vc[342] = 298.975934
+r.Protensao.ModeloDaFlecha.Vc[343] = 298.273047
+r.Protensao.ModeloDaFlecha.Vc[344] = 297.56838
+r.Protensao.ModeloDaFlecha.Vc[345] = 296.861936
+r.Protensao.ModeloDaFlecha.Vc[346] = 296.153716
+r.Protensao.ModeloDaFlecha.Vc[347] = 295.443725
+r.Protensao.ModeloDaFlecha.Vc[348] = 294.731965
+r.Protensao.ModeloDaFlecha.Vc[349] = 294.018439
+r.Protensao.ModeloDaFlecha.Vc[350] = 293.303149
+r.Protensao.ModeloDaFlecha.Vc[351] = 292.5861
+r.Protensao.ModeloDaFlecha.Vc[352] = 291.867293
+r.Protensao.ModeloDaFlecha.Vc[353] = 291.146733
+r.Protensao.ModeloDaFlecha.Vc[354] = 290.424421
+r.Protensao.ModeloDaFlecha.Vc[355] = 289.700996
+r.Protensao.ModeloDaFlecha.Vc[356] = 288.156559
+r.Protensao.ModeloDaFlecha.Vc[357] = 285.840716
+r.Protensao.ModeloDaFlecha.Vc[358] = 283.503419
+r.Protensao.ModeloDaFlecha.Vc[359] = 281.144617
+r.Protensao.ModeloDaFlecha.Vc[360] = 278.764257
+r.Protensao.ModeloDaFlecha.Vc[361] = 276.362285
+r.Protensao.ModeloDaFlecha.Vc[362] = 274.677491
+r.Protensao.ModeloDaFlecha.Vc[363] = 272.982253
+r.Protensao.ModeloDaFlecha.Vc[364] = 271.276559
+r.Protensao.ModeloDaFlecha.Vc[365] = 269.560396
+r.Protensao.ModeloDaFlecha.Vc[366] = 267.833751
+r.Protensao.ModeloDaFlecha.Vc[367] = 266.096611
+r.Protensao.ModeloDaFlecha.Vc[368] = 264.348962
+r.Protensao.ModeloDaFlecha.Vc[369] = 262.590792
+r.Protensao.ModeloDaFlecha.Vc[370] = 260.822088
+r.Protensao.ModeloDaFlecha.Vc[371] = 259.042836
+r.Protensao.ModeloDaFlecha.Vc[372] = 257.253022
+r.Protensao.ModeloDaFlecha.Vc[373] = 255.452635
+r.Protensao.ModeloDaFlecha.Vc[374] = 253.641659
+r.Protensao.ModeloDaFlecha.Vc[375] = 251.820083
+r.Protensao.ModeloDaFlecha.Vc[376] = 249.987891
+r.Protensao.ModeloDaFlecha.Vc[377] = 248.145072
+r.Protensao.ModeloDaFlecha.Vc[378] = 246.291611
+r.Protensao.ModeloDaFlecha.Vc[379] = 244.427495
+r.Protensao.ModeloDaFlecha.Vc[380] = 242.55271
+r.Protensao.ModeloDaFlecha.Vc[381] = 240.667243
+r.Protensao.ModeloDaFlecha.Vc[382] = 238.771079
+r.Protensao.ModeloDaFlecha.Vc[383] = 236.864205
+r.Protensao.ModeloDaFlecha.Vc[384] = 234.946607
+r.Protensao.ModeloDaFlecha.Vc[385] = 233.018271
+r.Protensao.ModeloDaFlecha.Vc[386] = 231.079184
+r.Protensao.ModeloDaFlecha.Vc[387] = 229.129331
+r.Protensao.ModeloDaFlecha.Vc[388] = 227.168698
+r.Protensao.ModeloDaFlecha.Vc[389] = 225.197271
+r.Protensao.ModeloDaFlecha.Vc[390] = 223.215036
+r.Protensao.ModeloDaFlecha.Vc[391] = 221.221979
+r.Protensao.ModeloDaFlecha.Vc[392] = 219.218085
+r.Protensao.ModeloDaFlecha.Vc[393] = 217.203341
+r.Protensao.ModeloDaFlecha.Vc[394] = 215.177732
+r.Protensao.ModeloDaFlecha.Vc[395] = 213.141243
+r.Protensao.ModeloDaFlecha.Vc[396] = 211.09386
 r.Protensao.ModeloDaFlecha.Vc[397] = 200.69303
 r.Protensao.ModeloDaFlecha.Vc[398] = 200.69303
 r.Protensao.ModeloDaFlecha.Vc[399] = 200.69303
@@ -27907,7 +27909,9 @@ r.Protensao.ModeloDaFlecha.X[400] = 995
 r.Protensao.ModeloDaFlecha.X[401] = 997.5
 r.Protensao.ModeloDaFlecha.X[402] = 1000
 r.Protensao.ModeloDaFlecha.X.Count = 403
+r.Protensao.ModeloDaFlecha.XFimCortante = 1000
 r.Protensao.ModeloDaFlecha.XForcaCapaElu = 500
+r.Protensao.ModeloDaFlecha.XIniCortante = 0
 r.Protensao.ModeloDaFlecha.XMRdSobreMSdMin = 500
 r.Protensao.ModeloDaFlecha.XVSdSobreVRd2Max = 11.5
 r.Protensao.ModeloDaFlecha.Xa = 11.5
@@ -28473,11 +28477,11 @@ r.Protensao.Verificacoes[10].Situacao = Ok
 r.Protensao.Verificacoes[10].Solicitacao = P∞ = 0 kN; Mg = 0,0 kN·m; ψ·Mq = 0,4 × -0,0 kN·m (x = 0 cm)
 r.Protensao.Verificacoes[10].Valor = 0,00 MPa (x = 0 cm)
 r.Protensao.Verificacoes[11].Codigo = KP16
-r.Protensao.Verificacoes[11].Descricao = ELS-D (quase permanente): sem tração no topo da viga
-r.Protensao.Verificacoes[11].Dica = Aumente a protensão.
+r.Protensao.Verificacoes[11].Descricao = ELS-D (quase permanente): sem tração no topo da viga (onde há protensão transferida)
+r.Protensao.Verificacoes[11].Dica = Tração no topo: diminua a protensão nas pontas (isole cordoalhas), ponha cordoalhas ou armadura passiva superior (aumentar a protensão piora o topo).
 r.Protensao.Verificacoes[11].Grupo = Protensão — Serviço
 r.Protensao.Verificacoes[11].Limite = ≤ 0,00 MPa
-r.Protensao.Verificacoes[11].Mensagem = Não atende (KP16): ELS-D (quase permanente): sem tração no topo da viga: 0,60 MPa (x = 113 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Aumente a protensão.
+r.Protensao.Verificacoes[11].Mensagem = Não atende (KP16): ELS-D (quase permanente): sem tração no topo da viga (onde há protensão transferida): 0,60 MPa (x = 113 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Tração no topo: diminua a protensão nas pontas (isole cordoalhas), ponha cordoalhas ou armadura passiva superior (aumentar a protensão piora o topo).
 r.Protensao.Verificacoes[11].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Protensao.Verificacoes[11].Ressalva = 
 r.Protensao.Verificacoes[11].Selo = NÃO ATENDE
@@ -28485,17 +28489,17 @@ r.Protensao.Verificacoes[11].Situacao = NaoAtende
 r.Protensao.Verificacoes[11].Solicitacao = P∞ = 454 kN; Mg = 67,4 kN·m; ψ·Mq = 0,3 × 35,3 kN·m (x = 113 cm)
 r.Protensao.Verificacoes[11].Valor = 0,60 MPa (x = 113 cm)
 r.Protensao.Verificacoes[12].Codigo = KP17
-r.Protensao.Verificacoes[12].Descricao = ELS-D (quase permanente): sem tração no base da viga
+r.Protensao.Verificacoes[12].Descricao = ELS-D (quase permanente): sem tração no base da viga (onde há protensão transferida)
 r.Protensao.Verificacoes[12].Dica = 
 r.Protensao.Verificacoes[12].Grupo = Protensão — Serviço
 r.Protensao.Verificacoes[12].Limite = ≤ 0,00 MPa
-r.Protensao.Verificacoes[12].Mensagem = OK (KP17): ELS-D (quase permanente): sem tração no base da viga: 0,00 MPa (x = 0 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
+r.Protensao.Verificacoes[12].Mensagem = OK (KP17): ELS-D (quase permanente): sem tração no base da viga (onde há protensão transferida): -0,18 MPa (x = 3 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
 r.Protensao.Verificacoes[12].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Protensao.Verificacoes[12].Ressalva = 
 r.Protensao.Verificacoes[12].Selo = OK
 r.Protensao.Verificacoes[12].Situacao = Ok
-r.Protensao.Verificacoes[12].Solicitacao = P∞ = 0 kN; Mg = 0,0 kN·m; ψ·Mq = 0,3 × -0,0 kN·m (x = 0 cm)
-r.Protensao.Verificacoes[12].Valor = 0,00 MPa (x = 0 cm)
+r.Protensao.Verificacoes[12].Solicitacao = P∞ = 11 kN; Mg = -0,0 kN·m; ψ·Mq = 0,3 × -0,0 kN·m (x = 3 cm)
+r.Protensao.Verificacoes[12].Valor = -0,18 MPa (x = 3 cm)
 r.Protensao.Verificacoes[13].Codigo = KP18
 r.Protensao.Verificacoes[13].Descricao = Compressão (frequente), base da viga
 r.Protensao.Verificacoes[13].Dica = 
@@ -28826,426 +28830,402 @@ r.Verificacoes[6].Situacao = Ok
 r.Verificacoes[6].Solicitacao = Vd = 159,0 kN
 r.Verificacoes[6].Valor = 12,5 cm
 r.Verificacoes[7].Codigo = KP27
-r.Verificacoes[7].Descricao = Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão)
+r.Verificacoes[7].Descricao = Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão; a regra do K6)
 r.Verificacoes[7].Dica = 
 r.Verificacoes[7].Grupo = Protensão — Cisalhamento
-r.Verificacoes[7].Limite = ≥ 4,21 cm²/m
-r.Verificacoes[7].Mensagem = OK (KP27): Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão): 4,99 cm²/m (x = 105 cm) (limite ≥ 4,21 cm²/m) (NBR 6118, 17.4.2.2).
-r.Verificacoes[7].Referencia = NBR 6118, 17.4.2.2
+r.Verificacoes[7].Limite = ≥ 4,21 cm²/m = máx(mínimo 4,21; cortante 0,00)
+r.Verificacoes[7].Mensagem = OK (KP27): Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão; a regra do K6): 4,99 cm²/m (x = 105 cm, 2 ramos) (limite ≥ 4,21 cm²/m = máx(mínimo 4,21; cortante 0,00)) (NBR 6118, 17.4.1.1.1, 17.4.2.2 e 17.7.2).
+r.Verificacoes[7].Referencia = NBR 6118, 17.4.1.1.1, 17.4.2.2 e 17.7.2
 r.Verificacoes[7].Ressalva = 
 r.Verificacoes[7].Selo = OK
 r.Verificacoes[7].Situacao = Ok
 r.Verificacoes[7].Solicitacao = Vd = 128,6 kN (x = 105 cm)
-r.Verificacoes[7].Valor = 4,99 cm²/m (x = 105 cm)
-r.Verificacoes[8].Codigo = K8
-r.Verificacoes[8].Descricao = Armadura inferior no apoio (esquerda)
+r.Verificacoes[7].Valor = 4,99 cm²/m (x = 105 cm, 2 ramos)
+r.Verificacoes[8].Codigo = K48
+r.Verificacoes[8].Descricao = Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500
 r.Verificacoes[8].Dica = 
-r.Verificacoes[8].Grupo = Cálculo — Ancoragem
-r.Verificacoes[8].Limite = ≥ 3,66 cm²
-r.Verificacoes[8].Mensagem = Não atende (K8): Armadura inferior no apoio (esquerda): 1,57 cm² (limite ≥ 3,66 cm²) (NBR 6118, 18.3.2.4).
-r.Verificacoes[8].Referencia = NBR 6118, 18.3.2.4
+r.Verificacoes[8].Grupo = Cálculo — Estabilidade lateral
+r.Verificacoes[8].Limite = ≤ 50 e ≤ 500
+r.Verificacoes[8].Mensagem = OK (K48): Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500: 33,3 e 78 (limite ≤ 50 e ≤ 500) (NBR 9062, 6.1.6).
+r.Verificacoes[8].Referencia = NBR 9062, 6.1.6
 r.Verificacoes[8].Ressalva = 
-r.Verificacoes[8].Selo = NÃO ATENDE
-r.Verificacoes[8].Situacao = NaoAtende
-r.Verificacoes[8].Solicitacao = Vd = 159,0 kN (esq.)
-r.Verificacoes[8].Valor = 1,57 cm²
-r.Verificacoes[9].Codigo = K8
-r.Verificacoes[9].Descricao = Armadura inferior no apoio (direita)
+r.Verificacoes[8].Selo = OK
+r.Verificacoes[8].Situacao = Ok
+r.Verificacoes[8].Solicitacao = 
+r.Verificacoes[8].Valor = 33,3 e 78
+r.Verificacoes[9].Codigo = KP1
+r.Verificacoes[9].Descricao = Tensão inicial σpi = F/Ap, grupo 1 (4 ø12,7, fiada 1)
 r.Verificacoes[9].Dica = 
-r.Verificacoes[9].Grupo = Cálculo — Ancoragem
-r.Verificacoes[9].Limite = ≥ 3,66 cm²
-r.Verificacoes[9].Mensagem = Não atende (K8): Armadura inferior no apoio (direita): 1,57 cm² (limite ≥ 3,66 cm²) (NBR 6118, 18.3.2.4).
-r.Verificacoes[9].Referencia = NBR 6118, 18.3.2.4
+r.Verificacoes[9].Grupo = Protensão — Tensões no aço
+r.Verificacoes[9].Limite = ≤ 1463 MPa
+r.Verificacoes[9].Mensagem = OK (KP1): Tensão inicial σpi = F/Ap, grupo 1 (4 ø12,7, fiada 1): 1418 MPa (limite ≤ 1463 MPa) (NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)).
+r.Verificacoes[9].Referencia = NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)
 r.Verificacoes[9].Ressalva = 
-r.Verificacoes[9].Selo = NÃO ATENDE
-r.Verificacoes[9].Situacao = NaoAtende
-r.Verificacoes[9].Solicitacao = Vd = 159,0 kN (dir.)
-r.Verificacoes[9].Valor = 1,57 cm²
-r.Verificacoes[10].Codigo = K48
-r.Verificacoes[10].Descricao = Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500
+r.Verificacoes[9].Selo = OK
+r.Verificacoes[9].Situacao = Ok
+r.Verificacoes[9].Solicitacao = F = 14 tf por cordoalha (1 tf = 10 kN); Ap = 0,987 cm²
+r.Verificacoes[9].Valor = 1418 MPa
+r.Verificacoes[10].Codigo = KP1
+r.Verificacoes[10].Descricao = Tensão inicial σpi = F/Ap, grupo 2 (2 ø12,7, fiada 2)
 r.Verificacoes[10].Dica = 
-r.Verificacoes[10].Grupo = Cálculo — Estabilidade lateral
-r.Verificacoes[10].Limite = ≤ 50 e ≤ 500
-r.Verificacoes[10].Mensagem = OK (K48): Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500: 33,3 e 78 (limite ≤ 50 e ≤ 500) (NBR 9062, 6.1.6).
-r.Verificacoes[10].Referencia = NBR 9062, 6.1.6
+r.Verificacoes[10].Grupo = Protensão — Tensões no aço
+r.Verificacoes[10].Limite = ≤ 1463 MPa
+r.Verificacoes[10].Mensagem = OK (KP1): Tensão inicial σpi = F/Ap, grupo 2 (2 ø12,7, fiada 2): 1418 MPa (limite ≤ 1463 MPa) (NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)).
+r.Verificacoes[10].Referencia = NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)
 r.Verificacoes[10].Ressalva = 
 r.Verificacoes[10].Selo = OK
 r.Verificacoes[10].Situacao = Ok
-r.Verificacoes[10].Solicitacao = 
-r.Verificacoes[10].Valor = 33,3 e 78
-r.Verificacoes[11].Codigo = KP1
-r.Verificacoes[11].Descricao = Tensão inicial σpi = F/Ap, grupo 1 (4 ø12,7, fiada 1)
+r.Verificacoes[10].Solicitacao = F = 14 tf por cordoalha (1 tf = 10 kN); Ap = 0,987 cm²
+r.Verificacoes[10].Valor = 1418 MPa
+r.Verificacoes[11].Codigo = KP2
+r.Verificacoes[11].Descricao = σp0 depois das perdas imediatas, grupo 1 (4 ø12,7, fiada 1)
 r.Verificacoes[11].Dica = 
 r.Verificacoes[11].Grupo = Protensão — Tensões no aço
-r.Verificacoes[11].Limite = ≤ 1463 MPa
-r.Verificacoes[11].Mensagem = OK (KP1): Tensão inicial σpi = F/Ap, grupo 1 (4 ø12,7, fiada 1): 1418 MPa (limite ≤ 1463 MPa) (NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)).
-r.Verificacoes[11].Referencia = NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)
+r.Verificacoes[11].Limite = ≤ 1406 MPa
+r.Verificacoes[11].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 1 (4 ø12,7, fiada 1): 1385 MPa (x = 0 cm) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.2).
+r.Verificacoes[11].Referencia = NBR 6118, 9.6.1.2.2
 r.Verificacoes[11].Ressalva = 
 r.Verificacoes[11].Selo = OK
 r.Verificacoes[11].Situacao = Ok
-r.Verificacoes[11].Solicitacao = F = 14 tf por cordoalha (1 tf = 10 kN); Ap = 0,987 cm²
-r.Verificacoes[11].Valor = 1418 MPa
-r.Verificacoes[12].Codigo = KP1
-r.Verificacoes[12].Descricao = Tensão inicial σpi = F/Ap, grupo 2 (2 ø12,7, fiada 2)
+r.Verificacoes[11].Solicitacao = σpi = 1418 MPa − acomodação − relaxação inicial − encurtamento elástico
+r.Verificacoes[11].Valor = 1385 MPa (x = 0 cm)
+r.Verificacoes[12].Codigo = KP2
+r.Verificacoes[12].Descricao = σp0 depois das perdas imediatas, grupo 2 (2 ø12,7, fiada 2)
 r.Verificacoes[12].Dica = 
 r.Verificacoes[12].Grupo = Protensão — Tensões no aço
-r.Verificacoes[12].Limite = ≤ 1463 MPa
-r.Verificacoes[12].Mensagem = OK (KP1): Tensão inicial σpi = F/Ap, grupo 2 (2 ø12,7, fiada 2): 1418 MPa (limite ≤ 1463 MPa) (NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)).
-r.Verificacoes[12].Referencia = NBR 6118, 9.6.1.2.1 (pré-tração, Errata 1: 0,77·fptk)
+r.Verificacoes[12].Limite = ≤ 1406 MPa
+r.Verificacoes[12].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 2 (2 ø12,7, fiada 2): 1385 MPa (x = 0 cm) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.2).
+r.Verificacoes[12].Referencia = NBR 6118, 9.6.1.2.2
 r.Verificacoes[12].Ressalva = 
 r.Verificacoes[12].Selo = OK
 r.Verificacoes[12].Situacao = Ok
-r.Verificacoes[12].Solicitacao = F = 14 tf por cordoalha (1 tf = 10 kN); Ap = 0,987 cm²
-r.Verificacoes[12].Valor = 1418 MPa
-r.Verificacoes[13].Codigo = KP2
-r.Verificacoes[13].Descricao = σp0 depois das perdas imediatas, grupo 1 (4 ø12,7, fiada 1)
-r.Verificacoes[13].Dica = 
-r.Verificacoes[13].Grupo = Protensão — Tensões no aço
-r.Verificacoes[13].Limite = ≤ 1406 MPa
-r.Verificacoes[13].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 1 (4 ø12,7, fiada 1): 1385 MPa (x = 0 cm) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.2).
-r.Verificacoes[13].Referencia = NBR 6118, 9.6.1.2.2
+r.Verificacoes[12].Solicitacao = σpi = 1418 MPa − acomodação − relaxação inicial − encurtamento elástico
+r.Verificacoes[12].Valor = 1385 MPa (x = 0 cm)
+r.Verificacoes[13].Codigo = KP3
+r.Verificacoes[13].Descricao = Tração no ato, topo da viga
+r.Verificacoes[13].Dica = Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7).
+r.Verificacoes[13].Grupo = Protensão — Ato da protensão
+r.Verificacoes[13].Limite = ≤ 3,08 MPa
+r.Verificacoes[13].Mensagem = Não atende (KP3): Tração no ato, topo da viga: 4,14 MPa (x = 215 cm) (limite ≤ 3,08 MPa) (NBR 6118, 17.2.4.3.2 b). Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7).
+r.Verificacoes[13].Referencia = NBR 6118, 17.2.4.3.2 b
 r.Verificacoes[13].Ressalva = 
-r.Verificacoes[13].Selo = OK
-r.Verificacoes[13].Situacao = Ok
-r.Verificacoes[13].Solicitacao = σpi = 1418 MPa − acomodação − relaxação inicial − encurtamento elástico
-r.Verificacoes[13].Valor = 1385 MPa (x = 0 cm)
-r.Verificacoes[14].Codigo = KP2
-r.Verificacoes[14].Descricao = σp0 depois das perdas imediatas, grupo 2 (2 ø12,7, fiada 2)
+r.Verificacoes[13].Selo = NÃO ATENDE
+r.Verificacoes[13].Situacao = NaoAtende
+r.Verificacoes[13].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m, peça isostática (x = 215 cm)
+r.Verificacoes[13].Valor = 4,14 MPa (x = 215 cm)
+r.Verificacoes[14].Codigo = KP4
+r.Verificacoes[14].Descricao = Tração no ato, base da viga
 r.Verificacoes[14].Dica = 
-r.Verificacoes[14].Grupo = Protensão — Tensões no aço
-r.Verificacoes[14].Limite = ≤ 1406 MPa
-r.Verificacoes[14].Mensagem = OK (KP2): σp0 depois das perdas imediatas, grupo 2 (2 ø12,7, fiada 2): 1385 MPa (x = 0 cm) (limite ≤ 1406 MPa) (NBR 6118, 9.6.1.2.2).
-r.Verificacoes[14].Referencia = NBR 6118, 9.6.1.2.2
+r.Verificacoes[14].Grupo = Protensão — Ato da protensão
+r.Verificacoes[14].Limite = ≤ 3,08 MPa
+r.Verificacoes[14].Mensagem = OK (KP4): Tração no ato, base da viga: 0,00 MPa (x = 0 cm) (limite ≤ 3,08 MPa) (NBR 6118, 17.2.4.3.2 b).
+r.Verificacoes[14].Referencia = NBR 6118, 17.2.4.3.2 b
 r.Verificacoes[14].Ressalva = 
 r.Verificacoes[14].Selo = OK
 r.Verificacoes[14].Situacao = Ok
-r.Verificacoes[14].Solicitacao = σpi = 1418 MPa − acomodação − relaxação inicial − encurtamento elástico
-r.Verificacoes[14].Valor = 1385 MPa (x = 0 cm)
-r.Verificacoes[15].Codigo = KP3
-r.Verificacoes[15].Descricao = Tração no ato, topo da viga
-r.Verificacoes[15].Dica = Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7).
+r.Verificacoes[14].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = 0,0 kN·m, peça isostática (x = 0 cm)
+r.Verificacoes[14].Valor = 0,00 MPa (x = 0 cm)
+r.Verificacoes[15].Codigo = KP5
+r.Verificacoes[15].Descricao = Compressão no ato, topo da viga
+r.Verificacoes[15].Dica = 
 r.Verificacoes[15].Grupo = Protensão — Ato da protensão
-r.Verificacoes[15].Limite = ≤ 3,08 MPa
-r.Verificacoes[15].Mensagem = Não atende (KP3): Tração no ato, topo da viga: 4,14 MPa (x = 215 cm) (limite ≤ 3,08 MPa) (NBR 6118, 17.2.4.3.2 b). Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7).
-r.Verificacoes[15].Referencia = NBR 6118, 17.2.4.3.2 b
+r.Verificacoes[15].Limite = ≥ -17,50 MPa
+r.Verificacoes[15].Mensagem = OK (KP5): Compressão no ato, topo da viga: 0,00 MPa (x = 0 cm) (limite ≥ -17,50 MPa) (NBR 6118, 17.2.4.3.2 a).
+r.Verificacoes[15].Referencia = NBR 6118, 17.2.4.3.2 a
 r.Verificacoes[15].Ressalva = 
-r.Verificacoes[15].Selo = NÃO ATENDE
-r.Verificacoes[15].Situacao = NaoAtende
-r.Verificacoes[15].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m, peça isostática (x = 215 cm)
-r.Verificacoes[15].Valor = 4,14 MPa (x = 215 cm)
-r.Verificacoes[16].Codigo = KP4
-r.Verificacoes[16].Descricao = Tração no ato, base da viga
+r.Verificacoes[15].Selo = OK
+r.Verificacoes[15].Situacao = Ok
+r.Verificacoes[15].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = 0,0 kN·m, peça isostática (x = 0 cm)
+r.Verificacoes[15].Valor = 0,00 MPa (x = 0 cm)
+r.Verificacoes[16].Codigo = KP6
+r.Verificacoes[16].Descricao = Compressão no ato, base da viga
 r.Verificacoes[16].Dica = 
 r.Verificacoes[16].Grupo = Protensão — Ato da protensão
-r.Verificacoes[16].Limite = ≤ 3,08 MPa
-r.Verificacoes[16].Mensagem = OK (KP4): Tração no ato, base da viga: 0,00 MPa (x = 0 cm) (limite ≤ 3,08 MPa) (NBR 6118, 17.2.4.3.2 b).
-r.Verificacoes[16].Referencia = NBR 6118, 17.2.4.3.2 b
+r.Verificacoes[16].Limite = ≥ -17,50 MPa
+r.Verificacoes[16].Mensagem = OK (KP6): Compressão no ato, base da viga: -12,31 MPa (x = 215 cm) (limite ≥ -17,50 MPa) (NBR 6118, 17.2.4.3.2 a).
+r.Verificacoes[16].Referencia = NBR 6118, 17.2.4.3.2 a
 r.Verificacoes[16].Ressalva = 
 r.Verificacoes[16].Selo = OK
 r.Verificacoes[16].Situacao = Ok
-r.Verificacoes[16].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = 0,0 kN·m, peça isostática (x = 0 cm)
-r.Verificacoes[16].Valor = 0,00 MPa (x = 0 cm)
-r.Verificacoes[17].Codigo = KP5
-r.Verificacoes[17].Descricao = Compressão no ato, topo da viga
+r.Verificacoes[16].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m, peça isostática (x = 215 cm)
+r.Verificacoes[16].Valor = -12,31 MPa (x = 215 cm)
+r.Verificacoes[17].Codigo = KP7
+r.Verificacoes[17].Descricao = Armadura superior para a tração no ato (Δσs ≤ 250 MPa)
 r.Verificacoes[17].Dica = 
 r.Verificacoes[17].Grupo = Protensão — Ato da protensão
-r.Verificacoes[17].Limite = ≥ -17,50 MPa
-r.Verificacoes[17].Mensagem = OK (KP5): Compressão no ato, topo da viga: 0,00 MPa (x = 0 cm) (limite ≥ -17,50 MPa) (NBR 6118, 17.2.4.3.2 a).
-r.Verificacoes[17].Referencia = NBR 6118, 17.2.4.3.2 a
+r.Verificacoes[17].Limite = ≥ 4,39 cm²
+r.Verificacoes[17].Mensagem = OK (KP7): Armadura superior para a tração no ato (Δσs ≤ 250 MPa): 9,42 cm² (x = 213 cm) (limite ≥ 4,39 cm²) (NBR 6118, 17.2.4.3.2 c).
+r.Verificacoes[17].Referencia = NBR 6118, 17.2.4.3.2 c
 r.Verificacoes[17].Ressalva = 
 r.Verificacoes[17].Selo = OK
 r.Verificacoes[17].Situacao = Ok
-r.Verificacoes[17].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = 0,0 kN·m, peça isostática (x = 0 cm)
-r.Verificacoes[17].Valor = 0,00 MPa (x = 0 cm)
-r.Verificacoes[18].Codigo = KP6
-r.Verificacoes[18].Descricao = Compressão no ato, base da viga
+r.Verificacoes[17].Solicitacao = resultante de tração no topo, estádio I (x = 213 cm)
+r.Verificacoes[17].Valor = 9,42 cm² (x = 213 cm)
+r.Verificacoes[18].Codigo = KP14
+r.Verificacoes[18].Descricao = ELS-F (frequente): tração no topo da viga ≤ α·fctk,inf
 r.Verificacoes[18].Dica = 
-r.Verificacoes[18].Grupo = Protensão — Ato da protensão
-r.Verificacoes[18].Limite = ≥ -17,50 MPa
-r.Verificacoes[18].Mensagem = OK (KP6): Compressão no ato, base da viga: -12,31 MPa (x = 215 cm) (limite ≥ -17,50 MPa) (NBR 6118, 17.2.4.3.2 a).
-r.Verificacoes[18].Referencia = NBR 6118, 17.2.4.3.2 a
+r.Verificacoes[18].Grupo = Protensão — Serviço
+r.Verificacoes[18].Limite = ≤ 3,68 MPa
+r.Verificacoes[18].Mensagem = OK (KP14): ELS-F (frequente): tração no topo da viga ≤ α·fctk,inf: 0,60 MPa (x = 113 cm) (limite ≤ 3,68 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
+r.Verificacoes[18].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Verificacoes[18].Ressalva = 
 r.Verificacoes[18].Selo = OK
 r.Verificacoes[18].Situacao = Ok
-r.Verificacoes[18].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m, peça isostática (x = 215 cm)
-r.Verificacoes[18].Valor = -12,31 MPa (x = 215 cm)
-r.Verificacoes[19].Codigo = KP7
-r.Verificacoes[19].Descricao = Armadura superior para a tração no ato (Δσs ≤ 250 MPa)
+r.Verificacoes[18].Solicitacao = P∞ = 454 kN; Mg = 67,4 kN·m; ψ·Mq = 0,4 × 35,3 kN·m (x = 113 cm)
+r.Verificacoes[18].Valor = 0,60 MPa (x = 113 cm)
+r.Verificacoes[19].Codigo = KP15
+r.Verificacoes[19].Descricao = ELS-F (frequente): tração no base da viga ≤ α·fctk,inf
 r.Verificacoes[19].Dica = 
-r.Verificacoes[19].Grupo = Protensão — Ato da protensão
-r.Verificacoes[19].Limite = ≥ 4,39 cm²
-r.Verificacoes[19].Mensagem = OK (KP7): Armadura superior para a tração no ato (Δσs ≤ 250 MPa): 9,42 cm² (x = 213 cm) (limite ≥ 4,39 cm²) (NBR 6118, 17.2.4.3.2 c).
-r.Verificacoes[19].Referencia = NBR 6118, 17.2.4.3.2 c
+r.Verificacoes[19].Grupo = Protensão — Serviço
+r.Verificacoes[19].Limite = ≤ 3,68 MPa
+r.Verificacoes[19].Mensagem = OK (KP15): ELS-F (frequente): tração no base da viga ≤ α·fctk,inf: 0,00 MPa (x = 0 cm) (limite ≤ 3,68 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
+r.Verificacoes[19].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Verificacoes[19].Ressalva = 
 r.Verificacoes[19].Selo = OK
 r.Verificacoes[19].Situacao = Ok
-r.Verificacoes[19].Solicitacao = resultante de tração no topo, estádio I (x = 213 cm)
-r.Verificacoes[19].Valor = 9,42 cm² (x = 213 cm)
-r.Verificacoes[20].Codigo = KP14
-r.Verificacoes[20].Descricao = ELS-F (frequente): tração no topo da viga ≤ α·fctk,inf
-r.Verificacoes[20].Dica = 
+r.Verificacoes[19].Solicitacao = P∞ = 0 kN; Mg = 0,0 kN·m; ψ·Mq = 0,4 × -0,0 kN·m (x = 0 cm)
+r.Verificacoes[19].Valor = 0,00 MPa (x = 0 cm)
+r.Verificacoes[20].Codigo = KP16
+r.Verificacoes[20].Descricao = ELS-D (quase permanente): sem tração no topo da viga (onde há protensão transferida)
+r.Verificacoes[20].Dica = Tração no topo: diminua a protensão nas pontas (isole cordoalhas), ponha cordoalhas ou armadura passiva superior (aumentar a protensão piora o topo).
 r.Verificacoes[20].Grupo = Protensão — Serviço
-r.Verificacoes[20].Limite = ≤ 3,68 MPa
-r.Verificacoes[20].Mensagem = OK (KP14): ELS-F (frequente): tração no topo da viga ≤ α·fctk,inf: 0,60 MPa (x = 113 cm) (limite ≤ 3,68 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
+r.Verificacoes[20].Limite = ≤ 0,00 MPa
+r.Verificacoes[20].Mensagem = Não atende (KP16): ELS-D (quase permanente): sem tração no topo da viga (onde há protensão transferida): 0,60 MPa (x = 113 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Tração no topo: diminua a protensão nas pontas (isole cordoalhas), ponha cordoalhas ou armadura passiva superior (aumentar a protensão piora o topo).
 r.Verificacoes[20].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Verificacoes[20].Ressalva = 
-r.Verificacoes[20].Selo = OK
-r.Verificacoes[20].Situacao = Ok
-r.Verificacoes[20].Solicitacao = P∞ = 454 kN; Mg = 67,4 kN·m; ψ·Mq = 0,4 × 35,3 kN·m (x = 113 cm)
+r.Verificacoes[20].Selo = NÃO ATENDE
+r.Verificacoes[20].Situacao = NaoAtende
+r.Verificacoes[20].Solicitacao = P∞ = 454 kN; Mg = 67,4 kN·m; ψ·Mq = 0,3 × 35,3 kN·m (x = 113 cm)
 r.Verificacoes[20].Valor = 0,60 MPa (x = 113 cm)
-r.Verificacoes[21].Codigo = KP15
-r.Verificacoes[21].Descricao = ELS-F (frequente): tração no base da viga ≤ α·fctk,inf
+r.Verificacoes[21].Codigo = KP17
+r.Verificacoes[21].Descricao = ELS-D (quase permanente): sem tração no base da viga (onde há protensão transferida)
 r.Verificacoes[21].Dica = 
 r.Verificacoes[21].Grupo = Protensão — Serviço
-r.Verificacoes[21].Limite = ≤ 3,68 MPa
-r.Verificacoes[21].Mensagem = OK (KP15): ELS-F (frequente): tração no base da viga ≤ α·fctk,inf: 0,00 MPa (x = 0 cm) (limite ≤ 3,68 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
+r.Verificacoes[21].Limite = ≤ 0,00 MPa
+r.Verificacoes[21].Mensagem = OK (KP17): ELS-D (quase permanente): sem tração no base da viga (onde há protensão transferida): -0,18 MPa (x = 3 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
 r.Verificacoes[21].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Verificacoes[21].Ressalva = 
 r.Verificacoes[21].Selo = OK
 r.Verificacoes[21].Situacao = Ok
-r.Verificacoes[21].Solicitacao = P∞ = 0 kN; Mg = 0,0 kN·m; ψ·Mq = 0,4 × -0,0 kN·m (x = 0 cm)
-r.Verificacoes[21].Valor = 0,00 MPa (x = 0 cm)
-r.Verificacoes[22].Codigo = KP16
-r.Verificacoes[22].Descricao = ELS-D (quase permanente): sem tração no topo da viga
-r.Verificacoes[22].Dica = Aumente a protensão.
+r.Verificacoes[21].Solicitacao = P∞ = 11 kN; Mg = -0,0 kN·m; ψ·Mq = 0,3 × -0,0 kN·m (x = 3 cm)
+r.Verificacoes[21].Valor = -0,18 MPa (x = 3 cm)
+r.Verificacoes[22].Codigo = KP18
+r.Verificacoes[22].Descricao = Compressão (frequente), base da viga
+r.Verificacoes[22].Dica = 
 r.Verificacoes[22].Grupo = Protensão — Serviço
-r.Verificacoes[22].Limite = ≤ 0,00 MPa
-r.Verificacoes[22].Mensagem = Não atende (KP16): ELS-D (quase permanente): sem tração no topo da viga: 0,60 MPa (x = 113 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Aumente a protensão.
-r.Verificacoes[22].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
+r.Verificacoes[22].Limite = ≥ -24,00 MPa
+r.Verificacoes[22].Mensagem = OK (KP18): Compressão (frequente), base da viga: -5,32 MPa (x = 213 cm) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Verificacoes[22].Referencia = NBR 6118, 17.2.4.4.1
 r.Verificacoes[22].Ressalva = 
-r.Verificacoes[22].Selo = NÃO ATENDE
-r.Verificacoes[22].Situacao = NaoAtende
-r.Verificacoes[22].Solicitacao = P∞ = 454 kN; Mg = 67,4 kN·m; ψ·Mq = 0,3 × 35,3 kN·m (x = 113 cm)
-r.Verificacoes[22].Valor = 0,60 MPa (x = 113 cm)
-r.Verificacoes[23].Codigo = KP17
-r.Verificacoes[23].Descricao = ELS-D (quase permanente): sem tração no base da viga
+r.Verificacoes[22].Selo = OK
+r.Verificacoes[22].Situacao = Ok
+r.Verificacoes[22].Solicitacao = P∞ = 623 kN; Mg = 118,8 kN·m; ψ·Mq = 0,4 × 62,3 kN·m (x = 213 cm)
+r.Verificacoes[22].Valor = -5,32 MPa (x = 213 cm)
+r.Verificacoes[23].Codigo = KP18
+r.Verificacoes[23].Descricao = Compressão (frequente), topo da viga
 r.Verificacoes[23].Dica = 
 r.Verificacoes[23].Grupo = Protensão — Serviço
-r.Verificacoes[23].Limite = ≤ 0,00 MPa
-r.Verificacoes[23].Mensagem = OK (KP17): ELS-D (quase permanente): sem tração no base da viga: 0,00 MPa (x = 0 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
-r.Verificacoes[23].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
+r.Verificacoes[23].Limite = ≥ -24,00 MPa
+r.Verificacoes[23].Mensagem = OK (KP18): Compressão (frequente), topo da viga: -4,68 MPa (x = 500 cm) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Verificacoes[23].Referencia = NBR 6118, 17.2.4.4.1
 r.Verificacoes[23].Ressalva = 
 r.Verificacoes[23].Selo = OK
 r.Verificacoes[23].Situacao = Ok
-r.Verificacoes[23].Solicitacao = P∞ = 0 kN; Mg = 0,0 kN·m; ψ·Mq = 0,3 × -0,0 kN·m (x = 0 cm)
-r.Verificacoes[23].Valor = 0,00 MPa (x = 0 cm)
+r.Verificacoes[23].Solicitacao = P∞ = 633 kN; Mg = 181,9 kN·m; ψ·Mq = 0,4 × 95,4 kN·m (x = 500 cm)
+r.Verificacoes[23].Valor = -4,68 MPa (x = 500 cm)
 r.Verificacoes[24].Codigo = KP18
-r.Verificacoes[24].Descricao = Compressão (frequente), base da viga
+r.Verificacoes[24].Descricao = Compressão (quase permanente), topo da viga
 r.Verificacoes[24].Dica = 
 r.Verificacoes[24].Grupo = Protensão — Serviço
-r.Verificacoes[24].Limite = ≥ -24,00 MPa
-r.Verificacoes[24].Mensagem = OK (KP18): Compressão (frequente), base da viga: -5,32 MPa (x = 213 cm) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Verificacoes[24].Limite = ≥ -18,00 MPa
+r.Verificacoes[24].Mensagem = OK (KP18): Compressão (quase permanente), topo da viga: -4,29 MPa (x = 500 cm) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.4.1).
 r.Verificacoes[24].Referencia = NBR 6118, 17.2.4.4.1
 r.Verificacoes[24].Ressalva = 
 r.Verificacoes[24].Selo = OK
 r.Verificacoes[24].Situacao = Ok
-r.Verificacoes[24].Solicitacao = P∞ = 623 kN; Mg = 118,8 kN·m; ψ·Mq = 0,4 × 62,3 kN·m (x = 213 cm)
-r.Verificacoes[24].Valor = -5,32 MPa (x = 213 cm)
+r.Verificacoes[24].Solicitacao = P∞ = 633 kN; Mg = 181,9 kN·m; ψ·Mq = 0,3 × 95,4 kN·m (x = 500 cm)
+r.Verificacoes[24].Valor = -4,29 MPa (x = 500 cm)
 r.Verificacoes[25].Codigo = KP18
-r.Verificacoes[25].Descricao = Compressão (frequente), topo da viga
+r.Verificacoes[25].Descricao = Compressão (quase permanente), base da viga
 r.Verificacoes[25].Dica = 
 r.Verificacoes[25].Grupo = Protensão — Serviço
-r.Verificacoes[25].Limite = ≥ -24,00 MPa
-r.Verificacoes[25].Mensagem = OK (KP18): Compressão (frequente), topo da viga: -4,68 MPa (x = 500 cm) (limite ≥ -24,00 MPa) (NBR 6118, 17.2.4.4.1).
+r.Verificacoes[25].Limite = ≥ -18,00 MPa
+r.Verificacoes[25].Mensagem = OK (KP18): Compressão (quase permanente), base da viga: -5,32 MPa (x = 213 cm) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.4.1).
 r.Verificacoes[25].Referencia = NBR 6118, 17.2.4.4.1
 r.Verificacoes[25].Ressalva = 
 r.Verificacoes[25].Selo = OK
 r.Verificacoes[25].Situacao = Ok
-r.Verificacoes[25].Solicitacao = P∞ = 633 kN; Mg = 181,9 kN·m; ψ·Mq = 0,4 × 95,4 kN·m (x = 500 cm)
-r.Verificacoes[25].Valor = -4,68 MPa (x = 500 cm)
-r.Verificacoes[26].Codigo = KP18
-r.Verificacoes[26].Descricao = Compressão (quase permanente), topo da viga
+r.Verificacoes[25].Solicitacao = P∞ = 623 kN; Mg = 118,8 kN·m; ψ·Mq = 0,3 × 62,3 kN·m (x = 213 cm)
+r.Verificacoes[25].Valor = -5,32 MPa (x = 213 cm)
+r.Verificacoes[26].Codigo = KP20
+r.Verificacoes[26].Descricao = MSd ≤ MRd (cordoalhas com pré-alongamento + armadura passiva)
 r.Verificacoes[26].Dica = 
-r.Verificacoes[26].Grupo = Protensão — Serviço
-r.Verificacoes[26].Limite = ≥ -18,00 MPa
-r.Verificacoes[26].Mensagem = OK (KP18): Compressão (quase permanente), topo da viga: -4,29 MPa (x = 500 cm) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.4.1).
-r.Verificacoes[26].Referencia = NBR 6118, 17.2.4.4.1
+r.Verificacoes[26].Grupo = Protensão — Flexão (ELU)
+r.Verificacoes[26].Limite = ≤ 551,8 kN·m
+r.Verificacoes[26].Mensagem = OK (KP20): MSd ≤ MRd (cordoalhas com pré-alongamento + armadura passiva): 388,2 kN·m (x = 500 cm) (limite ≤ 551,8 kN·m) (NBR 6118, 17.2.2 e 17.2.4.2.1).
+r.Verificacoes[26].Referencia = NBR 6118, 17.2.2 e 17.2.4.2.1
 r.Verificacoes[26].Ressalva = 
 r.Verificacoes[26].Selo = OK
 r.Verificacoes[26].Situacao = Ok
-r.Verificacoes[26].Solicitacao = P∞ = 633 kN; Mg = 181,9 kN·m; ψ·Mq = 0,3 × 95,4 kN·m (x = 500 cm)
-r.Verificacoes[26].Valor = -4,29 MPa (x = 500 cm)
-r.Verificacoes[27].Codigo = KP18
-r.Verificacoes[27].Descricao = Compressão (quase permanente), base da viga
+r.Verificacoes[26].Solicitacao = Md = 388,2 kN·m (envoltória: γg/1,0, γq/0, γp = 1,2/0,9 no hiperestático)
+r.Verificacoes[26].Valor = 388,2 kN·m (x = 500 cm)
+r.Verificacoes[27].Codigo = KP21
+r.Verificacoes[27].Descricao = MRd ≥ Md,mín = 0,8·W0·fctk,sup (meio do vão)
 r.Verificacoes[27].Dica = 
-r.Verificacoes[27].Grupo = Protensão — Serviço
-r.Verificacoes[27].Limite = ≥ -18,00 MPa
-r.Verificacoes[27].Mensagem = OK (KP18): Compressão (quase permanente), base da viga: -5,32 MPa (x = 213 cm) (limite ≥ -18,00 MPa) (NBR 6118, 17.2.4.4.1).
-r.Verificacoes[27].Referencia = NBR 6118, 17.2.4.4.1
+r.Verificacoes[27].Grupo = Protensão — Flexão (ELU)
+r.Verificacoes[27].Limite = ≥ 89,4 kN·m
+r.Verificacoes[27].Mensagem = OK (KP21): MRd ≥ Md,mín = 0,8·W0·fctk,sup (meio do vão): 551,8 kN·m (x = 500 cm) (limite ≥ 89,4 kN·m) (NBR 6118, 17.3.5.2.1).
+r.Verificacoes[27].Referencia = NBR 6118, 17.3.5.2.1
 r.Verificacoes[27].Ressalva = 
 r.Verificacoes[27].Selo = OK
 r.Verificacoes[27].Situacao = Ok
-r.Verificacoes[27].Solicitacao = P∞ = 623 kN; Mg = 118,8 kN·m; ψ·Mq = 0,3 × 62,3 kN·m (x = 213 cm)
-r.Verificacoes[27].Valor = -5,32 MPa (x = 213 cm)
-r.Verificacoes[28].Codigo = KP20
-r.Verificacoes[28].Descricao = MSd ≤ MRd (cordoalhas com pré-alongamento + armadura passiva)
+r.Verificacoes[27].Solicitacao = W0 = 24500 cm³; fctk,sup = 4,56 MPa
+r.Verificacoes[27].Valor = 551,8 kN·m (x = 500 cm)
+r.Verificacoes[28].Codigo = KP22
+r.Verificacoes[28].Descricao = Armadura passiva inferior ≥ As,nec (envoltória do ELU, construção e Md,mín)
 r.Verificacoes[28].Dica = 
 r.Verificacoes[28].Grupo = Protensão — Flexão (ELU)
-r.Verificacoes[28].Limite = ≤ 551,8 kN·m
-r.Verificacoes[28].Mensagem = OK (KP20): MSd ≤ MRd (cordoalhas com pré-alongamento + armadura passiva): 388,2 kN·m (x = 500 cm) (limite ≤ 551,8 kN·m) (NBR 6118, 17.2.2 e 17.2.4.2.1).
-r.Verificacoes[28].Referencia = NBR 6118, 17.2.2 e 17.2.4.2.1
+r.Verificacoes[28].Limite = ≥ 0,00 cm²
+r.Verificacoes[28].Mensagem = OK (KP22): Armadura passiva inferior ≥ As,nec (envoltória do ELU, construção e Md,mín): 1,57 cm² (x = 0 cm) (limite ≥ 0,00 cm²) (NBR 6118, 17.2.2 e 17.3.5.2.1).
+r.Verificacoes[28].Referencia = NBR 6118, 17.2.2 e 17.3.5.2.1
 r.Verificacoes[28].Ressalva = 
 r.Verificacoes[28].Selo = OK
 r.Verificacoes[28].Situacao = Ok
-r.Verificacoes[28].Solicitacao = Md = 388,2 kN·m (envoltória: γg/1,0, γq/0, γp = 1,2/0,9 no hiperestático)
-r.Verificacoes[28].Valor = 388,2 kN·m (x = 500 cm)
-r.Verificacoes[29].Codigo = KP21
-r.Verificacoes[29].Descricao = MRd ≥ Md,mín = 0,8·W0·fctk,sup (meio do vão)
+r.Verificacoes[28].Solicitacao = Md = 0,0 kN·m (x = 0 cm)
+r.Verificacoes[28].Valor = 1,57 cm² (x = 0 cm)
+r.Verificacoes[29].Codigo = KP23
+r.Verificacoes[29].Descricao = Momento negativo: |MSd| ≤ MRd
 r.Verificacoes[29].Dica = 
 r.Verificacoes[29].Grupo = Protensão — Flexão (ELU)
-r.Verificacoes[29].Limite = ≥ 89,4 kN·m
-r.Verificacoes[29].Mensagem = OK (KP21): MRd ≥ Md,mín = 0,8·W0·fctk,sup (meio do vão): 551,8 kN·m (x = 500 cm) (limite ≥ 89,4 kN·m) (NBR 6118, 17.3.5.2.1).
-r.Verificacoes[29].Referencia = NBR 6118, 17.3.5.2.1
+r.Verificacoes[29].Limite = ≤ 255,4 kN·m
+r.Verificacoes[29].Mensagem = OK (KP23): Momento negativo: |MSd| ≤ MRd: 0,2 kN·m (x = 12 cm) (limite ≤ 255,4 kN·m) (NBR 6118, 17.2.2).
+r.Verificacoes[29].Referencia = NBR 6118, 17.2.2
 r.Verificacoes[29].Ressalva = 
 r.Verificacoes[29].Selo = OK
 r.Verificacoes[29].Situacao = Ok
-r.Verificacoes[29].Solicitacao = W0 = 24500 cm³; fctk,sup = 4,56 MPa
-r.Verificacoes[29].Valor = 551,8 kN·m (x = 500 cm)
-r.Verificacoes[30].Codigo = KP22
-r.Verificacoes[30].Descricao = Armadura passiva inferior ≥ As,nec (envoltória do ELU, construção e Md,mín)
+r.Verificacoes[29].Solicitacao = Md− = -0,2 kN·m (ligação semirrígida)
+r.Verificacoes[29].Valor = 0,2 kN·m (x = 12 cm)
+r.Verificacoes[30].Codigo = KP24
+r.Verificacoes[30].Descricao = Momento negativo: armadura superior ≥ As,nec
 r.Verificacoes[30].Dica = 
 r.Verificacoes[30].Grupo = Protensão — Flexão (ELU)
 r.Verificacoes[30].Limite = ≥ 0,00 cm²
-r.Verificacoes[30].Mensagem = OK (KP22): Armadura passiva inferior ≥ As,nec (envoltória do ELU, construção e Md,mín): 1,57 cm² (x = 0 cm) (limite ≥ 0,00 cm²) (NBR 6118, 17.2.2 e 17.3.5.2.1).
-r.Verificacoes[30].Referencia = NBR 6118, 17.2.2 e 17.3.5.2.1
+r.Verificacoes[30].Mensagem = OK (KP24): Momento negativo: armadura superior ≥ As,nec: 9,42 cm² (x = 0 cm) (limite ≥ 0,00 cm²) (NBR 6118, 17.2.2).
+r.Verificacoes[30].Referencia = NBR 6118, 17.2.2
 r.Verificacoes[30].Ressalva = 
 r.Verificacoes[30].Selo = OK
 r.Verificacoes[30].Situacao = Ok
-r.Verificacoes[30].Solicitacao = Md = 0,0 kN·m (x = 0 cm)
-r.Verificacoes[30].Valor = 1,57 cm² (x = 0 cm)
-r.Verificacoes[31].Codigo = KP23
-r.Verificacoes[31].Descricao = Momento negativo: |MSd| ≤ MRd
+r.Verificacoes[30].Solicitacao = Md− = 0,0 kN·m
+r.Verificacoes[30].Valor = 9,42 cm² (x = 0 cm)
+r.Verificacoes[31].Codigo = KP25
+r.Verificacoes[31].Descricao = Ductilidade x/d (meio do vão)
 r.Verificacoes[31].Dica = 
 r.Verificacoes[31].Grupo = Protensão — Flexão (ELU)
-r.Verificacoes[31].Limite = ≤ 255,4 kN·m
-r.Verificacoes[31].Mensagem = OK (KP23): Momento negativo: |MSd| ≤ MRd: 0,2 kN·m (x = 12 cm) (limite ≤ 255,4 kN·m) (NBR 6118, 17.2.2).
-r.Verificacoes[31].Referencia = NBR 6118, 17.2.2
+r.Verificacoes[31].Limite = ≤ 0,450
+r.Verificacoes[31].Mensagem = OK (KP25): Ductilidade x/d (meio do vão): 0,262 (x = 500 cm) (limite ≤ 0,450) (NBR 6118, 14.6.4.3).
+r.Verificacoes[31].Referencia = NBR 6118, 14.6.4.3
 r.Verificacoes[31].Ressalva = 
 r.Verificacoes[31].Selo = OK
 r.Verificacoes[31].Situacao = Ok
-r.Verificacoes[31].Solicitacao = Md− = -0,2 kN·m (ligação semirrígida)
-r.Verificacoes[31].Valor = 0,2 kN·m (x = 12 cm)
-r.Verificacoes[32].Codigo = KP24
-r.Verificacoes[32].Descricao = Momento negativo: armadura superior ≥ As,nec
+r.Verificacoes[31].Solicitacao = Md = 388,2 kN·m
+r.Verificacoes[31].Valor = 0,262 (x = 500 cm)
+r.Verificacoes[32].Codigo = KP26
+r.Verificacoes[32].Descricao = VSd ≤ VRd2 (bielas, com a menor largura ao longo de d)
 r.Verificacoes[32].Dica = 
-r.Verificacoes[32].Grupo = Protensão — Flexão (ELU)
-r.Verificacoes[32].Limite = ≥ 0,00 cm²
-r.Verificacoes[32].Mensagem = OK (KP24): Momento negativo: armadura superior ≥ As,nec: 9,42 cm² (x = 0 cm) (limite ≥ 0,00 cm²) (NBR 6118, 17.2.2).
-r.Verificacoes[32].Referencia = NBR 6118, 17.2.2
+r.Verificacoes[32].Grupo = Protensão — Cisalhamento
+r.Verificacoes[32].Limite = ≤ 1235,4 kN
+r.Verificacoes[32].Mensagem = OK (KP26): VSd ≤ VRd2 (bielas, com a menor largura ao longo de d): 159,0 kN (x = 12 cm) (limite ≤ 1235,4 kN) (NBR 6118, 17.4.2.2).
+r.Verificacoes[32].Referencia = NBR 6118, 17.4.2.2
 r.Verificacoes[32].Ressalva = 
 r.Verificacoes[32].Selo = OK
 r.Verificacoes[32].Situacao = Ok
-r.Verificacoes[32].Solicitacao = Md− = 0,0 kN·m
-r.Verificacoes[32].Valor = 9,42 cm² (x = 0 cm)
-r.Verificacoes[33].Codigo = KP25
-r.Verificacoes[33].Descricao = Ductilidade x/d (meio do vão)
+r.Verificacoes[32].Solicitacao = Vd = 159,0 kN (envoltória, com o hiperestático da protensão)
+r.Verificacoes[32].Valor = 159,0 kN (x = 12 cm)
+r.Verificacoes[33].Codigo = KP28
+r.Verificacoes[33].Descricao = Flecha total no tempo infinito, quase permanente (para cima: contraflecha)
 r.Verificacoes[33].Dica = 
-r.Verificacoes[33].Grupo = Protensão — Flexão (ELU)
-r.Verificacoes[33].Limite = ≤ 0,450
-r.Verificacoes[33].Mensagem = OK (KP25): Ductilidade x/d (meio do vão): 0,262 (x = 500 cm) (limite ≤ 0,450) (NBR 6118, 14.6.4.3).
-r.Verificacoes[33].Referencia = NBR 6118, 14.6.4.3
+r.Verificacoes[33].Grupo = Protensão — Deformação
+r.Verificacoes[33].Limite = ≤ 3,91 cm
+r.Verificacoes[33].Mensagem = OK (KP28): Flecha total no tempo infinito, quase permanente (para cima: contraflecha): 0,08 cm (x = 160 cm) (limite ≤ 3,91 cm) (NBR 6118, 17.3.2 e Tabela 13.3).
+r.Verificacoes[33].Referencia = NBR 6118, 17.3.2 e Tabela 13.3
 r.Verificacoes[33].Ressalva = 
 r.Verificacoes[33].Selo = OK
 r.Verificacoes[33].Situacao = Ok
-r.Verificacoes[33].Solicitacao = Md = 388,2 kN·m
-r.Verificacoes[33].Valor = 0,262 (x = 500 cm)
-r.Verificacoes[34].Codigo = KP26
-r.Verificacoes[34].Descricao = VSd ≤ VRd2 (bielas, com a menor largura ao longo de d)
+r.Verificacoes[33].Solicitacao = PP + CP + ψ2·SC = 0,3·SC, com P∞; × (1 + φ) = 4,06
+r.Verificacoes[33].Valor = 0,08 cm (x = 160 cm)
+r.Verificacoes[34].Codigo = KP29
+r.Verificacoes[34].Descricao = Flecha da carga variável
 r.Verificacoes[34].Dica = 
-r.Verificacoes[34].Grupo = Protensão — Cisalhamento
-r.Verificacoes[34].Limite = ≤ 1235,4 kN
-r.Verificacoes[34].Mensagem = OK (KP26): VSd ≤ VRd2 (bielas, com a menor largura ao longo de d): 159,0 kN (x = 12 cm) (limite ≤ 1235,4 kN) (NBR 6118, 17.4.2.2).
-r.Verificacoes[34].Referencia = NBR 6118, 17.4.2.2
+r.Verificacoes[34].Grupo = Protensão — Deformação
+r.Verificacoes[34].Limite = ≤ 2,79 cm
+r.Verificacoes[34].Mensagem = OK (KP29): Flecha da carga variável: 0,35 cm (x = 500 cm) (limite ≤ 2,79 cm) (NBR 6118, Tabela 13.3).
+r.Verificacoes[34].Referencia = NBR 6118, Tabela 13.3
 r.Verificacoes[34].Ressalva = 
 r.Verificacoes[34].Selo = OK
 r.Verificacoes[34].Situacao = Ok
-r.Verificacoes[34].Solicitacao = Vd = 159,0 kN (envoltória, com o hiperestático da protensão)
-r.Verificacoes[34].Valor = 159,0 kN (x = 12 cm)
-r.Verificacoes[35].Codigo = KP28
-r.Verificacoes[35].Descricao = Flecha total no tempo infinito, quase permanente (para cima: contraflecha)
-r.Verificacoes[35].Dica = 
-r.Verificacoes[35].Grupo = Protensão — Deformação
-r.Verificacoes[35].Limite = ≤ 3,91 cm
-r.Verificacoes[35].Mensagem = OK (KP28): Flecha total no tempo infinito, quase permanente (para cima: contraflecha): 0,08 cm (x = 160 cm) (limite ≤ 3,91 cm) (NBR 6118, 17.3.2 e Tabela 13.3).
-r.Verificacoes[35].Referencia = NBR 6118, 17.3.2 e Tabela 13.3
+r.Verificacoes[34].Solicitacao = SC (característica)
+r.Verificacoes[34].Valor = 0,35 cm (x = 500 cm)
+r.Verificacoes[35].Codigo = KP30
+r.Verificacoes[35].Descricao = Fretagem nas pontas: armadura de introdução da força (estribos fechados em h/4)
+r.Verificacoes[35].Dica = Detalhar 2,34 cm² de estribos em 18 cm a partir de cada ponta (As = 0,04·Pi/fs, fs = 140 MPa).
+r.Verificacoes[35].Grupo = Protensão — Fretagem
+r.Verificacoes[35].Limite = estribos em h/4 = 18 cm de cada ponta
+r.Verificacoes[35].Mensagem = Conferir (KP30): Fretagem nas pontas: armadura de introdução da força (estribos fechados em h/4): 2,34 cm² (limite estribos em h/4 = 18 cm de cada ponta) (NBR 6118, 21.2.3). Detalhar 2,34 cm² de estribos em 18 cm a partir de cada ponta (As = 0,04·Pi/fs, fs = 140 MPa).
+r.Verificacoes[35].Referencia = NBR 6118, 21.2.3
 r.Verificacoes[35].Ressalva = 
-r.Verificacoes[35].Selo = OK
-r.Verificacoes[35].Situacao = Ok
-r.Verificacoes[35].Solicitacao = PP + CP + ψ2·SC = 0,3·SC, com P∞; × (1 + φ) = 4,06
-r.Verificacoes[35].Valor = 0,08 cm (x = 160 cm)
-r.Verificacoes[36].Codigo = KP29
-r.Verificacoes[36].Descricao = Flecha da carga variável
-r.Verificacoes[36].Dica = 
-r.Verificacoes[36].Grupo = Protensão — Deformação
-r.Verificacoes[36].Limite = ≤ 2,79 cm
-r.Verificacoes[36].Mensagem = OK (KP29): Flecha da carga variável: 0,35 cm (x = 500 cm) (limite ≤ 2,79 cm) (NBR 6118, Tabela 13.3).
-r.Verificacoes[36].Referencia = NBR 6118, Tabela 13.3
+r.Verificacoes[35].Selo = CONFERIR
+r.Verificacoes[35].Situacao = Conferir
+r.Verificacoes[35].Solicitacao = Pi = Σ n·Ap·σ1 = 820 kN (todas as cordoalhas, em cada ponta)
+r.Verificacoes[35].Valor = 2,34 cm²
+r.Verificacoes[36].Codigo = KP31
+r.Verificacoes[36].Descricao = Ancoragem no apoio direito: As que chega ao apoio ≥ (Rst − Fp)/fyd
+r.Verificacoes[36].Dica = Ponha grampos no apoio.
+r.Verificacoes[36].Grupo = Protensão — Ancoragem
+r.Verificacoes[36].Limite = ≥ 2,68 cm²
+r.Verificacoes[36].Mensagem = Não atende (KP31): Ancoragem no apoio direito: As que chega ao apoio ≥ (Rst − Fp)/fyd: 1,57 cm² (x = 989 cm) (limite ≥ 2,68 cm²) (NBR 6118, 18.3.2.4 b e 9.4.5). Ponha grampos no apoio.
+r.Verificacoes[36].Referencia = NBR 6118, 18.3.2.4 b e 9.4.5
 r.Verificacoes[36].Ressalva = 
-r.Verificacoes[36].Selo = OK
-r.Verificacoes[36].Situacao = Ok
-r.Verificacoes[36].Solicitacao = SC (característica)
-r.Verificacoes[36].Valor = 0,35 cm (x = 500 cm)
-r.Verificacoes[37].Codigo = KP30
-r.Verificacoes[37].Descricao = Fretagem nas pontas: armadura de introdução da força (estribos fechados em h/4)
-r.Verificacoes[37].Dica = Detalhar 2,34 cm² de estribos em 18 cm a partir de cada ponta (As = 0,04·Pi/fs, fs = 140 MPa).
-r.Verificacoes[37].Grupo = Protensão — Fretagem
-r.Verificacoes[37].Limite = estribos em h/4 = 18 cm de cada ponta
-r.Verificacoes[37].Mensagem = Conferir (KP30): Fretagem nas pontas: armadura de introdução da força (estribos fechados em h/4): 2,34 cm² (limite estribos em h/4 = 18 cm de cada ponta) (NBR 6118, 21.2.3). Detalhar 2,34 cm² de estribos em 18 cm a partir de cada ponta (As = 0,04·Pi/fs, fs = 140 MPa).
-r.Verificacoes[37].Referencia = NBR 6118, 21.2.3
+r.Verificacoes[36].Selo = NÃO ATENDE
+r.Verificacoes[36].Situacao = NaoAtende
+r.Verificacoes[36].Solicitacao = Rst = (aℓ/d)·Vd = 159,0 kN; cordoalhas aderentes ancoram Fp = 42,4 kN
+r.Verificacoes[36].Valor = 1,57 cm² (x = 989 cm)
+r.Verificacoes[37].Codigo = KP31
+r.Verificacoes[37].Descricao = Ancoragem no apoio esquerdo: As que chega ao apoio ≥ (Rst − Fp)/fyd
+r.Verificacoes[37].Dica = Ponha grampos no apoio.
+r.Verificacoes[37].Grupo = Protensão — Ancoragem
+r.Verificacoes[37].Limite = ≥ 2,68 cm²
+r.Verificacoes[37].Mensagem = Não atende (KP31): Ancoragem no apoio esquerdo: As que chega ao apoio ≥ (Rst − Fp)/fyd: 1,57 cm² (x = 12 cm) (limite ≥ 2,68 cm²) (NBR 6118, 18.3.2.4 b e 9.4.5). Ponha grampos no apoio.
+r.Verificacoes[37].Referencia = NBR 6118, 18.3.2.4 b e 9.4.5
 r.Verificacoes[37].Ressalva = 
-r.Verificacoes[37].Selo = CONFERIR
-r.Verificacoes[37].Situacao = Conferir
-r.Verificacoes[37].Solicitacao = Pi = Σ n·Ap·σ1 = 820 kN (todas as cordoalhas, em cada ponta)
-r.Verificacoes[37].Valor = 2,34 cm²
-r.Verificacoes[38].Codigo = KP31
-r.Verificacoes[38].Descricao = Ancoragem no apoio direito: As que chega ao apoio ≥ (Rst − Fp)/fyd
-r.Verificacoes[38].Dica = Ponha grampos no apoio.
-r.Verificacoes[38].Grupo = Protensão — Ancoragem
-r.Verificacoes[38].Limite = ≥ 2,68 cm²
-r.Verificacoes[38].Mensagem = Não atende (KP31): Ancoragem no apoio direito: As que chega ao apoio ≥ (Rst − Fp)/fyd: 1,57 cm² (x = 989 cm) (limite ≥ 2,68 cm²) (NBR 6118, 18.3.2.4 b e 9.4.5). Ponha grampos no apoio.
-r.Verificacoes[38].Referencia = NBR 6118, 18.3.2.4 b e 9.4.5
+r.Verificacoes[37].Selo = NÃO ATENDE
+r.Verificacoes[37].Situacao = NaoAtende
+r.Verificacoes[37].Solicitacao = Rst = (aℓ/d)·Vd = 159,0 kN; cordoalhas aderentes ancoram Fp = 42,4 kN
+r.Verificacoes[37].Valor = 1,57 cm² (x = 12 cm)
+r.Verificacoes[38].Codigo = KP32
+r.Verificacoes[38].Descricao = Ductilidade x/d no momento negativo
+r.Verificacoes[38].Dica = 
+r.Verificacoes[38].Grupo = Protensão — Flexão (ELU)
+r.Verificacoes[38].Limite = ≤ 0,450
+r.Verificacoes[38].Mensagem = OK (KP32): Ductilidade x/d no momento negativo: 0,151 (x = 12 cm) (limite ≤ 0,450) (NBR 6118, 14.6.4.3).
+r.Verificacoes[38].Referencia = NBR 6118, 14.6.4.3
 r.Verificacoes[38].Ressalva = 
-r.Verificacoes[38].Selo = NÃO ATENDE
-r.Verificacoes[38].Situacao = NaoAtende
-r.Verificacoes[38].Solicitacao = Rst = (aℓ/d)·Vd = 159,0 kN; cordoalhas aderentes ancoram Fp = 42,4 kN
-r.Verificacoes[38].Valor = 1,57 cm² (x = 989 cm)
-r.Verificacoes[39].Codigo = KP31
-r.Verificacoes[39].Descricao = Ancoragem no apoio esquerdo: As que chega ao apoio ≥ (Rst − Fp)/fyd
-r.Verificacoes[39].Dica = Ponha grampos no apoio.
-r.Verificacoes[39].Grupo = Protensão — Ancoragem
-r.Verificacoes[39].Limite = ≥ 2,68 cm²
-r.Verificacoes[39].Mensagem = Não atende (KP31): Ancoragem no apoio esquerdo: As que chega ao apoio ≥ (Rst − Fp)/fyd: 1,57 cm² (x = 12 cm) (limite ≥ 2,68 cm²) (NBR 6118, 18.3.2.4 b e 9.4.5). Ponha grampos no apoio.
-r.Verificacoes[39].Referencia = NBR 6118, 18.3.2.4 b e 9.4.5
+r.Verificacoes[38].Selo = OK
+r.Verificacoes[38].Situacao = Ok
+r.Verificacoes[38].Solicitacao = Md− = -0,2 kN·m
+r.Verificacoes[38].Valor = 0,151 (x = 12 cm)
+r.Verificacoes[39].Codigo = KP33
+r.Verificacoes[39].Descricao = Taxa mínima de armadura de flexão: As + Ap ≥ 0,15 %·Ac (meio do vão)
+r.Verificacoes[39].Dica = 
+r.Verificacoes[39].Grupo = Protensão — Flexão (ELU)
+r.Verificacoes[39].Limite = ≥ 3,15 cm²
+r.Verificacoes[39].Mensagem = OK (KP33): Taxa mínima de armadura de flexão: As + Ap ≥ 0,15 %·Ac (meio do vão): 7,49 cm² (x = 500 cm) (limite ≥ 3,15 cm²) (NBR 6118, 17.3.5.2.1).
+r.Verificacoes[39].Referencia = NBR 6118, 17.3.5.2.1
 r.Verificacoes[39].Ressalva = 
-r.Verificacoes[39].Selo = NÃO ATENDE
-r.Verificacoes[39].Situacao = NaoAtende
-r.Verificacoes[39].Solicitacao = Rst = (aℓ/d)·Vd = 159,0 kN; cordoalhas aderentes ancoram Fp = 42,4 kN
-r.Verificacoes[39].Valor = 1,57 cm² (x = 12 cm)
-r.Verificacoes[40].Codigo = KP32
-r.Verificacoes[40].Descricao = Ductilidade x/d no momento negativo
-r.Verificacoes[40].Dica = 
-r.Verificacoes[40].Grupo = Protensão — Flexão (ELU)
-r.Verificacoes[40].Limite = ≤ 0,450
-r.Verificacoes[40].Mensagem = OK (KP32): Ductilidade x/d no momento negativo: 0,151 (x = 12 cm) (limite ≤ 0,450) (NBR 6118, 14.6.4.3).
-r.Verificacoes[40].Referencia = NBR 6118, 14.6.4.3
-r.Verificacoes[40].Ressalva = 
-r.Verificacoes[40].Selo = OK
-r.Verificacoes[40].Situacao = Ok
-r.Verificacoes[40].Solicitacao = Md− = -0,2 kN·m
-r.Verificacoes[40].Valor = 0,151 (x = 12 cm)
-r.Verificacoes[41].Codigo = KP33
-r.Verificacoes[41].Descricao = Taxa mínima de armadura de flexão: As + Ap ≥ 0,15 %·Ac (meio do vão)
-r.Verificacoes[41].Dica = 
-r.Verificacoes[41].Grupo = Protensão — Flexão (ELU)
-r.Verificacoes[41].Limite = ≥ 3,15 cm²
-r.Verificacoes[41].Mensagem = OK (KP33): Taxa mínima de armadura de flexão: As + Ap ≥ 0,15 %·Ac (meio do vão): 7,49 cm² (x = 500 cm) (limite ≥ 3,15 cm²) (NBR 6118, 17.3.5.2.1).
-r.Verificacoes[41].Referencia = NBR 6118, 17.3.5.2.1
-r.Verificacoes[41].Ressalva = 
-r.Verificacoes[41].Selo = OK
-r.Verificacoes[41].Situacao = Ok
-r.Verificacoes[41].Solicitacao = As = 1,57 cm²; Ap = 5,92 cm² (cordoalhas aderentes abaixo do centro de gravidade); Ac = 2100 cm²
-r.Verificacoes[41].Valor = 7,49 cm² (x = 500 cm)
-r.Verificacoes.Count = 42
+r.Verificacoes[39].Selo = OK
+r.Verificacoes[39].Situacao = Ok
+r.Verificacoes[39].Solicitacao = As = 1,57 cm²; Ap = 5,92 cm² (cordoalhas aderentes abaixo do centro de gravidade); Ac = 2100 cm²
+r.Verificacoes[39].Valor = 7,49 cm² (x = 500 cm)
+r.Verificacoes.Count = 40
 r.Wk = 0
 r.XLn = 0
 r.XMdMax = 500

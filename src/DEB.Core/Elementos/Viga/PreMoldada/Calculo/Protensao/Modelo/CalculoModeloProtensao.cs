@@ -53,6 +53,8 @@ internal sealed partial class CalculoModeloProtensao
         limAtoC = -(c.Fck <= 50 ? 0.7 * c.Fckj : 0.7 * (1 - (c.Fckj - 50) / 200) * c.Fckj) * MPa; limAtoT = 1.2 * fctmj;
         lawB = new LeiConcreto(c.Fck, k.GamaC); lawL = new LeiConcreto(c.FckL, k.GamaC);
         ys = pas.YAs; csSup = pas.CsSup; AsMax = 0.04 * S.A;
+        // D73: a negativa na capa — cobrimento do topo + estribo + meia barra de ø10 (hipótese: a posição da armadura da capa não é dado de entrada)
+        csCapa = c.V.Numero("CobTopo") + (c.V.Numero("EstBitola") > 0 ? c.V.Numero("EstBitola") : 6.3) / 10 + 0.5;
     }
 
     /// <summary>Calcula o modelo, na ordem em que um passo depende do anterior.</summary>

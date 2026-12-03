@@ -214,10 +214,12 @@ public class VigaContasTests
         Perto(25, EstabilidadeLateral.Esbeltez(1000, 40));
         Perto(50, EstabilidadeLateral.Indice(1000, 80, 40));
         Assert.True(EstabilidadeLateral.Atende(1000, 80, 40));
-        // bf = 20: L/bf = 50 (no limite) e L·h/bf² = 200 → atende; h = 201 passa de 500; L = 1001 passa de 50
+        // bf = 20: L/bf = 50 (no limite) e L·h/bf² = 200 → atende; h = 201 passa de 500; L = 1002 passa de 50 (D73: a tolerância única
+        // de 0,1 % aceita L = 1001, L/bf = 50,05)
         Assert.True(EstabilidadeLateral.Atende(1000, 80, 20));
         Assert.False(EstabilidadeLateral.Atende(1000, 201, 20));
-        Assert.False(EstabilidadeLateral.Atende(1001, 80, 20));
+        Assert.True(EstabilidadeLateral.Atende(1001, 80, 20));
+        Assert.False(EstabilidadeLateral.Atende(1002, 80, 20));
     }
 
     // ---------------------------------------------------------------- tensões nas fases transitórias

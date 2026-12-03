@@ -58,7 +58,7 @@ internal static class PassoFlexaoObliqua
         r.Memoria.Add(m);
         r.AproveitamentoObliqua = ap;
         r.Verificacoes.Add(K("K36", "Flexão", "Flexão oblíqua no ELU (linha neutra inclinada, integração biaxial do polígono)",
-            $"|Md|/|MRd| = {N(ap, "0.00")}",
-            "≤ 1", ap > 1 + 1e-9, "NBR 6118, 17.2", dica: "Aumente a armadura inferior ou trave a viga lateralmente."));
+            $"|Md|/|MRd| = {VL(ap, 1, "0.00").V}",
+            "≤ 1", Excede(ap, 1), "NBR 6118, 17.2", dica: "Aumente a armadura inferior ou trave a viga lateralmente."));
     }
 }

@@ -44,8 +44,11 @@ public sealed class EstacaoCampo
     /// <summary>Estribo adotado na seção: bitola (mm), espaçamento (cm) e ramos.</summary>
     public double EstriboBitola, EstriboEsp;
     public int EstriboRamos;
-    /// <summary>Tirante superior do momento negativo (kN): demanda |Md−|/z e resistência (NaN = sem armadura na peça para ele).</summary>
-    public double FsSup, FsSupR;
+    /// <summary>
+    /// Tirante superior do momento negativo (kN): demanda |Md−|/z e resistência (NaN = sem armadura para ele); cota da armadura (cm, do fundo da
+    /// peça): a superior da peça ou, com capa, a negativa da ligação na capa (D73, item 7).
+    /// </summary>
+    public double FsSup, FsSupR, ZTiranteSup;
     /// <summary>Aproveitamentos (demanda/resistência): banzo, tirante, bielas (com a torção, 17.7.2.2), estribos e tirante superior.</summary>
     public double UsoBanzo, UsoTirante, UsoBiela, UsoEstribo, UsoTiranteSup = double.NaN;
 }
@@ -333,12 +336,25 @@ public static class CamposTensoesViga
             if (mn > 1e-9)
             {
                 e.MdNeg = -mn;
-                double asS = AsSupEm(p.X, out double phi);
-                double dn = c.H - c.CobTopo - c.BitolaEstriboCm - phi / 20;
+                double asS, dn;
+                if (c.Capa > 0)
+                {
+                    // D73 (item 7): com capa, a negativa da ligação é a armadura da capa — a área proposta na ponta (K22) e d do fundo da peça
+                    // até ela, compressão no fundo da peça (a conta do passo 5b)
+                    string lado = p.X <= c.L / 2 ? "esquerda" : "direita";
+                    asS = r.NegativasNaCapa.Where(q => q.Lado == lado).Select(q => q.AsNec).DefaultIfEmpty(0).First();
+                    dn = c.H + c.Capa - PassoNegativa.CobrimentoNaCapa(c);
+                }
+                else
+                {
+                    asS = AsSupEm(p.X, out double phi);
+                    dn = c.H - c.CobTopo - c.BitolaEstriboCm - phi / 20;
+                }
                 double zn = c.SecaoPeca.EstadoResistente(mat, Math.Max(asS, 1e-6), dn, topo: false).Z;
+                e.ZTiranteSup = dn;
                 e.FsSup = Decalado(mNeg, p.X, r.Al) * 100 / zn;
-                e.FsSupR = c.Capa > 0 ? double.NaN : asS * fyd;
-                e.UsoTiranteSup = double.IsNaN(e.FsSupR) ? double.NaN : e.FsSupR > 0 ? e.FsSup / e.FsSupR : 9;
+                e.FsSupR = asS * fyd;
+                e.UsoTiranteSup = e.FsSupR > 0 ? e.FsSup / e.FsSupR : 9;
             }
             cm.Estacoes.Add(e);
         }
@@ -360,7 +376,9 @@ public static class CamposTensoesViga
                          $"adotado: {cm.TextoEstribos}.");
         if (c.Capa > 0) cm.Hipoteses.Add($"2º estágio: fase final com a seção composta (capa/2º estágio de {N(c.Capa, "0.#")} cm; d com a capa), a do cálculo.");
         if (mNeg.Count > 0)
-            cm.Hipoteses.Add(c.Capa > 0 ? "Momento negativo: o tirante superior fica na capa (fora da peça, detalhe do capeamento) — só a força é mostrada."
+            cm.Hipoteses.Add(c.Capa > 0 ? "Momento negativo (ligação semirrígida): o tirante superior é a negativa da ligação na capa (D73) — a área proposta em cada ponta " +
+                                          $"(K22, a conferir no detalhe do capeamento), d = {N(c.H + c.Capa - PassoNegativa.CobrimentoNaCapa(c), "0.0")} cm do fundo da " +
+                                          "peça, compressão no fundo da peça; |Md−|/z decalado."
                                         : "Momento negativo (ligação semirrígida): tirante superior com as negativas da proposta (ou a superior existente), |Md−|/z decalado.");
         return cm;
     }
@@ -372,6 +390,8 @@ public static class CamposTensoesViga
         var r = c.R; var ct = m.Contas; var S = rp.Secao; var C = m.SecaoFinal;
         double hTot = C?.H ?? S.H, fyd = c.Fyd, fywd = c.Fywd;
         var cm = Base(c, m.Nome, true, hTot);
+        // D73 (A3.4): o cisalhamento da viga vale da face do recorte do dente para dentro (no dente, o modelo do dente)
+        cm.X0 = Math.Max(cm.X0, m.XIniCortante); cm.X1 = Math.Min(cm.X1, m.XFimCortante);
         cm.Fcd = ct?.Fcd ?? c.Fcd; cm.Alfav2 = ct?.Alfav2 ?? c.Alfav2; cm.Fcd2 = 0.6 * cm.Alfav2 * cm.Fcd;
         cm.TextoEstribos = r.ZonaPonta > 0
             ? $"ø{N(r.EstBitola, "0.#")} c/{N(r.EspPonta, "0.#")} ({r.RamosPonta} ramos) nas pontas e c/{N(r.EspVao, "0.#")} ({r.RamosVao} ramos) no vão"
@@ -455,20 +475,35 @@ public static class CamposTensoesViga
             e.Td = c.TdEm(x) / 100;
             e.UsoBiela = torcao ? TorcaoViga.InteracaoBielas(vd, m.VRd2[i], c.TdEm(x), r.TRd2 * 100) : e.SigmaCw / e.LimiteCw;
             e.Vc = m.Vc[i]; e.Vsw = Cisalhamento.AswPorCortante(vd, m.Vc[i], dSh, fywd) * 0.9 * dSh * fywd;
-            int ii = i;
+            // estribos: a MESMA conta da KP27 (D73: máx(mínimo; cortante + torção) + suspensão; Vc com M0 e o MSd,máx do semitramo)
+            var (aswV, aswMin) = ResultadoProtensao.AswParcelasDe(m, x);
             Estribos(c, e, vd, (nr, s) =>
             {
-                var q = PassoCisalhamento.EstribosComProtensaoEm(c, m.Asw[ii], x, nr, r.EstBitola, s);
-                return (q.Tem / 100, q.Cabe ? q.Nec / 100 : double.PositiveInfinity, 0, 0);
+                var q = PassoCisalhamento.EstribosComProtensaoEm(c, aswV, aswMin, x, nr, r.EstBitola, s);
+                return (q.Tem, q.Cabe ? q.Nec : double.PositiveInfinity, 0, 0);
             });
-            // negativo: tirante superior |MSd−| contra MRd− (KP23), com z ≈ 0,9·d− (só para desenhar a força)
             if (m.MSdNeg[i] < -1e-9)
             {
                 e.MdNeg = m.MSdNeg[i];
-                double dn = S.H - (rp.Passiva?.CsSup ?? 4), zn = 0.9 * dn;
-                e.FsSup = Decalado(mNeg, x, al) * 100 / zn;
-                e.FsSupR = m.MRdNeg != null ? m.MRdNeg[i] * 100 / zn : double.NaN;
-                e.UsoTiranteSup = double.IsNaN(e.FsSupR) ? double.NaN : e.FsSupR > 0 ? -m.MSdNeg[i] * 100 / zn / e.FsSupR : 9;
+                if (m.DNegativaCapa > 0)
+                {
+                    // D73 (item 7): com capa, a negativa da ligação na capa — a área proposta pela KP24 (a maior As,nec− dos x), d do fundo da
+                    // peça; uso = As,nec(x)/As proposta; z ≈ 0,9·d só para desenhar a força
+                    double asProp = m.AsNecNeg.Where(a => !double.IsNaN(a) && !double.IsInfinity(a)).DefaultIfEmpty(0).Max(), zn = 0.9 * m.DNegativaCapa;
+                    e.ZTiranteSup = m.DNegativaCapa;
+                    e.FsSup = Decalado(mNeg, x, al) * 100 / zn;
+                    e.FsSupR = asProp * fyd;
+                    e.UsoTiranteSup = asProp > 0 && !double.IsInfinity(m.AsNecNeg[i]) ? m.AsNecNeg[i] / asProp : 9;
+                }
+                else
+                {
+                    // sem capa: tirante superior |MSd−| contra MRd− (KP23), com z ≈ 0,9·d− (só para desenhar a força)
+                    double dn = S.H - (rp.Passiva?.CsSup ?? 4), zn = 0.9 * dn;
+                    e.ZTiranteSup = dn;
+                    e.FsSup = Decalado(mNeg, x, al) * 100 / zn;
+                    e.FsSupR = m.MRdNeg != null ? m.MRdNeg[i] * 100 / zn : double.NaN;
+                    e.UsoTiranteSup = double.IsNaN(e.FsSupR) ? double.NaN : e.FsSupR > 0 ? -m.MSdNeg[i] * 100 / zn / e.FsSupR : 9;
+                }
             }
             cm.Estacoes.Add(e);
         }
@@ -498,11 +533,14 @@ public static class CamposTensoesViga
                          "limitada pela ancoragem (9.4.5) — a resistência do tirante MRd/z cresce da ponta. Tirante com Md/z decalado de aℓ = d·Vd/(2·(Vd − Vc)) " +
                          "(17.4.2.2 c); no nó do apoio, Rst = (aℓ/d)·Vd contra Fp + As·fyd (18.3.2.4 b, KP31).");
         cm.Hipoteses.Add($"Alma: bielas a θ = 45° (modelo I), σcw = VSd/(bw·0,9d·sen θ·cos θ) contra fcd2 = 0,60·αv2·fcd = {N(cm.Fcd2 * 10, "0.00")} MPa — " +
-                         "σcw/fcd2 = VSd/VRd2 (KP26). Estribos: Vsw = VSd − Vc (Vc com M0, 17.4.2.2 b); Asw/s da protensão + torção + suspensão contra o adotado " +
-                         $"(KP27): {cm.TextoEstribos}.");
+                         "σcw/fcd2 = VSd/VRd2 (KP26). Estribos: Vsw = VSd − Vc (Vc com M0 e o MSd,máx do semitramo, 17.4.2.2 b); Asw/s = máx(mínimo; cortante + " +
+                         $"torção) + suspensão, a mesma conta da KP27, contra o adotado: {cm.TextoEstribos}. Alma só da face do recorte do dente para dentro (D73).");
         if (C != null && C.H > S.H + 1e-9) cm.Hipoteses.Add($"2º estágio: fase final com a seção composta (altura {N(C.H, "0.#")} cm), a do ELU do cálculo.");
         if (mNeg.Any(q => q.V > 1e-9))
-            cm.Hipoteses.Add("Momento negativo (semirrígido): tirante superior com |MSd−| e o MRd− do cálculo (KP23); o braço 0,9·d− é só para desenhar a força.");
+            cm.Hipoteses.Add(m.DNegativaCapa > 0
+                ? "Momento negativo (semirrígido): o tirante superior é a negativa da ligação na capa (D73), a área proposta pela KP24 (a conferir no detalhe do " +
+                  $"capeamento), d = {N(m.DNegativaCapa, "0.0")} cm do fundo da peça; uso = As,nec(x)/As proposta; o braço 0,9·d é só para desenhar a força."
+                : "Momento negativo (semirrígido): tirante superior com |MSd−| e o MRd− do cálculo (KP23); o braço 0,9·d− é só para desenhar a força.");
         return cm;
     }
 }

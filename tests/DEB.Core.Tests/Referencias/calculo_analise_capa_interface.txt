@@ -371,7 +371,8 @@ r.Memoria[0].Linhas[4] = Capa do 2º estágio (NBR 6118, 14.6.2.2): sem laje lat
 r.Memoria[0].Linhas[5] = Permanente adicional (digitada): g2 = 12,00 kN/m; variável: q = 15,00 kN/m.
 r.Memoria[0].Linhas[6] = Reações características usadas (da análise, o maior dos modelos; G = casos PP + CP, Q = caso SC): esquerda G = 45,0 kN, Q = 45,0 kN; direita G = 45,0 kN, Q = 45,0 kN.
 r.Memoria[0].Linhas[7] = Conferência pela estática da peça com as cargas desta lista (g1 + 2º estágio + g2 + aba): G = 46,5 kN (esquerda) e 46,5 kN (direita) — DIFERE da reação da análise: a diferença é carga que não está nos casos da análise (por exemplo, o peso do 2º estágio sobre a viga) ou o efeito da ligação; conferir.
-r.Memoria[0].Linhas.Count = 8
+r.Memoria[0].Linhas[8] = ATENÇÃO — Peso da laje antes da capa: a viga tem capa (2º estágio), o peso próprio da laje (PP,laje) está zerado e há carga permanente de laje (CP,laje = 10 kN/m). Pela sequência de construção, CP,laje atua na seção composta e na ligação; só PP,laje carrega a peça isolada antes da capa endurecer. Se a CP,laje inclui o peso da laje, ponha esse peso no campo PP,laje (deixe em CP,laje só o que vem depois da capa: revestimento, forro, alvenaria).
+r.Memoria[0].Linhas.Count = 9
 r.Memoria[0].Titulo = 1. Geometria, apoios e cargas (valores característicos)
 r.Memoria[1].Linhas[0] = γg = 1,4; γq = 1,4 (NBR 6118, Tabela 11.1).
 r.Memoria[1].Linhas[1] = Esforços da análise da viga (envoltória de: Rotulado); Md,mín = 0,0 kN·m (negativo das ligações).
@@ -431,6 +432,7 @@ r.Memoria[8].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
 r.Memoria.Count = 9
 r.ModelosAnalise = Rotulado
 r.Negativas.Count = 0
+r.NegativasNaCapa.Count = 0
 r.Pele.Item1 = 2
 r.Pele.Item2 = 10
 r.Proposta[Aba] = Sem aba
@@ -748,8 +750,8 @@ r.Verificacoes[13].Codigo = K34
 r.Verificacoes[13].Descricao = Limite da tensão na interface
 r.Verificacoes[13].Dica = 
 r.Verificacoes[13].Grupo = Cálculo — Capa
-r.Verificacoes[13].Limite = < 0,25·fcd = 7,14 MPa
-r.Verificacoes[13].Mensagem = OK (K34): Limite da tensão na interface: τsd = 0,477 MPa (limite < 0,25·fcd = 7,14 MPa) (NBR 9062, 6.3.3).
+r.Verificacoes[13].Limite = ≤ 0,25·fcd = 7,14 MPa
+r.Verificacoes[13].Mensagem = OK (K34): Limite da tensão na interface: τsd = 0,477 MPa (limite ≤ 0,25·fcd = 7,14 MPa) (NBR 9062, 6.3.3).
 r.Verificacoes[13].Referencia = NBR 9062, 6.3.3
 r.Verificacoes[13].Ressalva = 
 r.Verificacoes[13].Selo = OK

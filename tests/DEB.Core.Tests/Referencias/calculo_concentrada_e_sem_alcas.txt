@@ -793,6 +793,7 @@ r.Memoria[7].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
 r.Memoria.Count = 8
 r.ModelosAnalise = (null)
 r.Negativas.Count = 0
+r.NegativasNaCapa.Count = 0
 r.Pele.Item1 = 2
 r.Pele.Item2 = 10
 r.Proposta[Aba] = Sem aba

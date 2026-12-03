@@ -1185,10 +1185,11 @@ r.Memoria[7].Linhas[1] = Torção presa nos dois apoios (a ligação resiste a e
 r.Memoria[7].Linhas[2] = Seção vazada equivalente: he = 8,8 cm; Ae = 827,9 cm²; ue = 134,7 cm (17.5.1.4.1).
 r.Memoria[7].Linhas[3] = Bielas (θ = 45°, o mesmo do modelo I): TRd,2 = 0,5·αv2·fcd·Ae·he = 78,52 kN·m (17.5.1.5).
 r.Memoria[7].Linhas[4] = Cortante com torção (17.7.2.2): Vd/VRd2 + Td/TRd2 = 106,7/813,7 + 3,93/78,52 = 0,18 ≤ 1.
-r.Memoria[7].Linhas[5] = Estribos (17.5.1.6): A90/s = Td/(2·Ae·fywd) = 0,55 cm²/m por ramo; somado ao cortante (17.7.2.2): 1,60 cm²/m por ramo (2 ramos); ø6,3 c/10 = 3,12 cm²/m por ramo.
-r.Memoria[7].Linhas[6] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 0,55 cm²/m; mínima 0,2·fctm/fywk·he = 1,13 cm²/m → por face: topo e fundo 0,18 cm², laterais 0,58 cm² cada; total 1,53 cm².
-r.Memoria[7].Linhas[7] = No meio do Md máximo a torção vale 0,00 kN·m. A ligação no apoio deve resistir a Td = 3,93 kN·m (NBR 9062).
-r.Memoria[7].Linhas.Count = 8
+r.Memoria[7].Linhas[5] = Estribos (17.5.1.6): o estribo da peça (fechado, ganchos a 45°, 18.3.4); A90/s = Td/(2·Ae·fywd) = 0,55 cm²/m por ramo; somado ao cortante (17.7.2.2): 1,60 cm²/m por ramo (2 ramos); ø6,3 c/10 = 3,12 cm²/m por ramo.
+r.Memoria[7].Linhas[6] = Td dos estribos: este passo (K14, K15, K16) usa o Td no apoio, 3,93 kN·m — a reação que a ligação recebe, que soma a torção do trecho com aba além do eixo do apoio; o passo 5 (K6) e a KP27 usam o Td da seção logo depois do apoio, 3,73 kN·m, o que os estribos do vão recebem. Aqui fica a favor da segurança.
+r.Memoria[7].Linhas[7] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 0,55 cm²/m; mínima 0,2·fctm/fywk·he = 1,13 cm²/m → por face: topo e fundo 0,18 cm², laterais 0,58 cm² cada; total 1,53 cm².
+r.Memoria[7].Linhas[8] = No meio do Md máximo a torção vale 0,00 kN·m. A ligação no apoio deve resistir a Td = 3,93 kN·m (NBR 9062).
+r.Memoria[7].Linhas.Count = 9
 r.Memoria[7].Titulo = 10. Torção da seção — carga excêntrica (NBR 6118, 17.5.1, 17.7.2 e 18.3.4)
 r.Memoria[8].Linhas[0] = L/bf = 600/25 = 24,0 ≤ 50 e L·h/bf² = 600·60/25² = 58 ≤ 500 (peça sozinha, bf = largura do topo): atende.
 r.Memoria[8].Linhas.Count = 1
@@ -1196,6 +1197,7 @@ r.Memoria[8].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
 r.Memoria.Count = 9
 r.ModelosAnalise = (null)
 r.Negativas.Count = 0
+r.NegativasNaCapa.Count = 0
 r.Pele.Item1 = 2
 r.Pele.Item2 = 10
 r.Proposta[Aba] = Sem aba
@@ -1571,10 +1573,10 @@ r.Verificacoes[17].Solicitacao = Vd = 106,7 kN; Td = 3,93 kN·m
 r.Verificacoes[17].Valor = Td = 3,93 kN·m
 r.Verificacoes[18].Codigo = K20
 r.Verificacoes[18].Descricao = Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto
-r.Verificacoes[18].Dica = Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho).
+r.Verificacoes[18].Dica = O estribo da peça (fechado ou duplo) já sai com ganchos a 45° (ponta reta 5φt ≥ 5 cm, 9.4.6.1 a); confira a barra em cada canto e o gancho dos outros estribos da viga (dente, nervura, aba, ressalto), ainda de 90° no desenho.
 r.Verificacoes[18].Grupo = Cálculo — Torção
 r.Verificacoes[18].Limite = 18.3.4
-r.Verificacoes[18].Mensagem = Conferir (K20): Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto: detalhe da armação (limite 18.3.4) (NBR 6118, 18.3.4). Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho).
+r.Verificacoes[18].Mensagem = Conferir (K20): Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto: detalhe da armação (limite 18.3.4) (NBR 6118, 18.3.4). O estribo da peça (fechado ou duplo) já sai com ganchos a 45° (ponta reta 5φt ≥ 5 cm, 9.4.6.1 a); confira a barra em cada canto e o gancho dos outros estribos da viga (dente, nervura, aba, ressalto), ainda de 90° no desenho.
 r.Verificacoes[18].Referencia = NBR 6118, 18.3.4
 r.Verificacoes[18].Ressalva = 
 r.Verificacoes[18].Selo = CONFERIR

@@ -183,10 +183,63 @@ public class CamposTensoesVigaTests
                 if (it != null && anc.AsFalta <= 1e-9) Assert.True(e.UsoTirante <= 1 + 1e-9, $"{id}: KP31 atende e o tirante do apoio passa");
             }
         }
-        // estribos: o maior uso dos modelos = o KP27 (necessário/proposto), quando os ramos são 2 e o espaçamento não mudou depois dele
+        // estribos: a MESMA conta da KP27 (PassoCisalhamento.EstribosComProtensaoEm, D73 + D74) — o maior uso dos modelos = o KP27
+        // (necessário/proposto), com os ramos de cada zona; vale quando o espaçamento não mudou depois dele (a interface com a capa pode apertar)
+        // e o trecho desenhado começa na face do dente (sem dente desenhado pelo modelo de bielas)
         var kp27 = r.Verificacoes.FirstOrDefault(v => v.Codigo == "KP27");
-        if (kp27 != null && r.RamosPonta == 2 && r.RamosVao == 2 && r.Contexto.Capa <= 0 && mods.All(q => q.Dentes.Count == 0))
+        Assert.NotNull(kp27);
+        if (r.Contexto.EspPonta == r.EspPonta && r.Contexto.Capa <= 0 && mods.All(q => q.Dentes.Count == 0))
             Igual(kp27.Uso, mods.Max(q => q.UsoMax(e => e.UsoEstribo)), 1e-9, $"{id}: KP27");
+        // em cada seção, o necessário do campo é o da regra única com as parcelas do modelo (cortante com o Vc pelo semitramo, mínimo)
+        for (int k = 0; k < mods.Count; k++)
+            foreach (var e in mods[k].Estacoes.Where(q => !double.IsNaN(q.UsoEstribo) && q.UsoEstribo < 9))
+            {
+                var (cort, min) = ResultadoProtensao.AswParcelasDe(rp.Modelos[k], e.X);
+                Assert.True(e.AswNec >= Math.Max(cort, min) * 100 - 1e-9, $"{id} x = {e.X}: Asw,nec ≥ máx(mínimo; cortante)");
+            }
+        // a alma só da face do recorte do dente para dentro (D73)
+        for (int k = 0; k < mods.Count; k++)
+            Assert.All(mods[k].Estacoes, e => Assert.InRange(e.X, rp.Modelos[k].XIniCortante - 1e-6, rp.Modelos[k].XFimCortante + 1e-6));
+    }
+
+    /// <summary>
+    /// Negativa da ligação com capa (D73, item 7): o tirante do negativo do campo é a armadura proposta na capa — na armada, a área da K22 de
+    /// cada ponta; na protendida, a da KP24 — na cota da capa, e o uso no pico é 100 % (a área é a necessária).
+    /// </summary>
+    [Fact]
+    public void NegativaNaCapaComOTiranteDoCalculo()
+    {
+        // protendida com capa, semirrígida
+        var c = Viga("clareza"); var r = c.Calculo; var rp = r.Protensao;
+        var mods = CamposTensoesViga.Montar(r);
+        bool algum = false;
+        for (int k = 0; k < mods.Count; k++)
+        {
+            var m = rp.Modelos[k];
+            var neg = mods[k].Estacoes.Where(e => e.FsSup > 1e-9).ToList();
+            if (neg.Count == 0) continue;
+            algum = true;
+            Assert.True(m.DNegativaCapa > 0);
+            double asProp = m.AsNecNeg.Where(a => !double.IsNaN(a) && !double.IsInfinity(a)).Max();
+            Assert.All(neg, e => Assert.Equal(m.DNegativaCapa, e.ZTiranteSup, 9));
+            Assert.All(neg, e => Igual(asProp * r.Contexto.Fyd, e.FsSupR, 1e-12, "As proposta·fyd"));
+            Assert.All(neg, e => Assert.False(double.IsNaN(e.UsoTiranteSup)));
+            Assert.True(neg.Max(e => e.UsoTiranteSup) <= 1 + 1e-9);
+        }
+        Assert.True(algum, "a protendida semirrígida com capa tem negativo");
+        // armada com capa e ligação semirrígida: a K22 de cada ponta
+        var ra = Viga("ex8").Calculo;
+        Assert.True(ra.Contexto.Capa > 0 && ra.NegativasNaCapa.Count == 2, "ex8: armada com capa e negativa nas duas pontas");
+        var cma = CamposTensoesViga.Montar(ra).Single();
+        var nega = cma.Estacoes.Where(q => q.FsSup > 1e-9).ToList();
+        Assert.NotEmpty(nega);
+        foreach (var e in nega)
+        {
+            var nc = ra.NegativasNaCapa.Single(q => q.Lado == (e.X <= ra.L / 2 ? "esquerda" : "direita"));
+            Igual(nc.AsNec * ra.Contexto.Fyd, e.FsSupR, 1e-12, "ex8: K22·fyd");
+            Igual(nc.D, e.ZTiranteSup, 1e-9, "ex8: d da capa");
+        }
+        Assert.True(nega.Max(e => e.UsoTiranteSup) <= 1 + 1e-6, "ex8: a área da K22 dá conta do negativo");
     }
 
     [Fact]
