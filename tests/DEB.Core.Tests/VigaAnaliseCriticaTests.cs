@@ -140,6 +140,46 @@ public class VigaAnaliseCriticaTests
         Assert.Equal(avisa, calc.Memoria.Single(p => p.Titulo.StartsWith("1.")).Linhas.Any(l => l.Contains(AnaliseViga.InicioAvisoPesoLaje)));
     }
 
+    // ------------------------------------------------------------------ item 5: Vc com a protensão e o trecho do cisalhamento
+
+    [Fact]
+    public void Vc_ComProtensao_UsaOMSdMaximoDoSemitramo()
+    {
+        var ent = VigaProtensaoCalculoTests.Rotulada();
+        var r = VigaProtensaoCalculoTests.Rodar(VigaProtensaoCalculoTests.Viga("1|4|12.7|0|0|14"), ent);
+        var m = r.Modelos.Single(); var ct = m.Contas;
+        double meio = (m.Xa + m.Xb) / 2;
+        double maxE = Enumerable.Range(0, m.X.Length).Where(j => m.X[j] >= m.Xa - 1e-6 && m.X[j] <= meio + 1e-6).Max(j => m.MSd[j]) * 100;   // kN·cm
+        int i50 = Array.FindIndex(m.X, x => Math.Abs(x - 50) < 1e-6);
+        // perto do apoio o MSd da estação é pequeno; o do Vc é o maior do semitramo (17.4.2.2 b)
+        Assert.True(m.MSd[i50] * 100 < 0.5 * maxE);
+        Assert.Equal(maxE, ct.MSdVc[i50], 6);
+        Assert.Equal(Cisalhamento.VcComProtensao(m.Vc0[i50], m.M0[i50] * 100, maxE), m.Vc[i50], 6);
+        Assert.True(m.Vc[i50] < 2 * m.Vc0[i50] - 1);   // antes: Vc → 2·Vc0 perto do apoio
+    }
+
+    [Fact]
+    public void Cisalhamento_Protendida_ComecaNaFaceDoDente()
+    {
+        var v = Protendida(x => { x["H"] = "75"; x["ExtE"] = "DG 45x25"; x["ExtD"] = "DG 45x25"; });
+        var r = CalculoViga.Calcular(v, new CargasViga { G = 10, Q = 8 });
+        Assert.NotNull(r.Protensao);
+        foreach (var m in r.Protensao.Modelos)
+        {
+            Assert.Equal(25, m.XIniCortante, 6);
+            Assert.Equal(975, m.XFimCortante, 6);
+            Assert.InRange(m.XVSdSobreVRd2Max, 25 - 1e-6, 975 + 1e-6);
+        }
+        // KP26 e KP27 com x fora do dente
+        foreach (var cod in new[] { "KP26", "KP27" })
+        {
+            var q = r.Verificacoes.Single(k => k.Codigo == cod);
+            double xv = Numeros(q.Valor.Substring(q.Valor.IndexOf("x =", StringComparison.Ordinal)))[0];
+            Assert.InRange(xv, 25 - 0.5, 975 + 0.5);
+        }
+        Assert.Contains(r.Protensao.Memoria.Single(p => p.Titulo.StartsWith("P8.")).Linhas, l => l.Contains("face do recorte"));
+    }
+
     // ------------------------------------------------------------------ item 3: tolerância única
 
     [Fact]

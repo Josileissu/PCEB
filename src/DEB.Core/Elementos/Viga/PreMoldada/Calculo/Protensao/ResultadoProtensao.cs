@@ -265,6 +265,12 @@ public sealed class ProtensaoModelo
     public double XMRdSobreMSdMin { get; set; }
     public double VSdSobreVRd2Max { get; set; }
     public double XVSdSobreVRd2Max { get; set; }
+    /// <summary>
+    /// Trecho do cisalhamento da viga (cm, D73): das faces dos recortes dos dentes (sem dente, as pontas); dentro do dente vale o cálculo do
+    /// dente. KP26, KP27 e a pior seção do P8 ficam neste trecho.
+    /// </summary>
+    public double XIniCortante { get; set; }
+    public double XFimCortante { get; set; }
     /// <summary>Concretagem da capa (sem escoramento): MSd e MRd da seção pré-moldada (kN·m); null sem capa.</summary>
     public double[] MSdConstrucao { get; set; }
     public double[] MRdConstrucao { get; set; }

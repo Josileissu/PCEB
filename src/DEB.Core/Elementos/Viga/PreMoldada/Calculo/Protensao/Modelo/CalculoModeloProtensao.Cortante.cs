@@ -22,6 +22,10 @@ internal sealed partial class CalculoModeloProtensao
         ct.BwMedio = new double[n]; ct.SigmaDescomp = new double[n]; ct.MSdVc = new double[n]; ct.AswCortante = new double[n]; ct.AswMinimo = new double[n];
         ct.NegativoDomina = new bool[n];
         ct.Fctd = fctd; ct.Fcd = lawB.Fcd; ct.Alfav2 = av2; ct.RhoSwMin = rhoMin; ct.Fywd = fywd; ct.W0Base = C.WiB; ct.W0Topo = C.WsB; ct.AlturaTotal = C.H; ct.Usa08h = use08h;
+        // D73 (A3.2 da análise crítica): MSd,máx do Vc = o maior MSd do semitramo da estação (NBR 6118, 17.4.2.2 b: "MSd,máx é o momento
+        // fletor de cálculo máximo no trecho em análise, que pode ser tomado como o de maior valor no semitramo considerado"), do mesmo sinal
+        // que traciona a borda da estação; antes era o MSd da própria estação (perto do apoio MSd → 0 e Vc → 2·Vc0)
+        var (posE, posD, negE, negD) = MomentosDoSemitramo();
         for (int i = 0; i < n; i++)
         {
             double dd = use08h ? Math.Max(flexAt[i].DEff, 0.8 * C.H) : flexAt[i].DEff, bmin = LarguraMinima(dd);
@@ -30,20 +34,45 @@ internal sealed partial class CalculoModeloProtensao
             VRd2[i] = Cisalhamento.VRd2(av2, lawB.Fcd, bmin, dd);
             double vc0 = Cisalhamento.Vc0(fctd, bmin, dd);
             double sigBotP = 0.9 * (PInf[i] / A + PeInf[i] / S.Wi), sigTopP = 0.9 * (PInf[i] / A - PeInf[i] / S.Ws);
-            bool negDom = -MSdNeg[i] > MSd[i];
+            bool negDom = -MSdNeg[i] > MSd[i], esqSemi = x[i] <= (xa + xb) / 2;
             double M0 = Math.Max(0, negDom ? sigTopP * C.WsB : sigBotP * C.WiB);
-            Vc[i] = Cisalhamento.VcComProtensao(vc0, M0, negDom ? -MSdNeg[i] : MSd[i]);
+            double mSemi = negDom ? (esqSemi ? negE : negD) : (esqSemi ? posE : posD);
+            Vc[i] = Cisalhamento.VcComProtensao(vc0, M0, mSemi);
             Vc0s[i] = vc0; M0s[i] = M0 / 100;
             double aswV = Cisalhamento.AswPorCortante(VSd[i], Vc[i], dd, fywd), bwMed = LarguraMediaDaAlma(dd, bmin);
             Asw[i] = Math.Max(aswV, rhoMin * bwMed);
-            ct.BwMedio[i] = bwMed; ct.SigmaDescomp[i] = negDom ? sigTopP : sigBotP; ct.NegativoDomina[i] = negDom; ct.MSdVc[i] = negDom ? -MSdNeg[i] : MSd[i];
+            ct.BwMedio[i] = bwMed; ct.SigmaDescomp[i] = negDom ? sigTopP : sigBotP; ct.NegativoDomina[i] = negDom; ct.MSdVc[i] = mSemi;
             ct.AswCortante[i] = aswV; ct.AswMinimo[i] = rhoMin * bwMed;
         }
-        int iv = 0; for (int i = 1; i < n; i++) if (VSd[i] / VRd2[i] > VSd[iv] / VRd2[iv]) iv = i;
+        // D73 (A3.4): o cisalhamento da viga começa na face do recorte do dente (dentro do dente vale o cálculo do dente, NBR 9062 7.4)
+        m.XIniCortante = c.E != null && c.E.TemDente ? c.E.CompDente : 0;
+        m.XFimCortante = c.D != null && c.D.TemDente ? L - c.D.CompDente : L;
+        int iv = -1; for (int i = 0; i < n; i++) if (NaViga(i) && (iv < 0 || VSd[i] / VRd2[i] > VSd[iv] / VRd2[iv])) iv = i;
+        if (iv < 0) iv = 0;
         m.VSdSobreVRd2Max = VSd[iv] / VRd2[iv]; m.XVSdSobreVRd2Max = x[iv];
         m.ReacaoE = Reacao(ia, true); m.ReacaoD = Reacao(ib, false);
         m.VSd = VSd; m.VRd2 = VRd2; m.Vc = Vc; m.Asw = Asw.Select(a => a * 100).ToArray(); m.AlturaUtil = dSh; m.Bw = bwArr;
         m.Vc0 = Vc0s; m.M0 = M0s;
+    }
+
+    /// <summary>A estação está fora do dente: entre as faces dos recortes (D73; sem dente, a viga toda).</summary>
+    private bool NaViga(int i) => x[i] >= m.XIniCortante - 1e-6 && x[i] <= m.XFimCortante + 1e-6;
+
+    /// <summary>
+    /// O maior MSd positivo e o maior |MSd| negativo (kN·cm, ≥ 0) de cada semitramo, entre o eixo do apoio e o meio do vão (17.4.2.2 b). Os
+    /// MSd já trazem só o hiperestático da protensão, como pede a norma ("não se consideram os momentos isostáticos de protensão").
+    /// </summary>
+    private (double PosE, double PosD, double NegE, double NegD) MomentosDoSemitramo()
+    {
+        double meio = (xa + xb) / 2, posE = 0, posD = 0, negE = 0, negD = 0;
+        for (int i = 0; i < n; i++)
+        {
+            if (x[i] < xa - 1e-6 || x[i] > xb + 1e-6) continue;
+            double p = Math.Max(0, MSd[i]), q = Math.Max(0, -MSdNeg[i]);
+            if (x[i] <= meio + 1e-6) { posE = Math.Max(posE, p); negE = Math.Max(negE, q); }
+            if (x[i] >= meio - 1e-6) { posD = Math.Max(posD, p); negD = Math.Max(negD, q); }
+        }
+        return (posE, posD, negE, negD);
     }
 
     /// <summary>Menor largura da seção pré-moldada ao longo da altura útil (cm).</summary>

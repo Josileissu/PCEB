@@ -224,7 +224,8 @@ internal sealed partial class CalculoModeloProtensao
 
     private void VerificarCortante()
     {
-        int iV = Ext(VSd.Select((vv, i) => vv / VRd2[i]).ToArray(), true);
+        // D73: a pior seção fora do dente (a mesma do VSdSobreVRd2Max)
+        int iV = Array.IndexOf(x, m.XVSdSobreVRd2Max);
         Add("KP26", "Cisalhamento", "VSd ≤ VRd2 (bielas, com a menor largura ao longo de d)", VSd[iV], VRd2[iV], Ate(VSd[iV], VRd2[iV], true), "kN", iV, "≤", "NBR 6118, 17.4.2.2",
             $"Vd = {N(VSd[iV], "0.0")} kN (envoltória, com o hiperestático da protensão)", "Aumente a largura da alma.", "0.0");
     }

@@ -315,13 +315,17 @@ internal static class PassoAPassoProtensao
         var l = new List<BlocoConta>();
         int iV = EstacaoDe(m, "KP26");
         if (iV >= 0) l.Add(CortanteEm(m, iV, "maior VSd/VRd2"));
-        int iA = Enumerable.Range(0, m.X.Length).Where(j => m.X[j] >= m.Xa - 1e-6 && m.X[j] <= m.Xb + 1e-6).OrderByDescending(j => m.Asw[j]).ThenBy(j => j).FirstOrDefault();
+        // D73: entre os apoios e fora do dente (da face do recorte para dentro)
+        int iA = Enumerable.Range(0, m.X.Length).Where(j => m.X[j] >= Math.Max(m.Xa, m.XIniCortante) - 1e-6 && m.X[j] <= Math.Min(m.Xb, m.XFimCortante) + 1e-6)
+            .OrderByDescending(j => m.Asw[j]).ThenBy(j => j).FirstOrDefault();
         if (iA != iV && m.X.Length > 0 && !(iV >= 0 && Math.Abs(m.Asw[iA] - m.Asw[iV]) < 1e-4 * Math.Max(1, m.Asw[iV]) && Math.Abs(m.VSd[iA] - m.VSd[iV]) < 1e-4 * Math.Max(1, m.VSd[iV])))
             l.Add(CortanteEm(m, iA, "maior Asw/s entre os apoios"));
         // a seção a d do apoio esquerdo (a protensão já transferida entra no Vc pelo M0)
         double xd = m.Xa + m.AlturaUtil[m.IMeio];
+        bool noDente = xd < m.XIniCortante - 1e-6;   // D73: dentro do dente, a face do recorte
+        if (noDente) xd = m.XIniCortante;
         int iD = Enumerable.Range(0, m.X.Length).OrderBy(j => Math.Abs(m.X[j] - xd)).First();
-        if (iD != iV && iD != iA) l.Add(CortanteEm(m, iD, "a d do apoio esquerdo"));
+        if (iD != iV && iD != iA) l.Add(CortanteEm(m, iD, noDente ? "face do recorte do dente esquerdo" : "a d do apoio esquerdo"));
         return l;
     }
 
@@ -350,7 +354,7 @@ internal static class PassoAPassoProtensao
             .Com(q => Math.Max(0, q("σp") * q("W0") / 1000)).Ref("momento de descompressão, W0 da seção final"));
         b.Add(LinhaConta.De("Vc", "mín({Vc0}·(1 + {M0}/{MSd,máx}); 2·{Vc0})", m.Vc[i], "kN", "0.0").T("Vc0", m.Vc0[i], "kN", "0.00").T("M0", m.M0[i], "kN·m", "0.00")
             .T("MSd,máx", cm.MSdVc[i] / 100, "kN·m", "0.00").Com(q => Math.Min(2 * q("Vc0"), q("Vc0") * (1 + q("M0") / Math.Max(q("MSd,máx"), 1e-6))))
-            .Ref("NBR 6118, 17.4.2.2 b; MSd,máx da própria seção"));
+            .Ref("NBR 6118, 17.4.2.2 b; MSd,máx = o maior do semitramo da seção"));
         b.Add(LinhaConta.De("Asw/s (cortante)", "máx(0; {VSd} − {Vc})·1000/(0,9·{d}·{fywd})", cm.AswCortante[i] * 100, "cm²/m", "0.00")
             .T("VSd", m.VSd[i], "kN", "0.0").T("Vc", m.Vc[i], "kN", "0.0").T("d", d, "cm", "0.00").T("fywd", cm.Fywd * 10, "MPa", "0")
             .Com(q => Math.Max(0, q("VSd") - q("Vc")) * 1000 / (0.9 * q("d") * q("fywd"))));

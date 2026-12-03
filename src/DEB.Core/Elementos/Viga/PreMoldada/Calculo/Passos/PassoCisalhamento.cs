@@ -453,7 +453,9 @@ internal static class PassoCisalhamento
         double pior = double.PositiveInfinity, xPior = xa, tem = 0, nec = 0;
         int nPior = c.RamosPonta;
         (double Cort, double Min, double Tor, double Susp, double Extra) parc = default;
-        foreach (double xx in rp.Modelos[0].X.Where(q => q >= xa - 1e-6 && q <= xb + 1e-6))
+        // D73 (A3.4): entre os apoios e fora do dente — da face do recorte para dentro (no dente vale o passo 7)
+        double x0 = Math.Max(xa, c.ExtremidadeE.TemDente ? c.ExtremidadeE.CompDente : 0), x1 = Math.Min(xb, c.L - (c.ExtremidadeD.TemDente ? c.ExtremidadeD.CompDente : 0));
+        foreach (double xx in rp.Modelos[0].X.Where(q => q >= x0 - 1e-6 && q <= x1 + 1e-6))
         {
             // os ramos e o espaçamento da zona em x; D70: o estribo da nervura soma na seção composta (RamosNervura = 0 sem ele), com a
             // torção pelos dois estribos (passo 10)
