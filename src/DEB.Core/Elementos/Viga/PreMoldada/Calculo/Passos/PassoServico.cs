@@ -95,7 +95,7 @@ internal static class PassoServico
         double ieC = Flecha.Branson(mrC, g.Ma, icC, i2C);
         double f1 = q1.FlechaMeio(g.EcKn * ie1), f2 = q2.FlechaMeio(g.EcKn * ieC);
         r.FlechaImediata = f1 + f2;
-        m9.Linhas.Add($"Estágios (D57): 1º, a peça sozinha com g = {N(g1Est, "0.00")} kN/m → Ie = {N(ie1, "0")} cm⁴, f1 = {N(f1, "0.00")} cm; " +
+        m9.Linhas.Add($"Estágios: 1º, a peça sozinha com g = {N(g1Est, "0.00")} kN/m → Ie = {N(ie1, "0")} cm⁴, f1 = {N(f1, "0.00")} cm; " +
                       "2º, a composta com a capa " +
                       $"(Ic = {N(icC, "0")} cm⁴, x,II = {N(x2C, "0.0")} cm, Ie = {N(ieC, "0")} cm⁴) com o resto (CP + concentradas + ψ2·SC) → " +
                       $"f2 = {N(f2, "0.00")} cm; imediata = f1 + f2.");

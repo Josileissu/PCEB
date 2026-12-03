@@ -390,8 +390,9 @@ r.Memoria[0].Linhas[1] = Apoios: 15 cm da ponta esquerda e 15 cm da direita (eix
 r.Memoria[0].Linhas[2] = Peso próprio: volume 1,300 m³ × 25 kN/m³ / 6,00 m = g1 = 5,42 kN/m.
 r.Memoria[0].Linhas[3] = Permanente adicional (digitada): g2 = 0,00 kN/m; variável: q = 0,00 kN/m.
 r.Memoria[0].Linhas[4] = Concentrada em x = 300 cm: G = 120 kN, Q = 40 kN.
-r.Memoria[0].Linhas[5] = Reações características: esquerda G = 76,3 kN, Q = 20,0 kN; direita G = 76,3 kN, Q = 20,0 kN.
-r.Memoria[0].Linhas.Count = 6
+r.Memoria[0].Linhas[5] = Reações características usadas (da análise, o maior dos modelos; G = casos PP + CP, Q = caso SC): esquerda G = 76,3 kN, Q = 20,0 kN; direita G = 76,2 kN, Q = 20,0 kN.
+r.Memoria[0].Linhas[6] = Conferência pela estática da peça com as cargas desta lista (g1 + g2 + aba): G = 76,3 kN (esquerda) e 76,3 kN (direita).
+r.Memoria[0].Linhas.Count = 7
 r.Memoria[0].Titulo = 1. Geometria, apoios e cargas (valores característicos)
 r.Memoria[1].Linhas[0] = γg = 1,4; γq = 1,4 (NBR 6118, Tabela 11.1).
 r.Memoria[1].Linhas[1] = Esforços da análise da viga (envoltória de: Rotulado + Semirrígido (αR = 0,1)); Md,mín = -31,9 kN·m (negativo das ligações).
@@ -415,11 +416,15 @@ r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[4].Linhas[0] = d = 65,6 cm; αv2 = 1 − fck/250 = 0,840; VRd2 = 0,27·αv2·fcd·b·d = 1275,7 kN; Vd,máx = 133,6 kN (Vd/VRd2 = 0,10).
 r.Memoria[4].Linhas[1] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,754·30·65,6/10 = 207,2 kN (flexão simples, 17.4.2.2 b).
 r.Memoria[4].Linhas[2] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % → 4,21 cm²/m.
-r.Memoria[4].Linhas[3] = Na ponta: Asw/s = 4,21 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 6,23 cm²/m).
-r.Memoria[4].Linhas[4] = No vão: ø6,3 c/12,5 (2 ramos = 4,99 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
-r.Memoria[4].Linhas[5] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
-r.Memoria[4].Linhas[6] = VRd3 = Vc + Vsw: pontas 367,3 kN, vão 335,3 kN. Decalagem do diagrama de Md: aℓ = 65,6 cm (17.4.2.2 c).
-r.Memoria[4].Linhas.Count = 7
+r.Memoria[4].Linhas[3] = Na ponta que governa (esquerda), passo a passo:
+r.Memoria[4].Linhas[4] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 133,6 − 207,2)/(0,9 × 65,6 × 435/10) × 100 = 0,00 cm²/m (Vd ≤ Vc: o concreto resiste sozinho);
+r.Memoria[4].Linhas[5] =   → cortante = 0,00 cm²/m; mínimo ρsw·bw = 4,21 cm²/m (17.4.1.1.1) → vale o maior: 4,21 cm²/m;
+r.Memoria[4].Linhas[6] =   → Asw/s,nec na ponta = 4,21 cm²/m.
+r.Memoria[4].Linhas[7] = Na ponta: Asw/s,nec = 4,21 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,312/10 × 100 = 6,23 cm²/m ≥ 4,21).
+r.Memoria[4].Linhas[8] = No vão: ø6,3 c/12,5 (2 ramos = 4,99 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
+r.Memoria[4].Linhas[9] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
+r.Memoria[4].Linhas[10] = VRd3 = Vc + Vsw: pontas 367,3 kN, vão 335,3 kN. Decalagem do diagrama de Md: aℓ = 65,6 cm (17.4.2.2 c).
+r.Memoria[4].Linhas.Count = 11
 r.Memoria[4].Titulo = 5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)
 r.Memoria[5].Linhas[0] = Ponta esquerda: Md− = -31,9 kN·m em x = 15 cm (envoltória: Rotulado + Semirrígido (αR = 0,1)); As,nec = 1,11 cm² ≤ superior existente 1,57 cm² → sem negativa adicional (a superior resiste; só ancoragem, se precisar).
 r.Memoria[5].Linhas[1] = Ponta direita: Md− = -31,9 kN·m em x = 585 cm (envoltória: Rotulado + Semirrígido (αR = 0,1)); As,nec = 1,11 cm² ≤ superior existente 1,57 cm² → sem negativa adicional (a superior resiste; só ancoragem, se precisar).

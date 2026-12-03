@@ -1129,7 +1129,7 @@ r.MRd = 184.553734
 r.MdMax = 151.6725
 r.MdMin = 0
 r.Memoria[0].Linhas[0] = Seção 25 × 60 cm; comprimento L = 600 cm.
-r.Memoria[0].Linhas[1] = Seção como polígono (D57): L: bw = 25, h = 60, hf = 15, ba = 20; A = 1800 cm², CG a 26,3 cm do fundo, I = 582188 cm⁴ (integração no contorno); a flexão integra o bloco comprimido nas larguras b(z) (NBR 6118, 17.2.2).
+r.Memoria[0].Linhas[1] = Seção como polígono: L: bw = 25, h = 60, hf = 15, ba = 20; A = 1800 cm², CG a 26,3 cm do fundo, I = 582188 cm⁴ (integração no contorno); a flexão integra o bloco comprimido nas larguras b(z) (NBR 6118, 17.2.2).
 r.Memoria[0].Linhas[2] = Apoios: 15 cm da ponta esquerda e 15 cm da direita (digitados) → vão de cálculo ℓ = 570 cm.
 r.Memoria[0].Linhas[3] = Peso próprio: volume 0,900 m³ × 25 kN/m³ / 6,00 m = g1 = 3,75 kN/m.
 r.Memoria[0].Linhas[4] = Permanente adicional (digitada): g2 = 15,00 kN/m; variável: q = 8,00 kN/m.
@@ -1154,15 +1154,20 @@ r.Memoria[3].Linhas[1] = Momento negativo nas alças: Md− = 4,91 kN·m → As,
 r.Memoria[3].Linhas[2] = Superior do padrão: 1,57 cm² ≥ 0,2 cm² — mantida.
 r.Memoria[3].Linhas.Count = 3
 r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
-r.Memoria[4].Linhas[0] = bw = 25,0 cm: a menor largura do polígono entre a linha neutra (x = 6,7 cm do topo) e a armadura tracionada (D57).
+r.Memoria[4].Linhas[0] = bw = 25,0 cm: a menor largura do polígono entre a linha neutra (x = 6,7 cm do topo) e a armadura tracionada.
 r.Memoria[4].Linhas[1] = d = 56,1 cm; αv2 = 1 − fck/250 = 0,860; VRd2 = 0,27·αv2·fcd·b·d = 813,7 kN; Vd,máx = 106,7 kN (Vd/VRd2 = 0,13).
 r.Memoria[4].Linhas[2] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,605·25·56,1/10 = 135,0 kN (flexão simples, 17.4.2.2 b).
 r.Memoria[4].Linhas[3] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,128 % → 3,21 cm²/m.
-r.Memoria[4].Linhas[4] = Na ponta: Asw/s = 3,21 cm²/m (cortante 3,21 + torção 2 × 0,52, passo 10) → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 6,23 cm²/m).
-r.Memoria[4].Linhas[5] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
-r.Memoria[4].Linhas[6] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
-r.Memoria[4].Linhas[7] = VRd3 = Vc + Vsw: pontas 271,8 kN, vão 226,2 kN. Decalagem do diagrama de Md: aℓ = 56,1 cm (17.4.2.2 c).
-r.Memoria[4].Linhas.Count = 8
+r.Memoria[4].Linhas[4] = Na ponta que governa (esquerda), passo a passo:
+r.Memoria[4].Linhas[5] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 106,7 − 135,0)/(0,9 × 56,1 × 435/10) × 100 = 0,00 cm²/m (Vd ≤ Vc: o concreto resiste sozinho);
+r.Memoria[4].Linhas[6] =   → torção: 2 ramos × A90/s = 2 × 0,52 = 1,04 cm²/m (A90 do passo 10, por ramo);
+r.Memoria[4].Linhas[7] =   → cortante + torção = 1,04 cm²/m; mínimo ρsw·bw = 3,21 cm²/m (17.4.1.1.1) → vale o maior: 3,21 cm²/m;
+r.Memoria[4].Linhas[8] =   → Asw/s,nec na ponta = 3,21 cm²/m.
+r.Memoria[4].Linhas[9] = Na ponta: Asw/s,nec = 3,21 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,312/10 × 100 = 6,23 cm²/m ≥ 3,21).
+r.Memoria[4].Linhas[10] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
+r.Memoria[4].Linhas[11] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
+r.Memoria[4].Linhas[12] = VRd3 = Vc + Vsw: pontas 271,8 kN, vão 226,2 kN. Decalagem do diagrama de Md: aℓ = 56,1 cm (17.4.2.2 c).
+r.Memoria[4].Linhas.Count = 13
 r.Memoria[4].Titulo = 5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)
 r.Memoria[5].Linhas[0] = Ponta esquerda: aℓ = 56,1 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 2,45 cm²; chegam 8,04 cm² (toda a inferior).
 r.Memoria[5].Linhas[1] = Ponta direita: aℓ = 56,1 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 2,45 cm²; chegam 8,04 cm² (toda a inferior).
@@ -1175,7 +1180,7 @@ r.Memoria[6].Linhas[3] = Frequente (ψ1 = 0,4): Md,ser = 88,9 kN·m; σs = αe·
 r.Memoria[6].Linhas[4] = wk = mín(φ/(12,5η1)·σs/Es·3σs/fctm; φ/(12,5η1)·σs/Es·(4/ρr + 45)) = mín(0,125; 0,242) = 0,125 mm.
 r.Memoria[6].Linhas.Count = 5
 r.Memoria[6].Titulo = 9. Estados-limite de serviço (NBR 6118, 17.3)
-r.Memoria[7].Linhas[0] = Torção da seção (D57): as cargas verticais distribuídas pelo CG (γg·g + γq·q = 37,45 kN/m) com e = 3,8 cm do CG (y = 16,3) ao centro de torção do polígono (y = 12,5; paredes delgadas pelas partes da seção) → mt = 1,404 kN·cm/cm; seção composta de retângulos (17.5.1.4.2): alma 25 × 60 → 93 %; aba 20 × 15 → 7 %; a alma (estribos da viga) leva 93 % de Td.
+r.Memoria[7].Linhas[0] = Torção da seção: as cargas verticais distribuídas pelo CG (γg·g + γq·q = 37,45 kN/m) com e = 3,8 cm do CG (y = 16,3) ao centro de torção do polígono (y = 12,5; paredes delgadas pelas partes da seção) → mt = 1,404 kN·cm/cm; seção composta de retângulos (17.5.1.4.2): alma 25 × 60 → 93 %; aba 20 × 15 → 7 %; a alma (estribos da viga) leva 93 % de Td.
 r.Memoria[7].Linhas[1] = Torção presa nos dois apoios (a ligação resiste a ela): Td = 3,93 kN·m no apoio esquerdo e 3,93 kN·m no direito, diminuindo até o meio do vão.
 r.Memoria[7].Linhas[2] = Seção vazada equivalente: he = 8,8 cm; Ae = 827,9 cm²; ue = 134,7 cm (17.5.1.4.1).
 r.Memoria[7].Linhas[3] = Bielas (θ = 45°, o mesmo do modelo I): TRd,2 = 0,5·αv2·fcd·Ae·he = 78,52 kN·m (17.5.1.5).

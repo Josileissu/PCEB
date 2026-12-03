@@ -727,7 +727,7 @@ r.MRd = 451.607974
 r.MdMax = 450.765
 r.MdMin = 0
 r.Memoria[0].Linhas[0] = Seção 20 × 60 cm + capa de 10 cm (2º estágio); comprimento L = 1000 cm.
-r.Memoria[0].Linhas[1] = Seção como polígono (D57): I: alma 12, mesa superior 40 × 12 + mísula 8, inferior 40 × 18 + mísula 8, h = 140; A = 2744 cm², CG a 66,9 cm do fundo, I = 6602826 cm⁴ (integração no contorno); a flexão integra o bloco comprimido nas larguras b(z) (NBR 6118, 17.2.2).
+r.Memoria[0].Linhas[1] = Seção como polígono: I: alma 12, mesa superior 40 × 12 + mísula 8, inferior 40 × 18 + mísula 8, h = 140; A = 2744 cm², CG a 66,9 cm do fundo, I = 6602826 cm⁴ (integração no contorno); a flexão integra o bloco comprimido nas larguras b(z) (NBR 6118, 17.2.2).
 r.Memoria[0].Linhas[2] = Apoios: 11,5 cm da ponta esquerda e 11,5 cm da direita (eixo do pino; sem pino, meio do dente; ponta reta, 10 cm) → vão de cálculo ℓ = 977 cm.
 r.Memoria[0].Linhas[3] = Peso próprio: volume 1,200 m³ × 25 kN/m³ / 10,00 m = g1 = 3,00 kN/m.
 r.Memoria[0].Linhas[4] = Capa sobre a viga: 0,20 × 0,10 m × 25 kN/m³ = 1,00 kN/m.
@@ -756,16 +756,21 @@ r.Memoria[3].Linhas[1] = Momento negativo nas alças: Md− = 10,92 kN·m → As
 r.Memoria[3].Linhas[2] = Viga com 2º estágio: a peça leva só o porta-estribo (0,62 cm²) — a superior vai no capeamento.
 r.Memoria[3].Linhas.Count = 3
 r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
-r.Memoria[4].Linhas[0] = bw = 12,0 cm: a menor largura do polígono entre a linha neutra (x = 1,7 cm do topo) e a armadura tracionada (D57).
+r.Memoria[4].Linhas[0] = bw = 12,0 cm: a menor largura do polígono entre a linha neutra (x = 1,7 cm do topo) e a armadura tracionada.
 r.Memoria[4].Linhas[1] = d = 65,3 cm; αv2 = 1 − fck/250 = 0,840; VRd2 = 0,27·αv2·fcd·b·d = 507,5 kN; Vd,máx = 184,7 kN (Vd/VRd2 = 0,36).
 r.Memoria[4].Linhas[2] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,754·12·65,3/10 = 82,4 kN (flexão simples, 17.4.2.2 b).
-r.Memoria[4].Linhas[3] = 2º estágio (D62): d = d da peça 55,3 + capa 10 = 65,3 cm com todas as cargas. Fase transitória (capa fresca, peça sozinha): g = PP 3,00 + capa 1,00 + laje 0,00 = 4,00 kN/m → Vd = 27,4 kN; d = 55,3 cm, VRd2 = 429,8 kN, Vc = 69,8 kN, Asw/s = 1,68 cm²/m na ponta. Os estribos atendem às duas fases.
+r.Memoria[4].Linhas[3] = 2º estágio: d = d da peça 55,3 + capa 10 = 65,3 cm com todas as cargas. Fase transitória (capa fresca, peça sozinha): g = PP 3,00 + capa 1,00 + laje 0,00 = 4,00 kN/m → Vd = 27,4 kN; d = 55,3 cm, VRd2 = 429,8 kN, Vc = 69,8 kN, Asw/s = 1,68 cm²/m na ponta. Os estribos atendem às duas fases.
 r.Memoria[4].Linhas[4] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % → 1,68 cm²/m.
-r.Memoria[4].Linhas[5] = Na ponta: Asw/s = 4,00 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 6,23 cm²/m).
-r.Memoria[4].Linhas[6] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
-r.Memoria[4].Linhas[7] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
-r.Memoria[4].Linhas[8] = VRd3 = Vc + Vsw: pontas 241,7 kN, vão 188,6 kN. Decalagem do diagrama de Md: aℓ = 59,0 cm (17.4.2.2 c).
-r.Memoria[4].Linhas.Count = 9
+r.Memoria[4].Linhas[5] = Na ponta que governa (esquerda, fase final com a capa), passo a passo:
+r.Memoria[4].Linhas[6] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 184,7 − 82,4)/(0,9 × 65,3 × 435/10) × 100 = 4,00 cm²/m;
+r.Memoria[4].Linhas[7] =   → cortante = 4,00 cm²/m; mínimo ρsw·bw = 1,68 cm²/m (17.4.1.1.1) → vale o maior: 4,00 cm²/m;
+r.Memoria[4].Linhas[8] =   → Asw/s,nec na ponta = 4,00 cm²/m (o maior entre a fase final, 4,00, e a transitória, 1,68).
+r.Memoria[4].Linhas[9] = Na ponta: Asw/s,nec = 4,00 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,312/10 × 100 = 6,23 cm²/m ≥ 4,00).
+r.Memoria[4].Linhas[10] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
+r.Memoria[4].Linhas[11] = Com a capa, a interface viga–capa (passo 11) pode apertar o espaçamento dos estribos; o valor final é o do passo 11 e do resumo da armadura.
+r.Memoria[4].Linhas[12] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
+r.Memoria[4].Linhas[13] = VRd3 = Vc + Vsw: pontas 241,7 kN, vão 188,6 kN. Decalagem do diagrama de Md: aℓ = 59,0 cm (17.4.2.2 c).
+r.Memoria[4].Linhas.Count = 14
 r.Memoria[4].Titulo = 5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)
 r.Memoria[5].Linhas[0] = Ponta esquerda: aℓ = 59,0 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 3,84 cm²; chegam 16,08 cm² (toda a inferior).
 r.Memoria[5].Linhas[1] = Ponta direita: aℓ = 59,0 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 3,84 cm²; chegam 16,08 cm² (toda a inferior).
@@ -779,7 +784,7 @@ r.Memoria[6].Linhas.Count = 4
 r.Memoria[6].Titulo = 9. Estados-limite de serviço (NBR 6118, 17.3)
 r.Memoria[7].Linhas[0] = Md do 2º estágio (γg·CP + γq·SC) = 384,0 kN·m em x = 500 cm; z = 0,9·d = 0,9·65,3 = 58,7 cm → Fmd = Md/z = 653,7 kN (compressão na capa).
 r.Memoria[7].Linhas[1] = av = 489 cm (do momento nulo ao máximo); b = 40 cm → τsd = Fmd/(av·b) = 0,335 MPa.
-r.Memoria[7].Linhas[2] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos ø6,3 c/15 atravessando (2 ramos, As/(b·s) = 0,10 %, βs e βc da Tabela 10) → τRd = βs·As·fyd/(b·s) + βc·fctd = 0,385 MPa; limite 0,25·fcd = 7,14 MPa.
+r.Memoria[7].Linhas[2] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos ø6,3 c/15 atravessando (2 ramos, ρ = As/(b·s) = 2 × 0,312/(40 × 15) = 0,104 %) → Tabela 10, interpolando entre 0,2 % (βs = 0; βc = 0,3) e 0,5 % (βs = 0,9; βc = 0,6): βs = 0,000, βc = 0,300 → τRd = βs·ρ·fyd + βc·fctd = 0,000 × 0,00104 × 434,8 + 0,300 × 1,282 = 0,385 MPa; limite 0,25·fcd = 7,14 MPa.
 r.Memoria[7].Linhas.Count = 3
 r.Memoria[7].Titulo = 11. Ligação viga–capa: cisalhamento na interface (NBR 9062, 6.3.3 a 6.3.5)
 r.Memoria[8].Linhas[0] = L/bf = 1000/40 = 25,0 ≤ 50 e L·h/bf² = 1000·60/40² = 38 ≤ 500 (peça sozinha, bf = largura do topo): atende.

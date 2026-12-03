@@ -17,6 +17,11 @@ internal sealed partial class CalculoModeloProtensao
         double av2 = Cisalhamento.Alfav2(c.Fck), rhoMin = 0.2 * c.Fctm / c.Fywk;
         VSd = new double[n]; VRd2 = new double[n]; Vc = new double[n]; dSh = new double[n];
         double[] Asw = new double[n], bwArr = new double[n], Vc0s = new double[n], M0s = new double[n];
+        // termos para o passo a passo (D71), das mesmas variáveis
+        var ct = m.Contas;
+        ct.BwMedio = new double[n]; ct.SigmaDescomp = new double[n]; ct.MSdVc = new double[n]; ct.AswCortante = new double[n]; ct.AswMinimo = new double[n];
+        ct.NegativoDomina = new bool[n];
+        ct.Fctd = fctd; ct.Fcd = lawB.Fcd; ct.Alfav2 = av2; ct.RhoSwMin = rhoMin; ct.Fywd = fywd; ct.W0Base = C.WiB; ct.W0Topo = C.WsB; ct.AlturaTotal = C.H; ct.Usa08h = use08h;
         for (int i = 0; i < n; i++)
         {
             double dd = use08h ? Math.Max(flexAt[i].DEff, 0.8 * C.H) : flexAt[i].DEff, bmin = LarguraMinima(dd);
@@ -29,7 +34,10 @@ internal sealed partial class CalculoModeloProtensao
             double M0 = Math.Max(0, negDom ? sigTopP * C.WsB : sigBotP * C.WiB);
             Vc[i] = Cisalhamento.VcComProtensao(vc0, M0, negDom ? -MSdNeg[i] : MSd[i]);
             Vc0s[i] = vc0; M0s[i] = M0 / 100;
-            Asw[i] = Math.Max(Cisalhamento.AswPorCortante(VSd[i], Vc[i], dd, fywd), rhoMin * LarguraMediaDaAlma(dd, bmin));
+            double aswV = Cisalhamento.AswPorCortante(VSd[i], Vc[i], dd, fywd), bwMed = LarguraMediaDaAlma(dd, bmin);
+            Asw[i] = Math.Max(aswV, rhoMin * bwMed);
+            ct.BwMedio[i] = bwMed; ct.SigmaDescomp[i] = negDom ? sigTopP : sigBotP; ct.NegativoDomina[i] = negDom; ct.MSdVc[i] = negDom ? -MSdNeg[i] : MSd[i];
+            ct.AswCortante[i] = aswV; ct.AswMinimo[i] = rhoMin * bwMed;
         }
         int iv = 0; for (int i = 1; i < n; i++) if (VSd[i] / VRd2[i] > VSd[iv] / VRd2[iv]) iv = i;
         m.VSdSobreVRd2Max = VSd[iv] / VRd2[iv]; m.XVSdSobreVRd2Max = x[iv];

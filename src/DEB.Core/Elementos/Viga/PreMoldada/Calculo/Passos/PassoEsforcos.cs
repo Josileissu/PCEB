@@ -52,7 +52,7 @@ internal static class PassoEsforcos
                       "(no eixo do apoio, sem a redução de 17.4.1.2.1, a favor da segurança).");
         if (c.Capa > 0 && !c.Estagios) m2.Linhas.Add($"1º estágio (peça sozinha, todas as permanentes): Md,1 = {N(MdG1, "0.0")} kN·m.");
         if (c.Estagios)
-            m2.Linhas.Add($"Estágios de construção (D57; NBR 9062, 11.3 a): a peça sozinha, sem solidarização com a capa, " +
+            m2.Linhas.Add($"Estágios de construção (NBR 9062, 11.3 a): a peça sozinha, sem solidarização com a capa, " +
                           $"recebe g = PP {N(r.G1, "0.00")} + capa {N(r.GCapa, "0.00")} + laje " +
                           $"{N(g1Est - r.G1 - r.GCapa, "0.00")} = {N(g1Est, "0.00")} kN/m → Md,1 = {N(MdG1, "0.0")} kN·m na seção da peça; " +
                           "o resto (CP, SC e as concentradas) na seção composta.");

@@ -36,7 +36,7 @@ internal sealed partial class CalculoModeloProtensao
     /// <summary>
     /// Estado último na estação i: seção final (com a capa) ou só a pré-moldada, com a passiva do template ou asOv, momento positivo ou negativo.
     /// </summary>
-    private Flex Flexao(int i, bool final, double? asOv, bool neg)
+    private Flex Flexao(int i, bool final, double? asOv, bool neg, DetalheFlexao det = null)
     {
         double AsU = asOv ?? (neg ? pas.AsSup : pas.As);
         double Htop = final ? C.H : S.H;
@@ -55,7 +55,7 @@ internal sealed partial class CalculoModeloProtensao
         }
         if (AsU > 0) lay.Add((AsU, neg ? S.H - csSup : Htop - ys, false, 0, 0));
         double dmax = lay.Max(l => l.D), x23 = ecu / (ecu + 0.010) * dmax;
-        (double F, double M, double SigP, double CcL) Estado(double xn)
+        (double F, double M, double SigP, double CcL, double Cc, double Mc) Estado(double xn)
         {
             double kap = xn < x23 ? 0.010 / (dmax - xn) : ecu / xn;
             double xc = Math.Min(xn, Htop), dz = xc / NF, Cc = 0, Mc = 0, CcL = 0;
@@ -73,7 +73,7 @@ internal sealed partial class CalculoModeloProtensao
                 T += l.A * s; MT += l.A * s * l.D;
                 if (l.P && l.D > pd) { sigP = s; pd = l.D; }
             }
-            return (Cc - T, MT - Mc, sigP, CcL);
+            return (Cc - T, MT - Mc, sigP, CcL, Cc, Mc);
         }
         double lo = 1e-3 * Htop, hi = Htop, xnS;
         if (Estado(hi).F < 0) xnS = hi;
@@ -87,6 +87,23 @@ internal sealed partial class CalculoModeloProtensao
         foreach (var l in lay) { if (l.D <= Htop / 2 && l.P && lay.Count > 1) continue; double ff = l.P ? fpyd : fyd; num += l.A * ff * l.D; den += l.A * ff; }
         if (!(den > 0)) foreach (var l in lay) { double ff = l.P ? fpyd : fyd; num += l.A * ff * l.D; den += l.A * ff; }
         double dEff = num / den;
+        if (det != null)
+        {
+            // o estado último desta estação para o passo a passo (D71): as mesmas grandezas de Estado(xnS)
+            det.X = xnS; det.Kappa = kapS; det.Ecu = ecu; det.DMax = dmax; det.X23 = x23; det.Htop = Htop; det.Dominio2 = xnS < x23;
+            det.MRd = sS.M; det.Cc = sS.Cc; det.Mc = sS.Mc; det.DEff = dEff;
+            int k = 0;
+            foreach (var l in lay)
+            {
+                double epsF = kapS * (l.D - xnS);
+                det.Camadas.Add(new CamadaFlexao
+                {
+                    Nome = l.P ? $"grupo {gs[k].Linha}" : "As passiva", Protensao = l.P, A = l.A, D = l.D, EpsPre = l.Ep0, EpsFlexao = epsF,
+                    Sigma = l.P ? Math.Min(l.Cap, SigPs(l.Ep0 + epsF)) : SigSs(epsF), Cap = l.Cap,
+                });
+                if (l.P) k++;
+            }
+        }
         return new Flex { MRd = sS.M, X = xnS, Xd = xnS / dEff, SigP = sS.SigP, DEff = dEff, FLaje = sS.CcL, SigCamadas = sigCam };
     }
 
@@ -96,13 +113,16 @@ internal sealed partial class CalculoModeloProtensao
         combos = new List<(double G, double Q, double H)>();
         foreach (double fg in new[] { k.GamaG, 1.0 }) foreach (double fq in new[] { k.GamaQ, 0.0 }) foreach (double fh in new[] { 1.2, 0.9 }) combos.Add((fg, fq, fh));
         MSd = new double[n]; MSdNeg = new double[n];
+        m.Contas.CombinacaoMSd = new (double G, double Q, double H)[n];
         for (int i = 0; i < n; i++)
         {
             double up = double.NegativeInfinity, dn = 0;
             foreach (var (fg, fq, fh) in combos)
             {
                 double G = fg * (Mg1[i] + MgL[i] + Mg2[i]) + fh * Mhi[i];
-                up = Math.Max(up, G + fq * Math.Max(Mq[i], 0));
+                double cand = G + fq * Math.Max(Mq[i], 0);
+                if (cand > up) m.Contas.CombinacaoMSd[i] = (fg, fq, fh);   // a combinação que dá o MSd (passo a passo, D71)
+                up = Math.Max(up, cand);
                 dn = Math.Min(dn, G + fq * Math.Min(Mq[i], 0));
             }
             MSd[i] = up; MSdNeg[i] = dn;
@@ -130,7 +150,8 @@ internal sealed partial class CalculoModeloProtensao
 
     private void FlexaoElu()
     {
-        (MRd, flexAt) = Amostrar(i => Flexao(i, true, null, false));
+        m.Contas.PassoFlexao = FS;
+        (MRd, flexAt) = Amostrar(i => { var d = new DetalheFlexao(); m.Contas.Flexao[i] = d; return Flexao(i, true, null, false, d); });
         fMid = flexAt[iMid];
         Mmin = 0.8 * C.WiB * fctksup;
         if (comp && !esc)

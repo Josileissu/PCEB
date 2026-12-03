@@ -47,6 +47,9 @@ internal static class PassoInterfaceCapa
         r.TauRd = TauRd(sUsado);
         r.AsInterface = nI * A(phiI) / sUsado * 100;
         double limite = InterfaceCapa.Limite(c.Fcd);
+        // os termos de τRd para a memória (D71): a mesma taxa e a mesma Tabela 10 de InterfaceCapa.TensaoResistente
+        double rhoI = nI * A(phiI) / (bInt * sUsado) * 100;
+        var betas = InterfaceCapa.Beta(rhoI);
         m11.Linhas.Add($"Md do 2º estágio (γg·CP + γq·SC) = {N(md2, "0.0")} kN·m em x = {N(xMd2, "0")} cm; " +
                        $"z = 0,9·d = 0,9·{N(dCapa, "0.0")} = {N(z, "0.0")} cm → Fmd = Md/z = {N(fmd2, "0.0")} kN (compressão na capa).");
         if (total)
@@ -54,13 +57,15 @@ internal static class PassoInterfaceCapa
                            $"mín({N(mP.MSdCapaElu * 100 / z, "0.0")}; {N(mP.ForcaCapaElu, "0.0")}) = {N(fmd, "0.0")} kN (x = {N(xMd2, "0")} cm, passo P7) " +
                            $"> {N(fmd2, "0.0")} kN do 2º estágio — vale a maior.");
         m11.Linhas.Add($"av = {N(av, "0")} cm (do momento nulo ao máximo); b = {N(bInt, "0.#")} cm" +
-                       (c.CapaSecao != null && c.CapaSecao.ComNervura ? " (contato da nervura b,2ºestágio com o topo da peça, D70)" : "") + " → " +
+                       (c.CapaSecao != null && c.CapaSecao.ComNervura ? " (contato da nervura b,2ºestágio com o topo da peça)" : "") + " → " +
                        $"τsd = Fmd/(av·b) = {N(r.TauSd * 10, "0.000")} MPa.");
         m11.Linhas.Add($"Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C{N(fckMin, "0")}) = " +
                        $"{N(fctdInt * 10, "0.000")} MPa; {(nerv ? "estribos da nervura" : "estribos")} ø{N(phiI, "0.#")} c/{N(sUsado, "0.#")} atravessando ({nI} ramos, " +
-                       $"As/(b·s) = {N(nI * A(phiI) / (bInt * sUsado) * 100, "0.00")} %, βs e βc da Tabela 10) → " +
-                       $"τRd = βs·As·fyd/(b·s) + βc·fctd = {N(r.TauRd * 10, "0.000")} MPa; limite 0,25·fcd = {N(limite * 10, "0.00")} MPa." +
-                       (nerv ? " D70: na nervura estreita o estribo da peça fecha no topo dela e não atravessa a interface — atravessa o da nervura." : ""));
+                       $"ρ = As/(b·s) = {nI} × {N(A(phiI), "0.000")}/({N(bInt, "0.#")} × {N(sUsado, "0.#")}) = {N(rhoI, "0.000")} %) → " +
+                       $"Tabela 10, interpolando entre 0,2 % (βs = 0; βc = 0,3) e 0,5 % (βs = 0,9; βc = 0,6): βs = {N(betas.Bs, "0.000")}, βc = {N(betas.Bc, "0.000")} → " +
+                       $"τRd = βs·ρ·fyd + βc·fctd = {N(betas.Bs, "0.000")} × {N(rhoI / 100, "0.00000")} × {N(c.Fyd * 10, "0.0")} + {N(betas.Bc, "0.000")} × {N(fctdInt * 10, "0.000")} = " +
+                       $"{N(r.TauRd * 10, "0.000")} MPa; limite 0,25·fcd = {N(limite * 10, "0.00")} MPa." +
+                       (nerv ? " Na nervura estreita o estribo da peça fecha no topo dela e não atravessa a interface — atravessa o da nervura." : ""));
         if (sUsado < sAtual - 1e-9)
         {
             m11.Linhas.Add($"Para atender a interface, o espaçamento dos estribos do vão passa de {N(sAtual, "0.#")} para {N(sUsado, "0.#")} cm" +

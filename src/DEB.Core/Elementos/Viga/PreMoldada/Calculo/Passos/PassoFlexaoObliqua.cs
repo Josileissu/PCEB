@@ -17,10 +17,10 @@ internal static class PassoFlexaoObliqua
         if (!c.Cargas.FlexaoObliqua) return;
         var r = c.R; var cargas = c.Cargas; var k = c.Coef;
         double cobF = c.CobFundo, cobT = c.CobTopo, cobL = c.CobLateral, phiT = c.BitolaEstriboCm;
-        var m = new PassoMemoria { Titulo = "3b. Flexão oblíqua — linha neutra inclinada (NBR 6118, 17.2; D57)" };
+        var m = new PassoMemoria { Titulo = "3b. Flexão oblíqua — linha neutra inclinada (NBR 6118, 17.2)" };
         if (c.Protendida || r.Inferior == null)
         {
-            r.Avisos.Add(c.Protendida ? "Flexão oblíqua: não implementada para a viga protendida (D57) — conferir à parte."
+            r.Avisos.Add(c.Protendida ? "Flexão oblíqua: não implementada para a viga protendida — conferir à parte."
                                       : "Flexão oblíqua: sem armadura inferior proposta, não verificada.");
             return;
         }

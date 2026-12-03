@@ -410,7 +410,7 @@ public static class SecoesJanelaViga
         if (planos.ContainsKey(BarRole.BeamGerber)) leg.Add($"Estribos do dente: ø{Fmt.N(planos[BarRole.BeamGerber].Bar.DiameterMm, "0.0")}");
         if (planos.ContainsKey(BarRole.BeamHanger)) leg.Add($"Suspensão do dente: ø{Fmt.N(planos[BarRole.BeamHanger].Bar.DiameterMm, "0.0")}");
         if (nCord > 0) leg.Add($"Cordoalhas: {nCord}" + (nIso > 0 ? $" ({nIso} isoladas nesta seção)" : " aderentes"));
-        if (c.Dados.Poligonal && !noDente) leg.Add("Seção poligonal: barras passivas pela alma b × h (arranjo na seção medida a decidir, D31).");
+        if (c.Dados.Poligonal && !noDente) leg.Add("Seção poligonal: barras passivas pela alma b × h (arranjo na seção medida a decidir).");
 
         double pad = 3;
         string svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"svgsec fx\" viewBox=\"{F(x0 - pad)} {F(y0 - pad)} {F(x1 - x0 + 2 * pad)} {F(y1 - y0 + 2 * pad)}\" preserveAspectRatio=\"xMidYMin meet\">{sb}</svg>";

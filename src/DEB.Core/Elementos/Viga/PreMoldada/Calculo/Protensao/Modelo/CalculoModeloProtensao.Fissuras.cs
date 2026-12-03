@@ -87,8 +87,12 @@ internal sealed partial class CalculoModeloProtensao
             double phc = sv.Phi / 10, faceD = neg ? Ht - sv.Y : sv.Y;
             double hcr = Math.Min(faceD, 7.5 * phc) + 7.5 * phc, bLarg = S.Largura(sv.Y), bcr = Math.Min(bLarg > 0 ? bLarg : 0.1, sv.Nb * 15 * phc);
             double rho = sv.A / (hcr * bcr), bas = sv.Phi / (12.5 * sv.Eta) * sig / sv.E;
-            double w = Math.Min(bas * 3 * sig / fctm, bas * (4 / rho + 45));
-            camadas.Add(new FissuraCamada { Nome = sv.Nome, X = x[i], SigmaS = sig * 10, Acr = hcr * bcr, Rho = rho, Wk = w, Negativo = neg });
+            double w1 = bas * 3 * sig / fctm, w2 = bas * (4 / rho + 45), w = Math.Min(w1, w2);
+            camadas.Add(new FissuraCamada
+            {
+                Nome = sv.Nome, X = x[i], SigmaS = sig * 10, Acr = hcr * bcr, Rho = rho, Wk = w, Negativo = neg,
+                Phi = sv.Phi, Eta1 = sv.Eta, Es = sv.E * 10, Fctm = fctm * 10, Wk1 = w1, Wk2 = w2,
+            });
             if (double.IsNaN(wk) || w > wk) { wk = w; nome = sv.Nome; }
         }
         return (wk, double.IsNaN(wk), nome, camadas);

@@ -328,7 +328,7 @@ public class AnaliseVigaTests
         Assert.True(r.VdTransE > 0 && r.VdTransE < r.VdE);
         Assert.Contains(r.Verificacoes, x => x.Codigo == "K47");
         Assert.Contains(r.Memoria, m => m.Linhas.Any(l => l.Contains("fase transitória, peça sozinha")));
-        Assert.Contains(r.Memoria, m => m.Linhas.Any(l => l.StartsWith("2º estágio (D62)")));
+        Assert.Contains(r.Memoria, m => m.Linhas.Any(l => l.StartsWith("2º estágio: d = d da peça")));
         // VRd2 com d + capa: maior que o da peça sem capa (mesma seção)
         Assert.True(r.VRd2 > semCapa.VRd2 + 1e-6);
         var dump = Environment.GetEnvironmentVariable("ARM_DUMP_DENTE");

@@ -738,7 +738,7 @@ r.Memoria[0].Titulo = 1. Geometria, apoios e cargas (valores característicos)
 r.Memoria[1].Linhas[0] = γg = 1,4; γq = 1,4 (NBR 6118, Tabela 11.1).
 r.Memoria[1].Linhas[1] = Md,máx = 194,2 kN·m em x = 300 cm (= (γg·g + γq·q)·ℓ²/8 = (33,95 + 14,00)·5,70²/8).
 r.Memoria[1].Linhas[2] = Vd junto aos apoios: esquerdo 136,7 kN; direito 136,7 kN (no eixo do apoio, sem a redução de 17.4.1.2.1, a favor da segurança).
-r.Memoria[1].Linhas[3] = Estágios de construção (D57; NBR 9062, 11.3 a): a peça sozinha, sem solidarização com a capa, recebe g = PP 3,75 + capa 0,50 + laje 6,00 = 10,25 kN/m → Md,1 = 58,1 kN·m na seção da peça; o resto (CP, SC e as concentradas) na seção composta.
+r.Memoria[1].Linhas[3] = Estágios de construção (NBR 9062, 11.3 a): a peça sozinha, sem solidarização com a capa, recebe g = PP 3,75 + capa 0,50 + laje 6,00 = 10,25 kN/m → Md,1 = 58,1 kN·m na seção da peça; o resto (CP, SC e as concentradas) na seção composta.
 r.Memoria[1].Linhas.Count = 4
 r.Memoria[1].Titulo = 2. Esforços de cálculo (ELU, combinação normal: Fd = γg·G + γq·Q)
 r.Memoria[2].Linhas[0] = fcd = fck/γc = 35/1,4 = 25,00 MPa; fyd = 434,8 MPa; λ = 0,80; αc = 0,85; x/d ≤ 0,45 (14.6.4.3).
@@ -756,19 +756,24 @@ r.Memoria[3].Linhas.Count = 3
 r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[4].Linhas[0] = d = 64,1 cm; αv2 = 1 − fck/250 = 0,860; VRd2 = 0,27·αv2·fcd·b·d = 929,8 kN; Vd,máx = 136,7 kN (Vd/VRd2 = 0,15).
 r.Memoria[4].Linhas[1] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,605·25·64,1/10 = 154,2 kN (flexão simples, 17.4.2.2 b).
-r.Memoria[4].Linhas[2] = 2º estágio (D62): d = d da peça 56,1 + capa 8 = 64,1 cm com todas as cargas. Fase transitória (capa fresca, peça sozinha): g = PP 3,75 + capa 0,50 + laje 6,00 = 10,25 kN/m → Vd = 40,9 kN; d = 56,1 cm, VRd2 = 813,7 kN, Vc = 135,0 kN, Asw/s = 3,21 cm²/m na ponta. Os estribos atendem às duas fases.
+r.Memoria[4].Linhas[2] = 2º estágio: d = d da peça 56,1 + capa 8 = 64,1 cm com todas as cargas. Fase transitória (capa fresca, peça sozinha): g = PP 3,75 + capa 0,50 + laje 6,00 = 10,25 kN/m → Vd = 40,9 kN; d = 56,1 cm, VRd2 = 813,7 kN, Vc = 135,0 kN, Asw/s = 3,21 cm²/m na ponta. Os estribos atendem às duas fases.
 r.Memoria[4].Linhas[3] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,128 % → 3,21 cm²/m.
-r.Memoria[4].Linhas[4] = Na ponta: Asw/s = 3,21 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 6,23 cm²/m).
-r.Memoria[4].Linhas[5] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
-r.Memoria[4].Linhas[6] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
-r.Memoria[4].Linhas[7] = VRd3 = Vc + Vsw: pontas 310,6 kN, vão 258,4 kN. Decalagem do diagrama de Md: aℓ = 64,1 cm (17.4.2.2 c).
-r.Memoria[4].Linhas.Count = 8
+r.Memoria[4].Linhas[4] = Na ponta que governa (esquerda, fase final com a capa), passo a passo:
+r.Memoria[4].Linhas[5] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 136,7 − 154,2)/(0,9 × 64,1 × 435/10) × 100 = 0,00 cm²/m (Vd ≤ Vc: o concreto resiste sozinho);
+r.Memoria[4].Linhas[6] =   → cortante = 0,00 cm²/m; mínimo ρsw·bw = 3,21 cm²/m (17.4.1.1.1) → vale o maior: 3,21 cm²/m;
+r.Memoria[4].Linhas[7] =   → Asw/s,nec na ponta = 3,21 cm²/m (o maior entre a fase final, 3,21, e a transitória, 3,21).
+r.Memoria[4].Linhas[8] = Na ponta: Asw/s,nec = 3,21 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,312/10 × 100 = 6,23 cm²/m ≥ 3,21).
+r.Memoria[4].Linhas[9] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
+r.Memoria[4].Linhas[10] = Com a capa, a interface viga–capa (passo 11) pode apertar o espaçamento dos estribos; o valor final é o do passo 11 e do resumo da armadura.
+r.Memoria[4].Linhas[11] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
+r.Memoria[4].Linhas[12] = VRd3 = Vc + Vsw: pontas 310,6 kN, vão 258,4 kN. Decalagem do diagrama de Md: aℓ = 64,1 cm (17.4.2.2 c).
+r.Memoria[4].Linhas.Count = 13
 r.Memoria[4].Titulo = 5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)
 r.Memoria[5].Linhas[0] = Ponta esquerda: aℓ = 64,1 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 3,14 cm²; chegam 8,04 cm² (toda a inferior).
 r.Memoria[5].Linhas[1] = Ponta direita: aℓ = 64,1 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 3,14 cm²; chegam 8,04 cm² (toda a inferior).
 r.Memoria[5].Linhas.Count = 2
 r.Memoria[5].Titulo = 6. Armadura inferior no apoio (NBR 6118, 18.3.2.4)
-r.Memoria[6].Linhas[0] = Estágios (D57): 1º, a peça sozinha com g = 10,25 kN/m → Ie = 450000 cm⁴, f1 = 0,11 cm; 2º, a composta com a capa (Ic = 655067 cm⁴, x,II = 15,0 cm, Ie = 456643 cm⁴) com o resto (CP + concentradas + ψ2·SC) → f2 = 0,17 cm; imediata = f1 + f2.
+r.Memoria[6].Linhas[0] = Estágios: 1º, a peça sozinha com g = 10,25 kN/m → Ie = 450000 cm⁴, f1 = 0,11 cm; 2º, a composta com a capa (Ic = 655067 cm⁴, x,II = 15,0 cm, Ie = 456643 cm⁴) com o resto (CP + concentradas + ψ2·SC) → f2 = 0,17 cm; imediata = f1 + f2.
 r.Memoria[6].Linhas[1] = Montagem (peça individual sob o peso próprio, sem solidarização): f = 0,04 cm ≤ ℓ/500 = 1,14 cm (NBR 9062, Tabela 9).
 r.Memoria[6].Linhas[2] = Ecs = αi·Eci = 29403 MPa; Ic = 450000 cm⁴; Mr = 1,5·fctm·Ic/yt = 72,2 kN·m (17.3.1).
 r.Memoria[6].Linhas[3] = Quase permanente (ψ2 = 0,3): Ma = 110,4 kN·m; estádio II: x = 13,9 cm, III = 124527 cm⁴; Branson: Ie = 215749 cm⁴.
@@ -779,7 +784,7 @@ r.Memoria[6].Linhas.Count = 7
 r.Memoria[6].Titulo = 9. Estados-limite de serviço (NBR 6118, 17.3)
 r.Memoria[7].Linhas[0] = Md do 2º estágio (γg·CP + γq·SC) = 170,1 kN·m em x = 300 cm; z = 0,9·d = 0,9·64,1 = 57,7 cm → Fmd = Md/z = 295,0 kN (compressão na capa).
 r.Memoria[7].Linhas[1] = av = 285 cm (do momento nulo ao máximo); b = 25 cm → τsd = Fmd/(av·b) = 0,414 MPa.
-r.Memoria[7].Linhas[2] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos ø6,3 c/10 atravessando (2 ramos, As/(b·s) = 0,25 %, βs e βc da Tabela 10) → τRd = βs·As·fyd/(b·s) + βc·fctd = 0,609 MPa; limite 0,25·fcd = 6,25 MPa.
+r.Memoria[7].Linhas[2] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos ø6,3 c/10 atravessando (2 ramos, ρ = As/(b·s) = 2 × 0,312/(25 × 10) = 0,249 %) → Tabela 10, interpolando entre 0,2 % (βs = 0; βc = 0,3) e 0,5 % (βs = 0,9; βc = 0,6): βs = 0,148, βc = 0,349 → τRd = βs·ρ·fyd + βc·fctd = 0,148 × 0,00249 × 434,8 + 0,349 × 1,282 = 0,609 MPa; limite 0,25·fcd = 6,25 MPa.
 r.Memoria[7].Linhas[3] = Para atender a interface, o espaçamento dos estribos do vão passa de 15 para 10 cm.
 r.Memoria[7].Linhas.Count = 4
 r.Memoria[7].Titulo = 11. Ligação viga–capa: cisalhamento na interface (NBR 9062, 6.3.3 a 6.3.5)

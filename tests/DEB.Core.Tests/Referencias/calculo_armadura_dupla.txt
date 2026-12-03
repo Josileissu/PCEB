@@ -755,11 +755,15 @@ r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[4].Linhas[0] = d = 43,6 cm; αv2 = 1 − fck/250 = 0,840; VRd2 = 0,27·αv2·fcd·b·d = 565,3 kN; Vd,máx = 222,8 kN (Vd/VRd2 = 0,39).
 r.Memoria[4].Linhas[1] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,754·20·43,6/10 = 91,8 kN (flexão simples, 17.4.2.2 b).
 r.Memoria[4].Linhas[2] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % → 2,81 cm²/m.
-r.Memoria[4].Linhas[3] = Na ponta: Asw/s = 7,67 cm²/m → ø6,3 c/7,5 (2 ramos: As,sw = 2·A(ø)/s = 8,31 cm²/m).
-r.Memoria[4].Linhas[4] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,6d ≤ 30 cm = 26,2 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
-r.Memoria[4].Linhas[5] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
-r.Memoria[4].Linhas[6] = VRd3 = Vc + Vsw: pontas 233,7 kN, vão 162,8 kN. Decalagem do diagrama de Md: aℓ = 37,1 cm (17.4.2.2 c).
-r.Memoria[4].Linhas.Count = 7
+r.Memoria[4].Linhas[3] = Na ponta que governa (esquerda), passo a passo:
+r.Memoria[4].Linhas[4] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 222,8 − 91,8)/(0,9 × 43,6 × 435/10) × 100 = 7,67 cm²/m;
+r.Memoria[4].Linhas[5] =   → cortante = 7,67 cm²/m; mínimo ρsw·bw = 2,81 cm²/m (17.4.1.1.1) → vale o maior: 7,67 cm²/m;
+r.Memoria[4].Linhas[6] =   → Asw/s,nec na ponta = 7,67 cm²/m.
+r.Memoria[4].Linhas[7] = Na ponta: Asw/s,nec = 7,67 cm²/m → ø6,3 c/7,5 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,312/7,5 × 100 = 8,31 cm²/m ≥ 7,67).
+r.Memoria[4].Linhas[8] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,6d ≤ 30 cm = 26,2 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
+r.Memoria[4].Linhas[9] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
+r.Memoria[4].Linhas[10] = VRd3 = Vc + Vsw: pontas 233,7 kN, vão 162,8 kN. Decalagem do diagrama de Md: aℓ = 37,1 cm (17.4.2.2 c).
+r.Memoria[4].Linhas.Count = 11
 r.Memoria[4].Titulo = 5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)
 r.Memoria[5].Linhas[0] = Ponta esquerda: aℓ = 37,1 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 4,36 cm²; chegam 24,54 cm² (toda a inferior).
 r.Memoria[5].Linhas[1] = Ponta direita: aℓ = 37,1 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 4,36 cm²; chegam 24,54 cm² (toda a inferior).

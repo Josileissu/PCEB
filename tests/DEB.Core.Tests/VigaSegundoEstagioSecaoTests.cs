@@ -368,7 +368,7 @@ public class VigaSegundoEstagioSecaoTests
         Assert.Equal(SituacaoVerificacao.Ok, k6.Situacao);
         Assert.Contains("peça 2 + nervura 2 ramos", k6.Valor);
         var mem = r.Memoria.SelectMany(m => m.Linhas).ToList();
-        Assert.Contains(mem, l => l.StartsWith("Estribo da nervura (D70): b,2ºestágio = 30 cm < b − 2·cobrimento = 35 cm"));
+        Assert.Contains(mem, l => l.StartsWith("Estribo da nervura: b,2ºestágio = 30 cm < b − 2·cobrimento = 35 cm"));
         Assert.Contains(mem, l => l.Contains("Asw/s = (2 + 2)·A(ø)/s") && l.Contains("conta só o estribo da peça, 2·A(ø)/s"));
         Assert.Contains(mem, l => l.Contains("cortante pela seção inteira: d com o 2º estágio todo, h,laje 20 + e,laje 5 cm"));
         // VRd3 = Vc + (2 + 2)·A(ø)/s·0,9·d·fywd, d com o 2º estágio inteiro (d da peça + 25): o Asw/s de dentro do VRd3 é o de 4 ramos da memória
@@ -382,7 +382,7 @@ public class VigaSegundoEstagioSecaoTests
         Assert.DoesNotContain(r0.Memoria.SelectMany(m => m.Linhas), l => l.StartsWith("Estribo da nervura"));
         Assert.DoesNotContain("nervura", r0.Verificacoes.Single(x => x.Codigo == "K6").Valor);
         double asw0 = (r0.VRd3Ponta - r0.Vc) / (0.9 * (r0.Inferior.D + 25) * fywd);
-        Assert.Contains(r0.Memoria.SelectMany(m => m.Linhas), l => l.StartsWith("Na ponta: Asw/s") && l.Contains($"As,sw = 2·A(ø)/s = {Fmt.Virgula(asw0 * 100, "0.00")} cm²/m"));
+        Assert.Contains(r0.Memoria.SelectMany(m => m.Linhas), l => l.StartsWith("Na ponta: Asw/s") && l.Contains("As,sw = 2·A(ø)/s = ") && l.Contains($"= {Fmt.Virgula(asw0 * 100, "0.00")} cm²/m"));
     }
 
     [Fact]

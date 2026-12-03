@@ -1158,11 +1158,17 @@ r.Memoria[4].Linhas[0] = d = 55,9 cm; αv2 = 1 − fck/250 = 0,840; VRd2 = 0,27�
 r.Memoria[4].Linhas[1] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,754·25·55,9/10 = 147,0 kN (flexão simples, 17.4.2.2 b).
 r.Memoria[4].Linhas[2] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % → 3,51 cm²/m.
 r.Memoria[4].Linhas[3] = Suspensão da carga da aba no trecho dela (18.3.6): Fd = 58,8 kN/m ÷ fywd = 1,35 cm²/m, somada aos estribos da alma (a favor da segurança: sem contar o ramo do estribo da aba na face oposta).
-r.Memoria[4].Linhas[4] = Na ponta: Asw/s = 6,72 cm²/m (cortante 3,51 + torção 2 × 1,87, passo 10 + suspensão da aba 1,35) → ø6,3 c/7,5 (2 ramos: As,sw = 2·A(ø)/s = 8,31 cm²/m).
-r.Memoria[4].Linhas[5] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 300 cm a partir da face do dente (ou da ponta).
-r.Memoria[4].Linhas[6] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
-r.Memoria[4].Linhas[7] = VRd3 = Vc + Vsw: pontas 328,8 kN, vão 237,9 kN. Decalagem do diagrama de Md: aℓ = 55,9 cm (17.4.2.2 c).
-r.Memoria[4].Linhas.Count = 8
+r.Memoria[4].Linhas[4] = Na ponta que governa (direita), passo a passo:
+r.Memoria[4].Linhas[5] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 182,5 − 147,0)/(0,9 × 55,9 × 435/10) × 100 = 1,62 cm²/m;
+r.Memoria[4].Linhas[6] =   → torção: 2 ramos × A90/s = 2 × 1,87 = 3,74 cm²/m (A90 do passo 10, por ramo);
+r.Memoria[4].Linhas[7] =   → cortante + torção = 5,37 cm²/m; mínimo ρsw·bw = 3,51 cm²/m (17.4.1.1.1) → vale o maior: 5,37 cm²/m;
+r.Memoria[4].Linhas[8] =   → + suspensão da aba (18.3.6), somada fora do mínimo: 5,37 + 1,35 = 6,72 cm²/m;
+r.Memoria[4].Linhas[9] =   → Asw/s,nec na ponta = 6,72 cm²/m.
+r.Memoria[4].Linhas[10] = Na ponta: Asw/s,nec = 6,72 cm²/m → ø6,3 c/7,5 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,312/7,5 × 100 = 8,31 cm²/m ≥ 6,72).
+r.Memoria[4].Linhas[11] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 300 cm a partir da face do dente (ou da ponta).
+r.Memoria[4].Linhas[12] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
+r.Memoria[4].Linhas[13] = VRd3 = Vc + Vsw: pontas 328,8 kN, vão 237,9 kN. Decalagem do diagrama de Md: aℓ = 55,9 cm (17.4.2.2 c).
+r.Memoria[4].Linhas.Count = 14
 r.Memoria[4].Titulo = 5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)
 r.Memoria[5].Linhas[0] = Carga na aba (por lado): Fd = γg·(g,laje + peso da aba) + γq·q,laje = 29,4 kN/m, a 10,0 cm da face da alma; Hd = 0,16·Fd = 4,7 kN/m (elastômero).
 r.Memoria[5].Linhas[1] = d da aba na face da alma = 17,1 cm; a/d = 0,58 (consolo curto).

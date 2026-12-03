@@ -369,8 +369,9 @@ r.Memoria[0].Linhas[2] = Peso próprio: volume 0,720 m³ × 25 kN/m³ / 6,00 m =
 r.Memoria[0].Linhas[3] = Capa sobre a viga: 0,20 × 0,10 m × 25 kN/m³ = 0,50 kN/m.
 r.Memoria[0].Linhas[4] = Capa do 2º estágio (NBR 6118, 14.6.2.2): sem laje lateral (sem aba de laje nem ressalto) → a capa fica sobre a peça, bf = bw = 20 cm (seção retangular).
 r.Memoria[0].Linhas[5] = Permanente adicional (digitada): g2 = 12,00 kN/m; variável: q = 15,00 kN/m.
-r.Memoria[0].Linhas[6] = Reações características: esquerda G = 46,5 kN, Q = 45,0 kN; direita G = 46,5 kN, Q = 45,0 kN.
-r.Memoria[0].Linhas.Count = 7
+r.Memoria[0].Linhas[6] = Reações características usadas (da análise, o maior dos modelos; G = casos PP + CP, Q = caso SC): esquerda G = 45,0 kN, Q = 45,0 kN; direita G = 45,0 kN, Q = 45,0 kN.
+r.Memoria[0].Linhas[7] = Conferência pela estática da peça com as cargas desta lista (g1 + 2º estágio + g2 + aba): G = 46,5 kN (esquerda) e 46,5 kN (direita) — DIFERE da reação da análise: a diferença é carga que não está nos casos da análise (por exemplo, o peso do 2º estágio sobre a viga) ou o efeito da ligação; conferir.
+r.Memoria[0].Linhas.Count = 8
 r.Memoria[0].Titulo = 1. Geometria, apoios e cargas (valores característicos)
 r.Memoria[1].Linhas[0] = γg = 1,4; γq = 1,4 (NBR 6118, Tabela 11.1).
 r.Memoria[1].Linhas[1] = Esforços da análise da viga (envoltória de: Rotulado); Md,mín = 0,0 kN·m (negativo das ligações).
@@ -394,13 +395,18 @@ r.Memoria[3].Linhas.Count = 3
 r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[4].Linhas[0] = d = 66,1 cm; αv2 = 1 − fck/250 = 0,840; VRd2 = 0,27·αv2·fcd·b·d = 856,3 kN; Vd,máx = 126,0 kN (Vd/VRd2 = 0,15).
 r.Memoria[4].Linhas[1] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,754·20·66,1/10 = 139,1 kN (flexão simples, 17.4.2.2 b).
-r.Memoria[4].Linhas[2] = 2º estágio (D62): d = d da peça 56,1 + capa 10 = 66,1 cm com todas as cargas. Fase transitória (capa fresca, peça sozinha): g = PP 3,00 + capa 0,50 + laje 0,00 = 3,50 kN/m → Vd = 14,7 kN; d = 56,1 cm, VRd2 = 726,7 kN, Vc = 118,0 kN, Asw/s = 2,81 cm²/m na ponta. Os estribos atendem às duas fases.
+r.Memoria[4].Linhas[2] = 2º estágio: d = d da peça 56,1 + capa 10 = 66,1 cm com todas as cargas. Fase transitória (capa fresca, peça sozinha): g = PP 3,00 + capa 0,50 + laje 0,00 = 3,50 kN/m → Vd = 14,7 kN; d = 56,1 cm, VRd2 = 726,7 kN, Vc = 118,0 kN, Asw/s = 2,81 cm²/m na ponta. Os estribos atendem às duas fases.
 r.Memoria[4].Linhas[3] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % → 2,81 cm²/m.
-r.Memoria[4].Linhas[4] = Na ponta: Asw/s = 2,81 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 6,23 cm²/m).
-r.Memoria[4].Linhas[5] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
-r.Memoria[4].Linhas[6] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
-r.Memoria[4].Linhas[7] = VRd3 = Vc + Vsw: pontas 300,3 kN, vão 246,6 kN. Decalagem do diagrama de Md: aℓ = 66,1 cm (17.4.2.2 c).
-r.Memoria[4].Linhas.Count = 8
+r.Memoria[4].Linhas[4] = Na ponta que governa (esquerda, fase final com a capa), passo a passo:
+r.Memoria[4].Linhas[5] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 126,0 − 139,1)/(0,9 × 66,1 × 435/10) × 100 = 0,00 cm²/m (Vd ≤ Vc: o concreto resiste sozinho);
+r.Memoria[4].Linhas[6] =   → cortante = 0,00 cm²/m; mínimo ρsw·bw = 2,81 cm²/m (17.4.1.1.1) → vale o maior: 2,81 cm²/m;
+r.Memoria[4].Linhas[7] =   → Asw/s,nec na ponta = 2,81 cm²/m (o maior entre a fase final, 2,81, e a transitória, 2,81).
+r.Memoria[4].Linhas[8] = Na ponta: Asw/s,nec = 2,81 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,312/10 × 100 = 6,23 cm²/m ≥ 2,81).
+r.Memoria[4].Linhas[9] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
+r.Memoria[4].Linhas[10] = Com a capa, a interface viga–capa (passo 11) pode apertar o espaçamento dos estribos; o valor final é o do passo 11 e do resumo da armadura.
+r.Memoria[4].Linhas[11] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
+r.Memoria[4].Linhas[12] = VRd3 = Vc + Vsw: pontas 300,3 kN, vão 246,6 kN. Decalagem do diagrama de Md: aℓ = 66,1 cm (17.4.2.2 c).
+r.Memoria[4].Linhas.Count = 13
 r.Memoria[4].Titulo = 5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)
 r.Memoria[5].Linhas[0] = Ponta esquerda: aℓ = 66,1 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 2,9 cm²; chegam 8,04 cm² (toda a inferior).
 r.Memoria[5].Linhas[1] = Ponta direita: aℓ = 66,1 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 2,9 cm²; chegam 8,04 cm² (toda a inferior).
@@ -415,7 +421,7 @@ r.Memoria[6].Linhas.Count = 5
 r.Memoria[6].Titulo = 9. Estados-limite de serviço (NBR 6118, 17.3)
 r.Memoria[7].Linhas[0] = Md do 2º estágio (γg·CP + γq·SC) = 170,1 kN·m em x = 300 cm; z = 0,9·d = 0,9·66,1 = 59,5 cm → Fmd = Md/z = 286,1 kN (compressão na capa).
 r.Memoria[7].Linhas[1] = av = 300 cm (do momento nulo ao máximo); b = 20 cm → τsd = Fmd/(av·b) = 0,477 MPa.
-r.Memoria[7].Linhas[2] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos ø6,3 c/12,5 atravessando (2 ramos, As/(b·s) = 0,25 %, βs e βc da Tabela 10) → τRd = βs·As·fyd/(b·s) + βc·fctd = 0,609 MPa; limite 0,25·fcd = 7,14 MPa.
+r.Memoria[7].Linhas[2] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos ø6,3 c/12,5 atravessando (2 ramos, ρ = As/(b·s) = 2 × 0,312/(20 × 12,5) = 0,249 %) → Tabela 10, interpolando entre 0,2 % (βs = 0; βc = 0,3) e 0,5 % (βs = 0,9; βc = 0,6): βs = 0,148, βc = 0,349 → τRd = βs·ρ·fyd + βc·fctd = 0,148 × 0,00249 × 434,8 + 0,349 × 1,282 = 0,609 MPa; limite 0,25·fcd = 7,14 MPa.
 r.Memoria[7].Linhas[3] = Para atender a interface, o espaçamento dos estribos do vão passa de 15 para 12,5 cm.
 r.Memoria[7].Linhas.Count = 4
 r.Memoria[7].Titulo = 11. Ligação viga–capa: cisalhamento na interface (NBR 9062, 6.3.3 a 6.3.5)

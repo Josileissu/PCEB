@@ -381,8 +381,9 @@ r.Memoria[0].Linhas[2] = Peso próprio: volume 2,100 m³ × 25 kN/m³ / 10,00 m 
 r.Memoria[0].Linhas[3] = Capa sobre a viga: 0,30 × 0,10 m × 25 kN/m³ = 0,75 kN/m.
 r.Memoria[0].Linhas[4] = Capa do 2º estágio (NBR 6118, 14.6.2.2): sem laje lateral (sem aba de laje nem ressalto) → a capa fica sobre a peça, bf = bw = 30 cm (seção retangular).
 r.Memoria[0].Linhas[5] = Permanente adicional (digitada): g2 = 10,00 kN/m; variável: q = 8,00 kN/m.
-r.Memoria[0].Linhas[6] = Reações características: esquerda G = 80,0 kN, Q = 40,0 kN; direita G = 80,0 kN, Q = 40,0 kN.
-r.Memoria[0].Linhas.Count = 7
+r.Memoria[0].Linhas[6] = Reações características usadas (da análise, o maior dos modelos; G = casos PP + CP, Q = caso SC): esquerda G = 76,2 kN, Q = 40,0 kN; direita G = 76,2 kN, Q = 40,0 kN.
+r.Memoria[0].Linhas[7] = Conferência pela estática da peça com as cargas desta lista (g1 + 2º estágio + g2 + aba): G = 80,0 kN (esquerda) e 80,0 kN (direita) — DIFERE da reação da análise: a diferença é carga que não está nos casos da análise (por exemplo, o peso do 2º estágio sobre a viga) ou o efeito da ligação; conferir.
+r.Memoria[0].Linhas.Count = 8
 r.Memoria[0].Titulo = 1. Geometria, apoios e cargas (valores característicos)
 r.Memoria[1].Linhas[0] = γg = 1,4; γq = 1,4 (NBR 6118, Tabela 11.1).
 r.Memoria[1].Linhas[1] = Esforços da análise da viga (envoltória de: Rotulado + Semirrígido (αR = 0,1)); Md,mín = -37,4 kN·m (negativo das ligações).
@@ -406,13 +407,18 @@ r.Memoria[3].Linhas.Count = 6
 r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[4].Linhas[0] = d = 76,4 cm; αv2 = 1 − fck/250 = 0,840; VRd2 = 0,27·αv2·fcd·b·d = 1484,6 kN; Vd,máx = 159,5 kN (Vd/VRd2 = 0,11).
 r.Memoria[4].Linhas[1] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,754·30·76,4/10 = 241,2 kN (flexão simples, 17.4.2.2 b).
-r.Memoria[4].Linhas[2] = 2º estágio (D62): d = d da peça 66,4 + capa 10 = 76,4 cm com todas as cargas. Fase transitória (capa fresca, peça sozinha): g = PP 5,25 + capa 0,75 + laje 0,00 = 6,00 kN/m → Vd = 41,2 kN; d = 66,4 cm, VRd2 = 1290,2 kN, Vc = 209,6 kN, Asw/s = 4,21 cm²/m na ponta. Os estribos atendem às duas fases.
+r.Memoria[4].Linhas[2] = 2º estágio: d = d da peça 66,4 + capa 10 = 76,4 cm com todas as cargas. Fase transitória (capa fresca, peça sozinha): g = PP 5,25 + capa 0,75 + laje 0,00 = 6,00 kN/m → Vd = 41,2 kN; d = 66,4 cm, VRd2 = 1290,2 kN, Vc = 209,6 kN, Asw/s = 4,21 cm²/m na ponta. Os estribos atendem às duas fases.
 r.Memoria[4].Linhas[3] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % → 4,21 cm²/m.
-r.Memoria[4].Linhas[4] = Na ponta: Asw/s = 4,21 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 6,23 cm²/m).
-r.Memoria[4].Linhas[5] = No vão: ø6,3 c/12,5 (2 ramos = 4,99 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
-r.Memoria[4].Linhas[6] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
-r.Memoria[4].Linhas[7] = VRd3 = Vc + Vsw: pontas 427,5 kN, vão 390,2 kN. Decalagem do diagrama de Md: aℓ = 76,4 cm (17.4.2.2 c).
-r.Memoria[4].Linhas.Count = 8
+r.Memoria[4].Linhas[4] = Na ponta que governa (esquerda, fase final com a capa), passo a passo:
+r.Memoria[4].Linhas[5] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 159,5 − 241,2)/(0,9 × 76,4 × 435/10) × 100 = 0,00 cm²/m (Vd ≤ Vc: o concreto resiste sozinho);
+r.Memoria[4].Linhas[6] =   → cortante = 0,00 cm²/m; mínimo ρsw·bw = 4,21 cm²/m (17.4.1.1.1) → vale o maior: 4,21 cm²/m;
+r.Memoria[4].Linhas[7] =   → Asw/s,nec na ponta = 4,21 cm²/m (o maior entre a fase final, 4,21, e a transitória, 4,21).
+r.Memoria[4].Linhas[8] = Na ponta: Asw/s,nec = 4,21 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,312/10 × 100 = 6,23 cm²/m ≥ 4,21).
+r.Memoria[4].Linhas[9] = No vão: ø6,3 c/12,5 (2 ramos = 4,99 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
+r.Memoria[4].Linhas[10] = Com a capa, a interface viga–capa (passo 11) pode apertar o espaçamento dos estribos; o valor final é o do passo 11 e do resumo da armadura.
+r.Memoria[4].Linhas[11] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
+r.Memoria[4].Linhas[12] = VRd3 = Vc + Vsw: pontas 427,5 kN, vão 390,2 kN. Decalagem do diagrama de Md: aℓ = 76,4 cm (17.4.2.2 c).
+r.Memoria[4].Linhas.Count = 13
 r.Memoria[4].Titulo = 5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)
 r.Memoria[5].Linhas[0] = Ponta esquerda: aℓ = 76,4 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 3,67 cm²; chegam 1,57 cm² (toda a inferior).
 r.Memoria[5].Linhas[1] = Ponta direita: aℓ = 76,4 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 3,67 cm²; chegam 1,57 cm² (toda a inferior).
@@ -427,14 +433,14 @@ r.Memoria[7].Titulo = 9. Estados-limite de serviço
 r.Memoria[8].Linhas[0] = Md do 2º estágio (γg·CP + γq·SC) = 302,4 kN·m em x = 500 cm; z = 0,9·d = 0,9·76,4 = 68,7 cm → Fmd = Md/z = 440,0 kN (compressão na capa).
 r.Memoria[8].Linhas[1] = Viga protendida: no ELU a capa recebe a compressão do Md total, Fmd = mín(MSd/z; Rcc da capa no estado último) = mín(568,3; 453,1) = 453,1 kN (x = 500 cm, passo P7) > 440,0 kN do 2º estágio — vale a maior.
 r.Memoria[8].Linhas[2] = av = 490 cm (do momento nulo ao máximo); b = 30 cm → τsd = Fmd/(av·b) = 0,308 MPa.
-r.Memoria[8].Linhas[3] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos ø6,3 c/12,5 atravessando (2 ramos, As/(b·s) = 0,17 %, βs e βc da Tabela 10) → τRd = βs·As·fyd/(b·s) + βc·fctd = 0,385 MPa; limite 0,25·fcd = 7,14 MPa.
+r.Memoria[8].Linhas[3] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos ø6,3 c/12,5 atravessando (2 ramos, ρ = As/(b·s) = 2 × 0,312/(30 × 12,5) = 0,166 %) → Tabela 10, interpolando entre 0,2 % (βs = 0; βc = 0,3) e 0,5 % (βs = 0,9; βc = 0,6): βs = 0,000, βc = 0,300 → τRd = βs·ρ·fyd + βc·fctd = 0,000 × 0,00166 × 434,8 + 0,300 × 1,282 = 0,385 MPa; limite 0,25·fcd = 7,14 MPa.
 r.Memoria[8].Linhas.Count = 4
 r.Memoria[8].Titulo = 11. Ligação viga–capa: cisalhamento na interface (NBR 9062, 6.3.3 a 6.3.5)
 r.Memoria[9].Linhas[0] = L/bf = 1000/30 = 33,3 ≤ 50 e L·h/bf² = 1000·70/30² = 78 ≤ 500 (peça sozinha, bf = largura do topo): atende.
 r.Memoria[9].Linhas.Count = 1
 r.Memoria[9].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
 r.Memoria[10].Linhas[0] = CP-190 RB: fptk = 1900 MPa; fpyk = 0,9·fptk; fpyd = fpyk/γs = 1487 MPa; Ep = 200 GPa (8.4.4).
-r.Memoria[10].Linhas[1] = Concreto: fck = 40 MPa; fcj na liberação = 25 MPa (fcj do saque); Eci = 35418 MPa; Eci(tj) = 28000 MPa; Ecs = 31876 MPa; fctm = 3,51 MPa; fctm,j = 2,56 MPa.
+r.Memoria[10].Linhas[1] = Concreto: fck = 40 MPa; fcj na liberação = 25 MPa; Eci = 35418 MPa; Eci(tj) = 28000 MPa; Ecs = 31876 MPa; fctm = 3,51 MPa; fctm,j = 2,56 MPa.
 r.Memoria[10].Linhas[2] = Grupo 1: 4 ø12,7 (Ap = 4 × 0,987 = 3,948 cm²) na fiada 1 (y = 5 cm); F = 14 tf → σpi = F/Ap1 = 1418 MPa ≤ 0,77·fptk = 1463 MPa; isolamento 0 cm (esq.) e 0 cm (dir.).
 r.Memoria[10].Linhas[3] = Grupo 2: 2 ø12,7 (Ap = 2 × 0,987 = 1,974 cm²) na fiada 2 (y = 10 cm); F = 14 tf → σpi = F/Ap1 = 1418 MPa ≤ 0,77·fptk = 1463 MPa; isolamento 100 cm (esq.) e 100 cm (dir.).
 r.Memoria[10].Linhas[4] = Força total: P = Σ n·Ap1·σpi = 840 kN (6 cordoalhas).
@@ -454,51 +460,153 @@ r.Memoria[12].Titulo = P3. Transferência e ancoragem da protensão (NBR 6118, 9
 r.Memoria[13].Linhas[0] = Acomodação da ancoragem na pista: Δσ = δ·Ep/Lpista = 6 mm × 200 GPa / 120 m.
 r.Memoria[13].Linhas[1] = Relaxação até a liberação (8.4.8): ψ(t) = ψ1000·(t/41,67)^0,15 com t = 1 dia(s) (Tabela 8.3).
 r.Memoria[13].Linhas[2] = Encurtamento elástico (9.6.3.3.2.1), resolvido para todos os grupos juntos: Δσg = αp·σc,g, com σc,g na altura do grupo devido às forças de todos os grupos (já com as perdas deles) e ao peso próprio; αp = Ep/Eci(tj).
-r.Memoria[13].Linhas[3] = Grupo 1: σpi = 1418 − acomodação 10,0 − relaxação 23,4 (ψ = 1,66 %) = 1385 MPa; encurtamento elástico 66,2 MPa → σp0 = 1319 MPa; P0 = 520,6 kN.
-r.Memoria[13].Linhas[4] = Grupo 2: σpi = 1418 − acomodação 10,0 − relaxação 23,4 (ψ = 1,66 %) = 1385 MPa; encurtamento elástico 59,6 MPa → σp0 = 1325 MPa; P0 = 261,6 kN.
-r.Memoria[13].Linhas[5] = Total no meio do vão: P0 = 782 kN.
-r.Memoria[13].Linhas.Count = 6
+r.Memoria[13].Linhas[3] = Grupo 1: 4 ø12,7, y = 5 cm — rotulado, x = 500 cm:
+r.Memoria[13].Linhas[4] =   σpi = F/Ap1 × 10 = 140/0,987 × 10 = 1418 MPa (tensão inicial por cordoalha; 1 tf = 10 kN)
+r.Memoria[13].Linhas[5] =   Δσanc = δ·Ep/(Lpista × 1000) = 6·200000/(120 × 1000) = 10,0 MPa (acomodação da ancoragem na pista)
+r.Memoria[13].Linhas[6] =   σ após acomodação = σpi − Δσanc = 1418,4 − 10,0 = 1408 MPa
+r.Memoria[13].Linhas[7] =   ψ1000 = 2,91 % (NBR 6118, Tabela 8.3, relaxação baixa, com σ/fptk = 1408/1900 = 0,741).
+r.Memoria[13].Linhas[8] =   ψ(tj) = ψ1000·(t/41,67)^0,15 = 2,913·(1/41,67)^0,15 = 1,66 % (NBR 6118, 8.4.8)
+r.Memoria[13].Linhas[9] =   Δσr,ini = ψ(tj)/100·σ = 1,665/100·1408,4 = 23,4 MPa (relaxação até a liberação)
+r.Memoria[13].Linhas[10] =   σ1 = σ − Δσr,ini = 1408,4 − 23,4 = 1385 MPa
+r.Memoria[13].Linhas[11] =   αp = Ep/Eci(tj) = 200000/28000 = 7,143 (liberação)
+r.Memoria[13].Linhas[12] =   eg = yc − y = 35,00 − 5 = 30,00 cm (excentricidade do grupo (abaixo do CG +))
+r.Memoria[13].Linhas[13] =   σc,g = (P0/A + P0·e·100·eg/I − Mg1·100·eg/I) × 10 = (782,3/2100 + 221,6·100·30,00/857500 − 63·100·30,00/857500) × 10 = 9,27 MPa (compressão no concreto na altura do grupo (+ = compressão); P0 = Σ Ap·(σ1 − Δσee) de todos os grupos, resolvido junto (9.6.3.3.2.1))
+r.Memoria[13].Linhas[14] =   Δσee = αp·σc,g = 7,143·9,274 = 66,2 MPa (NBR 6118, 9.6.3.3.2.1)
+r.Memoria[13].Linhas[15] =   σp0 = σ1 − Δσee = 1385,0 − 66,2 = 1319 MPa
+r.Memoria[13].Linhas[16] =   P0,g = Ap·σp0/10 = 3,948·1318,8/10 = 520,6 kN
+r.Memoria[13].Linhas[17] = Grupo 2: 2 ø12,7, y = 10 cm — rotulado, x = 500 cm:
+r.Memoria[13].Linhas[18] =   σpi = F/Ap1 × 10 = 140/0,987 × 10 = 1418 MPa (tensão inicial por cordoalha; 1 tf = 10 kN)
+r.Memoria[13].Linhas[19] =   Δσanc = δ·Ep/(Lpista × 1000) = 6·200000/(120 × 1000) = 10,0 MPa (acomodação da ancoragem na pista)
+r.Memoria[13].Linhas[20] =   σ após acomodação = σpi − Δσanc = 1418,4 − 10,0 = 1408 MPa
+r.Memoria[13].Linhas[21] =   ψ1000 = 2,91 % (NBR 6118, Tabela 8.3, relaxação baixa, com σ/fptk = 1408/1900 = 0,741).
+r.Memoria[13].Linhas[22] =   ψ(tj) = ψ1000·(t/41,67)^0,15 = 2,913·(1/41,67)^0,15 = 1,66 % (NBR 6118, 8.4.8)
+r.Memoria[13].Linhas[23] =   Δσr,ini = ψ(tj)/100·σ = 1,665/100·1408,4 = 23,4 MPa (relaxação até a liberação)
+r.Memoria[13].Linhas[24] =   σ1 = σ − Δσr,ini = 1408,4 − 23,4 = 1385 MPa
+r.Memoria[13].Linhas[25] =   αp = Ep/Eci(tj) = 200000/28000 = 7,143 (liberação)
+r.Memoria[13].Linhas[26] =   eg = yc − y = 35,00 − 10 = 25,00 cm (excentricidade do grupo (abaixo do CG +))
+r.Memoria[13].Linhas[27] =   σc,g = (P0/A + P0·e·100·eg/I − Mg1·100·eg/I) × 10 = (782,3/2100 + 221,6·100·25,00/857500 − 63·100·25,00/857500) × 10 = 8,35 MPa (compressão no concreto na altura do grupo (+ = compressão); P0 = Σ Ap·(σ1 − Δσee) de todos os grupos, resolvido junto (9.6.3.3.2.1))
+r.Memoria[13].Linhas[28] =   Δσee = αp·σc,g = 7,143·8,349 = 59,6 MPa (NBR 6118, 9.6.3.3.2.1)
+r.Memoria[13].Linhas[29] =   σp0 = σ1 − Δσee = 1385,0 − 59,6 = 1325 MPa
+r.Memoria[13].Linhas[30] =   P0,g = Ap·σp0/10 = 1,974·1325,4/10 = 261,6 kN
+r.Memoria[13].Linhas[31] = Total no meio do vão: P0 = 782 kN.
+r.Memoria[13].Linhas.Count = 32
 r.Memoria[13].Titulo = P4. Perdas imediatas, por grupo (rotulado, x = 500 cm)
 r.Memoria[14].Linhas[0] = Tabela 8.1: U = 70 %, espessura fictícia 21,0 cm, t0 = 1 dia(s) → φ(t∞,t0) = 3,06; εcs = 0,389 ‰.
 r.Memoria[14].Linhas[1] = A Tabela 8.1 começa em t0 = 5 dias: com a liberação antes disso, φ e εcs são os de 5 dias (contra a segurança nas perdas e na contraflecha; para mais precisão, Anexo A com a idade fictícia da cura — os dois valores podem ser digitados).
-r.Memoria[14].Linhas[2] = Δσp = [εcs·Ep + αp·σc,p0g·φ + σp0·χ] / [(1 + χ) + (1 + 0,5φ)·αp·η·ρp], com χ = −ln(1 − ψ∞), ψ∞ = 2,5·ψ1000 − ψ(tj); σc,p0g e σp0 de cada grupo; η = 1 + e²·A/I e ρp = Ap/A da resultante (como no motor).
-r.Memoria[14].Linhas[3] = Grupo 1: retração 66,8 + fluência 137,8 + relaxação 51,0 = 255,6 MPa → σp∞ = 1063 MPa; P∞ = 419,7 kN; perda total 25,0 %.
-r.Memoria[14].Linhas[4] = Grupo 2: retração 66,7 + fluência 123,9 + relaxação 52,5 = 243,1 MPa → σp∞ = 1082 MPa; P∞ = 213,6 kN; perda total 23,7 %.
-r.Memoria[14].Linhas[5] = Total no meio do vão: P∞ = 633 kN (perda total 24,6 % de Pi = 840 kN); excentricidade da resultante e = 28,3 cm.
-r.Memoria[14].Linhas.Count = 6
+r.Memoria[14].Linhas[2] = Δσp = [εcs·Ep + αp·σc,p0g·φ + σp0·χ] / [(1 + χ) + (1 + 0,5φ)·αp·η·ρp], com χ = −ln(1 − ψ∞), ψ∞ = 2,5·ψ1000 − ψ(tj); σc,p0g e σp0 de cada grupo; η = 1 + e²·A/I e ρp = Ap/A da resultante e da armadura total (simplificação declarada em P11).
+r.Memoria[14].Linhas[3] = Grupo 1: 4 ø12,7, y = 5 cm — rotulado, x = 500 cm:
+r.Memoria[14].Linhas[4] =   ψ∞ = 2,5·ψ1000 − ψ(tj) = 2,5·2,429 − 1,665 = 4,41 %
+r.Memoria[14].Linhas[5] =   χ = −ln(1 − ψ∞/100) = −ln(1 − 4,408/100) = 0,0451
+r.Memoria[14].Linhas[6] =   η = 1 + e²·A/I = 1 + 28,33²·2100/857500 = 2,966 (e da resultante das cordoalhas)
+r.Memoria[14].Linhas[7] =   ρp = Ap,tot/A = 5,922/2100 = 0,00282
+r.Memoria[14].Linhas[8] =   αp = Ep/Eci = 200000/35418 = 5,647
+r.Memoria[14].Linhas[9] =   denominador = (1 + χ) + (1 + 0,5·φ)·αp·η·ρp = (1 + 0,0451) + (1 + 0,5·3,06)·5,647·2,966·0,00282 = 1,1647
+r.Memoria[14].Linhas[10] =   Δσcs = εcs/1000·Ep/den = 0,389/1000·200000/1,1647 = 66,8 MPa (retração)
+r.Memoria[14].Linhas[11] =   Δσcc = αp·σc,p0g·φ/den = 5,647·9,27·3,06/1,1647 = 137,8 MPa (fluência; σc,p0g pela protensão P0 e pelo peso próprio)
+r.Memoria[14].Linhas[12] =   Δσr = σp0·χ/den = 1318,8·0,0451/1,1647 = 51,0 MPa (relaxação)
+r.Memoria[14].Linhas[13] =   σp∞ = σp0 − (Δσcs + Δσcc + Δσr) = 1318,8 − (66,8 + 137,8 + 51,0) = 1063 MPa — perdas progressivas 255,6 MPa
+r.Memoria[14].Linhas[14] =   P∞,g = Ap·σp∞/10 = 3,948·1063,2/10 = 419,7 kN
+r.Memoria[14].Linhas[15] =   perda total = (1 − σp∞/σpi) × 100 = (1 − 1063,2/1418,4) × 100 = 25,0 %
+r.Memoria[14].Linhas[16] = Grupo 2: 2 ø12,7, y = 10 cm — rotulado, x = 500 cm:
+r.Memoria[14].Linhas[17] =   ψ∞ = 2,5·ψ1000 − ψ(tj) = 2,5·2,471 − 1,665 = 4,51 %
+r.Memoria[14].Linhas[18] =   χ = −ln(1 − ψ∞/100) = −ln(1 − 4,512/100) = 0,0462
+r.Memoria[14].Linhas[19] =   η = 1 + e²·A/I = 1 + 28,33²·2100/857500 = 2,966 (e da resultante das cordoalhas)
+r.Memoria[14].Linhas[20] =   ρp = Ap,tot/A = 5,922/2100 = 0,00282
+r.Memoria[14].Linhas[21] =   αp = Ep/Eci = 200000/35418 = 5,647
+r.Memoria[14].Linhas[22] =   denominador = (1 + χ) + (1 + 0,5·φ)·αp·η·ρp = (1 + 0,0462) + (1 + 0,5·3,06)·5,647·2,966·0,00282 = 1,1658
+r.Memoria[14].Linhas[23] =   Δσcs = εcs/1000·Ep/den = 0,389/1000·200000/1,1658 = 66,7 MPa (retração)
+r.Memoria[14].Linhas[24] =   Δσcc = αp·σc,p0g·φ/den = 5,647·8,35·3,06/1,1658 = 123,9 MPa (fluência; σc,p0g pela protensão P0 e pelo peso próprio)
+r.Memoria[14].Linhas[25] =   Δσr = σp0·χ/den = 1325,4·0,0462/1,1658 = 52,5 MPa (relaxação)
+r.Memoria[14].Linhas[26] =   σp∞ = σp0 − (Δσcs + Δσcc + Δσr) = 1325,4 − (66,7 + 123,9 + 52,5) = 1082 MPa — perdas progressivas 243,1 MPa
+r.Memoria[14].Linhas[27] =   P∞,g = Ap·σp∞/10 = 1,974·1082,2/10 = 213,6 kN
+r.Memoria[14].Linhas[28] =   perda total = (1 − σp∞/σpi) × 100 = (1 − 1082,2/1418,4) × 100 = 23,7 %
+r.Memoria[14].Linhas[29] = Total no meio do vão: P∞ = 633 kN (perda total 24,6 % de Pi = 840 kN); excentricidade da resultante e = 28,3 cm.
+r.Memoria[14].Linhas.Count = 30
 r.Memoria[14].Titulo = P5. Perdas progressivas, por grupo (9.6.3.4.2, processo simplificado; x = 500 cm)
 r.Memoria[15].Linhas[0] = Nível de protensão 2 (limitada) pela classe de agressividade (pré-tração): ELS-F na frequente e ELS-D na quase permanente.
 r.Memoria[15].Linhas[1] = Ato (γp = 1,1): tração ≤ 1,2·fctm,j = 3,08 MPa; compressão ≤ 0,7·fcj = 17,5 MPa. Serviço: fct,f = α·fctk,inf = 1,2 × 2,46 = 2,95 MPa; compressão 0,45·fck (quase permanente) e 0,6·fck (frequente e rara).
 r.Memoria[15].Linhas[2] = Rotulado: ato — topo de -0,00 a 4,13 MPa, base de -12,30 a 0,00 MPa (tração +); meio do vão na frequente: topo -2,42 MPa, base -2,57 MPa.
 r.Memoria[15].Linhas[3] = Semirrígido (αR = 0,1): ato — topo de -0,00 a 4,13 MPa, base de -12,30 a 0,00 MPa (tração +); meio do vão na frequente: topo -1,82 MPa, base -3,27 MPa.
-r.Memoria[15].Linhas[4] = Tração no ato absorvida por armadura passiva (17.2.4.3.2 c, Δσs ≤ 250 MPa): topo 4,37 cm², base 0 cm².
-r.Memoria[15].Linhas.Count = 5
+r.Memoria[15].Linhas[4] = KP3 topo da peça, ato da protensão, x = 215 cm: σ = −σP + σPe − σM = −4,08 + 9,91 − 1,70 = 4,13 MPa (NBR 6118, 17.2.4.3.2 b) — Tração no ato: 1,2·fctm,j: ≤ 3,08 MPa; uso 134 % — NÃO ATENDE [rotulado]
+r.Memoria[15].Linhas[5] = KP5 topo da peça: o extremo é σ = 0 em x = 1000 cm (ato da protensão; ponta sem protensão transferida e sem momento) — Compressão no ato: 0,7·fcj: ≥ -17,50 MPa, atende. [rotulado]
+r.Memoria[15].Linhas[6] = KP4 base da peça: o extremo é σ = 0 em x = 1000 cm (ato da protensão; ponta sem protensão transferida e sem momento) — Tração no ato: 1,2·fctm,j: ≤ 3,08 MPa, atende. [rotulado]
+r.Memoria[15].Linhas[7] = KP6 base da peça, ato da protensão, x = 215 cm: σ = −σP − σPe + σM = −4,08 − 9,91 + 1,70 = -12,30 MPa (NBR 6118, 17.2.4.3.2 a) — Compressão no ato: 0,7·fcj: ≥ -17,50 MPa; uso 70 % — atende [rotulado]
+r.Memoria[15].Linhas[8] = KP9 topo da peça, concretagem da capa (P0), x = 215 cm: σ = −σP + σPe − σM = −3,71 + 9,01 − 1,70 = 3,60 MPa (NBR 6118, 17.2.4.3 e NBR 9062) — Tração na concretagem da capa: α·fctk,inf: ≤ 2,95 MPa; uso 122 % — NÃO ATENDE [rotulado]
+r.Memoria[15].Linhas[9] = KP11 topo da peça: o extremo é σ = 0 em x = 1000 cm (concretagem da capa (P0); ponta sem protensão transferida e sem momento) — Compressão na concretagem da capa: 0,6·fck: ≥ -24,00 MPa, atende. [rotulado]
+r.Memoria[15].Linhas[10] = KP10 base da peça: o extremo é σ = 0 em x = 1000 cm (concretagem da capa (P0); ponta sem protensão transferida e sem momento) — Tração na concretagem da capa: α·fctk,inf: ≤ 2,95 MPa, atende. [rotulado]
+r.Memoria[15].Linhas[11] = KP12 base da peça, concretagem da capa (P0), x = 215 cm: σ = −σP − σPe + σM = −3,71 − 9,01 + 1,70 = -11,02 MPa (NBR 6118, 17.2.4.3 e NBR 9062) — Compressão na concretagem da capa: 0,6·fck: ≥ -24,00 MPa; uso 45 % — atende [rotulado]
+r.Memoria[15].Linhas[12] = KP14 topo da peça, permanente (P∞), x = 115 cm: σ = −σP + σPe − σM − σMc = −2,20 + 5,61 − 0,78 − 0,90 = 1,72 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-F (frequente): tração ≤ α·fctk,inf: ≤ 2,95 MPa; uso 58 % — atende [semirrígido (αr = 0,1)]
+r.Memoria[15].Linhas[13] = KP15 base da peça: o extremo é σ = 0 em x = 1000 cm (permanente (P∞); ponta sem protensão transferida e sem momento) — ELS-F (frequente): tração ≤ α·fctk,inf: ≤ 2,95 MPa, atende. [semirrígido (αr = 0,1)]
+r.Memoria[15].Linhas[14] = KP16 topo da peça, permanente (P∞), x = 115 cm: σ = −σP + σPe − σM − σMc = −2,20 + 5,61 − 0,78 − 0,90 = 1,72 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-D (quase permanente): sem tração: ≤ 0,00 MPa; uso 158 % — NÃO ATENDE [semirrígido (αr = 0,1)]
+r.Memoria[15].Linhas[15] = KP17 base da peça: o extremo é σ = 0 em x = 1000 cm (permanente (P∞); ponta sem protensão transferida e sem momento) — ELS-D (quase permanente): sem tração: ≤ 0,00 MPa, atende. [semirrígido (αr = 0,1)]
+r.Memoria[15].Linhas[16] = KP18 topo da peça, quase permanente, x = 500 cm: σ = −σP + σPe − σM − σMc = −3,02 + 7,32 − 2,57 − 3,90 = -2,16 MPa (NBR 6118, 17.2.4.4.1) — Compressão (quase permanente): 0,45·fck: ≥ -18,00 MPa; uso 12 % — atende [rotulado]
+r.Memoria[15].Linhas[17] = KP18 base da peça, permanente (P∞), x = 213 cm: σ = −σP − σPe + σM + σMc = −2,97 − 7,20 + 1,48 + 2,20 = -6,49 MPa (NBR 6118, 17.2.4.4.1) — Compressão (quase permanente): 0,45·fck: ≥ -18,00 MPa; uso 36 % — atende [semirrígido (αr = 0,1)]
+r.Memoria[15].Linhas[18] = KP18 topo da capa, quase permanente, x = 500 cm: σ = −σMc,capa = −3,90 = -3,90 MPa (NBR 6118, 17.2.4.4.1) — Compressão (quase permanente): 0,45·fck da capa: ≥ -11,25 MPa; uso 34 % — atende [rotulado]
+r.Memoria[15].Linhas[19] = KP18 topo da peça, frequente, x = 500 cm: σ = −σP + σPe − σM − σMc = −3,02 + 7,32 − 2,57 − 4,15 = -2,42 MPa (NBR 6118, 17.2.4.4.1) — Compressão (frequente): 0,6·fck: ≥ -24,00 MPa; uso 10 % — atende [rotulado]
+r.Memoria[15].Linhas[20] = KP18 base da peça, permanente (P∞), x = 213 cm: σ = −σP − σPe + σM + σMc = −2,97 − 7,20 + 1,48 + 2,20 = -6,49 MPa (NBR 6118, 17.2.4.4.1) — Compressão (frequente): 0,6·fck: ≥ -24,00 MPa; uso 27 % — atende [semirrígido (αr = 0,1)]
+r.Memoria[15].Linhas[21] = KP18 topo da capa, frequente, x = 500 cm: σ = −σMc,capa = −4,15 = -4,15 MPa (NBR 6118, 17.2.4.4.1) — Compressão (frequente): 0,6·fck da capa: ≥ -15,00 MPa; uso 27 % — atende [rotulado]
+r.Memoria[15].Linhas[22] = Tração no ato absorvida por armadura passiva (17.2.4.3.2 c, Δσs ≤ 250 MPa): topo 4,37 cm², base 0 cm².
+r.Memoria[15].Linhas.Count = 23
 r.Memoria[15].Titulo = P6. Tensões normais no ato da protensão e em serviço (NBR 6118, 17.2.4.3.2, 17.2.4.4 e Tabela 13.4)
 r.Memoria[16].Linhas[0] = Equilíbrio por fibras (parábola-retângulo, 180 faixas); cada grupo é uma camada com a própria altura útil, εp = 0,9·σp∞/Ep + εc,p (pré-alongamento com γp = 0,9) + ε da flexão, tensão pela lei bilinear do aço de protensão (εpu = 3,5 %) e limitada pela ancoragem; armadura passiva elástica-perfeitamente plástica.
 r.Memoria[16].Linhas[1] = Rotulado: no meio do vão Md = 390,6 kN·m; MRd = 618,9 kN·m; x/d = 0,287; σpd (camada mais baixa) = 1526 MPa; Md,mín = 0,8·W0·fctk,sup = 111,4 kN·m; As,nec (envoltória) = 0 cm².
 r.Memoria[16].Linhas[2] = Semirrígido (αR = 0,1): no meio do vão Md = 357,3 kN·m; MRd = 618,9 kN·m; x/d = 0,287; σpd (camada mais baixa) = 1526 MPa; Md,mín = 0,8·W0·fctk,sup = 111,4 kN·m; As,nec (envoltória) = 0 cm².
-r.Memoria[16].Linhas[3] = Armadura passiva considerada: inferior 1,57 cm² (y = 3,6 cm); superior 0,62 cm² (a 3,4 cm do topo).
-r.Memoria[16].Linhas.Count = 4
+r.Memoria[16].Linhas[3] = ELU de flexão na seção de menor MRd/MSd: x = 500 cm (rotulado):
+r.Memoria[16].Linhas[4] =   MSd = γg·(Mg1 + Mg,laje + Mg2) + γp·Mh∞ + γq·Mq = 1,4·(63,00 + 0,00 + 120,00) + 1,2·0,00 + 1,4·96,00 = 390,6 kN·m (NBR 6118, Tabela 11.1; a maior entre γg ou 1,0, γq ou 0 e γp = 1,2 ou 0,9 no hiperestático)
+r.Memoria[16].Linhas[5] =   Estado último da seção x = 500 cm: parábola-retângulo, εcu = 3,50 ‰; cada grupo de cordoalhas é uma camada com o pré-alongamento εp,pré = 0,9·σp∞/Ep + εc,p (γp = 0,9), mais a deformação da flexão εf = κ·(d − x); a tensão sai da lei do aço de protensão e fica limitada pela ancoragem (9.4.5.3).
+r.Memoria[16].Linhas[6] =   κ = εcu/x = 3,50/21,08 = 0,1661 ‰/cm (domínio 3/4: o concreto chega a εcu) — x = 21,08 cm do topo, pelo equilíbrio ΣF = Cc
+r.Memoria[16].Linhas[7] =   ΣF = soma da tabela = 971,3 kN — igual à resultante do concreto comprimido Cc = 971,3 kN (equilíbrio)
+r.Memoria[16].Linhas[8] =   zc = Mc·100/Cc = 95,47·100/971,3 = 9,83 cm (profundidade da resultante do concreto a partir do topo)
+r.Memoria[16].Linhas[9] =   MRd = ΣF·d − Cc·zc/100 = 714,36 − 971,3·9,83/100 = 618,9 kN·m (NBR 6118, 17.2.2) — MRd/MSd = 1,58
+r.Memoria[16].Linhas[10] =   x/d = x/d,ef = 21,08/73,55 = 0,287 (d,ef = CG das camadas tracionadas ponderado por A·fyd)
+r.Memoria[16].Linhas[11] =   Camada | A (cm²) | d (cm) | εp,pré (‰) | εf (‰) | ε total (‰) | σ (MPa) | limite ancoragem (MPa) | F = A·σ (kN) | F·d (kN·m)
+r.Memoria[16].Linhas[12] =   grupo 1 | 3,948 | 75,00 | 5,047 | 8,954 | 14,001 | 1526 | ancorada | 602,6 | 451,94
+r.Memoria[16].Linhas[13] =   grupo 2 | 1,974 | 70,00 | 5,103 | 8,124 | 13,227 | 1522 | ancorada | 300,4 | 210,26
+r.Memoria[16].Linhas[14] =   As passiva | 1,571 | 76,37 | — | 9,182 | 9,182 | 435 | — | 68,3 | 52,16
+r.Memoria[16].Linhas[15] = Armadura passiva considerada: inferior 1,57 cm² (y = 3,6 cm); superior 0,62 cm² (a 3,4 cm do topo).
+r.Memoria[16].Linhas.Count = 16
 r.Memoria[16].Titulo = P7. ELU de flexão com o pré-alongamento de cada camada (NBR 6118, 17.2.2)
 r.Memoria[17].Linhas[0] = d = máx(d das camadas tracionadas; 0,8·h) com armadura passiva; bw = menor largura ao longo de d; VRd2 = 0,27·αv2·fcd·bw·d; Vc = Vc0·(1 + M0/MSd,máx) ≤ 2·Vc0, M0 = 0,9·P∞·(1/A + e/Wi)·W0 (descompressão da base); cordoalhas retas (Vp = 0).
 r.Memoria[17].Linhas[1] = Rotulado: pior seção x = 10 cm: VSd = 159,5 kN; VRd2 = 1429,8 kN; Vc = 232,3 kN; Asw/s = 4,21 cm²/m.
 r.Memoria[17].Linhas[2] = Semirrígido (αR = 0,1): pior seção x = 10 cm: VSd = 159,5 kN; VRd2 = 1429,8 kN; Vc = 232,3 kN; Asw/s = 4,21 cm²/m.
-r.Memoria[17].Linhas.Count = 3
+r.Memoria[17].Linhas[3] = Cisalhamento na seção de maior VSd/VRd2: x = 10 cm (semirrígido (αr = 0,1)):
+r.Memoria[17].Linhas[4] =   d = máx(d,ef; 0,8·h) = máx(73,55; 0,8·80) = 73,55 cm (com armadura passiva; d,ef das camadas tracionadas no ELU)
+r.Memoria[17].Linhas[5] =   bw = 30,0 cm: a menor largura da peça ao longo de d.
+r.Memoria[17].Linhas[6] =   VRd2 = 0,27·αv2·fcd·bw·d/10 = 0,27·0,840·28,57·30,0·73,55/10 = 1429,8 kN (NBR 6118, 17.4.2.2) — VSd = 159,5 kN; VSd/VRd2 = 0,11
+r.Memoria[17].Linhas[7] =   Vc0 = 0,6·fctd·bw·d/10 = 0,6·1,754·30,0·73,55/10 = 232,3 kN (NBR 6118, 17.4.2.2 b)
+r.Memoria[17].Linhas[8] =   σp,descomp. = 0,9·(P∞/A − P∞·e/Ws) × 10 = 0,9·(43,0/2100 − 1291/24500) × 10 = -0,29 MPa (compressão da protensão no topo (o momento negativo domina), γp = 0,9)
+r.Memoria[17].Linhas[9] =   M0 = máx(0; σp·W0/1000) = máx(0; (-0,290)·38193/1000) = 0,00 kN·m (momento de descompressão, W0 da seção final)
+r.Memoria[17].Linhas[10] =   Vc = mín(Vc0·(1 + M0/MSd,máx); 2·Vc0) = mín(232,27·(1 + 0,00/34,96); 2·232,27) = 232,3 kN (NBR 6118, 17.4.2.2 b; MSd,máx da própria seção)
+r.Memoria[17].Linhas[11] =   Asw/s (cortante) = máx(0; VSd − Vc)·1000/(0,9·d·fywd) = máx(0; 159,5 − 232,3)·1000/(0,9·73,55·435) = 0,00 cm²/m
+r.Memoria[17].Linhas[12] =   Asw/s (mínimo) = ρsw,mín·bw,méd = 0,1404·30,0 = 4,21 cm²/m (NBR 6118, 17.4.1.1.1: 0,2·fctm/fywk; bw médio da alma ao longo de d)
+r.Memoria[17].Linhas[13] =   Asw/s = máx(cortante; mínimo) = máx(0,00; 4,21) = 4,21 cm²/m — sem torção e suspensão; com elas, ver a verificação KP27
+r.Memoria[17].Linhas[14] = Cisalhamento na seção de a d do apoio esquerdo: x = 83 cm (semirrígido (αr = 0,1)):
+r.Memoria[17].Linhas[15] =   d = máx(d,ef; 0,8·h) = máx(73,55; 0,8·80) = 73,55 cm (com armadura passiva; d,ef das camadas tracionadas no ELU)
+r.Memoria[17].Linhas[16] =   bw = 30,0 cm: a menor largura da peça ao longo de d.
+r.Memoria[17].Linhas[17] =   VRd2 = 0,27·αv2·fcd·bw·d/10 = 0,27·0,840·28,57·30,0·73,55/10 = 1429,8 kN (NBR 6118, 17.4.2.2) — VSd = 135,9 kN; VSd/VRd2 = 0,10
+r.Memoria[17].Linhas[18] =   Vc0 = 0,6·fctd·bw·d/10 = 0,6·1,754·30,0·73,55/10 = 232,3 kN (NBR 6118, 17.4.2.2 b)
+r.Memoria[17].Linhas[19] =   σp,descomp. = 0,9·(P∞/A + P∞·e/Wi) × 10 = 0,9·(328,4/2100 + 9852/24500) × 10 = 5,03 MPa (compressão da protensão no base, γp = 0,9)
+r.Memoria[17].Linhas[20] =   M0 = máx(0; σp·W0/1000) = máx(0; 5,026·30523/1000) = 153,42 kN·m (momento de descompressão, W0 da seção final)
+r.Memoria[17].Linhas[21] =   Vc = mín(Vc0·(1 + M0/MSd,máx); 2·Vc0) = mín(232,27·(1 + 153,42/73,58); 2·232,27) = 464,5 kN (NBR 6118, 17.4.2.2 b; MSd,máx da própria seção)
+r.Memoria[17].Linhas[22] =   Asw/s (cortante) = máx(0; VSd − Vc)·1000/(0,9·d·fywd) = máx(0; 135,9 − 464,5)·1000/(0,9·73,55·435) = 0,00 cm²/m
+r.Memoria[17].Linhas[23] =   Asw/s (mínimo) = ρsw,mín·bw,méd = 0,1404·30,0 = 4,21 cm²/m (NBR 6118, 17.4.1.1.1: 0,2·fctm/fywk; bw médio da alma ao longo de d)
+r.Memoria[17].Linhas[24] =   Asw/s = máx(cortante; mínimo) = máx(0,00; 4,21) = 4,21 cm²/m — sem torção e suspensão; com elas, ver a verificação KP27
+r.Memoria[17].Linhas.Count = 25
 r.Memoria[17].Titulo = P8. Cisalhamento com a protensão (NBR 6118, 17.4.2.2, modelo I)
-r.Memoria[18].Linhas[0] = Curvaturas integradas ao longo da peça (Ecs·I; no ato Ecs(tj)·I com P0), corrigidas para zero nos apoios; rigidez equivalente onde a quase permanente fissura; tempo infinito = imediata × (1 + φ) = × 4,06 (simplificação do motor).
+r.Memoria[18].Linhas[0] = Curvaturas integradas ao longo da peça (Ecs·I; no ato Ecs(tj)·I com P0), corrigidas para zero nos apoios; rigidez equivalente onde a quase permanente fissura; tempo infinito = imediata × (1 + φ) = × 4,06 (simplificação adotada; ver P11).
 r.Memoria[18].Linhas[1] = Rotulado: no ato -8,9 mm; quase permanente no tempo infinito -5,4 mm (para baixo +); carga variável 2,5 mm.
 r.Memoria[18].Linhas[2] = Semirrígido (αR = 0,1): no ato -8,9 mm; quase permanente no tempo infinito -8,2 mm (para baixo +); carga variável 2,2 mm.
 r.Memoria[18].Linhas.Count = 3
 r.Memoria[18].Titulo = P9. Flechas e contraflecha (NBR 6118, 17.3.2)
-r.Memoria[19].Linhas[0] = Fretagem em cada ponta (21.2.3): Pi = 820 kN (todas as cordoalhas, como no motor) → As = 0,04·Pi/fs = 0,04 × 820 / 14 = 2,34 cm² em h/4 = 18 cm.
+r.Memoria[19].Linhas[0] = Fretagem em cada ponta (21.2.3): Pi = 820 kN (todas as cordoalhas) → As = 0,04·Pi/fs = 0,04 × 820 kN / 14 kN/cm² (fs = 140 MPa) = 2,34 cm² em h/4 = 18 cm.
 r.Memoria[19].Linhas[1] = Rotulado: ancoragem no apoio (18.3.2.4 b) — esquerdo Rst = 159,5 kN, cordoalhas aderentes Fp = 36,9 kN, As,nec = 2,82 cm²; direito Rst = 159,5 kN, Fp = 36,9 kN, As,nec = 2,82 cm² (Fp com a parcela ancorada até o eixo do apoio).
 r.Memoria[19].Linhas[2] = Semirrígido (αR = 0,1): ancoragem no apoio (18.3.2.4 b) — esquerdo Rst = 159,5 kN, cordoalhas aderentes Fp = 36,9 kN, As,nec = 2,82 cm²; direito Rst = 159,5 kN, Fp = 36,9 kN, As,nec = 2,82 cm² (Fp com a parcela ancorada até o eixo do apoio).
 r.Memoria[19].Linhas.Count = 3
 r.Memoria[19].Titulo = P10. Fretagem e ancoragem nos apoios
-r.Memoria[20].Linhas[0] = Força por cordoalha em tf com 1 tf = 10 kN (convenção do motor e do escritório).
+r.Memoria[20].Linhas[0] = Força por cordoalha em tf com 1 tf = 10 kN (convenção adotada no cálculo e no desenho).
 r.Memoria[20].Linhas[1] = Seção do vão constante ao longo da peça nas tensões e no ELU (as pontas com dente são verificadas pelo dente; a cordoalha que passa no recorte começa na face dele).
-r.Memoria[20].Linhas[2] = Perdas progressivas por grupo: o denominador (η, ρp) é o da resultante e da armadura total, como no motor; o numerador usa a tensão do grupo e a do concreto na altura dele.
-r.Memoria[20].Linhas[3] = Fretagem com a força de todas as cordoalhas em cada ponta (também as isoladas, que transferem longe da ponta), como no motor.
+r.Memoria[20].Linhas[2] = Perdas progressivas por grupo: o denominador (η, ρp) é o da resultante e da armadura total (simplificação); o numerador usa a tensão do grupo e a do concreto na altura dele.
+r.Memoria[20].Linhas[3] = Fretagem com a força de todas as cordoalhas em cada ponta (também as isoladas, que transferem longe da ponta), a favor da segurança.
 r.Memoria[20].Linhas[4] = Flecha só no vão entre apoios (as pontas além do apoio não são tratadas como balanço); tempo infinito = imediata × (1 + φ).
 r.Memoria[20].Linhas[5] = A Tabela 8.1 começa em t0 = 5 dias: com a liberação antes disso, φ e εcs são os de 5 dias (contra a segurança nas perdas e na contraflecha; para mais precisão, Anexo A com a idade fictícia da cura — os dois valores podem ser digitados).
 r.Memoria[20].Linhas[6] = Não entram no cálculo: as perdas iniciais por retração e por temperatura na cura térmica (9.6.3.2 d); a retração diferencial entre a viga e a capa e a redistribuição por fluência (NBR 9062, 6.3.1); a distância de regularização de 9.6.2.3 (as tensões usam ℓbpt).
@@ -718,10 +826,10 @@ r.Protensao.Grupos[1].Sigma1 = 1384.99303
 r.Protensao.Grupos[1].SigmaPi = 1418.43972
 r.Protensao.Grupos[1].Y = 10
 r.Protensao.Grupos.Count = 2
-r.Protensao.Hipoteses[0] = Força por cordoalha em tf com 1 tf = 10 kN (convenção do motor e do escritório).
+r.Protensao.Hipoteses[0] = Força por cordoalha em tf com 1 tf = 10 kN (convenção adotada no cálculo e no desenho).
 r.Protensao.Hipoteses[1] = Seção do vão constante ao longo da peça nas tensões e no ELU (as pontas com dente são verificadas pelo dente; a cordoalha que passa no recorte começa na face dele).
-r.Protensao.Hipoteses[2] = Perdas progressivas por grupo: o denominador (η, ρp) é o da resultante e da armadura total, como no motor; o numerador usa a tensão do grupo e a do concreto na altura dele.
-r.Protensao.Hipoteses[3] = Fretagem com a força de todas as cordoalhas em cada ponta (também as isoladas, que transferem longe da ponta), como no motor.
+r.Protensao.Hipoteses[2] = Perdas progressivas por grupo: o denominador (η, ρp) é o da resultante e da armadura total (simplificação); o numerador usa a tensão do grupo e a do concreto na altura dele.
+r.Protensao.Hipoteses[3] = Fretagem com a força de todas as cordoalhas em cada ponta (também as isoladas, que transferem longe da ponta), a favor da segurança.
 r.Protensao.Hipoteses[4] = Flecha só no vão entre apoios (as pontas além do apoio não são tratadas como balanço); tempo infinito = imediata × (1 + φ).
 r.Protensao.Hipoteses[5] = A Tabela 8.1 começa em t0 = 5 dias: com a liberação antes disso, φ e εcs são os de 5 dias (contra a segurança nas perdas e na contraflecha; para mais precisão, Anexo A com a idade fictícia da cura — os dois valores podem ser digitados).
 r.Protensao.Hipoteses[6] = Não entram no cálculo: as perdas iniciais por retração e por temperatura na cura térmica (9.6.3.2 d); a retração diferencial entre a viga e a capa e a redistribuição por fluência (NBR 9062, 6.3.1); a distância de regularização de 9.6.2.3 (as tensões usam ℓbpt).

@@ -185,12 +185,12 @@ public sealed class CapaViga
         bool dig = MesaDigE.HasValue || MesaDigD.HasValue;
         // D70: a seção do croqui (nervura + mesa) antes da conta de bf
         string nerv = ComNervura
-            ? $"Seção do 2º estágio (D70): nervura b,2ºestágio = {N(BNervura)} cm{(BNervuraDigitada > 1e-9 ? "" : " (o topo da peça)")} × h,laje = {N(HLaje)} cm " +
+            ? $"Seção do 2º estágio: nervura b,2ºestágio = {N(BNervura)} cm{(BNervuraDigitada > 1e-9 ? "" : " (o topo da peça)")} × h,laje = {N(HLaje)} cm " +
               $"sobre o topo da peça, entre as pontas das lajes, e a capa (mesa) com e,laje = {N(Espessura)} cm acima da laje; altura do 2º estágio " +
               $"h,laje + e,laje = {N(Altura)} cm. "
             : "";
         string lados = ComNervura && !LadosPelaAba ? "nervura entre as lajes (laje dos dois lados)"
-                     : ComNervura && LajeEsq != LajeDir ? $"viga com aba/ressalto: laje só do lado {(LajeEsq ? "esquerdo" : "direito")} (a mesa automática fica desse lado, D70)"
+                     : ComNervura && LajeEsq != LajeDir ? $"viga com aba/ressalto: laje só do lado {(LajeEsq ? "esquerdo" : "direito")} (a mesa automática fica desse lado)"
                      : LajeEsq && LajeDir ? "laje dos dois lados" : LajeEsq || LajeDir ? $"laje só do lado {(LajeEsq ? "esquerdo" : "direito")}" : "sem laje lateral";
         string bwNome = ComNervura ? "b,2ºestágio" : "bw";
         if (!TemMesa)

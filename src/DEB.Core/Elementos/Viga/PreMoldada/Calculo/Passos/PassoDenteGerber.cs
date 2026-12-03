@@ -256,12 +256,22 @@ internal static class PassoDenteGerber
                       $"(do eixo do apoio à face do recorte); d = {N(p.Dd0 + capa, "0.0")} cm" +
                       $"{(capa > 0 ? $" (dente {N(p.Dd0, "0.0")} + capa {N(capa, "0.#")}, D62)" : "")} → " +
                       $"a/d = {N(p.AdTir, "0.00")} ({(p.AdTir <= 0.5 ? "muito curto: μ = 1,4" : p.AdTir <= 1 ? "curto" : "a/d > 1: viga — conferir")}).");
-        m7.Linhas.Add($"Tirante: As = {(p.AdTir <= 0.5 ? "0,8·Fd/(fyd·μ)" : "(0,1 + a/d)·Fd/fyd")} + Hd/fyd = {N(p.AsTirNec)} cm² (ω ≥ 0,04 incluído" +
-                      (capa > 0
-                          ? $"; final com a capa {N(p.NecTirF)} cm², transitória só a peça com Vd = {N(p.VdT, "0.0")} kN e a/d = {N(p.AdTirT, "0.00")}: " +
-                            $"{N(p.NecTirT)} cm²"
-                          : "") +
-                      $") → {tir.N} ø{N(tir.Phi, "0.#")} = {N(tir.As)} cm² " +
+        // o tirante passo a passo (D71): a fórmula do consolo e o mínimo ω ≥ 0,04, com o que governa (as mesmas contas de NecTir)
+        double fyk = TabelasNbr.Fyk(c.AcoLongitudinal);
+        string Conta(string fase, double dd, double vdx, double hdx, double ad, double nec)
+        {
+            double form = ConsoloCurto.Tirante(vdx, hdx, ad, fyd), min = ConsoloCurto.TiranteMinimo(c.B, dd, c.Fck, fyk);
+            string f = ad <= 0.5
+                ? $"0,8·Fd/(fyd·μ) + Hd/fyd = 0,8 × {N(vdx, "0.0")}/({N(fyd * 10, "0")}/10 × 1,4) + {N(hdx, "0.0")}/({N(fyd * 10, "0")}/10)"
+                : $"(0,1 + a/d)·Fd/fyd + Hd/fyd = (0,1 + {N(Math.Min(ad, 1), "0.00")}) × {N(vdx, "0.0")}/({N(fyd * 10, "0")}/10) + {N(hdx, "0.0")}/({N(fyd * 10, "0")}/10)";
+            return $"Tirante, {fase} (d = {N(dd, "0.0")} cm, a/d = {N(ad, "0.00")}): fórmula As = {f} = {N(form)} cm²; mínimo ω ≥ 0,04 (7.3.5.2): " +
+                   $"As,mín = 0,04·b·d·fck/fyk = 0,04 × {N(c.B, "0.#")} × {N(dd, "0.0")} × {N(c.Fck, "0.#")}/{N(fyk, "0")} = {N(min)} cm² → " +
+                   $"vale {N(nec)} cm² ({(min > form ? "governa o mínimo" : "governa a fórmula")}).";
+        }
+        m7.Linhas.Add(Conta(capa > 0 ? "fase final com a capa" : "NBR 9062, 7.3.5", tir.D + capa, vd, p.Hd, p.AdTir, p.NecTirF));
+        if (capa > 0) m7.Linhas.Add(Conta("fase transitória, só a peça", tir.D, p.VdT, p.HdT, p.AdTirT, p.NecTirT));
+        m7.Linhas.Add($"Tirante: As,nec = {N(p.AsTirNec)} cm²" + (capa > 0 ? " (o maior das duas fases)" : "") +
+                      $" → {tir.N} ø{N(tir.Phi, "0.#")} = {N(tir.As)} cm² " +
                       $"(ø ≤ {N(Math.Min(25, p.BMin * 10 / 6), "0.#")} mm, 7.3.3.7; junto da face de baixo do dente, sobre o apoio: 7.3.3.11 e Fig. 23). " +
                       $"Comprimento: dente {N(p.T0.Comprimento, "0")} + (dvig − d) = {N(Math.Max(0, dVig - p.Dd0), "0")} " +
                       $"+ lb,nec = {N(p.LbTirNec, "0")} cm (má aderência, 7.4.4.2) → C = {N(p.CompTir, "0")} cm, " +
@@ -350,7 +360,7 @@ internal static class PassoDenteGerber
         double asSusTem)
     {
         double fyd = c.Fyd, b = c.B;
-        m7.Linhas.Add($"Bielas e tirantes do dente{(nomeF.Length > 0 ? $" — fase {nomeF}" : "")} (D61; NBR 6118, 22.3.2): " +
+        m7.Linhas.Add($"Bielas e tirantes do dente{(nomeF.Length > 0 ? $" — fase {nomeF}" : "")} (NBR 6118, 22.3.2): " +
                       $"Fd = {N(q0.Suspensao, "0.0")} kN; " +
                       $"A = apoio ({N(q0.NoA.X, "0.0")} cm da ponta, comprimento {N(c.CompApoio, "0")} cm, no eixo do tirante, " +
                       $"{N(q0.NoA.Y, "0.0")} cm acima do fundo do dente); " +

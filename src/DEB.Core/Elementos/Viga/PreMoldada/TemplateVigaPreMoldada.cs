@@ -125,7 +125,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
                 P(G6, "PesoEspecifico", "Peso específico do concreto", "2500", "kgf/m³", min: 1000),
                 P(G6, "Neoprene", "Neoprene (espessura; 0 = sem nota)", "15", "mm", min: 0),
                 P(G6, "ApoioComp", "Comprimento do apoio (neoprene) na direção da viga", "10", "cm", min: 1,
-                  descricao: "Bielas e tirantes do dente Gerber (D61): a área do nó do apoio é este comprimento × a largura da viga."),
+                  descricao: "Bielas e tirantes do dente Gerber: a área do nó do apoio é este comprimento × a largura da viga."),
                 P(G6, "Contraflecha", "Contraflecha estimada (0 = sem nota)", "0", "cm", min: 0),
                 P(G6, "ModuloE", "Módulo de elasticidade adotado (0 = sem nota)", "0", "GPa", min: 0,
                   descricao: "NBR 9062, 5.6.1.2: o desenho informa o E adotado."),

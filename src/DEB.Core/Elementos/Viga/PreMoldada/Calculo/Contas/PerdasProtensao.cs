@@ -39,9 +39,19 @@ public static class PerdasProtensao
     public static (double Retracao, double Fluencia, double Relaxacao) Progressivas(double sigmaP0, double sigmaC, double ecs, double phi,
         double psi, double alfaP, double eta, double rhoP, double ep)
     {
+        var (chi, den) = Termos(phi, psi, alfaP, eta, rhoP);
+        return (ecs * ep / den, alfaP * sigmaC * phi / den, sigmaP0 * chi / den);
+    }
+
+    /// <summary>
+    /// Termos das perdas progressivas (9.6.3.4.2): χ = −ln(1 − ψ) (ψ limitado a 0,5) e o denominador (1 + χ) + (1 + 0,5φ)·αp·η·ρp —
+    /// a conta de <see cref="Progressivas"/>, exposta para a memória passo a passo (D71).
+    /// </summary>
+    public static (double Chi, double Den) Termos(double phi, double psi, double alfaP, double eta, double rhoP)
+    {
         double chi = -Math.Log(1 - Math.Min(psi, 0.5));
         double den = (1 + chi) + (1 + 0.5 * phi) * alfaP * eta * rhoP;
-        return (ecs * ep / den, alfaP * sigmaC * phi / den, sigmaP0 * chi / den);
+        return (chi, den);
     }
 
     // Eliminação de Gauss com pivoteamento parcial (sistema pequeno: um por grupo de cordoalhas).

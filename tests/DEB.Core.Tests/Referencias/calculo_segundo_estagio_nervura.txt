@@ -731,8 +731,8 @@ r.MdMin = 0
 r.Memoria[0].Linhas[0] = Seção 40 × 60 cm + 2º estágio de 25 cm (nervura h,laje = 20 cm + capa e,laje = 5 cm); comprimento L = 600 cm.
 r.Memoria[0].Linhas[1] = Apoios: 11,5 cm da ponta esquerda e 11,5 cm da direita (eixo do pino; sem pino, meio do dente; ponta reta, 10 cm) → vão de cálculo ℓ = 577 cm.
 r.Memoria[0].Linhas[2] = Peso próprio: volume 1,440 m³ × 25 kN/m³ / 6,00 m = g1 = 6,00 kN/m.
-r.Memoria[0].Linhas[3] = 2º estágio sobre a viga (nervura + capa sobre ela, D70): b,2ºestágio × (h,laje + e,laje) = 0,30 × (0,20 + 0,05) m × 25 kN/m³ = 1,88 kN/m.
-r.Memoria[0].Linhas[4] = Seção do 2º estágio (D70): nervura b,2ºestágio = 30 cm × h,laje = 20 cm sobre o topo da peça, entre as pontas das lajes, e a capa (mesa) com e,laje = 5 cm acima da laje; altura do 2º estágio h,laje + e,laje = 25 cm. Mesa colaborante da capa (NBR 6118, 14.6.2.2): nervura entre as lajes (laje dos dois lados); a = ℓ = 577 cm ("Vão (biapoiada) a = ℓ"; ℓ = vão de cálculo); b1 a partir das faces da nervura; esquerda: mesa digitada (b1 do croqui) = 30 cm (limite da norma: 0,10·a = 57,7 cm (b2 = 0: sem o limite 0,5·b2) → 57,7 cm); direita: mesa digitada (b2 do croqui) = 45 cm — passa do limite da norma (b1 ≤ 0,10·a = 57,7 cm e 0,5·b2 = 0,5·60 = 30 cm → 30 cm): conferir; bf = b,2ºestágio + b1,esq + b1,dir = 30 + 30 + 45 = 105 cm (seção T); hf = 5 cm. A capa fora da viga (sobre a laje) é carga da laje (g2), não entra no peso próprio.
+r.Memoria[0].Linhas[3] = 2º estágio sobre a viga (nervura + capa sobre ela): b,2ºestágio × (h,laje + e,laje) = 0,30 × (0,20 + 0,05) m × 25 kN/m³ = 1,88 kN/m.
+r.Memoria[0].Linhas[4] = Seção do 2º estágio: nervura b,2ºestágio = 30 cm × h,laje = 20 cm sobre o topo da peça, entre as pontas das lajes, e a capa (mesa) com e,laje = 5 cm acima da laje; altura do 2º estágio h,laje + e,laje = 25 cm. Mesa colaborante da capa (NBR 6118, 14.6.2.2): nervura entre as lajes (laje dos dois lados); a = ℓ = 577 cm ("Vão (biapoiada) a = ℓ"; ℓ = vão de cálculo); b1 a partir das faces da nervura; esquerda: mesa digitada (b1 do croqui) = 30 cm (limite da norma: 0,10·a = 57,7 cm (b2 = 0: sem o limite 0,5·b2) → 57,7 cm); direita: mesa digitada (b2 do croqui) = 45 cm — passa do limite da norma (b1 ≤ 0,10·a = 57,7 cm e 0,5·b2 = 0,5·60 = 30 cm → 30 cm): conferir; bf = b,2ºestágio + b1,esq + b1,dir = 30 + 30 + 45 = 105 cm (seção T); hf = 5 cm. A capa fora da viga (sobre a laje) é carga da laje (g2), não entra no peso próprio.
 r.Memoria[0].Linhas[5] = Permanente adicional (digitada): g2 = 15,00 kN/m; variável: q = 8,00 kN/m.
 r.Memoria[0].Linhas[6] = Reações características: esquerda G = 68,6 kN, Q = 24,0 kN; direita G = 68,6 kN, Q = 24,0 kN.
 r.Memoria[0].Linhas.Count = 7
@@ -759,15 +759,20 @@ r.Memoria[3].Linhas.Count = 3
 r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[4].Linhas[0] = d = 81,1 cm; αv2 = 1 − fck/250 = 0,840; VRd2 = 0,27·αv2·fcd·b·d = 2101,3 kN; Vd,máx = 124,7 kN (Vd/VRd2 = 0,06).
 r.Memoria[4].Linhas[1] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,754·40·81,1/10 = 341,4 kN (flexão simples, 17.4.2.2 b).
-r.Memoria[4].Linhas[2] = 2º estágio (D62): d = d da peça 56,1 + capa 25 = 81,1 cm com todas as cargas (cortante pela seção inteira: d com o 2º estágio todo, h,laje 20 + e,laje 5 cm; D70). Fase transitória (capa fresca, peça sozinha): g = PP 6,00 + capa 1,88 + laje 0,00 = 7,88 kN/m → Vd = 31,8 kN; d = 56,1 cm, VRd2 = 1453,3 kN, Vc = 236,1 kN, Asw/s = 5,61 cm²/m na ponta. Os estribos atendem às duas fases.
+r.Memoria[4].Linhas[2] = 2º estágio: d = d da peça 56,1 + capa 25 = 81,1 cm com todas as cargas (cortante pela seção inteira: d com o 2º estágio todo, h,laje 20 + e,laje 5 cm). Fase transitória (capa fresca, peça sozinha): g = PP 6,00 + capa 1,88 + laje 0,00 = 7,88 kN/m → Vd = 31,8 kN; d = 56,1 cm, VRd2 = 1453,3 kN, Vc = 236,1 kN, Asw/s = 5,61 cm²/m na ponta. Os estribos atendem às duas fases.
 r.Memoria[4].Linhas[3] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % → 5,61 cm²/m.
-r.Memoria[4].Linhas[4] = Estribo da nervura (D70): b,2ºestágio = 30 cm < b − 2·cobrimento = 35 cm — o estribo da peça não cabe na nervura: fecha no topo da peça (h − cobrimento), e a nervura leva estribo próprio, fechado, 25 × 80 cm (medidas externas), do fundo da peça ao topo do 2º estágio, por dentro do estribo da peça, com a bitola e os espaçamentos dele (2 ramos por posição).
+r.Memoria[4].Linhas[4] = Estribo da nervura: b,2ºestágio = 30 cm < b − 2·cobrimento = 35 cm — o estribo da peça não cabe na nervura: fecha no topo da peça (h − cobrimento), e a nervura leva estribo próprio, fechado, 25 × 80 cm (medidas externas), do fundo da peça ao topo do 2º estágio, por dentro do estribo da peça, com a bitola e os espaçamentos dele (2 ramos por posição).
 r.Memoria[4].Linhas[5] = Onde cada estribo conta: na fase final (seção composta, d com o 2º estágio inteiro) o estribo da nervura fecha em volta das barras de baixo (banzo tracionado) e da mesa (banzo comprimido) — ancorado nos dois banzos da treliça, os 2 ramos dele somam aos 2 da peça: Asw/s = (2 + 2)·A(ø)/s. Na fase transitória (peça sozinha, capa fresca) a parte de cima dele ainda está fora do concreto e ele não fecha no banzo comprimido da peça: conta só o estribo da peça, 2·A(ø)/s.
-r.Memoria[4].Linhas[6] = Na ponta: fase final Asw/s = 5,61 cm²/m; fase transitória 5,61 cm²/m → ø6,3 c/10: peça + nervura (2 + 2)·A(ø)/s = 12,47 cm²/m; só a peça 2·A(ø)/s = 6,23 cm²/m.
-r.Memoria[4].Linhas[7] = No vão: ø6,3 c/10 (peça 2 ramos = 6,23 cm²/m, o mínimo da peça sozinha; + nervura 2 = 12,47 cm²/m na seção composta); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2).
-r.Memoria[4].Linhas[8] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
-r.Memoria[4].Linhas[9] = VRd3 = Vc + Vsw: pontas 736,9 kN, vão 736,9 kN. Decalagem do diagrama de Md: aℓ = 81,1 cm (17.4.2.2 c).
-r.Memoria[4].Linhas.Count = 10
+r.Memoria[4].Linhas[6] = Na ponta que governa (esquerda, fase final com a capa), passo a passo:
+r.Memoria[4].Linhas[7] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 124,7 − 341,4)/(0,9 × 81,1 × 435/10) × 100 = 0,00 cm²/m (Vd ≤ Vc: o concreto resiste sozinho);
+r.Memoria[4].Linhas[8] =   → cortante = 0,00 cm²/m; mínimo ρsw·bw = 5,61 cm²/m (17.4.1.1.1) → vale o maior: 5,61 cm²/m;
+r.Memoria[4].Linhas[9] =   → Asw/s,nec na ponta = 5,61 cm²/m (o maior entre a fase final, 5,61, e a transitória, 5,61).
+r.Memoria[4].Linhas[10] = Na ponta: fase final Asw/s = 5,61 cm²/m; fase transitória 5,61 cm²/m → ø6,3 c/10: peça + nervura (2 + 2)·A(ø)/s = 12,47 cm²/m; só a peça 2·A(ø)/s = 6,23 cm²/m.
+r.Memoria[4].Linhas[11] = No vão: ø6,3 c/10 (peça 2 ramos = 6,23 cm²/m, o mínimo da peça sozinha; + nervura 2 = 12,47 cm²/m na seção composta); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2).
+r.Memoria[4].Linhas[12] = Com a capa, a interface viga–capa (passo 11) pode apertar o espaçamento dos estribos; o valor final é o do passo 11 e do resumo da armadura.
+r.Memoria[4].Linhas[13] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
+r.Memoria[4].Linhas[14] = VRd3 = Vc + Vsw: pontas 736,9 kN, vão 736,9 kN. Decalagem do diagrama de Md: aℓ = 81,1 cm (17.4.2.2 c).
+r.Memoria[4].Linhas.Count = 15
 r.Memoria[4].Titulo = 5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)
 r.Memoria[5].Linhas[0] = Ponta esquerda: aℓ = 81,1 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 2,87 cm²; chegam 6,03 cm² (toda a inferior).
 r.Memoria[5].Linhas[1] = Ponta direita: aℓ = 81,1 cm; As,apoio ≥ (aℓ/d)·Vd/fyd = 2,87 cm²; chegam 6,03 cm² (toda a inferior).
@@ -780,8 +785,8 @@ r.Memoria[6].Linhas[3] = Frequente (ψ1 = 0,4): Md,ser = 108,3 kN·m ≤ Mr: a s
 r.Memoria[6].Linhas.Count = 4
 r.Memoria[6].Titulo = 9. Estados-limite de serviço (NBR 6118, 17.3)
 r.Memoria[7].Linhas[0] = Md do 2º estágio (γg·CP + γq·SC) = 133,8 kN·m em x = 300 cm; z = 0,9·d = 0,9·81,1 = 73,0 cm → Fmd = Md/z = 183,4 kN (compressão na capa).
-r.Memoria[7].Linhas[1] = av = 289 cm (do momento nulo ao máximo); b = 30 cm (contato da nervura b,2ºestágio com o topo da peça, D70) → τsd = Fmd/(av·b) = 0,212 MPa.
-r.Memoria[7].Linhas[2] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos da nervura ø6,3 c/10 atravessando (2 ramos, As/(b·s) = 0,21 %, βs e βc da Tabela 10) → τRd = βs·As·fyd/(b·s) + βc·fctd = 0,416 MPa; limite 0,25·fcd = 7,14 MPa. D70: na nervura estreita o estribo da peça fecha no topo dela e não atravessa a interface — atravessa o da nervura.
+r.Memoria[7].Linhas[1] = av = 289 cm (do momento nulo ao máximo); b = 30 cm (contato da nervura b,2ºestágio com o topo da peça) → τsd = Fmd/(av·b) = 0,212 MPa.
+r.Memoria[7].Linhas[2] = Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C25) = 1,282 MPa; estribos da nervura ø6,3 c/10 atravessando (2 ramos, ρ = As/(b·s) = 2 × 0,312/(30 × 10) = 0,208 %) → Tabela 10, interpolando entre 0,2 % (βs = 0; βc = 0,3) e 0,5 % (βs = 0,9; βc = 0,6): βs = 0,023, βc = 0,308 → τRd = βs·ρ·fyd + βc·fctd = 0,023 × 0,00208 × 434,8 + 0,308 × 1,282 = 0,416 MPa; limite 0,25·fcd = 7,14 MPa. Na nervura estreita o estribo da peça fecha no topo dela e não atravessa a interface — atravessa o da nervura.
 r.Memoria[7].Linhas.Count = 3
 r.Memoria[7].Titulo = 11. Ligação viga–capa: cisalhamento na interface (NBR 9062, 6.3.3 a 6.3.5)
 r.Memoria[8].Linhas[0] = L/bf = 600/40 = 15,0 ≤ 50 e L·h/bf² = 600·60/40² = 23 ≤ 500 (peça sozinha, bf = largura do topo): atende.

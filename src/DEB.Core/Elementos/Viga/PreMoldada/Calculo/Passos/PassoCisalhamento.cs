@@ -222,17 +222,17 @@ internal static class PassoCisalhamento
         var m5 = new PassoMemoria { Titulo = "5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)" };
         if (c.DoPoligono)
             m5.Linhas.Add($"bw = {N(bw, "0.0")} cm: a menor largura do polígono entre a linha neutra (x = {N(r.XLn, "0.0")} cm do topo) " +
-                          "e a armadura tracionada (D57).");
+                          "e a armadura tracionada.");
         m5.Linhas.Add($"d = {N(dV, "0.0")} cm; αv2 = 1 − fck/250 = {N(c.Alfav2, "0.000")}; VRd2 = 0,27·αv2·fcd·b·d = {N(r.VRd2, "0.0")} kN; " +
                       $"Vd,máx = {N(vdMax, "0.0")} kN (Vd/VRd2 = {N(r.VdSobreVRd2, "0.00")}).");
         m5.Linhas.Add($"Vc = Vc0 = 0,6·fctd·b·d = 0,6·{N(c.Fctd * 10, "0.000")}·{N(bw, "0.#")}·{N(dV, "0.0")}/10 = {N(r.Vc, "0.0")} kN " +
                       "(flexão simples, 17.4.2.2 b).");
         bool comNervura = c.CapaSecao != null && c.CapaSecao.ComNervura;
         if (capa > 0)
-            m5.Linhas.Add($"2º estágio (D62): d = d da peça {N(dV1, "0.0")} + capa {N(capa, "0.#")} = {N(dV, "0.0")} cm com todas as cargas" +
+            m5.Linhas.Add($"2º estágio: d = d da peça {N(dV1, "0.0")} + capa {N(capa, "0.#")} = {N(dV, "0.0")} cm com todas as cargas" +
                           // D70 (decisão do engenheiro, 03/12/2026: "cortante, isso aí vale o da seção inteira")
                           (comNervura ? $" (cortante pela seção inteira: d com o 2º estágio todo, h,laje {N(c.CapaSecao.HLaje, "0.#")} + e,laje " +
-                                        $"{N(c.CapaSecao.Espessura, "0.#")} cm; D70)" : "") + ". " +
+                                        $"{N(c.CapaSecao.Espessura, "0.#")} cm)" : "") + ". " +
                           "Fase transitória (capa fresca, peça sozinha): " +
                           $"g = PP {N(r.G1, "0.00")} + capa {N(r.GCapa, "0.00")} + laje {N(t.G - r.G1 - r.GCapa, "0.00")} = {N(t.G, "0.00")} kN/m → " +
                           $"Vd = {N(t.VdMax, "0.0")} kN; d = {N(dV1, "0.0")} cm, " +
@@ -251,7 +251,7 @@ internal static class PassoCisalhamento
         {
             // D70 (03/12/2026): o estribo da nervura estreita e onde cada estribo conta
             var en = TemplateVigaPreMoldada.EstriboNervura(c.V);
-            m5.Linhas.Add($"Estribo da nervura (D70): b,2ºestágio = {N(en.BNervura, "0.#")} cm < b − 2·cobrimento = {N(en.LarguraPeca, "0.#")} cm — o estribo " +
+            m5.Linhas.Add($"Estribo da nervura: b,2ºestágio = {N(en.BNervura, "0.#")} cm < b − 2·cobrimento = {N(en.LarguraPeca, "0.#")} cm — o estribo " +
                           "da peça não cabe na nervura: fecha no topo da peça (h − cobrimento), e a nervura leva estribo próprio, fechado, " +
                           $"{N(en.Largura, "0.#")} × {N(en.Altura, "0.#")} cm (medidas externas), do fundo da peça ao topo do 2º estágio, por dentro do " +
                           $"estribo da peça, com a bitola e os espaçamentos dele ({nN} ramos por posição).");
@@ -260,12 +260,8 @@ internal static class PassoCisalhamento
                           $"aos {nRP} da peça: Asw/s = ({nRP} + {nN})·A(ø)/s. Na fase transitória (peça sozinha, capa fresca) a parte de cima dele " +
                           $"ainda está fora do concreto e ele não fecha no banzo comprimido da peça: conta só o estribo da peça, {nRP}·A(ø)/s.");
             double tFin = (nRP + nN) * A(phiEst) / sP, tPeca = nRP * A(phiEst) / sP;
+            m5.Linhas.AddRange(ComposicaoNaPonta(c, t, nRP));
             m5.Linhas.Add($"Na ponta: fase final Asw/s = {N(s.AswFinalPonta * 100, "0.00")} cm²/m" +
-                          (torcao || c.FdAbaPorCm > 0
-                              ? $" (cortante {N(AswCortante(c, vdMax) * 100, "0.00")}" +
-                                (torcao ? $" + torção {nRP} × {N(c.As90Em(xa + 1e-6) * 100, "0.00")}, passo 10" : "") +
-                                (susp > 0 ? $" + suspensão da aba {N(susp * 100, "0.00")}" : "") + ")"
-                              : "") +
                           (capa > 0 ? $"; fase transitória {N(s.AswTransPonta * 100, "0.00")} cm²/m" : "") +
                           $" → ø{N(phiEst, "0.#")} c/{N(sP, "0.#")}: peça + nervura ({nRP} + {nN})·A(ø)/s = {N(tFin * 100, "0.00")} cm²/m; " +
                           $"só a peça {nRP}·A(ø)/s = {N(tPeca * 100, "0.00")} cm²/m.");
@@ -276,17 +272,16 @@ internal static class PassoCisalhamento
         }
         else
         {
-            m5.Linhas.Add($"Na ponta: Asw/s = {N(s.AswPonta * 100, "0.00")} cm²/m" +
-                          (torcao || c.FdAbaPorCm > 0
-                              ? $" (cortante {N(AswCortante(c, vdMax) * 100, "0.00")}" +
-                                (torcao ? $" + torção {nRP} × {N(c.As90Em(xa + 1e-6) * 100, "0.00")}, passo 10" : "") +
-                                (susp > 0 ? $" + suspensão da aba {N(susp * 100, "0.00")}" : "") + ")"
-                              : "") +
-                          $" → ø{N(phiEst, "0.#")} c/{N(sP, "0.#")} ({nRP} ramos: As,sw = {nRP}·A(ø)/s = {N(nRP * A(phiEst) / sP * 100, "0.00")} cm²/m).");
+            m5.Linhas.AddRange(ComposicaoNaPonta(c, t, nRP));
+            m5.Linhas.Add($"Na ponta: Asw/s,nec = {N(s.AswPonta * 100, "0.00")} cm²/m" +
+                          $" → ø{N(phiEst, "0.#")} c/{N(sP, "0.#")} ({nRP} ramos: As,sw = {nRP}·A(ø)/s = {nRP} × {N(A(phiEst), "0.000")}/{N(sP, "0.#")} × 100 = " +
+                          $"{N(nRP * A(phiEst) / sP * 100, "0.00")} cm²/m ≥ {N(s.AswPonta * 100, "0.00")}).");
             m5.Linhas.Add($"No vão: ø{N(phiEst, "0.#")} c/{N(sV, "0.#")} ({nRV} ramos = {N(nRV * A(phiEst) / sV * 100, "0.00")} cm²/m); " +
                           $"s,máx = {(s.Rigoroso ? "0,3d ≤ 20 cm" : "0,6d ≤ 30 cm")} = {N(s.SMax, "0.#")} cm (18.3.3.2)" +
                           (zona > 0 ? $"; zona das pontas: {N(zona, "0")} cm a partir da face do dente (ou da ponta)." : "."));
         }
+        if (capa > 0)
+            m5.Linhas.Add("Com a capa, a interface viga–capa (passo 11) pode apertar o espaçamento dos estribos; o valor final é o do passo 11 e do resumo da armadura.");
         m5.Linhas.Add($"O padrão do escritório é o mínimo: espaçamentos até {N(c.EspPadraoPonta, "0.#")} (pontas) e {N(c.EspPadraoVao, "0.#")} cm (vão), " +
                       $"bitola a partir de ø{N(c.BitolaEstriboPadrao, "0.#")}.");
         r.Memoria.Add(m5);
@@ -298,6 +293,36 @@ internal static class PassoCisalhamento
         r.Al = Cisalhamento.Decalagem(vdMax, r.Vc, dV);
         m5.Linhas.Add($"VRd3 = Vc + Vsw: pontas {N(r.VRd3Ponta, "0.0")} kN, vão {N(r.VRd3Vao, "0.0")} kN. " +
                       $"Decalagem do diagrama de Md: aℓ = {N(r.Al, "0.0")} cm (17.4.2.2 c).");
+    }
+
+    /// <summary>
+    /// A composição do Asw/s da ponta, passo a passo (D71; o texto de antes somava as parcelas, mas a conta é outra): na ponta que governa,
+    /// cortante (Vd − Vc)/(0,9·d·fywd) + torção n·A90, depois o mínimo ρsw·bw (vale o maior) e, por fim, a suspensão da aba somada — as mesmas
+    /// funções de <see cref="AswFinal"/> e <see cref="AswTrans"/>.
+    /// </summary>
+    private static IEnumerable<string> ComposicaoNaPonta(ContextoCalculoViga c, Transitoria t, int n)
+    {
+        var r = c.R;
+        double xe = c.Xa + 1e-6, xd = c.Xb - 1e-6;
+        bool esq = AswTot(c, t, r.VdE, xe, n) >= AswTot(c, t, r.VdD, xd, n);
+        double x = esq ? xe : xd, vd = esq ? r.VdE : r.VdD;
+        double fin = AswFinal(c, vd, x, n), tr = AswTrans(c, t, x, n);
+        bool final = fin >= tr;
+        double d = final ? c.AlturaUtil : c.AlturaUtilPeca, vc = final ? r.Vc : t.Vc, v = final ? vd : Vd1(c, t, x);
+        double cort = Cisalhamento.AswPorCortante(v, vc, d, c.Fywd), tor = n * c.As90Em(x), susp = c.SuspensaoAbaEm(x);
+        double soma = cort + tor, base_ = Math.Max(c.AswMinimo, soma);
+        string lado = esq ? "esquerda" : "direita";
+        var l = new List<string>
+        {
+            $"Na ponta que governa ({lado}{(c.Capa > 0 ? (final ? ", fase final com a capa" : ", fase transitória, peça sozinha") : "")}), passo a passo:",
+            $"  → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; {N(v, "0.0")} − {N(vc, "0.0")})/(0,9 × {N(d, "0.0")} × {N(c.Fywd * 10, "0")}/10) × 100 = {N(cort * 100, "0.00")} cm²/m" +
+            (v <= vc ? " (Vd ≤ Vc: o concreto resiste sozinho)" : "") + ";",
+        };
+        if (tor > 0) l.Add($"  → torção: {n} ramos × A90/s = {n} × {N(c.As90Em(x) * 100, "0.00")} = {N(tor * 100, "0.00")} cm²/m (A90 do passo 10, por ramo);");
+        l.Add($"  → cortante{(tor > 0 ? " + torção" : "")} = {N(soma * 100, "0.00")} cm²/m; mínimo ρsw·bw = {N(c.AswMinimo * 100, "0.00")} cm²/m (17.4.1.1.1) → vale o maior: {N(base_ * 100, "0.00")} cm²/m;");
+        if (susp > 0) l.Add($"  → + suspensão da aba (18.3.6), somada fora do mínimo: {N(base_ * 100, "0.00")} + {N(susp * 100, "0.00")} = {N((base_ + susp) * 100, "0.00")} cm²/m;");
+        l.Add($"  → Asw/s,nec na ponta = {N(Math.Max(fin, tr) * 100, "0.00")} cm²/m" + (c.Capa > 0 ? $" (o maior entre a fase final, {N(fin * 100, "0.00")}, e a transitória, {N(tr * 100, "0.00")})." : "."));
+        return l;
     }
 
     private static void Verificacoes(ContextoCalculoViga c, Transitoria t, Estribos s)
@@ -354,6 +379,7 @@ internal static class PassoCisalhamento
             Valor = $"{N(tem, "0.00")} cm²/m (x = {N(xPior, "0")} cm)", Limite = $"≥ {N(nec, "0.00")} cm²/m", Referencia = "NBR 6118, 17.4.2.2",
             Situacao = pior >= 1 - 1e-9 ? SituacaoVerificacao.Ok : SituacaoVerificacao.NaoAtende, Dica = pior >= 1 - 1e-9 ? "" : "Aumente os estribos.",
             Solicitacao = $"Vd = {N(rp.Modelos.Max(m => ResultadoProtensao.Valor(m.X, m.VSd, xPior)), "0.0")} kN (x = {N(xPior, "0")} cm)",
+            Uso = 1 / pior,   // necessário / proposto (D71: cor de atenção)
         });
     }
 }

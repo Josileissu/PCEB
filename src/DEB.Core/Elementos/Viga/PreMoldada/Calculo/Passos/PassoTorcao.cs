@@ -108,7 +108,7 @@ internal static class PassoTorcao
             r.He = st.He; r.Ae = st.Ae; r.Ue = st.Ue;
             r.TRd2 = TorcaoViga.TRd2(st, c.Fck, c.Fcd) / 100;
             foreach (var p in r.Diagrama) r.DiagramaTorcao.Add((p.X, fS(p.X) / 100));
-            c.MemoriaTorcaoSecao = $"Torção da seção (D57): as cargas verticais distribuídas pelo CG " +
+            c.MemoriaTorcaoSecao = $"Torção da seção: as cargas verticais distribuídas pelo CG " +
                                    $"(γg·g + γq·q = {N(k.GamaG * c.GTotal + k.GamaQ * c.QTotal, "0.00")} kN/m) com e = {N(eT, "0.0")} cm " +
                                    $"do CG (y = {N(ca.Secao.CG.Y, "0.0")}) ao centro de torção do polígono (y = {N(ctor.Value.Y, "0.0")}; " +
                                    $"paredes delgadas pelas partes da seção) → mt = {N(mtdS, "0.000")} kN·cm/cm; {secDesc}." +
@@ -116,7 +116,7 @@ internal static class PassoTorcao
         }
         else if (cargas.TorcaoSecao && c.SecaoTorcao != null)
             r.Avisos.Add("Torção da seção: a viga já tem a torção da laje na aba — vale a da aba (as duas não se somam aqui; conferir).");
-        else if (cargas.TorcaoSecao && c.Protendida) r.Avisos.Add("Torção da seção: não implementada para a viga protendida (D57) — conferir à parte.");
+        else if (cargas.TorcaoSecao && c.Protendida) r.Avisos.Add("Torção da seção: não implementada para a viga protendida — conferir à parte.");
     }
 
     // ------------------------------------------------------------------ passo 10

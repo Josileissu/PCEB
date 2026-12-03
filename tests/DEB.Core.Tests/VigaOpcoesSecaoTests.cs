@@ -97,7 +97,7 @@ public class VigaOpcoesSecaoTests
         // 1º estágio só com PP + capa + laje: menos que todas as permanentes
         Assert.True(on.AsNec <= off.AsNec + 1e-9);
         Assert.Contains(on.Memoria.SelectMany(m => m.Linhas), s => s.Contains("Estágios de construção"));
-        Assert.Contains(on.Memoria.SelectMany(m => m.Linhas), s => s.StartsWith("Estágios (D57)"));
+        Assert.Contains(on.Memoria.SelectMany(m => m.Linhas), s => s.StartsWith("Estágios: 1º, a peça sozinha"));
         Assert.NotEqual(off.FlechaImediata, on.FlechaImediata);
         // peça isolada na montagem, só com o peso próprio: ℓ/500 (NBR 9062, Tabela 9)
         var k41 = on.Verificacoes.Single(x => x.Codigo == "K41");

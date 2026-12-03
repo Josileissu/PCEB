@@ -85,7 +85,7 @@ public sealed class CalculoJanelaViga
         if (d.Poligonal && c.Secao != null)
         {
             var arr = PadroesArmaduraSecao.Montar(c.Secao);
-            c.Avisos.Add($"Seção {c.Secao.Descricao} (D57): análise, protensão e concreto armado pelo polígono; detalhamento pelo padrão \"{arr.Padrao}\"" +
+            c.Avisos.Add($"Seção {c.Secao.Descricao}: análise, protensão e concreto armado pelo polígono; detalhamento pelo padrão \"{arr.Padrao}\"" +
                          (arr.TemPadrao ? "." : " — sem padrão para a família: retangular equivalente da alma, e a aplicação no desenho fica bloqueada."));
         }
         t0.Stop();
@@ -149,7 +149,7 @@ public sealed class ServicoJanelaViga
                     var c = Calcular(m["viga"]);
                     // seção poligonal (D57): vai para o desenho quando a família tem padrão de armadura; sem padrão, fica na janela
                     if (c.Dados.Poligonal && c.Secao != null && !PadroesArmaduraSecao.Montar(c.Secao).TemPadrao)
-                        throw new ArgumentException($"Seção {c.Secao.Descricao}: sem padrão de armadura para a família (D57) — a aplicação no desenho fica para quando o padrão for definido.");
+                        throw new ArgumentException($"Seção {c.Secao.Descricao}: sem padrão de armadura para a família — a aplicação no desenho fica para quando o padrão for definido.");
                     resp.Definir("mensagem", _h.Aplicar(c.Dados, c));
                     break;
                 }

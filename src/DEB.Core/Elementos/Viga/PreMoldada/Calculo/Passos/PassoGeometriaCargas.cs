@@ -106,7 +106,7 @@ internal static class PassoGeometriaCargas
                       (c.DoPoligono ? "" : aba.Existe ? "; seção com aba: o cálculo usa a alma (b × h), a favor da segurança" : "") +
                       $"; comprimento L = {N(L, "0.#")} cm.");
         if (c.DoPoligono)
-            m1.Linhas.Add($"Seção como polígono (D57): {c.Secao.Descricao}; A = {N(c.SecaoPeca.Ac, "0.#")} cm², " +
+            m1.Linhas.Add($"Seção como polígono: {c.Secao.Descricao}; A = {N(c.SecaoPeca.Ac, "0.#")} cm², " +
                           $"CG a {N(c.Secao.CG.Z, "0.0")} cm do fundo, I = {N(c.Secao.Inercia, "0")} cm⁴ " +
                           "(integração no contorno); a flexão integra o bloco comprimido nas larguras b(z) (NBR 6118, 17.2.2).");
         m1.Linhas.Add($"Apoios: {N(r.ApoioE, "0.#")} cm da ponta esquerda e {N(r.ApoioD, "0.#")} cm da direita" +
@@ -114,7 +114,7 @@ internal static class PassoGeometriaCargas
                       $" → vão de cálculo ℓ = {N(r.Vao, "0.#")} cm.");
         m1.Linhas.Add($"Peso próprio: volume {N(c.Volume, "0.000")} m³ × {N(gc, "0.#")} kN/m³ / {N(L / 100, "0.00")} m = g1 = {N(r.G1, "0.00")} kN/m.");
         if (capa > 0 && c.CapaSecao.ComNervura)
-            m1.Linhas.Add($"2º estágio sobre a viga (nervura + capa sobre ela, D70): b,2ºestágio × (h,laje + e,laje) = {N(c.CapaSecao.BNervura / 100, "0.00")} × " +
+            m1.Linhas.Add($"2º estágio sobre a viga (nervura + capa sobre ela): b,2ºestágio × (h,laje + e,laje) = {N(c.CapaSecao.BNervura / 100, "0.00")} × " +
                           $"({N(c.CapaSecao.HLaje / 100, "0.00")} + {N(c.CapaSecao.Espessura / 100, "0.00")}) m × {N(gc, "0.#")} kN/m³ = {N(r.GCapa, "0.00")} kN/m.");
         else if (capa > 0) m1.Linhas.Add($"Capa sobre a viga: {N(b / 100, "0.00")} × {N(capa / 100, "0.00")} m × {N(gc, "0.#")} kN/m³ = {N(r.GCapa, "0.00")} kN/m.");
         if (capa > 0)
@@ -138,8 +138,20 @@ internal static class PassoGeometriaCargas
                           $"somadas às verticais: g = {N(nAba * cargas.GAba, "0.00")} e q = {N(nAba * cargas.QAba, "0.00")} kN/m.");
         foreach (var p in cargas.Concentradas)
             m1.Linhas.Add($"Concentrada em x = {N(p.X, "0.#")} cm: G = {N(p.G, "0.##")} kN, Q = {N(p.Q, "0.##")} kN.");
-        m1.Linhas.Add($"Reações características: esquerda G = {N(eg.Ra, "0.0")} kN, Q = {N(eq.Ra, "0.0")} kN; " +
-                      $"direita G = {N(eg.Rb, "0.0")} kN, Q = {N(eq.Rb, "0.0")} kN.");
+        if (c.Analise == null)
+            m1.Linhas.Add($"Reações características: esquerda G = {N(eg.Ra, "0.0")} kN, Q = {N(eq.Ra, "0.0")} kN; " +
+                          $"direita G = {N(eg.Rb, "0.0")} kN, Q = {N(eq.Rb, "0.0")} kN.");
+        else
+        {
+            // D71: o texto diz de onde vem a reação usada (a da análise); a estática das cargas acima fica como conferência
+            m1.Linhas.Add($"Reações características usadas (da análise, o maior dos modelos; G = casos PP + CP, Q = caso SC): esquerda G = {N(r.RkE_G, "0.0")} kN, " +
+                          $"Q = {N(r.RkE_Q, "0.0")} kN; direita G = {N(r.RkD_G, "0.0")} kN, Q = {N(r.RkD_Q, "0.0")} kN.");
+            bool difere = System.Math.Abs(eg.Ra - r.RkE_G) > 0.01 * System.Math.Max(1, System.Math.Abs(eg.Ra)) || System.Math.Abs(eg.Rb - r.RkD_G) > 0.01 * System.Math.Max(1, System.Math.Abs(eg.Rb));
+            m1.Linhas.Add($"Conferência pela estática da peça com as cargas desta lista (g1{(capa > 0 ? " + 2º estágio" : "")} + g2 + aba): G = {N(eg.Ra, "0.0")} kN " +
+                          $"(esquerda) e {N(eg.Rb, "0.0")} kN (direita)" +
+                          (difere ? " — DIFERE da reação da análise: a diferença é carga que não está nos casos da análise" +
+                                    (capa > 0 ? " (por exemplo, o peso do 2º estágio sobre a viga)" : "") + " ou o efeito da ligação; conferir." : "."));
+        }
         r.Memoria.Add(m1);
         if (cargas.Vazia) r.Avisos.Add("Sem cargas digitadas: o cálculo usa só o peso próprio da peça.");
         foreach (var p in cargas.Concentradas.Where(p => p.X < c.Xa || p.X > c.Xb))
