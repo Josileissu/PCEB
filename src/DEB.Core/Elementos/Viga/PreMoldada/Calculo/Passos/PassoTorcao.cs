@@ -210,7 +210,7 @@ internal static class PassoTorcao
         m10.Linhas.Add("Cortante com torção (17.7.2.2): Vd/VRd2 + Td/TRd2 = " +
                        $"{N(vdCrit, "0.0")}/{N(r.VRd2, "0.0")} + {N(r.TdMax, "0.00")}/{N(r.TRd2, "0.00")} = " +
                        $"{N(inter, "0.00")} ≤ 1.");
-        r.Verificacoes.Add(K("K14", "Torção", "Bielas com cortante e torção (Vd/VRd2 + Td/TRd2)", N(inter, "0.00"), "≤ 1", inter > 1 + 1e-9,
+        r.Verificacoes.Add(K("K14", "Torção", "Bielas com cortante e torção (Vd/VRd2 + Td/TRd2)", VL(inter, 1, "0.00").V, "≤ 1", Excede(inter, 1),
             "NBR 6118, 17.7.2.2", dica: "Aumente a largura da alma — na torção é o mais eficiente; aumentar a altura ajuda pouco."));
     }
 
@@ -228,8 +228,8 @@ internal static class PassoTorcao
         m10.Linhas.Add($"Estribos (17.5.1.6): A90/s = Td/(2·Ae·fywd) = {N(r.As90, "0.00")} cm²/m por ramo; somado ao cortante (17.7.2.2): " +
                        $"{N(ramoNec * 100, "0.00")} cm²/m por ramo ({nRP} ramos); " +
                        $"ø{N(phiEst, "0.#")} c/{N(sP, "0.#")} = {N(ramoTem * 100, "0.00")} cm²/m por ramo.");
-        r.Verificacoes.Add(K("K15", "Torção", "Estribo por ramo nas pontas (cortante + torção)", $"{N(ramoTem * 100, "0.00")} cm²/m",
-            $"≥ {N(ramoNec * 100, "0.00")} cm²/m", ramoTem < ramoNec - 1e-12, "NBR 6118, 17.5.1.6 e 17.7.2.2",
+        r.Verificacoes.Add(K("K15", "Torção", "Estribo por ramo nas pontas (cortante + torção)", $"{VL(ramoTem * 100, ramoNec * 100, "0.00").V} cm²/m",
+            $"≥ {VL(ramoTem * 100, ramoNec * 100, "0.00").L} cm²/m", Falta(ramoTem, ramoNec), "NBR 6118, 17.5.1.6 e 17.7.2.2",
             dica: "Aumente a bitola do estribo ou use 4 ramos."));
     }
 
@@ -289,7 +289,7 @@ internal static class PassoTorcao
             $"≥ {N(nec * 100, "0.00")} cm²/m" +
             (falta <= 1e-15 ? "" : naParede ? $"; torção na nervura (T − Ot)/k = {N(precisaN * 100, "0.00")} ≤ {N(nerv * 100, "0.00")} cm²/m"
                                             : $"; torção na peça Ot = {N(ot * 100, "0.00")} ≥ T = {N(tor * 100, "0.00")} cm²/m"),
-            tem < nec - 1e-12 || !cabe, "NBR 6118, 17.5.1.6 e 17.7.2.2",
+            Falta(tem, nec) || !cabe, "NBR 6118, 17.5.1.6 e 17.7.2.2",
             dica: c.EstriboAberto && nN == 0 ? "Use estribo fechado na peça: o aberto não resiste à torção." : "Aumente a bitola do estribo (da peça ou da nervura) ou diminua o espaçamento."));
     }
 
@@ -353,8 +353,8 @@ internal static class PassoTorcao
                                (prot.HasValue ? $": ancoragem máx(0; Rst − Fp)/fyd = máx(0; {N(prot.Value.Rst, "0.0")} − {N(prot.Value.Fp, "0.0")})/fyd = {N(ancoragem)} cm² (as cordoalhas, como na KP31)"
                                               : $": ancoragem (aℓ/d)·Vd/fyd = {N(ancoragem)} cm²") +
                                $" + torção {N(faceB)} cm² = {N(fundoNec)} cm².");
-            r.Verificacoes.Add(K("K16", "Torção", "Longitudinal do fundo no apoio (ancoragem + torção)", $"{N(fundoTem)} cm²", $"≥ {N(fundoNec)} cm²",
-                fundoTem < fundoNec - 1e-9, "NBR 6118, 17.7.1.2", dica: "Leve mais barras inferiores até os apoios."));
+            r.Verificacoes.Add(K("K16", "Torção", "Longitudinal do fundo no apoio (ancoragem + torção)", $"{VL(fundoTem, fundoNec).V} cm²", $"≥ {VL(fundoTem, fundoNec).L} cm²",
+                Falta(fundoTem, fundoNec), "NBR 6118, 17.7.1.2", dica: "Leve mais barras inferiores até os apoios."));
         }
         // no meio do trecho: flexão + o que sobra da torção
         double tdMeio = c.TdEm(r.XMdMax);
@@ -362,8 +362,8 @@ internal static class PassoTorcao
         {
             double aslMeio = Math.Max(TorcaoViga.AslPorCm(st, tdMeio, fyd), TorcaoViga.AslMinPorCm(st, fctm, fywk));
             double meioNec = Math.Max(r.AsNec, r.AsMin) + aslMeio * st.LadoB;
-            r.Verificacoes.Add(K("K21", "Torção", "Longitudinal do fundo no Md máximo (flexão + torção)", $"{N(r.Inferior.Area)} cm²",
-                $"≥ {N(meioNec)} cm²", r.Inferior.Area < meioNec - 1e-9, "NBR 6118, 17.7.1.2", dica: "Aumente a armadura inferior."));
+            r.Verificacoes.Add(K("K21", "Torção", "Longitudinal do fundo no Md máximo (flexão + torção)", $"{VL(r.Inferior.Area, meioNec).V} cm²",
+                $"≥ {VL(r.Inferior.Area, meioNec).L} cm²", Falta(r.Inferior.Area, meioNec), "NBR 6118, 17.7.1.2", dica: "Aumente a armadura inferior."));
         }
         return tdMeio;
     }
@@ -381,7 +381,7 @@ internal static class PassoTorcao
         }
         r.Verificacoes.Add(K("K17", "Torção",
             capa > 0 ? "Longitudinal do topo no apoio (porta-estribo da peça)" : "Longitudinal do topo no apoio (torção)",
-            $"{N(topoTem)} cm²", $"≥ {N(faceB)} cm²", topoTem < faceB - 1e-9, "NBR 6118, 17.5.1.6",
+            $"{VL(topoTem, faceB).V} cm²", $"≥ {VL(topoTem, faceB).L} cm²", Falta(topoTem, faceB), "NBR 6118, 17.5.1.6",
             capa > 0 ? SituacaoVerificacao.Conferir : SituacaoVerificacao.NaoAtende,
             capa > 0 ? "Na montagem a capa ainda não existe: aumente o porta-estribo da peça." : ""));
     }
@@ -406,7 +406,7 @@ internal static class PassoTorcao
             m10.Linhas.Add($"Faces laterais: {r.Pele.NPorFace} ø{N(r.Pele.Bitola, "0.#")} por face = {N(peleTem)} cm² ≥ {N(faceH)} cm² " +
                            "(barras a até 35 cm, 18.3.4; entram como pele).");
         }
-        r.Verificacoes.Add(K("K18", "Torção", "Longitudinal das faces laterais (por face)", $"{N(peleTem)} cm²", $"≥ {N(faceH)} cm²",
-            peleTem < faceH - 1e-9, "NBR 6118, 17.5.1.6 e 18.3.4"));
+        r.Verificacoes.Add(K("K18", "Torção", "Longitudinal das faces laterais (por face)", $"{VL(peleTem, faceH).V} cm²", $"≥ {VL(peleTem, faceH).L} cm²",
+            Falta(peleTem, faceH), "NBR 6118, 17.5.1.6 e 18.3.4"));
     }
 }

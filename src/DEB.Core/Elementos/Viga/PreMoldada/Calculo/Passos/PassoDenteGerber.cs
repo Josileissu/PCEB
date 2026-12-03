@@ -298,28 +298,31 @@ internal static class PassoDenteGerber
         string id = p.Id, lado = p.Lado;
         double asTirTem = tem.TiranteQtd * A(tem.TiranteBitola), asSusTem = tem.SuspQtd * 2 * A(tem.SuspBitola);
         double asCosTem = tem.CosturaQtd * 2 * A(tem.CosturaBitola);
-        bool faltaTir = asTirTem < p.AsTirNec - 1e-9;
+        bool faltaTir = Falta(asTirTem, p.AsTirNec);   // D73: a tolerância única
+        var k9 = VL(asTirTem, p.AsTirNec);
         r.Verificacoes.Add(K("K9", "Dente " + id, $"Tirante do dente da ponta {lado}",
-            $"{tem.TiranteQtd} ø{N(tem.TiranteBitola, "0.#")} = {N(asTirTem)} cm²", $"≥ {N(p.AsTirNec)} cm²", faltaTir || p.AdTir > 1,
+            $"{tem.TiranteQtd} ø{N(tem.TiranteBitola, "0.#")} = {k9.V} cm²", $"≥ {k9.L} cm²", faltaTir || p.AdTir > 1,
             "NBR 9062, 7.3.5 e 7.4.4", faltaTir ? SituacaoVerificacao.NaoAtende : SituacaoVerificacao.Conferir,
             faltaTir ? "Aumente o tirante do dente no catálogo (janela de dentes ou ARMDENTES)."
                      : p.AdTir > 1 ? "a/d > 1: calcular o dente como viga (7.3.7.1)." : ""));
-        r.Verificacoes.Add(K("K10", "Dente " + id, $"Armadura de suspensão do dente da ponta {lado}", $"{N(asSusTem)} cm²", $"≥ {N(p.AsSusp)} cm²",
-            asSusTem < p.AsSusp - 1e-9, "NBR 9062, 7.4.6",
+        var k10 = VL(asSusTem, p.AsSusp);
+        r.Verificacoes.Add(K("K10", "Dente " + id, $"Armadura de suspensão do dente da ponta {lado}", $"{k10.V} cm²", $"≥ {k10.L} cm²",
+            Falta(asSusTem, p.AsSusp), "NBR 9062, 7.4.6",
             dica: proporDente ? "Use 4 ramos ou aumente a altura da viga." : "Aumente a suspensão do dente no catálogo (janela de dentes ou ARMDENTES)."));
         BielasETirantes(c, m7, p, tem, asTirTem, asSusTem);
-        r.Verificacoes.Add(K("K27", "Dente " + id, $"Costura do dente da ponta {lado}", $"{N(asCosTem)} cm²", $"≥ {N(p.AsCost)} cm²",
-            asCosTem < p.AsCost - 1e-9, "NBR 9062, 7.3.6 e 7.4.5"));
+        var k27 = VL(asCosTem, p.AsCost);
+        r.Verificacoes.Add(K("K27", "Dente " + id, $"Costura do dente da ponta {lado}", $"{k27.V} cm²", $"≥ {k27.L} cm²",
+            Falta(asCosTem, p.AsCost), "NBR 9062, 7.3.6 e 7.4.5"));
         // Asv do dente adotado contra 0,25·As,tir do tirante dele (no catálogo, o tirante do próprio tipo)
         double asVertTem = tem.EstGerberQtd * 2 * A(tem.EstGerberBitola);
         double asVertNecTem = Math.Max(ArmadurasDente.EstribosVerticais(asTirTem), p.AsVertMin);
         r.Verificacoes.Add(K("K42", "Dente " + id, $"Estribos verticais do dente da ponta {lado} (Asv = 0,25·As,tir)",
-            $"{tem.EstGerberQtd} ø{N(tem.EstGerberBitola, "0.#")} = {N(asVertTem)} cm²",
-            $"≥ {N(asVertNecTem)} cm²", asVertTem < asVertNecTem - 1e-9, "NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)",
+            $"{tem.EstGerberQtd} ø{N(tem.EstGerberBitola, "0.#")} = {VL(asVertTem, asVertNecTem).V} cm²",
+            $"≥ {VL(asVertTem, asVertNecTem).L} cm²", Falta(asVertTem, asVertNecTem), "NBR 9062, 7.3.7.2 (Asv = 0,25·As,tir)",
             dica: "Aumente os estribos verticais do dente (ARMDENTES)."));
         double asGrTem = tem.GrampoQtd * 2 * A(tem.GrampoBitola);
         r.Verificacoes.Add(K("K28", "Dente " + id, $"Grampo no canto do recorte (ponta {lado}), ancorando sozinho a força do canto",
-            $"{N(asGrTem)} cm²", $"≥ {N(p.AsApoio)} cm²", asGrTem < p.AsApoio - 1e-9, "NBR 6118, 18.3.2.4", dica: "Aumente o grampo do dente (ARMDENTES)."));
+            $"{VL(asGrTem, p.AsApoio).V} cm²", $"≥ {VL(asGrTem, p.AsApoio).L} cm²", Falta(asGrTem, p.AsApoio), "NBR 6118, 18.3.2.4", dica: "Aumente o grampo do dente (ARMDENTES)."));
         if (!c.Neoprene)
             r.Verificacoes.Add(K("K29", "Dente " + id, $"Força horizontal no apoio (ponta {lado})", $"Hd = {N(p.Hd, "0.0")} kN (0,5·Fd)",
                 "estudo da ligação", true, "NBR 9062, 7.3.9 g", SituacaoVerificacao.Conferir,
@@ -408,9 +411,9 @@ internal static class PassoDenteGerber
         r.Verificacoes.Add(K("K45", "Dente " + id, $"Biela que leva a reação da ponta {lado} para a viga (nó C, CTT){Fase(nC.F)}",
             $"σ = {MPa(nC.V.Tensao)}", $"≤ fcd2 = {MPa(nC.V.Limite)}",
             !nC.V.Atende, "NBR 6118, 22.3.2", dica: "Distribua a suspensão num trecho maior ou aumente a largura da viga."));
-        bool tirBT = asTirTem * fyd < tirMax.R.Tirante - 1e-9;
+        bool tirBT = Falta(asTirTem * fyd, tirMax.R.Tirante);
         r.Verificacoes.Add(K("K46", "Dente " + id, $"Tirante do dente da ponta {lado} pelo modelo de bielas e tirantes{Fase(tirMax.Nome)}",
-            $"{N(asTirTem)} cm²", $"≥ T/fyd = {N(tirMax.R.Tirante / fyd)} cm²", tirBT, "NBR 6118, 22.3.1", SituacaoVerificacao.Conferir,
+            $"{VL(asTirTem, tirMax.R.Tirante / fyd).V} cm²", $"≥ T/fyd = {VL(asTirTem, tirMax.R.Tirante / fyd).L} cm²", tirBT, "NBR 6118, 22.3.1", SituacaoVerificacao.Conferir,
             "O modelo pede mais tirante que a fórmula do consolo (7.3.5): confira a posição do apoio e a altura do dente."));
     }
 

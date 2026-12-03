@@ -112,4 +112,44 @@ public class VigaAnaliseCriticaTests
         double faceB = Numeros(linha.Substring(linha.IndexOf("+ torção", StringComparison.Ordinal)))[0];
         Assert.Equal(kp31 + faceB, Numeros(k16.Limite)[0], 1);
     }
+
+    // ------------------------------------------------------------------ item 3: tolerância única
+
+    [Fact]
+    public void Tolerancia_Unica_RelativaAoLimite()
+    {
+        Assert.Equal(0.001, ToleranciaVerificacao.Relativa);
+        Assert.True(ToleranciaVerificacao.Atende(3.483, 3.48, true));      // 0,09 % acima: atende
+        Assert.False(ToleranciaVerificacao.Atende(3.49, 3.48, true));      // 0,29 % acima: não atende
+        Assert.True(ToleranciaVerificacao.Atende(-21.02, -21, false));     // compressão: limite inferior negativo
+        Assert.False(ToleranciaVerificacao.Atende(-21.03, -21, false));
+        Assert.True(ToleranciaVerificacao.Atende(1.998, 2, false));        // armadura: 0,1 % abaixo
+        Assert.False(ToleranciaVerificacao.Atende(1.99, 2, false));
+        // limite zero (ELS-D): 0,1 % da escala (fct,f)
+        Assert.True(ToleranciaVerificacao.Atende(0.003, 0, true, 4.0));
+        Assert.False(ToleranciaVerificacao.Atende(0.005, 0, true, 4.0));
+        Assert.False(ToleranciaVerificacao.Atende(double.NaN, 1, true));
+    }
+
+    [Fact]
+    public void Tolerancia_TextoComAsCasasQueDecidem()
+    {
+        Assert.Equal(("3,483", "3,480"), ToleranciaVerificacao.Textos(3.4831, 3.48, "0.00"));
+        Assert.Equal(("3,49", "3,48"), ToleranciaVerificacao.Textos(3.49, 3.48, "0.00"));
+        Assert.Equal(("3,48", "3,48"), ToleranciaVerificacao.Textos(3.48, 3.48, "0.00"));
+        Assert.Equal(("12,31", "12,27"), ToleranciaVerificacao.Textos(12.31, 12.27, "0.#"));   // "0.#": 12,3 × 12,3 → uma casa a mais
+    }
+
+    [Fact]
+    public void K44_NoBNoLimite_NaoAcusaFalsoAlarme()
+    {
+        // o banzo do nó B é dimensionado para σ = fcd3: antes saía "17,28 MPa > 17,28 MPa → NÃO ATENDE" com o banzo cabendo
+        var v = new ValoresTemplate(new TemplateVigaPreMoldada().Parametros);
+        v["B"] = "20"; v["H"] = "75"; v["L"] = "700"; v["Fck"] = "40"; v["ExtE"] = "DG 45x25"; v["ExtD"] = "DG 45x25";
+        var r = CalculoViga.Calcular(v, new CargasViga { G = 70, Q = 40 });
+        var k44 = r.Verificacoes.Where(q => q.Codigo == "K44").ToList();
+        Assert.Equal(2, k44.Count);
+        Assert.All(k44, q => Assert.Equal(SituacaoVerificacao.Ok, q.Situacao));
+        Assert.DoesNotContain(r.Memoria.SelectMany(m => m.Linhas), l => l.Contains("17,28 MPa > 17,28 MPa"));
+    }
 }

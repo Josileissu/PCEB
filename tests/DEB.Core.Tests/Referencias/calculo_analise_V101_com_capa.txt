@@ -1343,8 +1343,8 @@ r.Verificacoes[41].Codigo = K34
 r.Verificacoes[41].Descricao = Limite da tensão na interface
 r.Verificacoes[41].Dica = 
 r.Verificacoes[41].Grupo = Cálculo — Capa
-r.Verificacoes[41].Limite = < 0,25·fcd = 5,36 MPa
-r.Verificacoes[41].Mensagem = OK (K34): Limite da tensão na interface: τsd = 0,408 MPa (limite < 0,25·fcd = 5,36 MPa) (NBR 9062, 6.3.3).
+r.Verificacoes[41].Limite = ≤ 0,25·fcd = 5,36 MPa
+r.Verificacoes[41].Mensagem = OK (K34): Limite da tensão na interface: τsd = 0,408 MPa (limite ≤ 0,25·fcd = 5,36 MPa) (NBR 9062, 6.3.3).
 r.Verificacoes[41].Referencia = NBR 9062, 6.3.3
 r.Verificacoes[41].Ressalva = 
 r.Verificacoes[41].Selo = OK

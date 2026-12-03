@@ -106,8 +106,8 @@ internal static class PassoServico
         r.FlechaMontagem = fPP;
         m9.Linhas.Add($"Montagem (peça individual sob o peso próprio, sem solidarização): f = {N(fPP, "0.00")} cm ≤ ℓ/500 = {N(limPP, "0.00")} cm " +
                       "(NBR 9062, Tabela 9).");
-        r.Verificacoes.Add(K("K41", "Serviço", "Flecha da peça isolada na montagem (peso próprio, sem solidarização)", $"{N(fPP, "0.00")} cm",
-            $"≤ ℓ/500 = {N(limPP, "0.00")} cm", fPP > limPP + 1e-9, "NBR 9062, Tabela 9",
+        r.Verificacoes.Add(K("K41", "Serviço", "Flecha da peça isolada na montagem (peso próprio, sem solidarização)", $"{VL(fPP, limPP, "0.00").V} cm",
+            $"≤ ℓ/500 = {VL(fPP, limPP, "0.00").L} cm", Excede(fPP, limPP), "NBR 9062, Tabela 9",
             dica: "Aumente a altura da peça ou preveja contraflecha de fabricação (≤ ℓ/300, Tabela 9)."));
     }
 
@@ -127,15 +127,15 @@ internal static class PassoServico
         m9.Linhas.Add($"Flecha imediata = {N(r.FlechaImediata, "0.00")} cm; fluência: αf = Δξ/(1 + 50ρ') = {N(af, "0.00")} " +
                       $"(t0 = {N(k.IdadeCarregamentoMeses, "0.#")} mês) → total = {N(r.FlechaTotal, "0.00")} cm; " +
                       $"limite ℓ/{N(k.FlechaLimite, "0")} = {N(lim, "0.00")} cm.");
-        bool passa = r.FlechaTotal <= lim + 1e-9;
+        bool passa = !Excede(r.FlechaTotal, lim);   // D73: a tolerância única
         if (!passa && r.FlechaTotal - limCf <= lim + 1e-9)
         {
             r.Contraflecha = Flecha.Contraflecha(r.FlechaTotal, lim, limCf);   // meio centímetro
             m9.Linhas.Add($"Com contraflecha de {N(r.Contraflecha, "0.#")} cm (≤ ℓ/350 = {N(limCf, "0.00")} cm, 13.3) " +
                           "a flecha fica dentro do limite.");
         }
-        r.Verificacoes.Add(K("K12", "Serviço", "Flecha total (imediata + diferida)", $"{N(r.FlechaTotal, "0.00")} cm",
-            $"≤ ℓ/{N(k.FlechaLimite, "0")} = {N(lim, "0.00")} cm", !passa, "NBR 6118, 17.3.2.1 e 13.3",
+        r.Verificacoes.Add(K("K12", "Serviço", "Flecha total (imediata + diferida)", $"{VL(r.FlechaTotal, lim, "0.00").V} cm",
+            $"≤ ℓ/{N(k.FlechaLimite, "0")} = {VL(r.FlechaTotal, lim, "0.00").L} cm", !passa, "NBR 6118, 17.3.2.1 e 13.3",
             r.Contraflecha > 0 ? SituacaoVerificacao.Conferir : SituacaoVerificacao.NaoAtende,
             r.Contraflecha > 0 ? $"Atende com contraflecha de {N(r.Contraflecha, "0.#")} cm (proposta na nota da prancha)."
                                : "Aumente a altura da viga."));
@@ -169,8 +169,8 @@ internal static class PassoServico
             m9.Linhas.Add("wk = mín(φ/(12,5η1)·σs/Es·3σs/fctm; φ/(12,5η1)·σs/Es·(4/ρr + 45)) = " +
                           $"mín({N(w1, "0.000")}; {N(w2, "0.000")}) = {N(r.Wk, "0.000")} mm.");
         }
-        r.Verificacoes.Add(K("K13", "Serviço", "Abertura de fissuras (combinação frequente)", $"wk = {N(r.Wk, "0.00")} mm",
-            $"≤ {N(wLim, "0.0")} mm (Tabela 13.4)", r.Wk > wLim + 1e-9, "NBR 6118, 17.3.3.2",
+        r.Verificacoes.Add(K("K13", "Serviço", "Abertura de fissuras (combinação frequente)", $"wk = {VL(r.Wk, wLim, "0.00").V} mm",
+            $"≤ {N(wLim, "0.0")} mm (Tabela 13.4)", Excede(r.Wk, wLim), "NBR 6118, 17.3.3.2",
             dica: "Use mais barras de bitola menor na armadura inferior."));
     }
 }

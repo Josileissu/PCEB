@@ -35,8 +35,8 @@ internal static class PassoAncoragem
             double asApoio = Cisalhamento.AsNoApoio(al, dV, vd, fyd);
             m6.Linhas.Add($"Ponta {lado}: aℓ = {N(al, "0.0")} cm; As,apoio ≥ (aℓ/d)·Vd/fyd = {N(asApoio)} cm²; " +
                           $"chegam {N(r.Inferior.Area)} cm² (toda a inferior).");
-            r.Verificacoes.Add(K("K8", "Ancoragem", $"Armadura inferior no apoio ({lado})", $"{N(r.Inferior.Area)} cm²", $"≥ {N(asApoio)} cm²",
-                r.Inferior.Area < asApoio - 1e-9, "NBR 6118, 18.3.2.4"));
+            r.Verificacoes.Add(K("K8", "Ancoragem", $"Armadura inferior no apoio ({lado})", $"{VL(r.Inferior.Area, asApoio).V} cm²", $"≥ {VL(r.Inferior.Area, asApoio).L} cm²",
+                Falta(r.Inferior.Area, asApoio), "NBR 6118, 18.3.2.4"));
         }
         r.Memoria.Add(m6);
     }

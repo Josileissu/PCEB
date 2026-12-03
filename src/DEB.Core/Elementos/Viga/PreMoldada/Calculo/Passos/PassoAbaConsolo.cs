@@ -38,12 +38,12 @@ internal static class PassoAbaConsolo
                        $"{N(asTir)} cm²/m → " +
                        $"ø{N(phiA, "0.#")} c/{N(sA, "0.#")} " +
                        $"= {N(A(phiA) / sA * 100)} cm²/m (padrão do escritório: ø{N(phiA0, "0.#")} c/{N(espA0, "0.#")}, o mínimo).");
-        r.Verificacoes.Add(K("K24", "Aba", "Tirante da aba de laje (estribo da aba, por metro)", $"{N(A(phiA) / sA * 100)} cm²/m", $"≥ {N(asTir)} cm²/m",
-            A(phiA) / sA * 100 < asTir - 1e-9 || ad > 1, "NBR 9062, 7.3", ad > 1 ? SituacaoVerificacao.Conferir : SituacaoVerificacao.NaoAtende,
+        r.Verificacoes.Add(K("K24", "Aba", "Tirante da aba de laje (estribo da aba, por metro)", $"{VL(A(phiA) / sA * 100, asTir).V} cm²/m", $"≥ {VL(A(phiA) / sA * 100, asTir).L} cm²/m",
+            Falta(A(phiA) / sA * 100, asTir) || ad > 1, "NBR 9062, 7.3", ad > 1 ? SituacaoVerificacao.Conferir : SituacaoVerificacao.NaoAtende,
             "Aumente a altura da aba ou a bitola do estribo dela."));
         double vrd2Aba = Cisalhamento.VRd2(c.Alfav2, c.Fcd, 100, dA);                                      // kN por metro de aba
-        r.Verificacoes.Add(K("K25", "Aba", "Biela da aba (estimativa: VRd2 por metro com o d da aba)", $"Fd = {N(r.FdAba, "0.0")} kN/m",
-            $"≤ {N(vrd2Aba, "0.0")} kN/m", r.FdAba > vrd2Aba, "NBR 9062, 7.3", SituacaoVerificacao.Conferir, "Aumente a altura da aba."));
+        r.Verificacoes.Add(K("K25", "Aba", "Biela da aba (estimativa: VRd2 por metro com o d da aba)", $"Fd = {VL(r.FdAba, vrd2Aba, "0.0").V} kN/m",
+            $"≤ {VL(r.FdAba, vrd2Aba, "0.0").L} kN/m", Excede(r.FdAba, vrd2Aba), "NBR 9062, 7.3", SituacaoVerificacao.Conferir, "Aumente a altura da aba."));
         r.Verificacoes.Add(K("K26", "Aba", "Suspensão da carga da aba pelos estribos da alma (somada ao cortante)", $"{N(r.AsSuspAba)} cm²/m",
             "nos estribos da alma (passo 5)", false, "NBR 6118, 18.3.6"));
         r.Memoria.Add(m5c);

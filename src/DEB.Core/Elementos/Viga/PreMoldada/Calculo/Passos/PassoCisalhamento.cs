@@ -404,12 +404,16 @@ internal static class PassoCisalhamento
         double vdMax = Math.Max(r.VdE, r.VdD), phiEst = s.Phi, sP = s.SP, sV = s.SV;
         int nRP = c.RamosPonta;
         bool torcao = c.SecaoTorcao != null;
-        r.Verificacoes.Add(K("K5", "Cisalhamento", "Compressão das bielas (VRd2)", $"Vd = {N(vdMax, "0.0")} kN", $"≤ VRd2 = {N(r.VRd2, "0.0")} kN",
-            vdMax > r.VRd2, "NBR 6118, 17.4.2.2", dica: "Aumente a largura (b) ou a altura da viga."));
+        var k5 = VL(vdMax, r.VRd2, "0.0");
+        r.Verificacoes.Add(K("K5", "Cisalhamento", "Compressão das bielas (VRd2)", $"Vd = {k5.V} kN", $"≤ VRd2 = {k5.L} kN",
+            Excede(vdMax, r.VRd2), "NBR 6118, 17.4.2.2", dica: "Aumente a largura (b) ou a altura da viga."));
         if (c.Capa > 0)
+        {
+            var k47 = VL(t.VdMax, t.VRd2, "0.0");
             r.Verificacoes.Add(K("K47", "Cisalhamento", "Compressão das bielas na fase transitória (peça sozinha, capa fresca)",
-                $"Vd = {N(t.VdMax, "0.0")} kN", $"≤ VRd2 = {N(t.VRd2, "0.0")} kN", t.VdMax > t.VRd2, "NBR 6118, 17.4.2.2; NBR 9062, 11.3",
+                $"Vd = {k47.V} kN", $"≤ VRd2 = {k47.L} kN", Excede(t.VdMax, t.VRd2), "NBR 6118, 17.4.2.2; NBR 9062, 11.3",
                 dica: "Aumente a largura da peça ou escore a viga até a capa endurecer."));
+        }
         int nN = c.RamosNervura;
         if (nN > 0)
         {
@@ -421,15 +425,19 @@ internal static class PassoCisalhamento
                 (torcao ? "Estribos nas pontas (Asw/s, cortante + torção)" : "Estribos nas pontas (Asw/s)") + ": peça + nervura na seção composta; só a peça na fase transitória",
                 $"{N(tFin * 100, "0.00")} cm²/m (peça {nRP} + nervura {nN} ramos); {N(tPeca * 100, "0.00")} cm²/m (peça)",
                 $"≥ {N(s.AswFinalPonta * 100, "0.00")}; ≥ {N(s.AswTransPonta * 100, "0.00")} cm²/m",
-                tFin < s.AswFinalPonta - 1e-12 || tPeca < s.AswTransPonta - 1e-12 || !cabe, torcao ? "NBR 6118, 17.4.2.2 e 17.7.2.2" : "NBR 6118, 17.4.2.2"));
+                Falta(tFin, s.AswFinalPonta) || Falta(tPeca, s.AswTransPonta) || !cabe, torcao ? "NBR 6118, 17.4.2.2 e 17.7.2.2" : "NBR 6118, 17.4.2.2"));
         }
         else
+        {
+            var k6 = VL(nRP * A(phiEst) / sP * 100, s.AswPonta * 100, "0.00");
             r.Verificacoes.Add(K("K6", "Cisalhamento", torcao ? "Estribos nas pontas (Asw/s, cortante + torção)" : "Estribos nas pontas (Asw/s)",
-                $"{N(nRP * A(phiEst) / sP * 100, "0.00")} cm²/m" + (nRP != 2 ? $" ({nRP} ramos)" : ""),
-                $"≥ {N(s.AswPonta * 100, "0.00")} cm²/m", nRP * A(phiEst) / sP < s.AswPonta - 1e-12,
+                $"{k6.V} cm²/m" + (nRP != 2 ? $" ({nRP} ramos)" : ""),
+                $"≥ {k6.L} cm²/m", Falta(nRP * A(phiEst) / sP, s.AswPonta),
                 torcao ? "NBR 6118, 17.4.2.2 e 17.7.2.2" : "NBR 6118, 17.4.2.2"));
-        r.Verificacoes.Add(K("K7", "Cisalhamento", "Espaçamento máximo dos estribos com o Vd", $"{N(Math.Max(sP, sV), "0.#")} cm",
-            $"≤ {N(s.SMax, "0.#")} cm ({(s.Rigoroso ? "Vd > 0,67·VRd2" : "Vd ≤ 0,67·VRd2")})", Math.Max(sP, sV) > s.SMax + 1e-9, "NBR 6118, 18.3.3.2"));
+        }
+        var k7 = VL(Math.Max(sP, sV), s.SMax, "0.#");
+        r.Verificacoes.Add(K("K7", "Cisalhamento", "Espaçamento máximo dos estribos com o Vd", $"{k7.V} cm",
+            $"≤ {k7.L} cm ({(s.Rigoroso ? "Vd > 0,67·VRd2" : "Vd ≤ 0,67·VRd2")})", Excede(Math.Max(sP, sV), s.SMax), "NBR 6118, 18.3.3.2"));
     }
 
     /// <summary>
@@ -467,13 +475,16 @@ internal static class PassoCisalhamento
                        (parc.Tor > 0 ? $" + torção {nPior}·A90 {N(parc.Tor * 100, "0.00")}" : "") + ")" +
                        (parc.Susp > 0 ? $" + suspensão {N(parc.Susp * 100, "0.00")}" : "") +
                        (parc.Extra > 0 ? $" + torção na nervura {N(parc.Extra * 100, "0.00")}" : "");
+        // D73: a tolerância única (o estribo da nervura que não dá conta da torção não atende, razão 0)
+        bool atende = pior > 0 && !Falta(tem, nec);
+        var kp = VL(tem, nec, "0.00");
         r.Verificacoes.Add(new ResultadoVerificacao
         {
             Codigo = "KP27", Grupo = "Protensão — Cisalhamento",
             Descricao = "Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão; a regra do K6)",
-            Valor = $"{N(tem, "0.00")} cm²/m (x = {N(xPior, "0")} cm, {nPior} ramos" + (c.RamosNervura > 0 ? $" + nervura {c.RamosNervura}" : "") + ")",
-            Limite = $"≥ {N(nec, "0.00")} cm²/m = {conta}", Referencia = "NBR 6118, 17.4.1.1.1, 17.4.2.2 e 17.7.2",
-            Situacao = pior >= 1 - 1e-9 ? SituacaoVerificacao.Ok : SituacaoVerificacao.NaoAtende, Dica = pior >= 1 - 1e-9 ? "" : "Aumente os estribos.",
+            Valor = $"{kp.V} cm²/m (x = {N(xPior, "0")} cm, {nPior} ramos" + (c.RamosNervura > 0 ? $" + nervura {c.RamosNervura}" : "") + ")",
+            Limite = $"≥ {kp.L} cm²/m = {conta}", Referencia = "NBR 6118, 17.4.1.1.1, 17.4.2.2 e 17.7.2",
+            Situacao = atende ? SituacaoVerificacao.Ok : SituacaoVerificacao.NaoAtende, Dica = atende ? "" : "Aumente os estribos.",
             Solicitacao = $"Vd = {N(rp.Modelos.Max(m => ResultadoProtensao.Valor(m.X, m.VSd, xPior)), "0.0")} kN (x = {N(xPior, "0")} cm)",
             Uso = 1 / pior,   // necessário / proposto (D71: cor de atenção)
         });

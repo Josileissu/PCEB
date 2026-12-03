@@ -14,5 +14,5 @@ public static class EstabilidadeLateral
     /// <summary>L·h/bf² (mesma unidade nos três).</summary>
     public static double Indice(double l, double h, double bf) => l * h / (bf * bf);
 
-    public static bool Atende(double l, double h, double bf) => Esbeltez(l, bf) <= EsbeltezMaxima + 1e-9 && Indice(l, h, bf) <= IndiceMaximo + 1e-9;
+    public static bool Atende(double l, double h, double bf) => ToleranciaVerificacao.Atende(Esbeltez(l, bf), EsbeltezMaxima, true) && ToleranciaVerificacao.Atende(Indice(l, h, bf), IndiceMaximo, true);   // D73
 }

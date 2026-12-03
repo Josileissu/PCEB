@@ -124,7 +124,7 @@ internal static class PassoGeometriaCargas
         var cs = c.CapaSecao;
         if (capa > 0 && (cs.MesaDigE.HasValue || cs.MesaDigD.HasValue))
         {
-            bool passa = cs.MesaDigE > cs.B1NormaE + 1e-6 || cs.MesaDigD > cs.B1NormaD + 1e-6;
+            bool passa = cs.MesaDigE.HasValue && Excede(cs.MesaDigE.Value, cs.B1NormaE) || cs.MesaDigD.HasValue && Excede(cs.MesaDigD.Value, cs.B1NormaD);   // D73: a tolerância única
             string Dig(double? x) => x.HasValue ? N(x.Value, "0.#") : "norma";
             r.Verificacoes.Add(K("K51", "Capa", "Mesa colaborante digitada (b1 à esquerda, b2 à direita) × limite da NBR 6118",
                 $"b1 = {Dig(cs.MesaDigE)} / b2 = {Dig(cs.MesaDigD)} cm", $"≤ mín(0,10·a; 0,5·b2) = {N(cs.B1NormaE, "0.#")} / {N(cs.B1NormaD, "0.#")} cm",

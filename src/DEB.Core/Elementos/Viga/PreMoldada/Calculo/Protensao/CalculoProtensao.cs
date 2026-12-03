@@ -183,11 +183,13 @@ public static class CalculoProtensao
     {
         string onde = double.IsNaN(i.X) ? "" : $" (x = {N(i.X, "0")} cm{(i.Modelo.Length > 0 ? ", " + i.Modelo.ToLowerInvariant() : "")})";
         string u = i.Unidade.Length > 0 ? " " + i.Unidade : "";
+        // D73: no limite, com as casas que decidem
+        var (tv, tl) = ToleranciaVerificacao.Textos(i.Valor, i.Limite, i.Formato);
         return new ResultadoVerificacao
         {
             Codigo = i.Codigo, Grupo = "Protensão — " + i.Grupo, Descricao = i.Descricao,
-            Valor = (double.IsNaN(i.Valor) ? "—" : N(i.Valor, i.Formato) + u) + onde,
-            Limite = double.IsNaN(i.Limite) ? i.Sentido : $"{i.Sentido} {N(i.Limite, i.Formato)}{u}".Trim(),
+            Valor = (double.IsNaN(i.Valor) ? "—" : tv + u) + onde,
+            Limite = double.IsNaN(i.Limite) ? i.Sentido : $"{i.Sentido} {tl}{u}".Trim(),
             Situacao = i.Ok == true ? SituacaoVerificacao.Ok : i.Ok == false ? SituacaoVerificacao.NaoAtende : SituacaoVerificacao.Conferir,
             Referencia = i.Referencia, Solicitacao = i.Solicitacao, Dica = i.Ok == true ? "" : i.Dica, Uso = i.Uso,
         };
