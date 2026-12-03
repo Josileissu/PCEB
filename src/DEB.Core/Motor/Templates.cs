@@ -393,6 +393,8 @@ public static class CatalogoTemplates
         {
             if (p.Tipo == TipoParametro.Numero || p.Tipo == TipoParametro.Inteiro || p.Tipo == TipoParametro.Bitola)
             {
+                // número com padrão vazio aceita vazio (= automático, como a paleta do CAD; D70)
+                if (string.IsNullOrEmpty(p.Padrao) && string.IsNullOrWhiteSpace(v[p.Nome])) continue;
                 double x = v.Numero(p.Nome);
                 if (x < p.Minimo || x > p.Maximo)
                     erros.Add($"{p.Rotulo}: {x.ToString(CultureInfo.InvariantCulture)} fora de [{p.Minimo.ToString(CultureInfo.InvariantCulture)}; {p.Maximo.ToString(CultureInfo.InvariantCulture)}].");

@@ -169,6 +169,7 @@ public static class CalculoViga
             p["EstEspVao"] = Fmt.N(r.EspVao);
             p["EstZonaPonta"] = Fmt.N(r.ZonaPonta);
         }
+        if (r.EspNervuraProposta > 0) p[TemplateVigaPreMoldada.ParNervEstEsp] = Fmt.N(r.EspNervuraProposta);   // D70: o espaçamento próprio da nervura
         if (r.AbaEstBitola > 0) { p["AbaEstBitola"] = Fmt.N(r.AbaEstBitola); p["AbaEstEsp"] = Fmt.N(r.AbaEstEsp); }
         if (r.ConsoloSuspQtd > 0) p["ConsoloSuspQtd"] = r.ConsoloSuspQtd.ToString();
         if (r.DenteE != null) p["ExtE"] = r.DenteE;

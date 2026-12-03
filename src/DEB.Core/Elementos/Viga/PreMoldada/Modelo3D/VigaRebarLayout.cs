@@ -81,7 +81,7 @@ public static class VigaRebarLayout
         {
             double rp = v.Numero("PortaEstriboBitola") / 20, zp = z0 + h + capa - cobT - t - rp;
             double ya = y0 + cobL + t + rp, yb = y0 + b - cobL - t - rp;
-            if (en != null) { ya = y0 + en.X0 + t + rp; yb = y0 + en.X0 + en.Largura - t - rp; }
+            if (en != null) { ya = y0 + en.X0 + en.Bitola / 10 + rp; yb = y0 + en.X0 + en.Largura - en.Bitola / 10 - rp; zp = z0 + h + capa - cobT - en.Bitola / 10 - rp; }
             for (int i = 0; i < nPorta; i++)
             {
                 double y = nPorta == 1 ? (ya + yb) / 2 : ya + i * (yb - ya) / (nPorta - 1);
@@ -120,16 +120,18 @@ public static class VigaRebarLayout
                 {
                     Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x, est), Closed = !aberto, Hooks135 = !aberto, Normal = Loc.UnitA,
                 });
-            // estribo da nervura (D70, 03/12/2026): fechado, na largura da nervura, do fundo da peça ao topo do 2º estágio, nas mesmas posições
-            if (en != null)
+        }
+        // estribo da nervura (D70, 03/12/2026): fechado, na largura da nervura, do fundo da peça ao topo do 2º estágio, nas posições do estribo
+        // da peça (ou no espaçamento próprio) e com a bitola própria, se houver
+        foreach (var z in TemplateVigaPreMoldada.ZonasNervura(en, zonas, cfg))
+        {
+            if (z.Contada > 0) continue;
+            double tn = en.Bitola / 10, na = y0 + en.X0 + tn / 2, nb = y0 + en.X0 + en.Largura - tn / 2, nz0 = z0 + en.Y0 + tn / 2, nz1 = z0 + en.Y1 - tn / 2;
+            AdicionarConjuntos(bars, z.Posicoes, x => new BarDef
             {
-                double na = y0 + en.X0 + t / 2, nb = y0 + en.X0 + en.Largura - t / 2, nz0 = z0 + en.Y0 + t / 2, nz1 = z0 + en.Y1 - t / 2;
-                AdicionarConjuntos(bars, z.Posicoes, x => new BarDef
-                {
-                    Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Closed = true, Hooks135 = true, Normal = Loc.UnitA,
-                    Points = { P(x, na, nz0), P(x, nb, nz0), P(x, nb, nz1), P(x, na, nz1) },
-                });
-            }
+                Role = BarRole.Stirrup, DiameterMm = en.Bitola, Steel = en.Aco, Closed = true, Hooks135 = true, Normal = Loc.UnitA,
+                Points = { P(x, na, nz0), P(x, nb, nz0), P(x, nb, nz1), P(x, na, nz1) },
+            });
         }
 
         // consolo lateral para outra viga: estribos de suspensão EXTRAS da alma no trecho do consolo (os mesmos da elevação do CAD)
@@ -223,6 +225,19 @@ public static class VigaRebarLayout
                     Points = { P(xx, y0 + cobL + ts / 2, z0 + cobF + ts / 2), P(xx, y0 + b - cobL - ts / 2, z0 + cobF + ts / 2),
                                P(xx, y0 + b - cobL - ts / 2, zTopoT - ts / 2), P(xx, y0 + cobL + ts / 2, zTopoT - ts / 2) },
                 });
+            }
+            // estribo da nervura estreita no trecho do dente (D70, 03/12/2026: "param no topo da capa"): um em cada posição do estribo do
+            // dente (do fundo do dente) e da suspensão (do fundo da peça), até o topo do 2º estágio — os do dente e da suspensão fecham na peça
+            if (TemplateVigaPreMoldada.EstriboNervura(v) is { } en)
+            {
+                double tn = en.Bitola / 10, na = y0 + en.X0 + tn / 2, nb = y0 + en.X0 + en.Largura - tn / 2, nz1 = z0 + en.Y1 - tn / 2;
+                void Nervura(IReadOnlyList<double> xs, double nz0) => AdicionarConjuntos(bars, xs, xx => new BarDef
+                {
+                    Role = BarRole.Stirrup, DiameterMm = en.Bitola, Steel = en.Aco, Closed = true, Hooks135 = true, Normal = Loc.UnitA,
+                    Points = { P(xx, na, nz0), P(xx, nb, nz0), P(xx, nb, nz1), P(xx, na, nz1) },
+                });
+                if (dt.EstGerberQtd > 0 && dt.EstGerberBitola > 0) Nervura(TemplateVigaPreMoldada.PosicoesGerber(dt, cobP, esq, L), zDente + cobF + tn / 2);
+                if (dt.SuspQtd > 0 && dt.SuspBitola > 0) Nervura(TemplateVigaPreMoldada.PosicoesSuspensao(dt, cobP, esq, L, x.TrechoSuspensao), z0 + en.Y0 + tn / 2);
             }
             // tirante: uma camada junto da face de baixo do dente (sobre o apoio), dentro do estribo do dente, da ponta (a cobrimento) até
             // TiranteComp — a altura e as posições na largura da SEÇÃO X-X do CAD (DenteNaSecao)

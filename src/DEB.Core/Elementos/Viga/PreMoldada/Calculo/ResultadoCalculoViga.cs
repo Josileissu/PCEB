@@ -100,6 +100,11 @@ public sealed class ResultadoCalculoViga
     /// <summary>Fim da zona das pontas (x, cm da ponta esquerda): à esquerda até <see cref="XZonaE"/>, à direita a partir de <see cref="XZonaD"/>.</summary>
     public double XZonaE { get; set; }
     public double XZonaD { get; set; }
+    /// <summary>
+    /// Espaçamento próprio do estribo da nervura proposto pela interface viga–capa (cm; 0 = o digitado atende ou não há; D70, 03/12/2026).
+    /// Interno: fora das referências de regressão.
+    /// </summary>
+    internal double EspNervuraProposta { get; set; }
 
     // torção (NBR 6118, 17.5.1 e 17.7.2; θ = 45°, o mesmo do modelo I do cortante)
     /// <summary>Momento de torção de cálculo junto aos apoios (kN·m); 0 = sem torção (sem carga na aba).</summary>

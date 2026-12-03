@@ -91,6 +91,12 @@ public sealed class OpcoesPadraoSecao
     /// cobrimento (D63, item 12, estendido às seções poligonais no ajuste de 01/12/2026). As longitudinais ficam onde estão.
     /// </summary>
     public double Capa { get; set; }
+    /// <summary>
+    /// Estribo da nervura estreita do 2º estágio (D70, item 4 de 03/12/2026; null = sem): face externa (y das faces, nas coordenadas do
+    /// contorno; z do fundo e do topo, acima do fundo da peça), bitola (mm) e aço. Com ele as peças do padrão não sobem (<see cref="Capa"/> = 0)
+    /// e o padrão ganha a peça fechada "nervura" (<see cref="PadroesArmaduraSecao.IdNervura"/>).
+    /// </summary>
+    public (double Y0, double Y1, double Z0, double Z1, double Phi, string Aco)? Nervura { get; set; }
 
     /// <summary>
     /// Opções pelos valores do template (os da proposta do cálculo): cobrimentos, estribo, longitudinais (inferior em 1 ou 2 camadas,
@@ -102,8 +108,11 @@ public sealed class OpcoesPadraoSecao
         {
             CobFundo = v.Numero("CobFundo"), CobTopo = v.Numero("CobTopo"), CobLateral = v.Numero("CobLateral"),
             NInferior = 0, PhiEstribo = v.Numero("EstBitola") > 0 ? v.Numero("EstBitola") : 6.3, AcoEstribo = string.IsNullOrWhiteSpace(v["EstAco"]) ? "CA-50" : v["EstAco"], Cfg = cfg,
-            Capa = TemplateVigaPreMoldada.Capa(v),
+            // D70: com a nervura estreita, as peças fecham no topo do polígono e a nervura leva o estribo dela
+            Capa = TemplateVigaPreMoldada.CapaDosEstribos(v),
         };
+        if (TemplateVigaPreMoldada.EstriboNervura(v) is { } en && TemplateVigaPreMoldada.SecaoPoligonalEm(v) is { } sp)
+            o.Nervura = (sp.YMin + en.X0, sp.YMin + en.X0 + en.Largura, en.Y0, en.Y1, en.Bitola, string.IsNullOrWhiteSpace(en.Aco) ? "CA-50" : en.Aco);
         foreach (var l in v.Tabela("Longitudinais"))
         {
             string f = Motor.ValoresTemplate.Celula(l, 0);
@@ -154,6 +163,9 @@ public sealed class ArranjoSecaoViga
 public static class PadroesArmaduraSecao
 {
     private static string N(double x) => Fmt.Virgula(x, "0.#");
+
+    /// <summary>Id da peça do estribo da nervura estreita do 2º estágio (D70).</summary>
+    public const string IdNervura = "nervura";
 
     public static ArranjoSecaoViga Montar(SecaoViga s, OpcoesPadraoSecao o = null)
     {
@@ -273,6 +285,17 @@ public static class PadroesArmaduraSecao
                 break;
         }
         if (o.NCordoalhas > 0) Cordoalhas(s, o, r);
+        // estribo da nervura estreita do 2º estágio (D70, item 4 de 03/12/2026): fechado, do fundo da peça ao topo do 2º estágio, na largura
+        // limitada pela nervura e pela alma (TemplateVigaPreMoldada.EstriboNervura); o eixo a φ/2 da face externa
+        if (o.Nervura is { } nv && nv.Y1 - nv.Y0 > nv.Phi / 10 + 0.1 && nv.Z1 - nv.Z0 > nv.Phi / 10 + 0.1)
+        {
+            double tn = nv.Phi / 20;
+            var en = new List<(double Y, double Z)> { (nv.Y0 + tn, nv.Z0 + tn), (nv.Y1 - tn, nv.Z0 + tn), (nv.Y1 - tn, nv.Z1 - tn), (nv.Y0 + tn, nv.Z1 - tn) };
+            var p = Peca(IdNervura, "ESTRIBO DA NERVURA", en, true, true, nv.Phi, 2, subir: false);
+            p.Aco = nv.Aco;
+            // a linha pela face (a cobrimento do concreto): o retângulo externo, como o estribo da nervura do template
+            p.Face = new List<(double Y, double Z)> { (nv.Y0, nv.Z0), (nv.Y1, nv.Z0), (nv.Y1, nv.Z1), (nv.Y0, nv.Z1) };
+        }
         return r;
 
         // ---------------- retangular equivalente (sem padrão) ----------------

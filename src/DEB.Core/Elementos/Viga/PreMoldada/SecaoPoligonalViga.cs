@@ -182,6 +182,15 @@ public sealed partial class TemplateVigaPreMoldada
         // as peças pela face do lado do concreto (a cobrimento da face), não pelo eixo
         foreach (var p in a.Pecas)
             c.R.Contornos.Add(new ContornoTemplate { Vertices = (p.Face.Count >= 2 ? p.Face : p.Eixo).Select(P).ToList(), Fechado = p.Fechada, Layer = "ARM-BARRA-DETALHE" });
+        // estribo da nervura estreita (D70, item 4 de 03/12/2026): a indicação à esquerda, na altura da nervura (como no template retangular)
+        if (a.Pecas.FirstOrDefault(p => p.Id == PadroesArmaduraSecao.IdNervura) is { } pn && pn.Face.Count >= 2)
+        {
+            var (fy, _) = P((pn.Face.Min(q => q.Y), 0));
+            double yr = sy1 + f * (cp != null && cp.ComNervura ? cp.HLaje / 2 : (pn.Face.Max(q => q.Z) - s.H) / 2);
+            double xEsq = sx0 + f * Math.Min(0, cp?.XIni ?? 0);
+            c.R.Faixas.Add(new FaixaTemplate { Barra = BarraEstriboNervura, Tipo = TipoFaixa.Indicacao, Referencias = { (fy, yr) },
+                Posicao = (xEsq - 4 * hc, yr), Escala = c.escC });
+        }
         // indicações: a fila de baixo (inferior) embaixo e a de cima em cima, como no retângulo; os grupos espalhados (pele, mesas, paredes)
         // à direita, só com as barras da metade direita (o desenho fica limpo, como a pele do template)
         int kB = 0, kC = 0, kD = 0;
@@ -229,8 +238,11 @@ public sealed partial class TemplateVigaPreMoldada
         {
             var p = g.First();
             int rep = g.Count();
-            string nome = g.Key == idPrincipal ? "estribo" : "estribo_" + g.Key;
-            var bt = new BarraTemplate { Nome = nome, Bitola = p.Bitola, Aco = p.Aco, Estribo = true, Escala = escala, Quantidade = g.Key == idPrincipal ? 1 : Math.Max(1, posicoes), Repeticoes = rep };
+            // estribo da nervura estreita (D70): a barra do template, contada pelas faixas dela (uma vez só: a terça monta o padrão duas vezes)
+            bool nerv = g.Key == PadroesArmaduraSecao.IdNervura;
+            if (nerv && principal == "-") continue;
+            string nome = nerv ? BarraEstriboNervura : g.Key == idPrincipal ? "estribo" : "estribo_" + g.Key;
+            var bt = new BarraTemplate { Nome = nome, Bitola = p.Bitola, Aco = p.Aco, Estribo = true, Escala = escala, Quantidade = g.Key == idPrincipal || nerv ? 1 : Math.Max(1, posicoes), Repeticoes = rep };
             if (p.Fechada && p.Ganchos)
             {
                 // medida externa: o eixo afastado φ/2 para fora (como o FormaEstribo do retângulo)

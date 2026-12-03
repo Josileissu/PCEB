@@ -302,9 +302,9 @@ public class VigaSegundoEstagioSecaoTests
             Assert.Equal(25, TemplateVigaPreMoldada.CapaDosEstribos(w), 9);
             Assert.Equal(60 + 25 - cobT, TemplateVigaPreMoldada.TopoEstribo(w, 60), 9);
         }
-        // sem h,laje não há nervura (b,2ºestágio ignorado); seção poligonal: o padrão da família (sem o estribo da nervura, por ora)
+        // sem h,laje não há nervura (b,2ºestágio ignorado); seção poligonal: também (D70, item 4 de 03/12/2026; ver SecaoIComNervuraEstreita)
         Assert.Null(TemplateVigaPreMoldada.EstriboNervura(Valores(x => x[TemplateVigaPreMoldada.ParBNervura] = "30")));
-        Assert.Null(TemplateVigaPreMoldada.EstriboNervura(Estreita(x => { x["SecaoForma"] = TemplateVigaPreMoldada.SecaoI; x["SecaoParametros"] = ""; })));
+        Assert.NotNull(TemplateVigaPreMoldada.EstriboNervura(Estreita(x => { x["SecaoForma"] = TemplateVigaPreMoldada.SecaoI; x["SecaoParametros"] = ""; })));
     }
 
     [Fact]
@@ -422,6 +422,187 @@ public class VigaSegundoEstagioSecaoTests
         var cAntes = Capa(Valores(x => { x["Aba"] = TemplateVigaPreMoldada.AbaDir; x["AbaLargura"] = "15"; x["AbaAltura"] = "20"; }));
         Assert.False(cAntes.LajeEsq);
         Assert.True(cAntes.LajeDir);
+    }
+
+    // ------------------------------------------------------------------ D70, decisões do engenheiro de 03/12/2026 (itens 2 a 5)
+
+    private static double Cm(double pes) => pes * 30.48;
+    private static double AreaBarra(double phiMm) => Math.PI * phiMm * phiMm / 400;
+
+    [Fact]
+    public void ParametrosDoEstriboDaNervuraVaziosSaoOsDaPeca()
+    {
+        // padrão vazio: a bitola e as posições do estribo da peça (o comportamento de antes) e o vazio passa na validação dos parâmetros
+        var v = Estreita();
+        Assert.Equal("", v[TemplateVigaPreMoldada.ParNervEstBitola]);
+        Assert.Equal("", v[TemplateVigaPreMoldada.ParNervEstEsp]);
+        Assert.Empty(CatalogoTemplates.Validar(new TemplateVigaPreMoldada(), v));
+        var en = TemplateVigaPreMoldada.EstriboNervura(v);
+        Assert.False(en.BitolaPropria);
+        Assert.Equal(v.Numero("EstBitola"), en.Bitola, 9);
+        Assert.Equal(0, en.Espacamento, 9);
+        // digitado fora dos limites: a validação de sempre
+        Assert.NotEmpty(CatalogoTemplates.Validar(new TemplateVigaPreMoldada(), Estreita(x => x[TemplateVigaPreMoldada.ParNervEstBitola] = "3")));
+    }
+
+    [Fact]
+    public void EstriboDaNervuraComBitolaEEspacamentoProprios()
+    {
+        var cfg = new ConfiguracaoArmadura();
+        var v = Estreita(x => { x[TemplateVigaPreMoldada.ParNervEstBitola] = "8"; x[TemplateVigaPreMoldada.ParNervEstEsp] = "12.5"; });
+        var en = TemplateVigaPreMoldada.EstriboNervura(v);
+        Assert.True(en.BitolaPropria);
+        Assert.Equal(8, en.Bitola, 9);
+        Assert.Equal(12.5, en.Espacamento, 9);
+        // relação e faixas: a barra da nervura com ø8 e uma faixa só, c/12,5, do começo da 1ª zona ao fim da última
+        var r = new TemplateVigaPreMoldada().Gerar(v, cfg);
+        var fn = r.Barras.Single(b => b.Nome == TemplateVigaPreMoldada.BarraEstriboNervura);
+        Assert.Equal(8, fn.Bitola, 9);
+        Assert.Equal(6.3, r.Barras.Single(b => b.Nome == "estribo").Bitola, 9);
+        var faixas = r.Faixas.Where(f => f.Barra == TemplateVigaPreMoldada.BarraEstriboNervura && f.Tipo == TipoFaixa.Ortogonal).ToList();
+        var fe = r.Faixas.Where(f => f.Barra == "estribo" && f.Tipo == TipoFaixa.Ortogonal).ToList();
+        var f1 = Assert.Single(faixas);
+        Assert.Equal(12.5, f1.Espacamento, 9);
+        Assert.Equal(fe.Min(f => f.P1.X), f1.P1.X, 6);
+        Assert.Equal(fe.Max(f => f.P2.X), f1.P2.X, 6);
+        // 3D: os estribos da nervura com ø8, no espaçamento próprio
+        var est = DEB.Core.Elementos.Viga.PreMoldada.Modelo3D.VigaRebarLayout.Compute(v, cfg, 0, 0)
+            .Where(b => b.Role == DEB.Core.Elementos.Pilar.PreMoldado.Modelo3D.BarRole.Stirrup && Math.Abs(b.DiameterMm - 8) < 1e-9).ToList();
+        Assert.NotEmpty(est);
+        Assert.All(est, b => Assert.True(b.Count == 1 || Math.Abs(Cm(b.Spacing) - 12.5) < 1e-3));
+        // só a bitola própria: nas posições do estribo da peça
+        var vb = Estreita(x => x[TemplateVigaPreMoldada.ParNervEstBitola] = "8");
+        var rb = new TemplateVigaPreMoldada().Gerar(vb, cfg);
+        var fnb = rb.Faixas.Where(f => f.Barra == TemplateVigaPreMoldada.BarraEstriboNervura && f.Tipo == TipoFaixa.Ortogonal).OrderBy(f => f.P1.X).ToList();
+        Assert.Equal(fe.OrderBy(f => f.P1.X).Select(f => (f.P1.X, f.P2.X, f.Espacamento)), fnb.Select(f => (f.P1.X, f.P2.X, f.Espacamento)));
+        Assert.Equal(8, rb.Barras.Single(b => b.Nome == TemplateVigaPreMoldada.BarraEstriboNervura).Bitola, 9);
+    }
+
+    [Fact]
+    public void CortanteEInterfaceUsamOEstriboProprioDaNervura()
+    {
+        var v = Estreita(x => { x[TemplateVigaPreMoldada.ParNervEstBitola] = "8"; x[TemplateVigaPreMoldada.ParNervEstEsp] = "12.5"; });
+        var r = CalculoViga.Calcular(v, new CargasViga { G = 60, Q = 30 });
+        var mem = r.Memoria.SelectMany(m => m.Linhas).ToList();
+        Assert.Contains(mem, l => l.StartsWith("Estribo da nervura:") && l.Contains("bitola própria øn = 8 e espaçamento próprio sn = 12,5 cm"));
+        Assert.Contains(mem, l => l.Contains("Asw/s = 2·A(ø)/s + 2·A(øn)/sn"));
+        // VRd3 da ponta = Vc + (2·A(ø)/s + 2·A(ø8)/12,5)·0,9·d·fywd: a nervura entra com a bitola e o espaçamento dela
+        double d = r.Inferior.D + 25, fywd = 500 / 1.15 / 10;
+        double esperado = 2 * AreaBarra(r.EstBitola) / r.EspPonta + 2 * AreaBarra(8) / 12.5;
+        Assert.Equal(esperado, (r.VRd3Ponta - r.Vc) / (0.9 * d * fywd), 9);
+        var k6 = r.Verificacoes.Single(x => x.Codigo == "K6");
+        Assert.StartsWith(Fmt.Virgula(esperado * 100, "0.00") + " cm²/m (peça 2 + nervura 2 ramos)", k6.Valor);
+        // a peça leva menos que com a nervura igual a ela (ø8 c/12,5 dá mais que ø6,3 nas posições da peça): a proposta não pode piorar o total
+        Assert.Equal(SituacaoVerificacao.Ok, k6.Situacao);
+        // interface: o estribo da nervura com a bitola dele; ø8 c/12,5 não passa e a proposta muda só o espaçamento próprio (para 10)
+        Assert.Contains(mem, l => l.Contains("estribos da nervura ø8 c/10 atravessando (2 ramos,"));
+        Assert.Contains(mem, l => l.StartsWith("Para atender a interface, o espaçamento próprio do estribo da nervura passa de 12,5 para 10 cm"));
+        Assert.Equal(10, r.Proposta.Numero(TemplateVigaPreMoldada.ParNervEstEsp), 9);
+        Assert.Equal(r.EspVao, r.Proposta.Numero("EstEspVao"), 9);
+        // carga baixa: o espaçamento próprio atende e fica como digitado
+        var rl = CalculoViga.Calcular(v, new CargasViga { G = 10, Q = 5 });
+        Assert.Contains(rl.Memoria.SelectMany(m => m.Linhas), l => l.Contains("estribos da nervura ø8 c/12,5 atravessando (2 ramos,"));
+        Assert.Equal(12.5, rl.Proposta.Numero(TemplateVigaPreMoldada.ParNervEstEsp), 9);
+    }
+
+    [Fact]
+    public void DenteComNervuraEstreitaLevaOEstriboDaNervuraAteOFundoDoDente()
+    {
+        // "Param no topo da capa": com a nervura estreita, quem sobe no trecho do dente é o estribo da nervura (um por estribo do dente, do fundo
+        // do dente ao topo do 2º estágio; e um por estribo da suspensão, do fundo da peça); os do dente e da suspensão fecham no topo da peça
+        var cfg = new ConfiguracaoArmadura();
+        var v = Estreita(x => { x["H"] = "75"; x["L"] = "700"; x["ExtE"] = "DG 45x25"; x["ExtD"] = "DG 45x25"; });
+        var en = TemplateVigaPreMoldada.EstriboNervura(v);
+        double cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo");
+        var r = new TemplateVigaPreMoldada().Gerar(v, cfg);
+        var dente = TemplateVigaPreMoldada.LerExtremidade(v, true, TemplateVigaPreMoldada.CatalogoDentes, new List<string>()).Dente;
+        var fg = r.Barras.Single(b => b.Nome == "gerber_E");
+        Assert.Equal(dente.Altura - cobF - cobT, Altura(fg), 6);                                 // o do dente fecha no topo da peça
+        var fnd = r.Barras.Single(b => b.Nome == TemplateVigaPreMoldada.BarraNervuraDente(true));
+        Assert.Equal(en.Y1 - (75 - dente.Altura) - cobF, Altura(fnd), 6);                      // do fundo do dente ao topo do 2º estágio
+        Assert.Equal(en.Largura, fnd.Vertices.Max(p => p.X) - fnd.Vertices.Min(p => p.X), 6);
+        Assert.Equal(dente.EstGerberQtd, fnd.Quantidade);
+        Assert.Contains(r.Faixas, f => f.Barra == TemplateVigaPreMoldada.BarraNervuraDente(true) && f.Tipo == TipoFaixa.Ortogonal);
+        Assert.Contains(r.Faixas, f => f.Barra == TemplateVigaPreMoldada.BarraNervuraDente(false) && f.Tipo == TipoFaixa.Indicacao);   // seção no dente
+        // 3D: um estribo da nervura por estribo do dente, do fundo do dente
+        double t = en.Bitola / 10, zDente = 75 - dente.Altura;
+        var est = DEB.Core.Elementos.Viga.PreMoldada.Modelo3D.VigaRebarLayout.Compute(v, cfg, 0, 0)
+            .Where(b => b.Role == DEB.Core.Elementos.Pilar.PreMoldado.Modelo3D.BarRole.Stirrup).SelectMany(b => b.Instances()).ToList();
+        var noDente = est.Where(p => Math.Abs(Cm(p.Min(q => q.C)) - (zDente + cobF + t / 2)) < 1e-3).ToList();
+        Assert.Equal(2 * dente.EstGerberQtd, noDente.Count);
+        Assert.All(noDente, p => Assert.Equal(en.Y1 - t / 2, Cm(p.Max(q => q.C)), 3));
+        // nervura na largura da peça: os do dente sobem pelo 2º estágio (como antes) e não há estribo da nervura
+        var vl = Valores(x => { Croqui(x); x["H"] = "75"; x["L"] = "700"; x["ExtE"] = "DG 45x25"; x["ExtD"] = "DG 45x25"; });
+        var rl = new TemplateVigaPreMoldada().Gerar(vl, cfg);
+        Assert.Equal(dente.Altura + 25 - cobF - cobT, Altura(rl.Barras.Single(b => b.Nome == "gerber_E")), 6);
+        Assert.DoesNotContain(rl.Barras, b => b.Nome.StartsWith("estribonerv"));
+    }
+
+    [Fact]
+    public void SecaoIComNervuraEstreita()
+    {
+        // I padrão (bw 12, bs 40, h 140) e nervura de 30: mais estreita que o topo (40 − 2·2,5) — o estribo da nervura desce até o fundo e
+        // passa pela alma (12 < 30): largura externa = bw − 2·cobrimento − 2·øt = 12 − 5 − 1,26 = 5,74, centrado na alma
+        var cfg = new ConfiguracaoArmadura();
+        var v = Estreita(x => { x["SecaoForma"] = TemplateVigaPreMoldada.SecaoI; x["SecaoParametros"] = ""; x["L"] = "1000"; });
+        var sp = TemplateVigaPreMoldada.SecaoPoligonalEm(v);
+        var en = TemplateVigaPreMoldada.EstriboNervura(v);
+        Assert.NotNull(en);
+        Assert.True(en.LimitadoPelaAlma);
+        Assert.Equal(12, en.LarguraAlma, 6);
+        Assert.Equal(12 - 5 - 1.26, en.Largura, 6);
+        Assert.Equal(sp.B / 2, en.X0 + en.Largura / 2, 6);
+        Assert.Equal(v.Numero("CobFundo"), en.Y0, 9);
+        Assert.Equal(140 + 25 - v.Numero("CobTopo"), en.Y1, 9);
+        Assert.Equal(0, TemplateVigaPreMoldada.CapaDosEstribos(v), 9);
+        // o padrão da família: as peças fecham no topo do polígono e a peça "nervura" sobe até o topo do 2º estágio
+        var arr = PadroesArmaduraSecao.Montar(sp, OpcoesPadraoSecao.DoTemplate(v, false, cfg));
+        var pn = arr.Pecas.Single(p => p.Id == PadroesArmaduraSecao.IdNervura);
+        Assert.True(pn.Fechada);
+        Assert.Equal(en.Y1 - t(en) / 2, pn.Eixo.Max(q => q.Z), 6);
+        Assert.Equal(en.Y0 + t(en) / 2, pn.Eixo.Min(q => q.Z), 6);
+        Assert.All(arr.Pecas.Where(p => p.Id != PadroesArmaduraSecao.IdNervura), p => Assert.True(p.Eixo.Max(q => q.Z) <= 140 + 1e-6));
+        // a folha: a forma na relação (barra da nervura, contada pelas faixas) e a indicação na seção
+        var r = new TemplateVigaPreMoldada().Gerar(v, cfg);
+        Assert.Single(r.Barras, b => b.Nome == TemplateVigaPreMoldada.BarraEstriboNervura);
+        Assert.Contains(r.Faixas, f => f.Barra == TemplateVigaPreMoldada.BarraEstriboNervura && f.Tipo == TipoFaixa.Ortogonal);
+        Assert.Contains(r.Faixas, f => f.Barra == TemplateVigaPreMoldada.BarraEstriboNervura && f.Tipo == TipoFaixa.Indicacao);
+        // cálculo: os 2 ramos da nervura no cortante e o critério da alma na memória
+        var c = CalculoViga.Calcular(v, new CargasViga { G = 15, Q = 8 }, secao: sp);
+        Assert.Contains("nervura 2 ramos", c.Verificacoes.Single(x => x.Codigo == "K6").Valor);
+        Assert.Contains(c.Memoria.SelectMany(m => m.Linhas), l => l.Contains("a alma (12 cm) é mais estreita que a nervura"));
+        // nervura vazia (= o topo do polígono): como antes, as peças sobem no 2º estágio
+        var vt = Valores(x => { Croqui(x); x["SecaoForma"] = TemplateVigaPreMoldada.SecaoI; x["SecaoParametros"] = ""; x["L"] = "1000"; });
+        Assert.Null(TemplateVigaPreMoldada.EstriboNervura(vt));
+        static double t(EstriboNervuraViga e) => e.Bitola / 10;
+    }
+
+    [Fact]
+    public void TorcaoContaOsDoisEstribos()
+    {
+        // aba de laje à direita com carga (torção de equilíbrio) e a nervura estreita: K15 soma o estribo da peça e o da nervura, este com o
+        // peso k = Ae,n/Ae
+        Action<ValoresTemplate> aba = x => { x["Aba"] = TemplateVigaPreMoldada.AbaDir; x["AbaLargura"] = "15"; x["AbaAltura"] = "20"; };
+        var cargas = new CargasViga { GAba = 15, QAba = 5, ApoioE = 15, ApoioD = 15 };
+        var r = CalculoViga.Calcular(Estreita(aba), cargas);
+        Assert.True(r.TdMax > 0);
+        var k15 = r.Verificacoes.Single(x => x.Codigo == "K15");
+        Assert.StartsWith("Estribos nas pontas, peça + nervura", k15.Descricao);
+        Assert.Contains("nervura", k15.Valor);
+        var mem = r.Memoria.SelectMany(m => m.Linhas).ToList();
+        var linhaK = mem.Single(l => l.StartsWith("Torção com os dois estribos (D70"));
+        Assert.Contains("considera o conjunto todo", linhaK);
+        Assert.Contains("k = Ae,n/Ae = ", linhaK);
+        // a soma: o total de K15 é o de K6 (peça + nervura, os mesmos estribos)
+        string Primeiro(string s) => s.Substring(0, s.IndexOf(' '));
+        Assert.Equal(Primeiro(r.Verificacoes.Single(x => x.Codigo == "K6").Valor), Primeiro(k15.Valor));
+        // a mesma viga com a nervura larga: o K15 de antes (estribo da peça por ramo)
+        var r0 = CalculoViga.Calcular(Valores(x => { Croqui(x); aba(x); }), cargas);
+        Assert.Equal("Estribo por ramo nas pontas (cortante + torção)", r0.Verificacoes.Single(x => x.Codigo == "K15").Descricao);
+        // estribo da peça aberto (U): não conta na torção (Ot = 0), tudo vai para o da nervura
+        var ra = CalculoViga.Calcular(Estreita(x => { aba(x); x["EstTipo"] = TemplateVigaPreMoldada.EstAberto; }), cargas);
+        Assert.Contains(ra.Memoria.SelectMany(m => m.Linhas), l => l.Contains("o estribo da peça é aberto (U): não resiste à torção"));
+        Assert.Contains("torção na nervura (T − Ot)/k", ra.Verificacoes.Single(x => x.Codigo == "K15").Limite);
     }
 
     [Fact]

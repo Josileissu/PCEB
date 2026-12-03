@@ -173,6 +173,31 @@ internal sealed class ContextoCalculoViga
     /// na seção composta (fase final), não na fase transitória.
     /// </summary>
     public int RamosNervura { get; set; }
+    /// <summary>
+    /// O estribo da nervura (D70; null = sem): a bitola e o espaçamento próprios (parâmetros da decisão de 03/12/2026) ou, vazios, os do estribo
+    /// da peça escolhidos no passo 5.
+    /// </summary>
+    public EstriboNervuraViga EstriboNervura { get; set; }
+    /// <summary>Estribo da peça aberto (U): não resiste à torção (só o fechado; NBR 6118, 17.5.1.2 e 18.3.4; D70, 03/12/2026).</summary>
+    public bool EstriboAberto { get; set; }
+
+    /// <summary>Bitola (mm) do estribo da nervura com o estribo da peça ø<paramref name="phi"/>: a própria ou a dele.</summary>
+    public double BitolaNervura(double phi) => EstriboNervura != null && EstriboNervura.BitolaPropria ? EstriboNervura.Bitola : phi;
+
+    /// <summary>Espaçamento (cm) do estribo da nervura com o estribo da peça c/<paramref name="s"/>: o próprio ou o dele.</summary>
+    public double EspacamentoNervura(double s) => EstriboNervura != null && EstriboNervura.Espacamento > 0 ? EstriboNervura.Espacamento : s;
+
+    /// <summary>Asw/s do estribo da nervura (cm²/cm, os 2 ramos) com o estribo da peça ø<paramref name="phi"/> c/<paramref name="s"/>; 0 sem ele.</summary>
+    public double AswNervura(double phi, double s) =>
+        RamosNervura <= 0 ? 0 : RamosNervura * CalculoViga.A(BitolaNervura(phi)) / EspacamentoNervura(s);
+
+    /// <summary>
+    /// Peso do estribo da nervura na torção (D70, 03/12/2026): k = Ae,n/Ae — a área envolvida pelo eixo dele, com a altura da seção vazada
+    /// da peça, sobre a Ae da peça (NBR 6118, 17.5.1.6: cada estribo fechado resiste T = 2·Ae·A90·fywd/s com a área que envolve); 0 sem ele.
+    /// </summary>
+    public double KTorcaoNervura(double phi) =>
+        RamosNervura <= 0 || EstriboNervura == null || SecaoTorcao == null || SecaoTorcao.LadoB <= 1e-9 ? 0
+            : Math.Max(0, Math.Min(1, (EstriboNervura.Largura - BitolaNervura(phi) / 10) / SecaoTorcao.LadoB));
     /// <summary>Carga da aba subindo pelos estribos da alma (kN/cm, todos os lados).</summary>
     public double FdAbaPorCm { get; set; }
     /// <summary>Bitola (mm) e espaçamentos (cm) dos estribos propostos no passo 5.</summary>
