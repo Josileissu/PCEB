@@ -480,7 +480,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
                 yS = Math.Min(SecaoFormaPoligono(c, id, sx, xS + foraE, yS, capaSec, fSec), yFormas) - 8 * hc;
                 continue;
             }
-            SecaoArmadura(c, v, id, xc, b, h, L, ext, longs, zonas, xSA + foraE, yS, abaSec, ress, abCorte, sp != null ? null : capaSec);
+            SecaoArmadura(c, v, id, xc, b, h, L, ext, longs, zonas, xSA + foraE, yS, abaSec, ress, abCorte, sp != null ? null : capaSec, cfg);
             if (cords.Count > 0) CordoalhasNaSecao(c, cords, xc, h, L, e, d, b, xSA + foraE + 4 * hc, SecaoBase(c, yS, ext, h, FolgaTopoSecao(c, ress, capaSec)));
             yS = Math.Min(SecaoForma(c, id, b, h, ext, xS + foraE, yS, abaSec, ress, abCorte, capaSec), yFormas) - 8 * hc;
         }

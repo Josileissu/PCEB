@@ -249,7 +249,7 @@ internal static class PassoTorcao
         double nec = Math.Max(c.AswMinimo, cortante + tor) + (falta <= 1e-15 ? 0 : k > 1e-9 ? falta * (1 / k - 1) : 0), tem = peca + nerv;
         bool cabe = precisaN <= nerv + 1e-12;
         var en = c.EstriboNervura;
-        string pecaTxt = c.EstriboAberto ? $"o estribo da peça é aberto (U): não resiste à torção (só o fechado; 17.5.1.2 e 18.3.4), Ot = 0"
+        string pecaTxt = c.EstriboAberto ? $"o estribo da peça é {c.NomeEstriboSemTorcao}: não resiste à torção (só o fechado; 17.5.1.2 e 18.3.4), Ot = 0"
                                          : $"o estribo da peça leva até Ot = {n}·A(ø)/s = {N(peca * 100, "0.00")} cm²/m";
         if (nN > 0)
         {
@@ -276,7 +276,7 @@ internal static class PassoTorcao
                            "(sem a nervura estreita do 2º estágio) — a torção fica sem estribo.");
         bool naParede = nN > 0 && k > 1e-9;
         r.Verificacoes.Add(K("K15", "Torção",
-            !(nN > 0) ? "Estribo nas pontas (cortante + torção): estribo da peça aberto"
+            !(nN > 0) ? "Estribo nas pontas (cortante + torção): estribo da peça " + (c.NomeEstriboSemTorcao == "aberto (U)" ? "aberto" : c.NomeEstriboSemTorcao)
             : naParede ? "Estribos nas pontas, peça + nervura (cortante + torção pelos dois estribos fechados)"
                        : "Estribos nas pontas, peça + nervura (cortante); torção só no estribo da peça (o da nervura fica fora da parede he)",
             $"{N(tem * 100, "0.00")} cm²/m" + (nN > 0 ? $" (peça {N(peca * 100, "0.00")} + nervura {N(nerv * 100, "0.00")})" : ""),
@@ -284,7 +284,7 @@ internal static class PassoTorcao
             (falta <= 1e-15 ? "" : naParede ? $"; torção na nervura (T − Ot)/k = {N(precisaN * 100, "0.00")} ≤ {N(nerv * 100, "0.00")} cm²/m"
                                             : $"; torção na peça Ot = {N(ot * 100, "0.00")} ≥ T = {N(tor * 100, "0.00")} cm²/m"),
             tem < nec - 1e-12 || !cabe, "NBR 6118, 17.5.1.6 e 17.7.2.2",
-            dica: c.EstriboAberto && nN == 0 ? "Use estribo fechado na peça: o aberto não resiste à torção." : "Aumente a bitola do estribo (da peça ou da nervura) ou diminua o espaçamento."));
+            dica: c.EstriboAberto && nN == 0 ? (c.NomeEstriboSemTorcao == "aberto (U)" ? "Use estribo fechado na peça: o aberto não resiste à torção." : "Use estribo fechado na peça: o " + c.NomeEstriboSemTorcao + " não está contado na torção.") : "Aumente a bitola do estribo (da peça ou da nervura) ou diminua o espaçamento."));
     }
 
     /// <summary>

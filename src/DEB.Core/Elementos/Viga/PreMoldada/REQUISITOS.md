@@ -305,7 +305,7 @@ validadas com o padrão de viga armada → **VP-3** com o desenho protendido que
 | Longitudinais passivas | tabela: posição (inferior/superior/pele), camada, quantidade, bitola, feixe, início/fim (vazio = viga toda), ancoragem E/D (reta, 90°, laço) |
 | Emendas | como no pilar |
 | Protensão | tabela de cordoalhas: tipo, fiada (y), posições (x ou quantidade centrada), isolamento E/D (cm), força inicial; grade da pista (passo) |
-| Estribos | tipo (fechado, U saliente), ramos, bitola; zonas (nome, de/até a partir da ponta E/D, espaçamento, ganchos de torção); salientes (altura) |
+| Estribos | tipo (fechado, U saliente, duplo com retorno — D72), ramos, bitola; zonas (nome, de/até a partir da ponta E/D, espaçamento, ganchos de torção); salientes (altura) |
 | Extremidades | por ponta: forma (reta/dente; dente escolhido do **catálogo de dentes** e editável), ligação (pino, chapa/cantoneira para solda, ou as duas; chapa do catálogo de insertos), tirante (bitola, nº, soldada/laço), costura, suspensão, estribos do dente, almofada (a × b × e), furo de pino |
 | Içamento | alças (cordoalha, pernas, posição %, ou valores), pontos de estocagem |
 | Insertos | tabela: tipo (do catálogo de insertos do pilar), face, posição |

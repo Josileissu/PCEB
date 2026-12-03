@@ -94,7 +94,9 @@ internal static class PassoCisalhamento
         c.EstriboNervura = c.Capa > 0 ? TemplateVigaPreMoldada.EstriboNervura(c.V) : null;
         c.RamosNervura = c.EstriboNervura != null ? 2 : 0;
         // com a nervura estreita, o estribo da peça é sempre fechado (D70, decisão do engenheiro de 04/12/2026; aviso na capa)
-        c.EstriboAberto = TemplateVigaPreMoldada.EstriboDaPecaAberto(c.V);
+        // o duplo (D72) vale como o fechado; na torção, pela decisão única TemplateVigaPreMoldada.DuploResisteTorcao
+        c.EstriboAberto = TemplateVigaPreMoldada.EstriboDaPecaSemTorcao(c.V);
+        c.NomeEstriboSemTorcao = TemplateVigaPreMoldada.NomeEstriboSemTorcao(c.V);
     }
 
     /// <summary>
