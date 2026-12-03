@@ -93,7 +93,8 @@ internal static class PassoCisalhamento
         // D70 (03/12/2026): o estribo próprio da nervura estreita, 2 ramos (bitola e espaçamento próprios ou os do estribo da peça)
         c.EstriboNervura = c.Capa > 0 ? TemplateVigaPreMoldada.EstriboNervura(c.V) : null;
         c.RamosNervura = c.EstriboNervura != null ? 2 : 0;
-        c.EstriboAberto = c.V["EstTipo"] == TemplateVigaPreMoldada.EstAberto;
+        // com a nervura estreita, o estribo da peça é sempre fechado (D70, decisão do engenheiro de 04/12/2026; aviso na capa)
+        c.EstriboAberto = TemplateVigaPreMoldada.EstriboDaPecaAberto(c.V);
     }
 
     /// <summary>

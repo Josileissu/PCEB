@@ -92,6 +92,22 @@ public sealed partial class TemplateVigaPreMoldada
     public const string FInferior = "Inferior", FSuperior = "Superior", FPele = "Pele", FConstrutiva = "Construtiva", FNegativa = "Negativa";
     public static readonly string[] FuncoesLong = { FInferior, FSuperior, FPele, FConstrutiva, FNegativa };
     public const string EstFechado = "Fechado", EstAberto = "Aberto (U) com saliência para a capa";
+
+    /// <summary>
+    /// O estribo da peça é aberto (U) no desenho, na relação, no 3D e no cálculo. Com a nervura estreita do 2º estágio (estribo próprio da
+    /// nervura, <see cref="EstriboNervura"/>) o estribo da peça é SEMPRE fechado (D70, decisão do engenheiro de 04/12/2026: "Vamos com estribos
+    /// fechados e depois fazemos um novo tipo de fechamento do estribo, como um retorno sobre o outro lado"): o "aberto (U)" pedido no parâmetro
+    /// vira fechado, com aviso (<see cref="AvisoEstriboAbertoComNervura"/>). Sem nervura estreita, vale o parâmetro.
+    /// </summary>
+    public static bool EstriboDaPecaAberto(ValoresTemplate v) => v["EstTipo"] == EstAberto && EstriboNervura(v) == null;
+
+    /// <summary>O parâmetro pede o estribo aberto (U), mas a nervura estreita obriga o fechado (D70, 04/12/2026).</summary>
+    public static bool AbertoTrocadoPorFechado(ValoresTemplate v) => v["EstTipo"] == EstAberto && EstriboNervura(v) != null;
+
+    /// <summary>Aviso do estribo aberto (U) trocado pelo fechado por causa da nervura estreita (D70, 04/12/2026).</summary>
+    public const string AvisoEstriboAbertoComNervura =
+        "Estribos: o parâmetro pede o estribo da peça aberto (U), mas a nervura do 2º estágio é estreita (tem estribo próprio) — o estribo da " +
+        "peça fica FECHADO no topo da peça (desenho, relação e cálculo). O fechamento \"com retorno sobre o outro lado\" ainda não existe (pendência da D70).";
     private const string G7 = "07. Armadura longitudinal", G8 = "08. Estribos";
     private static readonly string[] BitolasLongViga = { "8", "10", "12.5", "16", "20", "22", "25", "32" };
 
@@ -443,7 +459,7 @@ public sealed partial class TemplateVigaPreMoldada
         }
 
         // forma em linha fina e estribos dentro
-        double sal = v["EstTipo"] == EstAberto ? Math.Max(0, v.Numero("EstSaliencia")) : 0;
+        double sal = EstriboDaPecaAberto(v) ? Math.Max(0, v.Numero("EstSaliencia")) : 0;
         double yT = y - 2 * hv - Math.Max(Math.Max(sal, capa), ress.Altura), yB = yT - h;
         var k = new ContornoTemplate { Fechado = true, Layer = "ARM-FORMA" };
         if (e.TemDente) k.Vertices.AddRange(new[] { (0.0, yT - e.Dente.Altura), (e.CompDente, yT - e.Dente.Altura), (e.CompDente, yB) });
@@ -774,7 +790,7 @@ public sealed partial class TemplateVigaPreMoldada
         double w = largura ?? b - 2 * cobL, hh = h + CapaDosEstribos(v) - cobF - cobT, phi = v.Numero("EstBitola");
         string aco = v["EstAco"];
         var bt = new BarraTemplate { Nome = nome, Bitola = phi, Aco = aco, Estribo = true, Escala = 0, Quantidade = 1 };
-        if (v["EstTipo"] == EstAberto)
+        if (EstriboDaPecaAberto(v))   // com a nervura estreita, sempre fechado (D70, 04/12/2026)
         {
             // pernas até a saliência acima do topo; com 2º estágio, até o topo da capa menos o cobrimento (D63, item 12)
             double hA = TopoEstribo(v, h) - cobF;

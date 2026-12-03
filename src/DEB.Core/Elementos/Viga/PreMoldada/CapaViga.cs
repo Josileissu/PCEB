@@ -275,6 +275,8 @@ public sealed partial class TemplateVigaPreMoldada
         if (en != null && en.Largura < 4 * en.Bitola / 10 + 2 - 1e-6)
             c.Avisos.Add($"2º estágio: a nervura (b,2ºestágio = {Num(c.BNervura, "0.#")} cm) deixa só {Num(en.Largura, "0.#")} cm para o estribo dela " +
                          (en.LimitadoPelaAlma ? $"(limitado pela alma de {Num(en.LarguraAlma, "0.#")} cm)" : "(b,2ºestágio − 2·cobrimento)") + " — conferir.");
+        // D70 (04/12/2026): com a nervura estreita, o estribo da peça é sempre fechado
+        if (AbertoTrocadoPorFechado(v)) c.Avisos.Add(AvisoEstriboAbertoComNervura);
     }
 
     /// <summary>
@@ -386,7 +388,7 @@ public sealed partial class TemplateVigaPreMoldada
     {
         double capa = Capa(v), cobT = v.Numero("CobTopo");
         if (capa > 0) return h + CapaDosEstribos(v) - cobT;
-        return v["EstTipo"] == EstAberto ? h + Math.Max(0, v.Numero("EstSaliencia")) : h - cobT;
+        return EstriboDaPecaAberto(v) ? h + Math.Max(0, v.Numero("EstSaliencia")) : h - cobT;
     }
 
     /// <summary>

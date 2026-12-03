@@ -101,7 +101,7 @@ public static class VigaRebarLayout
         if (v.SimNao("Protendida")) avisos.Add("Viga protendida: as cordoalhas não são criadas no Revit (o cálculo e a armação no Revit são só de concreto armado).");
         double ya0 = y0 + cobL + t / 2, ya1 = y0 + b - cobL - t / 2, za0 = z0 + cobF + t / 2;
         double za1 = z0 + h + TemplateVigaPreMoldada.CapaDosEstribos(v) - cobT - t / 2;   // nervura estreita (D70): o da peça fica nela
-        bool aberto = v["EstTipo"] == TemplateVigaPreMoldada.EstAberto;
+        bool aberto = TemplateVigaPreMoldada.EstriboDaPecaAberto(v);   // nervura estreita: sempre fechado (D70, 04/12/2026)
         // ponta das pernas do aberto: a saliência acima do topo; com 2º estágio, o topo da capa menos o cobrimento (D63, item 12)
         double zAberto = z0 + TemplateVigaPreMoldada.TopoEstribo(v, h);
         // eixos dos ramos do estribo de face externa em x0 e largura w (seção); null = o estribo de 2 ramos da largura toda

@@ -599,10 +599,11 @@ public class VigaSegundoEstagioSecaoTests
         // a mesma viga com a nervura larga: o K15 de antes (estribo da peça por ramo)
         var r0 = CalculoViga.Calcular(Valores(x => { Croqui(x); aba(x); }), cargas);
         Assert.Equal("Estribo por ramo nas pontas (cortante + torção)", r0.Verificacoes.Single(x => x.Codigo == "K15").Descricao);
-        // estribo da peça aberto (U): não conta na torção (Ot = 0), tudo vai para o da nervura
+        // estribo da peça aberto (U) pedido com a nervura estreita: vira fechado (D70, 04/12/2026) — mesma conta do fechado, com aviso
         var ra = CalculoViga.Calcular(Estreita(x => { aba(x); x["EstTipo"] = TemplateVigaPreMoldada.EstAberto; }), cargas);
-        Assert.Contains(ra.Memoria.SelectMany(m => m.Linhas), l => l.Contains("o estribo da peça é aberto (U): não resiste à torção"));
-        Assert.Contains("torção na nervura (T − Ot)/k", ra.Verificacoes.Single(x => x.Codigo == "K15").Limite);
+        Assert.DoesNotContain(ra.Memoria.SelectMany(m => m.Linhas), l => l.Contains("o estribo da peça é aberto (U)"));
+        Assert.Equal(k15.Valor, ra.Verificacoes.Single(x => x.Codigo == "K15").Valor);
+        Assert.Contains(TemplateVigaPreMoldada.AvisoEstriboAbertoComNervura, ra.Avisos);
     }
 
     [Fact]
