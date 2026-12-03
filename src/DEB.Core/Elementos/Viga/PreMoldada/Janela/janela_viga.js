@@ -798,9 +798,11 @@
     const path = 'valores.' + p.nome, cur = get(viga(), path) ?? '', tip = esc(tipArm(p)), un = `<i>${esc(p.unidade || '')}</i>`;
     if (p.tipo === 'simnao') return `<label class="ck" title="${tip}"><input type="checkbox" data-p="${path}" data-t="sn"${cur === 'Sim' ? ' checked' : ''}><span>${esc(p.rotulo)}</span></label>`;
     const cab = `<span title="${tip}">${esc(p.rotulo)}</span>`;
-    if (p.tipo === 'opcao' || p.tipo === 'bitola') return `<label class="f" title="${tip}">${cab}<div class="iu"><select data-p="${path}" data-t="s">${opcoesArm(p.opcoes, cur)}</select>${un}</div></label>`;
+    // padrão vazio (D70: estribo da nervura): a opção vazia tem significado próprio ("= a do estribo da peça")
+    const optVazio = p.vazio !== undefined ? `<option value=""${String(cur) === '' ? ' selected' : ''}>${esc(p.vazio)}</option>` : '';
+    if (p.tipo === 'opcao' || p.tipo === 'bitola') return `<label class="f" title="${tip}">${cab}<div class="iu"><select data-p="${path}" data-t="s">${optVazio}${opcoesArm(p.opcoes, cur)}</select>${un}</div></label>`;
     if (p.tipo === 'texto') return `<label class="f" title="${tip}">${cab}<div class="iu"><input type="text" class="txt" data-p="${path}" data-t="s" value="${esc(cur)}">${un}</div></label>`;
-    const ph = p.min !== undefined || p.max !== undefined ? ` placeholder="${esc(limArm(p))}"` : '';
+    const ph = p.vazio !== undefined ? ` placeholder="${esc(p.vazio)}"` : p.min !== undefined || p.max !== undefined ? ` placeholder="${esc(limArm(p))}"` : '';
     return `<label class="f" title="${tip}">${cab}<div class="iu"><input type="text" inputmode="decimal" data-p="${path}" data-arm="${esc(p.nome)}"${ph} value="${esc(vir(cur))}">${un}</div></label>`;
   }
   // parâmetro tabela (longitudinais, aberturas, cordoalhas): linhas por ";", células por "|", colunas pela definição
@@ -860,6 +862,8 @@
     const p = el.dataset.arm && defArm(el.dataset.arm);
     if (!p || (p.tipo !== 'numero' && p.tipo !== 'inteiro')) return aplicarCampo(el);
     const txt = el.value.trim(), x = num(txt);
+    // padrão vazio (D70): o vazio vale (= o estribo da peça), a mesma regra de ArmadurasJanelaViga.Aplicar
+    if (txt === '' && p.vazio !== undefined) { erroArm(el, ''); viga().valores[p.nome] = ''; return true; }
     const msg = txt === '' || !isFinite(x) ? `${p.rotulo}: informe um número.`
       : p.tipo === 'inteiro' && Math.abs(x - Math.round(x)) > 1e-9 ? `${p.rotulo}: informe um número inteiro.`
       : p.min !== undefined && x < p.min - 1e-9 ? `${p.rotulo}: o mínimo é ${vir(p.min)}.`

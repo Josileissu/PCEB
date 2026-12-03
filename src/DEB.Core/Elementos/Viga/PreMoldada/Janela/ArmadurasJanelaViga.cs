@@ -27,7 +27,7 @@ public static class ArmadurasJanelaViga
     {
         ("07.", "long", "Armadura longitudinal (inferior, superior, pele, construtiva, negativa) e barras soldadas", ""),
         ("08.", "est", "Estribos da alma", ""),
-        ("14.", "capa", "Porta-estribo (2º estágio)", "valores.SegEstagio==Sim"),
+        ("14.", "capa", "Porta-estribo e estribo da nervura (2º estágio)", "valores.SegEstagio==Sim"),
         ("10.", "aba", "Aba / consolo", "valores.Aba!=" + TemplateVigaPreMoldada.AbaSem),
         ("11.", "ress", "Ressalto e ligação com a capa", "valores.Ressalto!=" + TemplateVigaPreMoldada.RessaltoSem),
         ("03.", "dentes", "Dentes Gerber e cantoneira inferior (grampos)", ""),
@@ -93,6 +93,8 @@ public static class ArmadurasJanelaViga
         var o = ValorJson.NovoObjeto()
             .Definir("nome", p.Nome).Definir("rotulo", p.Rotulo).Definir("grupo", p.Grupo).Definir("tipo", Tipo(p.Tipo))
             .Definir("unidade", p.Unidade ?? "").Definir("descricao", p.Descricao ?? "").Definir("padrao", p.Padrao ?? "");
+        string vazio = TextoVazio(p);
+        if (vazio != null) o.Definir("vazio", vazio);
         if (!double.IsInfinity(p.Minimo)) o.Definir("min", p.Minimo);
         if (!double.IsInfinity(p.Maximo)) o.Definir("max", p.Maximo);
         if (p.Tipo == TipoParametro.Opcao) o.Definir("opcoes", Textos(p.Opcoes));
@@ -111,6 +113,17 @@ public static class ArmadurasJanelaViga
             o.Definir("colunas", cs);
         }
         return o;
+    }
+
+    /// <summary>
+    /// Número ou bitola de padrão vazio (D70: estribo da nervura, b,2ºestágio, mesas): o campo aceita vazio, que tem significado próprio. Devolve
+    /// o texto do vazio para a página — o que vem depois de "vazio = " no rótulo ("a do estribo da peça") ou "vazio" — ou null (não aceita).
+    /// </summary>
+    public static string TextoVazio(ParametroTemplate p)
+    {
+        if (!string.IsNullOrEmpty(p.Padrao) || !(p.Tipo == TipoParametro.Numero || p.Tipo == TipoParametro.Inteiro || p.Tipo == TipoParametro.Bitola)) return null;
+        var m = Regex.Match(p.Rotulo ?? "", @"\(vazio\s*=\s*([^)]*)\)");
+        return m.Success ? "= " + m.Groups[1].Value.Trim() : "vazio";
     }
 
     /// <summary>A aba inteira para a página: [{id, titulo, se, parametros: [...]}] e, à parte, a armadura dos dentes do catálogo (só leitura).</summary>
@@ -160,6 +173,8 @@ public static class ArmadurasJanelaViga
             case TipoParametro.Inteiro:
             case TipoParametro.Bitola:
             {
+                // padrão vazio (D70): o vazio vale (= o estribo da peça, automático…)
+                if (s.Length == 0 && TextoVazio(p) != null) { v[p.Nome] = ""; return null; }
                 if (!double.TryParse(s.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double x)) return $"{p.Rotulo}: informe um número.";
                 if (p.Tipo == TipoParametro.Inteiro && Math.Abs(x - Math.Round(x)) > 1e-9) return $"{p.Rotulo}: informe um número inteiro.";
                 if (x < p.Minimo - 1e-9) return $"{p.Rotulo}: o mínimo é {Fmt.N(p.Minimo, "0.###")}.";
