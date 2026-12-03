@@ -54570,8 +54570,8 @@ r.Verificacoes[7].Descricao = Estribos propostos ≥ Asw/s com o efeito da prote
 r.Verificacoes[7].Dica = 
 r.Verificacoes[7].Grupo = Protensão — Cisalhamento
 r.Verificacoes[7].Limite = ≥ 5,49 cm²/m = máx(mínimo 1,83; cortante 5,49)
-r.Verificacoes[7].Mensagem = OK (KP27): Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão; a regra do K6): 10,05 cm²/m (x = 1500 cm, 2 ramos) (limite ≥ 5,49 cm²/m = máx(mínimo 1,83; cortante 5,49)) (NBR 6118, 17.4.1.1.1, 17.4.2.2 e 17.7.2).
-r.Verificacoes[7].Referencia = NBR 6118, 17.4.1.1.1, 17.4.2.2 e 17.7.2
+r.Verificacoes[7].Mensagem = OK (KP27): Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão; a regra do K6): 10,05 cm²/m (x = 1500 cm, 2 ramos) (limite ≥ 5,49 cm²/m = máx(mínimo 1,83; cortante 5,49)) (NBR 6118, 17.4.1.1.1, 17.4.2.2 e 17.7.2.3).
+r.Verificacoes[7].Referencia = NBR 6118, 17.4.1.1.1, 17.4.2.2 e 17.7.2.3
 r.Verificacoes[7].Ressalva = 
 r.Verificacoes[7].Selo = OK
 r.Verificacoes[7].Situacao = Ok

@@ -1174,7 +1174,7 @@ r.Memoria[6].Linhas[2] = Torção presa nos dois apoios (a ligação resiste a e
 r.Memoria[6].Linhas[3] = Seção vazada equivalente da alma (17.5.1.4.1): A/u = 14·40/(2·(14 + 40)) = 5,2 cm; 2c1 = 7,5 cm > A/u: he = A/u = 5,2 cm e Ae pelos eixos das barras dos cantos → Ae = 6,5 × 32,5 = 210,9 cm²; ue = 78,0 cm.
 r.Memoria[6].Linhas[4] = Bielas (θ = 45°, o mesmo do modelo I): TRd,2 = 0,5·αv2·fcd·Ae·he = 13,12 kN·m (17.5.1.5).
 r.Memoria[6].Linhas[5] = Cortante com torção (17.7.2.2): Vd/VRd2 + Td/TRd2 = 328,8/325,4 + 57,83/13,12 = 5,42 ≤ 1.
-r.Memoria[6].Linhas[6] = Estribos (17.5.1.6): o estribo da peça (fechado, ganchos a 45°, 18.3.4); A90/s = Td/(2·Ae·fywd) = 31,54 cm²/m por ramo; somado ao cortante (17.7.2.2): 41,37 cm²/m por ramo (2 ramos); ø12,5 c/2,5 = 49,09 cm²/m por ramo.
+r.Memoria[6].Linhas[6] = Estribos (17.5.1.6): o estribo da peça (fechado, ganchos a 45°, 18.3.4); A90/s = Td/(2·Ae·fywd) = 31,54 cm²/m por ramo; somado ao cortante (17.7.2.3): 41,37 cm²/m por ramo (2 ramos); ø12,5 c/2,5 = 49,09 cm²/m por ramo.
 r.Memoria[6].Linhas[7] = Td dos estribos: este passo (K14, K15, K16) usa o Td no apoio, 57,83 kN·m — a reação que a ligação recebe, que soma a torção do trecho com aba além do eixo do apoio; o passo 5 (K6) e a KP27 usam o Td da seção logo depois do apoio, 54,94 kN·m, o que os estribos do vão recebem. Aqui fica a favor da segurança.
 r.Memoria[6].Linhas[8] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 31,54 cm²/m; mínima 0,2·fctm/fywk·he = 0,73 cm²/m → por face: topo e fundo 2,05 cm², laterais 10,25 cm² cada; total 24,59 cm².
 r.Memoria[6].Linhas[9] = Faces laterais: 21 ø10 por face = 16,49 cm² ≥ 10,25 cm² (barras a até 35 cm, 18.3.4; entram como pele).
@@ -1386,8 +1386,8 @@ r.Verificacoes[3].Descricao = Estribos nas pontas (Asw/s, cortante + torção)
 r.Verificacoes[3].Dica = 
 r.Verificacoes[3].Grupo = Cálculo — Cisalhamento
 r.Verificacoes[3].Limite = ≥ 82,20 cm²/m
-r.Verificacoes[3].Mensagem = OK (K6): Estribos nas pontas (Asw/s, cortante + torção): 98,17 cm²/m (limite ≥ 82,20 cm²/m) (NBR 6118, 17.4.2.2 e 17.7.2.2).
-r.Verificacoes[3].Referencia = NBR 6118, 17.4.2.2 e 17.7.2.2
+r.Verificacoes[3].Mensagem = OK (K6): Estribos nas pontas (Asw/s, cortante + torção): 98,17 cm²/m (limite ≥ 82,20 cm²/m) (NBR 6118, 17.4.2.2 e 17.7.2.3).
+r.Verificacoes[3].Referencia = NBR 6118, 17.4.2.2 e 17.7.2.3
 r.Verificacoes[3].Ressalva = 
 r.Verificacoes[3].Selo = OK
 r.Verificacoes[3].Situacao = Ok
@@ -1458,8 +1458,8 @@ r.Verificacoes[9].Descricao = Estribo por ramo nas pontas (cortante + torção)
 r.Verificacoes[9].Dica = 
 r.Verificacoes[9].Grupo = Cálculo — Torção
 r.Verificacoes[9].Limite = ≥ 41,37 cm²/m
-r.Verificacoes[9].Mensagem = OK (K15): Estribo por ramo nas pontas (cortante + torção): 49,09 cm²/m (limite ≥ 41,37 cm²/m) (NBR 6118, 17.5.1.6 e 17.7.2.2).
-r.Verificacoes[9].Referencia = NBR 6118, 17.5.1.6 e 17.7.2.2
+r.Verificacoes[9].Mensagem = OK (K15): Estribo por ramo nas pontas (cortante + torção): 49,09 cm²/m (limite ≥ 41,37 cm²/m) (NBR 6118, 17.5.1.6 e 17.7.2.3).
+r.Verificacoes[9].Referencia = NBR 6118, 17.5.1.6 e 17.7.2.3
 r.Verificacoes[9].Ressalva = 
 r.Verificacoes[9].Selo = OK
 r.Verificacoes[9].Situacao = Ok

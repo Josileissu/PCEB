@@ -223,7 +223,7 @@ internal static class PassoTorcao
         ? "o estribo da peça (duplo: fecha o contorno pelos dois retornos de topo, de face a face, com as pontas em ganchos a 45°, 18.3.4)"
         : "o estribo da peça (fechado, ganchos a 45°, 18.3.4)";
 
-    /// <summary>Estribos: por ramo, cortante + torção (17.5.1.6 e 17.7.2.2), nas pontas.</summary>
+    /// <summary>Estribos: por ramo, cortante + torção (17.5.1.6 e 17.7.2.3), nas pontas.</summary>
     private static void Estribos(ContextoCalculoViga c, PassoMemoria m10, double vdCrit, double tdMax)
     {
         var r = c.R; var st = c.SecaoTorcao;
@@ -234,11 +234,11 @@ internal static class PassoTorcao
         if (c.RamosNervura > 0 || c.EstriboAberto) { EstribosComNervura(c, m10, cortante, tdMax); return; }
         double ramoNec = Cisalhamento.EstribosNecessarios(c.AswMinimo, cortante, nRP * TorcaoViga.As90PorCm(st, tdMax, fywd), 0) / nRP;   // D73
         double ramoTem = A(phiEst) / sP;
-        m10.Linhas.Add($"Estribos (17.5.1.6): {EstriboDaPecaNaTorcao(c)}; A90/s = Td/(2·Ae·fywd) = {N(r.As90, "0.00")} cm²/m por ramo; somado ao cortante (17.7.2.2): " +
+        m10.Linhas.Add($"Estribos (17.5.1.6): {EstriboDaPecaNaTorcao(c)}; A90/s = Td/(2·Ae·fywd) = {N(r.As90, "0.00")} cm²/m por ramo; somado ao cortante (17.7.2.3): " +
                        $"{N(ramoNec * 100, "0.00")} cm²/m por ramo ({nRP} ramos); " +
                        $"ø{N(phiEst, "0.#")} c/{N(sP, "0.#")} = {N(ramoTem * 100, "0.00")} cm²/m por ramo.");
         r.Verificacoes.Add(K("K15", "Torção", "Estribo por ramo nas pontas (cortante + torção)", $"{VL(ramoTem * 100, ramoNec * 100, "0.00").V} cm²/m",
-            $"≥ {VL(ramoTem * 100, ramoNec * 100, "0.00").L} cm²/m", Falta(ramoTem, ramoNec), "NBR 6118, 17.5.1.6 e 17.7.2.2",
+            $"≥ {VL(ramoTem * 100, ramoNec * 100, "0.00").L} cm²/m", Falta(ramoTem, ramoNec), "NBR 6118, 17.5.1.6 e 17.7.2.3",
             dica: "Aumente a bitola do estribo ou use 4 ramos."));
     }
 
@@ -247,7 +247,7 @@ internal static class PassoTorcao
     /// "Considera o conjunto todo"). Os dois estribos fechados resistem juntos: cada um T = 2·Ae·A90·fywd/s com a área que envolve (NBR 6118,
     /// 17.5.1.6), o da nervura com Ae,n = (largura dele − øn)·(altura da seção vazada da peça) — o peso k = Ae,n/Ae por unidade de área. A
     /// torção T = n·A90 vai primeiro para o estribo da peça (até n·A(ø)/s; 0 se aberto: só o fechado resiste à torção, 17.5.1.2 e 18.3.4) e o
-    /// resto, para o da nervura, que precisa de (T − Ot)/k; a soma com o cortante (17.7.2.2) é peça + nervura ≥ máx(mín; Vsw + T) +
+    /// resto, para o da nervura, que precisa de (T − Ot)/k; a soma com o cortante (17.7.2.3) é peça + nervura ≥ máx(mín; Vsw + T) +
     /// (T − Ot)·(1/k − 1). Simplificação registrada: as duas células com a mesma rotação, sem compatibilizar as rigidezes, e a altura de Ae,n
     /// limitada à da seção vazada da peça (a parte do estribo da nervura no 2º estágio não entra). Contorno crítico (D70, 04/12/2026): o da
     /// nervura só entra se os ramos dele ficarem na parede he da seção vazada da peça (<see cref="ContextoCalculoViga.NervuraNaTorcao"/>);
@@ -283,7 +283,7 @@ internal static class PassoTorcao
                                          $"{N(precisaN * 100, "0.00")} cm²/m (tem {nN}·A(øn)/s = {N(nerv * 100, "0.00")} cm²/m)"
                                        : $"faltam T − Ot = {N(falta * 100, "0.00")} cm²/m e o estribo da nervura, fora da parede, não pode levá-los: a torção " +
                                          "toda tem de caber no estribo da peça") +
-                           $". Soma (17.7.2.2): peça + nervura = {N(peca * 100, "0.00")} + {N(nerv * 100, "0.00")} = {N(tem * 100, "0.00")} cm²/m ≥ " +
+                           $". Soma (17.7.2.3): peça + nervura = {N(peca * 100, "0.00")} + {N(nerv * 100, "0.00")} = {N(tem * 100, "0.00")} cm²/m ≥ " +
                            $"máx(mín; Vsw + T){(falta > 1e-15 && k > 1e-9 ? " + (T − Ot)·(1/k − 1)" : "")} = {N(nec * 100, "0.00")} cm²/m.");
         }
         else
@@ -298,7 +298,7 @@ internal static class PassoTorcao
             $"≥ {N(nec * 100, "0.00")} cm²/m" +
             (falta <= 1e-15 ? "" : naParede ? $"; torção na nervura (T − Ot)/k = {N(precisaN * 100, "0.00")} ≤ {N(nerv * 100, "0.00")} cm²/m"
                                             : $"; torção na peça Ot = {N(ot * 100, "0.00")} ≥ T = {N(tor * 100, "0.00")} cm²/m"),
-            Falta(tem, nec) || !cabe, "NBR 6118, 17.5.1.6 e 17.7.2.2",
+            Falta(tem, nec) || !cabe, "NBR 6118, 17.5.1.6 e 17.7.2.3",
             dica: c.EstriboAberto && nN == 0 ? (c.NomeEstriboSemTorcao == "aberto (U)" ? "Use estribo fechado na peça: o aberto não resiste à torção." : "Use estribo fechado na peça: o " + c.NomeEstriboSemTorcao + " não está contado na torção.") : "Aumente a bitola do estribo (da peça ou da nervura) ou diminua o espaçamento."));
     }
 

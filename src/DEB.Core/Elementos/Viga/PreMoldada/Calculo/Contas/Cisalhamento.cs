@@ -43,7 +43,8 @@ public static class Cisalhamento
     /// <summary>
     /// Estribos necessários (cm²/cm) com cortante, torção e suspensão — a regra ÚNICA da viga armada (K6, K15) e da protendida (KP27)
     /// (D73, 03/12/2026): Asw/s = máx(ρsw,mín·bw; Asw,V/s + n·A90/s) + suspensão. A armadura transversal de cortante + torção é a soma das
-    /// calculadas separadamente (NBR 6118, 17.7.2.3 na edição de 2014) e o mínimo de 17.4.1.1.1 ("todos os elementos lineares submetidos
+    /// calculadas separadamente (NBR 6118:2023, 17.7.2.3, o mesmo número e texto da edição de 2014: "A armadura transversal pode ser
+    /// calculada pela soma das armaduras calculadas separadamente para VSd e TSd"; o 17.7.2.2 é a compressão das bielas) e o mínimo de 17.4.1.1.1 ("todos os elementos lineares submetidos
     /// a força cortante devem conter armadura transversal mínima… ρsw = Asw/(bw·s·sen α) ≥ 0,2·fctm/fywk") vale para a armadura
     /// transversal TOTAL (leitura usual; o mínimo não se soma à torção). A suspensão da carga indireta (18.3.6) é outra função dos
     /// estribos e entra por fora do mínimo.

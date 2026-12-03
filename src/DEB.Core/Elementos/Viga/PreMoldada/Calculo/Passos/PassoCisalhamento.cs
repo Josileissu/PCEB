@@ -77,7 +77,7 @@ internal static class PassoCisalhamento
     private static double Vd1(ContextoCalculoViga c, Transitoria t, double x) => c.Capa > 0 ? c.Coef.GamaG * Math.Abs(t.E.V(x)) : 0;
 
     /// <summary>
-    /// Mínimo ρsw = 0,2·fctm/fywk e os ramos. Cortante + torção (17.7.2.2): soma por ramo — o cortante dividido pelos n ramos + o ramo
+    /// Mínimo ρsw = 0,2·fctm/fywk e os ramos. Cortante + torção (17.7.2.3): soma por ramo — o cortante dividido pelos n ramos + o ramo
     /// da torção em cada ramo (estribos iguais: os de fora levam a torção, todos têm a mesma bitola) → total n·(Asw/n + A90) =
     /// Asw + n·A90. Ramos por zona (D63, item 5): os escolhidos para as pontas e para o vão (2, 4 ou 6; seção poligonal, 2); a proposta
     /// não muda o número de ramos.
@@ -145,7 +145,7 @@ internal static class PassoCisalhamento
 
     /// <summary>
     /// Torção com os dois estribos (D70, decisão do engenheiro de 03/12/2026: "Considera o conjunto todo"), em x, com n ramos da peça ø
-    /// <paramref name="phi"/> c/<paramref name="s"/>: a parcela da torção T = n·A90 (a do cortante + torção, 17.7.2.2) vai primeiro para o
+    /// <paramref name="phi"/> c/<paramref name="s"/>: a parcela da torção T = n·A90 (a do cortante + torção, 17.7.2.3) vai primeiro para o
     /// estribo da peça, até Ot = n·A(ø)/s (0 se ele for aberto: só o fechado resiste à torção); o que falta vai para o da nervura, que vale k
     /// (<see cref="ContextoCalculoViga.KTorcaoNervura"/>) por unidade de área — precisa de (T − Ot)/k dele. Devolve o que isso pede a mais
     /// na soma, (T − Ot)·(1/k − 1) (cm²/cm), e se o estribo da nervura dá conta, (T − Ot)/k ≤ Asw,n/s.
@@ -430,7 +430,7 @@ internal static class PassoCisalhamento
                 (torcao ? "Estribos nas pontas (Asw/s, cortante + torção)" : "Estribos nas pontas (Asw/s)") + ": peça + nervura na seção composta; só a peça na fase transitória",
                 $"{N(tFin * 100, "0.00")} cm²/m (peça {nRP} + nervura {nN} ramos); {N(tPeca * 100, "0.00")} cm²/m (peça)",
                 $"≥ {N(s.AswFinalPonta * 100, "0.00")}; ≥ {N(s.AswTransPonta * 100, "0.00")} cm²/m",
-                Falta(tFin, s.AswFinalPonta) || Falta(tPeca, s.AswTransPonta) || !cabe, torcao ? "NBR 6118, 17.4.2.2 e 17.7.2.2" : "NBR 6118, 17.4.2.2"));
+                Falta(tFin, s.AswFinalPonta) || Falta(tPeca, s.AswTransPonta) || !cabe, torcao ? "NBR 6118, 17.4.2.2 e 17.7.2.3" : "NBR 6118, 17.4.2.2"));
         }
         else
         {
@@ -438,7 +438,7 @@ internal static class PassoCisalhamento
             r.Verificacoes.Add(K("K6", "Cisalhamento", torcao ? "Estribos nas pontas (Asw/s, cortante + torção)" : "Estribos nas pontas (Asw/s)",
                 $"{k6.V} cm²/m" + (nRP != 2 ? $" ({nRP} ramos)" : ""),
                 $"≥ {k6.L} cm²/m", Falta(nRP * A(phiEst) / sP, s.AswPonta),
-                torcao ? "NBR 6118, 17.4.2.2 e 17.7.2.2" : "NBR 6118, 17.4.2.2"));
+                torcao ? "NBR 6118, 17.4.2.2 e 17.7.2.3" : "NBR 6118, 17.4.2.2"));
         }
         var k7 = VL(Math.Max(sP, sV), s.SMax, "0.#");
         r.Verificacoes.Add(K("K7", "Cisalhamento", "Espaçamento máximo dos estribos com o Vd", $"{k7.V} cm",
@@ -519,7 +519,7 @@ internal static class PassoCisalhamento
             Codigo = "KP27", Grupo = "Protensão — Cisalhamento",
             Descricao = "Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão; a regra do K6)",
             Valor = $"{kp.V} cm²/m (x = {N(xPior, "0")} cm, {nPior} ramos" + (c.RamosNervura > 0 ? $" + nervura {c.RamosNervura}" : "") + ")",
-            Limite = $"≥ {kp.L} cm²/m = {conta}", Referencia = "NBR 6118, 17.4.1.1.1, 17.4.2.2 e 17.7.2",
+            Limite = $"≥ {kp.L} cm²/m = {conta}", Referencia = "NBR 6118, 17.4.1.1.1, 17.4.2.2 e 17.7.2.3",
             Situacao = atende ? SituacaoVerificacao.Ok : SituacaoVerificacao.NaoAtende, Dica = atende ? "" : "Aumente os estribos.",
             Solicitacao = $"Vd = {N(rp.Modelos.Max(m => ResultadoProtensao.Valor(m.X, m.VSd, xPior)), "0.0")} kN (x = {N(xPior, "0")} cm)",
             Uso = 1 / pior,   // necessário / proposto (D71: cor de atenção)

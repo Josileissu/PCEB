@@ -43,4 +43,23 @@ public class VigaAnaliseCritica2Tests
         for (int i = 0; i < ct.AswMinimo.Length; i++)
             if (ct.BwMedio[i] > 0) Assert.Equal(ct.RhoSwMin * ct.BwMedio[i], ct.AswMinimo[i], 12);
     }
+
+    /// <summary>
+    /// (c) A soma dos estribos de cortante e torção é o 17.7.2.3 da NBR 6118 (2014 e 2023: "A armadura transversal pode ser calculada pela soma
+    /// das armaduras calculadas separadamente para VSd e TSd"); o 17.7.2.2 é a compressão das bielas (K14).
+    /// </summary>
+    [Fact]
+    public void SomaDeCortanteETorcaoCitaO17723()
+    {
+        var r = Exemplo("ex3").Calculo;   // armada em L com torção
+        foreach (var cod in new[] { "K6", "K15" })
+        {
+            var v = r.Verificacoes.Single(q => q.Codigo == cod);
+            Assert.Contains("17.7.2.3", v.Referencia);
+            Assert.DoesNotContain("17.7.2.2", v.Referencia);
+        }
+        Assert.Contains("17.7.2.2", r.Verificacoes.Single(q => q.Codigo == "K14").Referencia);
+        var p = Exemplo("ex5").Calculo.Verificacoes.Single(q => q.Codigo == "KP27");
+        Assert.Contains("17.7.2.3", p.Referencia);
+    }
 }
