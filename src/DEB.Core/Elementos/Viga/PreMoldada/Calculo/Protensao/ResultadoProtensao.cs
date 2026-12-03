@@ -399,6 +399,15 @@ public sealed class ResultadoProtensao
     /// <summary>Asw/s necessário (cm²/m) em x, o maior dos modelos.</summary>
     public double AswNec(double x) => Modelos.Count == 0 ? 0 : Modelos.Max(m => Valor(m.X, m.Asw, x));
 
+    /// <summary>
+    /// Asw/s (cm²/cm) pelo cortante (Vc com M0) e o mínimo ρsw·bw,méd de cada modelo em x — as parcelas que a regra única dos estribos
+    /// (<see cref="Cisalhamento.EstribosNecessarios"/>, D73) junta com a torção e a suspensão. Sem os termos guardados, o Asw do modelo como cortante.
+    /// </summary>
+    internal IEnumerable<(string Modelo, double Cortante, double Minimo)> AswParcelas(double x) =>
+        Modelos.Select(m => m.Contas?.AswCortante != null
+            ? (m.Nome, Valor(m.X, m.Contas.AswCortante, x), Valor(m.X, m.Contas.AswMinimo, x))
+            : (m.Nome, Valor(m.X, m.Asw, x) / 100, 0.0));
+
     /// <summary>Valor de uma série nas estações (interpolação linear em x).</summary>
     public static double Valor(double[] xs, double[] ys, double x)
     {

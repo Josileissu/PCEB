@@ -55366,17 +55366,17 @@ r.Verificacoes[6].Situacao = Ok
 r.Verificacoes[6].Solicitacao = Vd = 159,5 kN
 r.Verificacoes[6].Valor = 12,5 cm
 r.Verificacoes[7].Codigo = KP27
-r.Verificacoes[7].Descricao = Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão)
+r.Verificacoes[7].Descricao = Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão; a regra do K6)
 r.Verificacoes[7].Dica = 
 r.Verificacoes[7].Grupo = Protensão — Cisalhamento
-r.Verificacoes[7].Limite = ≥ 4,21 cm²/m
-r.Verificacoes[7].Mensagem = OK (KP27): Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão): 4,99 cm²/m (x = 105 cm) (limite ≥ 4,21 cm²/m) (NBR 6118, 17.4.2.2).
-r.Verificacoes[7].Referencia = NBR 6118, 17.4.2.2
+r.Verificacoes[7].Limite = ≥ 4,21 cm²/m = máx(mínimo 4,21; cortante 0,00)
+r.Verificacoes[7].Mensagem = OK (KP27): Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão; a regra do K6): 4,99 cm²/m (x = 105 cm, 2 ramos) (limite ≥ 4,21 cm²/m = máx(mínimo 4,21; cortante 0,00)) (NBR 6118, 17.4.1.1.1, 17.4.2.2 e 17.7.2).
+r.Verificacoes[7].Referencia = NBR 6118, 17.4.1.1.1, 17.4.2.2 e 17.7.2
 r.Verificacoes[7].Ressalva = 
 r.Verificacoes[7].Selo = OK
 r.Verificacoes[7].Situacao = Ok
 r.Verificacoes[7].Solicitacao = Vd = 128,6 kN (x = 105 cm)
-r.Verificacoes[7].Valor = 4,99 cm²/m (x = 105 cm)
+r.Verificacoes[7].Valor = 4,99 cm²/m (x = 105 cm, 2 ramos)
 r.Verificacoes[8].Codigo = K22
 r.Verificacoes[8].Descricao = Armadura negativa da ponta esquerda
 r.Verificacoes[8].Dica = 

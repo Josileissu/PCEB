@@ -124,14 +124,15 @@ internal static class PassoCisalhamento
     private static double AswCortante(ContextoCalculoViga c, double vd) =>
         Math.Max(c.AswMinimo, Cisalhamento.AswPorCortante(vd, c.R.Vc, c.AlturaUtil, c.Fywd));
 
+    // D73: a mesma regra da protendida (KP27), Cisalhamento.EstribosNecessarios
     private static double AswFinal(ContextoCalculoViga c, double vd, double x, int n) =>
-        Math.Max(c.AswMinimo, Cisalhamento.AswPorCortante(vd, c.R.Vc, c.AlturaUtil, c.Fywd) + n * c.As90Em(x)) + c.SuspensaoAbaEm(x);
+        Cisalhamento.EstribosNecessarios(c.AswMinimo, Cisalhamento.AswPorCortante(vd, c.R.Vc, c.AlturaUtil, c.Fywd), n * c.As90Em(x), c.SuspensaoAbaEm(x));
 
     private static double AswTrans(ContextoCalculoViga c, Transitoria t, double x, int n)
     {
         if (c.Capa <= 0) return 0;
         double cortante = Cisalhamento.AswPorCortante(Vd1(c, t, x), t.Vc, c.AlturaUtilPeca, c.Fywd);
-        return Math.Max(c.AswMinimo, cortante + n * c.As90Em(x)) + c.SuspensaoAbaEm(x);
+        return Cisalhamento.EstribosNecessarios(c.AswMinimo, cortante, n * c.As90Em(x), c.SuspensaoAbaEm(x));
     }
 
     private static double AswTot(ContextoCalculoViga c, Transitoria t, double vd, double x, int n) =>
@@ -382,7 +383,7 @@ internal static class PassoCisalhamento
         bool final = fin >= tr;
         double d = final ? c.AlturaUtil : c.AlturaUtilPeca, vc = final ? r.Vc : t.Vc, v = final ? vd : Vd1(c, t, x);
         double cort = Cisalhamento.AswPorCortante(v, vc, d, c.Fywd), tor = n * c.As90Em(x), susp = c.SuspensaoAbaEm(x);
-        double soma = cort + tor, base_ = Math.Max(c.AswMinimo, soma);
+        double soma = cort + tor, base_ = Cisalhamento.EstribosNecessarios(c.AswMinimo, cort, tor, 0);
         string lado = esq ? "esquerda" : "direita";
         var l = new List<string>
         {
@@ -431,28 +432,47 @@ internal static class PassoCisalhamento
             $"≤ {N(s.SMax, "0.#")} cm ({(s.Rigoroso ? "Vd > 0,67·VRd2" : "Vd ≤ 0,67·VRd2")})", Math.Max(sP, sV) > s.SMax + 1e-9, "NBR 6118, 18.3.3.2"));
     }
 
-    /// <summary>Estribos propostos (concreto armado, Vc sem a protensão) contra o Asw/s da protensão (Vc com M0 e o hiperestático).</summary>
+    /// <summary>
+    /// Estribos propostos (concreto armado, Vc sem a protensão) contra o Asw/s da protensão (Vc com M0 e o hiperestático). D73: a MESMA regra
+    /// do K6 (<see cref="Cisalhamento.EstribosNecessarios"/>: máx(mínimo; cortante + torção) + suspensão), com os ramos da zona (pontas ou vão)
+    /// e o estribo da nervura como no K6/K15 (<see cref="TemFinal"/>, <see cref="TorcaoNaNervura"/>); o Td é o da seção x, o mesmo do passo 5.
+    /// </summary>
     private static void ComProtensao(ContextoCalculoViga c, Estribos s)
     {
         var rp = c.ProtensaoFinal; var r = c.R;
         if (rp == null || rp.Modelos.Count == 0) return;
         double xa = c.Xa, xb = c.Xb;
         double pior = double.PositiveInfinity, xPior = xa, tem = 0, nec = 0;
+        int nPior = c.RamosPonta;
+        (double Cort, double Min, double Tor, double Susp, double Extra) parc = default;
         foreach (double xx in rp.Modelos[0].X.Where(q => q >= xa - 1e-6 && q <= xb + 1e-6))
         {
-            // D70: o estribo da nervura soma na seção composta (RamosNervura = 0 sem ele), com a torção pelos dois estribos (passo 10)
-            double sx = s.Zona > 0 && (xx <= r.XZonaE || xx >= r.XZonaD) ? s.SP : s.SV, t = TemFinal(c, 2, s.Phi, sx) * 100;
-            var tn = c.RamosNervura > 0 ? TorcaoNaNervura(c, xx, 2, s.Phi, sx) : (Extra: 0.0, Falta: 0.0, Cabe: true);
-            double nn = rp.AswNec(xx) + 2 * c.As90Em(xx) * 100 + c.SuspensaoAbaEm(xx) * 100 + (tn.Cabe ? tn.Extra * 100 : 0);
+            // os ramos e o espaçamento da zona em x; D70: o estribo da nervura soma na seção composta (RamosNervura = 0 sem ele), com a
+            // torção pelos dois estribos (passo 10)
+            bool ponta = s.Zona > 0 && (xx <= r.XZonaE || xx >= r.XZonaD);
+            double sx = ponta ? s.SP : s.SV;
+            int n = ponta ? c.RamosPonta : c.RamosVao;
+            double t = TemFinal(c, n, s.Phi, sx) * 100;
+            var tn = c.RamosNervura > 0 ? TorcaoNaNervura(c, xx, n, s.Phi, sx) : (Extra: 0.0, Falta: 0.0, Cabe: true);
+            double tor = n * c.As90Em(xx), susp = c.SuspensaoAbaEm(xx), extra = tn.Cabe ? tn.Extra : 0;
+            // o modelo de ligação que pede mais nesta seção
+            var q = rp.AswParcelas(xx).Select(p => (p.Cortante, p.Minimo, Nec: Cisalhamento.EstribosNecessarios(p.Minimo, p.Cortante, tor, susp)))
+                .OrderByDescending(p => p.Nec).First();
+            double nn = (q.Nec + extra) * 100;
             double razao = tn.Cabe ? t / nn : 0;
-            if (nn > 1e-9 && razao < pior) { pior = razao; xPior = xx; tem = t; nec = nn; }
+            if (nn > 1e-9 && razao < pior) { pior = razao; xPior = xx; tem = t; nec = nn; nPior = n; parc = (q.Cortante, q.Minimo, tor, susp, extra); }
         }
         if (double.IsInfinity(pior)) return;
+        string conta = $"máx(mínimo {N(parc.Min * 100, "0.00")}; cortante {N(parc.Cort * 100, "0.00")}" +
+                       (parc.Tor > 0 ? $" + torção {nPior}·A90 {N(parc.Tor * 100, "0.00")}" : "") + ")" +
+                       (parc.Susp > 0 ? $" + suspensão {N(parc.Susp * 100, "0.00")}" : "") +
+                       (parc.Extra > 0 ? $" + torção na nervura {N(parc.Extra * 100, "0.00")}" : "");
         r.Verificacoes.Add(new ResultadoVerificacao
         {
             Codigo = "KP27", Grupo = "Protensão — Cisalhamento",
-            Descricao = "Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão)",
-            Valor = $"{N(tem, "0.00")} cm²/m (x = {N(xPior, "0")} cm)", Limite = $"≥ {N(nec, "0.00")} cm²/m", Referencia = "NBR 6118, 17.4.2.2",
+            Descricao = "Estribos propostos ≥ Asw/s com o efeito da protensão (Vc com M0, + torção e suspensão; a regra do K6)",
+            Valor = $"{N(tem, "0.00")} cm²/m (x = {N(xPior, "0")} cm, {nPior} ramos" + (c.RamosNervura > 0 ? $" + nervura {c.RamosNervura}" : "") + ")",
+            Limite = $"≥ {N(nec, "0.00")} cm²/m = {conta}", Referencia = "NBR 6118, 17.4.1.1.1, 17.4.2.2 e 17.7.2",
             Situacao = pior >= 1 - 1e-9 ? SituacaoVerificacao.Ok : SituacaoVerificacao.NaoAtende, Dica = pior >= 1 - 1e-9 ? "" : "Aumente os estribos.",
             Solicitacao = $"Vd = {N(rp.Modelos.Max(m => ResultadoProtensao.Valor(m.X, m.VSd, xPior)), "0.0")} kN (x = {N(xPior, "0")} cm)",
             Uso = 1 / pior,   // necessário / proposto (D71: cor de atenção)

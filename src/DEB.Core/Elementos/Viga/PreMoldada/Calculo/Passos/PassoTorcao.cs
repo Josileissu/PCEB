@@ -141,6 +141,12 @@ internal static class PassoTorcao
         Bielas(c, m10, vdCrit, tdMax);
         double faceB, faceH;
         Estribos(c, m10, vdCrit, tdMax);
+        // D73: o Td deste passo × o do passo 5 (K6) e da KP27 — dizer a diferença quando houver
+        double tdSecao = Math.Max(c.TdEm(c.Xa + 1e-6), c.TdEm(c.Xb - 1e-6));
+        if (tdMax - tdSecao > 1e-6 * Math.Max(1, tdMax))
+            m10.Linhas.Add($"Td dos estribos: este passo (K14, K15, K16) usa o Td no apoio, {N(tdMax / 100, "0.00")} kN·m — a reação que a ligação " +
+                           "recebe, que soma a torção do trecho com aba além do eixo do apoio; o passo 5 (K6) e a KP27 usam o Td da seção logo depois " +
+                           $"do apoio, {N(tdSecao / 100, "0.00")} kN·m, o que os estribos do vão recebem. Aqui fica a favor da segurança.");
         double tdMeio = Longitudinais(c, m10, vdCrit, tdMax, out faceB, out faceH);
         Topo(c, faceB);
         Laterais(c, m10, faceH);
@@ -217,7 +223,7 @@ internal static class PassoTorcao
         r.As90 = TorcaoViga.As90PorCm(st, tdMax, fywd) * 100;
         double cortante = Cisalhamento.AswPorCortante(vdCrit, r.Vc, c.AlturaUtil, fywd);
         if (c.RamosNervura > 0 || c.EstriboAberto) { EstribosComNervura(c, m10, cortante, tdMax); return; }
-        double ramoNec = Math.Max(c.AswMinimo, cortante + nRP * TorcaoViga.As90PorCm(st, tdMax, fywd)) / nRP;
+        double ramoNec = Cisalhamento.EstribosNecessarios(c.AswMinimo, cortante, nRP * TorcaoViga.As90PorCm(st, tdMax, fywd), 0) / nRP;   // D73
         double ramoTem = A(phiEst) / sP;
         m10.Linhas.Add($"Estribos (17.5.1.6): A90/s = Td/(2·Ae·fywd) = {N(r.As90, "0.00")} cm²/m por ramo; somado ao cortante (17.7.2.2): " +
                        $"{N(ramoNec * 100, "0.00")} cm²/m por ramo ({nRP} ramos); " +
@@ -246,7 +252,7 @@ internal static class PassoTorcao
         double a90 = TorcaoViga.As90PorCm(st, tdMax, c.Fywd), tor = n * a90;
         double peca = n * A(phi) / sP, ot = c.EstriboAberto ? 0 : peca, nerv = c.AswNervura(phi, sP), k = c.KTorcaoNervura(phi);
         double falta = Math.Max(0, tor - ot), precisaN = falta <= 1e-15 ? 0 : k > 1e-9 ? falta / k : double.PositiveInfinity;
-        double nec = Math.Max(c.AswMinimo, cortante + tor) + (falta <= 1e-15 ? 0 : k > 1e-9 ? falta * (1 / k - 1) : 0), tem = peca + nerv;
+        double nec = Cisalhamento.EstribosNecessarios(c.AswMinimo, cortante, tor, 0) + (falta <= 1e-15 ? 0 : k > 1e-9 ? falta * (1 / k - 1) : 0), tem = peca + nerv;
         bool cabe = precisaN <= nerv + 1e-12;
         var en = c.EstriboNervura;
         string pecaTxt = c.EstriboAberto ? $"o estribo da peça é aberto (U): não resiste à torção (só o fechado; 17.5.1.2 e 18.3.4), Ot = 0"
