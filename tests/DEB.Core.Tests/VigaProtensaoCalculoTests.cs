@@ -17,6 +17,8 @@ namespace DEB.Core.Tests;
 /// As = 2 cm² a 5 cm, As' = 1 cm² a 4 cm do topo). Tolerância: 0,5 % nos valores e 0,02 MPa nas tensões — o C# lê os momentos
 /// do AnaliseViga (estações a cada ℓ/40, interpolados linearmente: erro de até (1/40)² do momento máximo) e trata as perdas por
 /// grupo (no motor, uma resultante única); as diferenças observadas ficaram abaixo de 0,2 %. (b) Coerência por grupo. (c) Cultura.
+/// D73 (03/12/2026): o Vc com a protensão usa o MSd,máx do semitramo (NBR 6118, 17.4.2.2 b); o motor usa o MSd da própria estação — o Vc
+/// perto do apoio deixou de seguir o motor (o valor do motor fica no comentário de cada caso).
 /// </summary>
 [Collection("Pilar")]
 public class VigaProtensaoCalculoTests
@@ -64,7 +66,8 @@ public class VigaProtensaoCalculoTests
         Tensao(-6.078221, m.Tensoes[CombinacaoProtensao.Frequente].Topo[i]); Tensao(1.833619, m.Tensoes[CombinacaoProtensao.Frequente].Base[i]);
         Tensao(1.425455, m.Tensoes[CombinacaoProtensao.QuasePermanente].Base[i]); Tensao(4.282598, m.Tensoes[CombinacaoProtensao.Rara].Base[i]);
         Perto(406.875014, m.MSd[i]); Perto(415.051822, m.MRdMeio); Perto(0.199600, m.XdMeio); Perto(1533.930214, m.SigmaPdMeio); Perto(89.404766, m.MdMin);
-        Perto(146.475003, m.VSd[i50]); Perto(409.796630, m.Vc[i50]); Perto(1263.6, m.VRd2[i50]); Perto(4.210586, m.Asw[i50]); Perto(65, m.AlturaUtil[i50]);
+        Perto(146.475003, m.VSd[i50]); Perto(244.126857, m.Vc[i50]);   // D73: MSd,máx do semitramo (o motor: o MSd da estação → 2·Vc0 = 409,80)
+        Perto(1263.6, m.VRd2[i50]); Perto(4.210586, m.Asw[i50]); Perto(65, m.AlturaUtil[i50]);
         Perto(-0.586964, m.FlechaAto[i]); Perto(0.242977, m.FlechaImediata[i]); Perto(0.987398, m.FlechaInfinita[i]); Perto(0.381092, m.FlechaVariavel[i]);
         // cabeçalho do relatório: MRd só com Ap, perda total, reações
         Perto(366.181696, m.MRdMeioSoAp); Perto(20.413708, m.PerdaTotalPctMeio); Perto(76.25, m.ReacaoE.G); Perto(40, m.ReacaoE.Q); Perto(76.25, m.ReacaoD.G);
@@ -90,7 +93,8 @@ public class VigaProtensaoCalculoTests
         Tensao(4.026914, m.Tensoes[CombinacaoProtensao.Ato].Topo.Max()); Tensao(-12.196218, m.Tensoes[CombinacaoProtensao.Ato].Base.Min());
         Tensao(-5.097927, m.Tensoes[CombinacaoProtensao.Frequente].Topo[i]); Tensao(-0.943546, m.Tensoes[CombinacaoProtensao.Frequente].Base[i]);
         Tensao(-1.351710, m.Tensoes[CombinacaoProtensao.QuasePermanente].Base[i]); Tensao(1.505433, m.Tensoes[CombinacaoProtensao.Rara].Base[i]);
-        Perto(561.050641, m.MRdMeio); Perto(0.265352, m.XdMeio); Perto(400.951688, m.Vc[i50]); Perto(1234.111936, m.VRd2[i50]);
+        Perto(561.050641, m.MRdMeio); Perto(0.265352, m.XdMeio); Perto(238.638043, m.Vc[i50]);   // D73 (motor: 400,95)
+        Perto(1234.111936, m.VRd2[i50]);
         Perto(-0.911665, m.FlechaAto[i]); Perto(0.220181, m.FlechaInfinita[i], 0.01); Perto(4.203099, r.AsAtoTopo); Perto(2.343408, r.AsFretagem);
         // perda média ponderada pelos grupos = a do motor (Δσ total 250,35 MPa no meio do vão)
         double dTot = m.Grupos.Select((s, k) => r.Grupos[k].Ap * (s.PerdaRetracao[i] + s.PerdaFluencia[i] + s.PerdaRelaxacao[i])).Sum() / r.Grupos.Sum(g => g.Ap);
@@ -120,7 +124,8 @@ public class VigaProtensaoCalculoTests
         Tensao(2.527790, m.Tensoes[CombinacaoProtensao.QuasePermanente].Base[i]); Tensao(-3.334983, m.Tensoes[CombinacaoProtensao.QuasePermanente].TopoCapa[i]);
         Tensao(6.753948, m.Tensoes[CombinacaoProtensao.Rara].Base[i]);
         Perto(660.625009, m.MSd[i]); Perto(641.186331, m.MRdMeio); Perto(0.270786, m.XdMeio, 0.01); Perto(113.330849, m.MdMin);
-        Perto(237.825002, m.VSd[i50]); Perto(413.566083, m.Vc[i50]); Perto(1428.511936, m.VRd2[i50]); Perto(73.483124, m.AlturaUtil[i50]);
+        Perto(237.825002, m.VSd[i50]); Perto(266.542297, m.Vc[i50]);   // D73 (motor: 413,57)
+        Perto(1428.511936, m.VRd2[i50]); Perto(73.483124, m.AlturaUtil[i50]);
         Perto(1.531560, m.FlechaInfinita[i]); Perto(0.501837, m.FlechaVariavel[i]); Perto(2.801129, r.AsPassivaNec, 0.01);
         // construção: concretagem da capa (motor: tração na base 1,2503 MPa; ELU 363,44 ≤ 561,05 kN·m) — a peça sozinha, sem a mesa
         Tensao(1.250318, double.Parse(r.Verificacoes.First(x => x.Codigo == "KP10").Valor.Split(' ')[0].Replace(',', '.'), CultureInfo.InvariantCulture));

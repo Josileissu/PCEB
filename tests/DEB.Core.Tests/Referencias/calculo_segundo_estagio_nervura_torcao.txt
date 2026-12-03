@@ -1203,10 +1203,11 @@ r.Memoria[8].Linhas[6] = Contorno crítico da torção (NBR 6118, 17.5.1.4.1, 17
 r.Memoria[8].Linhas[7] = Estribo da nervura: largura externa bn = 25,0 cm, øn 8 mm → eixos dos ramos a bn − øn = 24,20 cm; centrado na peça, o eixo de cada ramo fica a dn = (b − (bn − øn))/2 = (40 − 24,20)/2 = 7,9 cm da face ≤ he = 12,0 cm: DENTRO da parede — o estribo da nervura conta na torção (17.5.1.6), com o peso abaixo.
 r.Memoria[8].Linhas[8] = Torção com os dois estribos (D70, decisão do engenheiro: "considera o conjunto todo"): cada estribo fechado da parede resiste T = 2·Ae·A90·fywd/s com a área que envolve (17.5.1.6). O da nervura, por dentro, envolve Ae,n = (bn − øn)·hAe = 24,2 × 48,0 = 1161,6 cm² ≤ Ae = 1344,0 cm²: entra na torção com o peso k = Ae,n/Ae = 1161,6/1344,0 = 0,86 por unidade de área (no cortante, por inteiro). Simplificação: as duas células com a mesma rotação, sem compatibilizar as rigidezes, e a altura de Ae,n limitada à da seção vazada da peça (a parte no 2º estágio não entra).
 r.Memoria[8].Linhas[9] = Na ponta: T = 2·A90 = 2 × 2,05 = 4,10 cm²/m; o estribo da peça (fechado, ganchos a 45°, 18.3.4) leva até Ot = 2·A(ø)/s = 8,31 cm²/m; o estribo da nervura fica com o cortante. Soma (17.7.2.2): peça + nervura = 8,31 + 8,04 = 16,36 cm²/m ≥ máx(mín; Vsw + T) = 5,61 cm²/m.
-r.Memoria[8].Linhas[10] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 2,05 cm²/m; mínima 0,2·fctm/fywk·he = 1,68 cm²/m → por face: topo e fundo 0,57 cm², laterais 0,98 cm² cada; total 3,12 cm².
-r.Memoria[8].Linhas[11] = Faces laterais: 2 ø8 por face = 1,01 cm² ≥ 0,98 cm² (barras a até 35 cm, 18.3.4; entram como pele).
-r.Memoria[8].Linhas[12] = No meio do Md máximo a torção vale 0,00 kN·m. A ligação no apoio deve resistir a Td = 23,97 kN·m (NBR 9062).
-r.Memoria[8].Linhas.Count = 13
+r.Memoria[8].Linhas[10] = Td dos estribos: este passo (K14, K15, K16) usa o Td no apoio, 23,97 kN·m — a reação que a ligação recebe, que soma a torção do trecho com aba além do eixo do apoio; o passo 5 (K6) e a KP27 usam o Td da seção logo depois do apoio, 22,77 kN·m, o que os estribos do vão recebem. Aqui fica a favor da segurança.
+r.Memoria[8].Linhas[11] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 2,05 cm²/m; mínima 0,2·fctm/fywk·he = 1,68 cm²/m → por face: topo e fundo 0,57 cm², laterais 0,98 cm² cada; total 3,12 cm².
+r.Memoria[8].Linhas[12] = Faces laterais: 2 ø8 por face = 1,01 cm² ≥ 0,98 cm² (barras a até 35 cm, 18.3.4; entram como pele).
+r.Memoria[8].Linhas[13] = No meio do Md máximo a torção vale 0,00 kN·m. A ligação no apoio deve resistir a Td = 23,97 kN·m (NBR 9062).
+r.Memoria[8].Linhas.Count = 14
 r.Memoria[8].Titulo = 10. Torção de equilíbrio — laje apoiada na aba (NBR 6118, 17.5.1, 17.7.2 e 18.3.4)
 r.Memoria[9].Linhas[0] = Md do 2º estágio (γg·CP + γq·SC) = 113,4 kN·m em x = 300 cm; z = 0,9·d = 0,9·81,1 = 73,0 cm → Fmd = Md/z = 155,4 kN (compressão na capa).
 r.Memoria[9].Linhas[1] = av = 285 cm (do momento nulo ao máximo); b = 30 cm (contato da nervura b,2ºestágio com o topo da peça) → τsd = Fmd/(av·b) = 0,182 MPa.
@@ -1656,8 +1657,8 @@ r.Verificacoes[23].Codigo = K34
 r.Verificacoes[23].Descricao = Limite da tensão na interface
 r.Verificacoes[23].Dica = 
 r.Verificacoes[23].Grupo = Cálculo — Capa
-r.Verificacoes[23].Limite = < 0,25·fcd = 7,14 MPa
-r.Verificacoes[23].Mensagem = OK (K34): Limite da tensão na interface: τsd = 0,182 MPa (limite < 0,25·fcd = 7,14 MPa) (NBR 9062, 6.3.3).
+r.Verificacoes[23].Limite = ≤ 0,25·fcd = 7,14 MPa
+r.Verificacoes[23].Mensagem = OK (K34): Limite da tensão na interface: τsd = 0,182 MPa (limite ≤ 0,25·fcd = 7,14 MPa) (NBR 9062, 6.3.3).
 r.Verificacoes[23].Referencia = NBR 9062, 6.3.3
 r.Verificacoes[23].Ressalva = 
 r.Verificacoes[23].Selo = OK

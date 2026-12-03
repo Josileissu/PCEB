@@ -167,7 +167,8 @@ public static class CalculoProtensao
         });
         foreach (var grp in itens.GroupBy(i => (i.Codigo, i.Descricao)))
         {
-            var pior = grp.OrderByDescending(i => i.Ok == false ? 1 : 0).ThenByDescending(i => i.Utilizacao).First();
+            var pior = grp.OrderByDescending(i => i.Ok == false ? 1 : 0).ThenByDescending(i => i.Utilizacao)
+                .ThenByDescending(i => double.IsNaN(i.Limite) && !double.IsNaN(i.Valor) ? i.Valor : 0).First();   // sem limite (KP24 na capa, D73): a maior área
             r.Verificacoes.Add(Formatar(pior));
         }
         r.Verificacoes.Sort((a1, a2) => Ordem(a1.Codigo).CompareTo(Ordem(a2.Codigo)));
@@ -183,11 +184,13 @@ public static class CalculoProtensao
     {
         string onde = double.IsNaN(i.X) ? "" : $" (x = {N(i.X, "0")} cm{(i.Modelo.Length > 0 ? ", " + i.Modelo.ToLowerInvariant() : "")})";
         string u = i.Unidade.Length > 0 ? " " + i.Unidade : "";
+        // D73: no limite, com as casas que decidem
+        var (tv, tl) = ToleranciaVerificacao.Textos(i.Valor, i.Limite, i.Formato);
         return new ResultadoVerificacao
         {
             Codigo = i.Codigo, Grupo = "Protensão — " + i.Grupo, Descricao = i.Descricao,
-            Valor = (double.IsNaN(i.Valor) ? "—" : N(i.Valor, i.Formato) + u) + onde,
-            Limite = double.IsNaN(i.Limite) ? i.Sentido : $"{i.Sentido} {N(i.Limite, i.Formato)}{u}".Trim(),
+            Valor = (double.IsNaN(i.Valor) ? "—" : tv + u) + onde,
+            Limite = double.IsNaN(i.Limite) ? i.Sentido : $"{i.Sentido} {tl}{u}".Trim(),
             Situacao = i.Ok == true ? SituacaoVerificacao.Ok : i.Ok == false ? SituacaoVerificacao.NaoAtende : SituacaoVerificacao.Conferir,
             Referencia = i.Referencia, Solicitacao = i.Solicitacao, Dica = i.Ok == true ? "" : i.Dica, Uso = i.Uso,
         };

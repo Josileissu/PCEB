@@ -91,11 +91,11 @@ internal static class PassoIcamento
             m4.Linhas.Add($"Tração no topo no içamento absorvida por armadura passiva (17.2.4.3.2 c, Δσs ≤ {N(ep.SigmaAtoArmaduraMPa, "0")} MPa): " +
                           $"As,sup = {N(asT)} cm².");
         const string refer = "NBR 6118, 17.2.4.3.2; NBR 9062, 5.3.2.2";
-        c.R.Verificacoes.Add(K("K49", "Içamento", "Tração no topo no içamento (protensão + peso próprio nas alças)", $"{N(Math.Max(0, sT))} MPa",
-            $"≤ 1,2·fctm,j = {N(limT)} MPa", sT > limT + 1e-6, refer,
+        c.R.Verificacoes.Add(K("K49", "Içamento", "Tração no topo no içamento (protensão + peso próprio nas alças)", $"{VL(Math.Max(0, sT), limT).V} MPa",
+            $"≤ 1,2·fctm,j = {VL(Math.Max(0, sT), limT).L} MPa", Excede(sT, limT), refer,
             dica: "Leve as alças para mais perto das pontas, isole cordoalhas nas pontas, ponha cordoalhas em cima ou saque com fcj maior."));
-        c.R.Verificacoes.Add(K("K50", "Içamento", "Compressão na base no içamento (protensão + peso próprio nas alças)", $"{N(sC)} MPa",
-            $"≤ {N(limC)} MPa", sC > limC + 1e-6, refer,
+        c.R.Verificacoes.Add(K("K50", "Içamento", "Compressão na base no içamento (protensão + peso próprio nas alças)", $"{VL(sC, limC).V} MPa",
+            $"≤ {VL(sC, limC).L} MPa", Excede(sC, limC), refer,
             dica: "Saque com fcj maior, diminua a protensão ou leve as alças para mais perto das pontas."));
         return asT;
     }
@@ -104,7 +104,7 @@ internal static class PassoIcamento
     private static void PortaEstribo(ContextoCalculoViga c, PassoMemoria m4, double asSupNec)
     {
         double asPorta = c.AsPortaEstribo;
-        bool falta = asSupNec > asPorta + 1e-9;
+        bool falta = Falta(asPorta, asSupNec);   // D73: a tolerância única
         m4.Linhas.Add($"Viga com 2º estágio: a peça leva só o porta-estribo ({N(asPorta)} cm²) — a superior vai no capeamento.");
         c.R.Verificacoes.Add(K("K4", "Içamento", "Armadura superior da peça no içamento (porta-estribo)", $"{N(asPorta)} cm²", $"≥ {N(asSupNec)} cm²", falta,
             "NBR 9062, 5.3", SituacaoVerificacao.Conferir, falta ? "Aumente o porta-estribo (bitola) ou leve as alças para mais perto das pontas." : ""));
@@ -124,7 +124,7 @@ internal static class PassoIcamento
         }
         else m4.Linhas.Add($"Superior do padrão: {N(asSupPadrao)} cm² ≥ {N(asSupNec)} cm² — mantida.");
         double asSup = Math.Max(asSupPadrao, r.Superior.N * A(r.Superior.Bitola));
-        r.Verificacoes.Add(K("K4", "Içamento", "Armadura superior (içamento e compressão)", $"{N(asSup)} cm²", $"≥ {N(asSupNec)} cm²",
-            asSup < asSupNec - 1e-9, "NBR 9062, 5.3"));
+        r.Verificacoes.Add(K("K4", "Içamento", "Armadura superior (içamento e compressão)", $"{VL(asSup, asSupNec).V} cm²", $"≥ {VL(asSup, asSupNec).L} cm²",
+            Falta(asSup, asSupNec), "NBR 9062, 5.3"));
     }
 }

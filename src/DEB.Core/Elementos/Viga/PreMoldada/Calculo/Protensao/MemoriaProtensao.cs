@@ -135,10 +135,15 @@ internal static class MemoriaProtensao
 
         var p8 = new PassoMemoria { Titulo = "P8. Cisalhamento com a protensão (NBR 6118, 17.4.2.2, modelo I)" };
         p8.Linhas.Add("d = máx(d das camadas tracionadas; 0,8·h) com armadura passiva; bw = menor largura ao longo de d; VRd2 = 0,27·αv2·fcd·bw·d; Vc = Vc0·(1 + M0/MSd,máx) ≤ 2·Vc0, " +
-                      "M0 = 0,9·P∞·(1/A + e/Wi)·W0 (descompressão da base); cordoalhas retas (Vp = 0).");
+                      "M0 = 0,9·P∞·(1/A + e/Wi)·W0 (descompressão da base); MSd,máx = o maior MSd do semitramo da seção (17.4.2.2 b: \"pode ser tomado como o de " +
+                      "maior valor no semitramo considerado\"), do sinal que traciona a borda dela; cordoalhas retas (Vp = 0).");
+        if (r.Modelos.Count > 0 && (r.Modelos[0].XIniCortante > 1e-6 || r.Modelos[0].XFimCortante < r.Modelos[0].X[r.Modelos[0].X.Length - 1] - 1e-6))
+            p8.Linhas.Add($"Com dente Gerber, o cisalhamento da viga (KP26, KP27 e a pior seção abaixo) começa na face do recorte: x de " +
+                          $"{N(r.Modelos[0].XIniCortante, "0")} a {N(r.Modelos[0].XFimCortante, "0")} cm; dentro do dente vale o cálculo do dente (passo 7).");
         foreach (var m in r.Modelos)
         {
-            int iv = Enumerable.Range(0, m.X.Length).OrderByDescending(j => m.VSd[j] / m.VRd2[j]).First();
+            int iv = Enumerable.Range(0, m.X.Length).Where(j => m.X[j] >= m.XIniCortante - 1e-6 && m.X[j] <= m.XFimCortante + 1e-6)
+                .DefaultIfEmpty(0).OrderByDescending(j => m.VSd[j] / m.VRd2[j]).First();
             p8.Linhas.Add($"{m.Nome}: pior seção x = {N(m.X[iv], "0")} cm: VSd = {N(m.VSd[iv], "0.0")} kN; VRd2 = {N(m.VRd2[iv], "0.0")} kN; Vc = {N(m.Vc[iv], "0.0")} kN; Asw/s = {N(m.Asw[iv])} cm²/m.");
         }
         {

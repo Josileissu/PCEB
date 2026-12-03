@@ -42,6 +42,8 @@ public static class MemoriaAnaliseViga
         else a2.Linhas.Add($"PP,viga = volume × peso específico / L = {N(r.PPViga)} kN/m (calculado); CP,viga = {N(e.VigaCP)} kN/m; SC,viga = {N(e.VigaSC)} kN/m (digitadas).");
         a2.Linhas.Add($"Totais por caso: PP = {N(r.Linear[CasoViga.PP])} kN/m{(r.PPPorTrecho ? " (média)" : "")}; CP = {N(r.Linear[CasoViga.CP])} kN/m; SC = {N(r.Linear[CasoViga.SC])} kN/m.");
         foreach (var p in e.Pontuais) a2.Linhas.Add($"Carga pontual em x = {N(p.X, "0.#")} cm: G = {N(p.G)} kN (caso CP), Q = {N(p.Q)} kN (caso SC).");
+        // D73: o aviso do peso da laje antes da capa também na memória das cargas
+        if (r.Avisos.FirstOrDefault(a => a.StartsWith(AnaliseViga.InicioAvisoPesoLaje, StringComparison.Ordinal)) is { } avLaje) a2.Linhas.Add("ATENÇÃO — " + avLaje);
         l.Add(a2);
 
         var a3 = new PassoMemoria { Titulo = "A3. Modelos de ligação (envoltória conservadora: rotulado + semirrígido)" };

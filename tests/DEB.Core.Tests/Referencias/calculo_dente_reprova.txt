@@ -765,7 +765,7 @@ r.Memoria[5].Linhas[3] = Suspensão: As = Fd/fyd = 12,39 cm² em estribos fechad
 r.Memoria[5].Linhas[4] = Costura: (As/s) ≥ 0,5·As,tir/d numa faixa de 2/3·d = 27 cm acima do eixo do tirante (Fig. 23), mínimo 0,15 %·b → 3,14 cm²; espaçamento ≤ 10 cm e ≤ a (3 níveis), ø ≤ 13,3 mm → 6 U ø6,3 (2 ramos) = 3,74 cm²; pernas = dente + 1,5·lb = 60 cm (7.4.5.1).
 r.Memoria[5].Linhas[5] = Estribos verticais do dente: Asv = 0,25·As,tir = 0,25·9,42 = 2,36 cm² (mínimo 0,15 %·b·h = 1,35 cm², 7.3.7.2) → 2,36 cm² → 4 ø6,3 (2 ramos) = 2,49 cm². Grampo no canto do recorte (opção conservadora): As ≥ ((aℓ/d)·Vd + Hd)/fyd = (49/71·538,6 + 86,2)/435 = 10,55 cm² (NBR 6118 18.3.2.4), sem contar a barra soldada da inferior → 3 U ø16 (2 ramos) = 12,06 cm²; pernas = traspasse com a inferior = 95 cm.
 r.Memoria[5].Linhas[6] = Bielas e tirantes do dente (NBR 6118, 22.3.2): Fd = 538,6 kN; A = apoio (11,5 cm da ponta, comprimento 10 cm, no eixo do tirante, 4,1 cm acima do fundo do dente); B = topo do dente na linha da suspensão (x = 34,8 cm), banzo c = 10,1 cm; braço z = 35,8 cm, a = 23,3 cm → θ = 57,0°. Forças: biela AB = Fd/sen θ = 642,4 kN; tirante T = Fd·cot θ + Hd = 436,3 kN (As = 10,04 cm², adotado 6,03 cm²); suspensão S = Fd = 538,6 kN (As = 12,39 cm², adotado 7,85 cm²); C = fundo da viga na suspensão: biela CE a 45° = 761,6 kN e inferior + grampo = 538,6 kN.
-r.Memoria[5].Linhas[7] = Resistências (αv2 = 0,840): fcd2 = 0,60·αv2·fcd = 14,40 MPa; fcd3 = 0,72·αv2·fcd = 17,28 MPa. Apoio (nó A, CCT): Fd na área do aparelho de apoio: 538,6 kN / (10,0 × 20) = 26,93 MPa > 17,28 MPa; Biela AB no nó A (CCT): 642,4 kN / (12,9 × 20) = 24,99 MPa > 17,28 MPa; Biela AB atravessada pela costura (região com tração transversal): 642,4 kN / (12,9 × 20) = 24,99 MPa > 14,40 MPa; Nó B (CCT): banzo comprimido no topo do dente: 350,2 kN / (10,1 × 20) = 17,28 MPa > 17,28 MPa; Biela CE no nó C (CTT: suspensão + inferior): 761,6 kN / (15,2 × 20) = 25,10 MPa > 14,40 MPa.
+r.Memoria[5].Linhas[7] = Resistências (αv2 = 0,840): fcd2 = 0,60·αv2·fcd = 14,40 MPa; fcd3 = 0,72·αv2·fcd = 17,28 MPa. Apoio (nó A, CCT): Fd na área do aparelho de apoio: 538,6 kN / (10,0 × 20) = 26,93 MPa > 17,28 MPa; Biela AB no nó A (CCT): 642,4 kN / (12,9 × 20) = 24,99 MPa > 17,28 MPa; Biela AB atravessada pela costura (região com tração transversal): 642,4 kN / (12,9 × 20) = 24,99 MPa > 14,40 MPa; Nó B (CCT): banzo comprimido no topo do dente: 350,2 kN / (10,1 × 20) = 17,28 MPa ≤ 17,28 MPa; Biela CE no nó C (CTT: suspensão + inferior): 761,6 kN / (15,2 × 20) = 25,10 MPa > 14,40 MPa.
 r.Memoria[5].Linhas[8] = Dente da ponta direita, DG 45x25: Fd = Vd = 538,6 kN; Hd = 0,16·Fd = 86,2 kN (elastômero, 7.3.9); a = 16,0 cm (do eixo do apoio à face do recorte); d = 40,7 cm → a/d = 0,39 (muito curto: μ = 1,4).
 r.Memoria[5].Linhas[9] = Tirante, NBR 9062, 7.3.5 (d = 40,7 cm, a/d = 0,39): fórmula As = 0,8·Fd/(fyd·μ) + Hd/fyd = 0,8 × 538,6/(435/10 × 1,4) + 86,2/(435/10) = 9,06 cm²; mínimo ω ≥ 0,04 (7.3.5.2): As,mín = 0,04·b·d·fck/fyk = 0,04 × 20 × 40,7 × 40/500 = 2,6 cm² → vale 9,06 cm² (governa a fórmula).
 r.Memoria[5].Linhas[10] = Tirante: As,nec = 9,06 cm² → 3 ø20 = 9,42 cm² (ø ≤ 25 mm, 7.3.3.7; junto da face de baixo do dente, sobre o apoio: 7.3.3.11 e Fig. 23). Comprimento: dente 25 + (dvig − d) = 30 + lb,nec = 76 cm (má aderência, 7.4.4.2) → C = 135 cm, ancorado na ponta pela barra transversal soldada (7.4.4.1).
@@ -773,7 +773,7 @@ r.Memoria[5].Linhas[11] = Suspensão: As = Fd/fyd = 12,39 cm² em estribos fecha
 r.Memoria[5].Linhas[12] = Costura: (As/s) ≥ 0,5·As,tir/d numa faixa de 2/3·d = 27 cm acima do eixo do tirante (Fig. 23), mínimo 0,15 %·b → 3,14 cm²; espaçamento ≤ 10 cm e ≤ a (3 níveis), ø ≤ 13,3 mm → 6 U ø6,3 (2 ramos) = 3,74 cm²; pernas = dente + 1,5·lb = 60 cm (7.4.5.1).
 r.Memoria[5].Linhas[13] = Estribos verticais do dente: Asv = 0,25·As,tir = 0,25·9,42 = 2,36 cm² (mínimo 0,15 %·b·h = 1,35 cm², 7.3.7.2) → 2,36 cm² → 4 ø6,3 (2 ramos) = 2,49 cm². Grampo no canto do recorte (opção conservadora): As ≥ ((aℓ/d)·Vd + Hd)/fyd = (49/71·538,6 + 86,2)/435 = 10,55 cm² (NBR 6118 18.3.2.4), sem contar a barra soldada da inferior → 3 U ø16 (2 ramos) = 12,06 cm²; pernas = traspasse com a inferior = 95 cm.
 r.Memoria[5].Linhas[14] = Bielas e tirantes do dente (NBR 6118, 22.3.2): Fd = 538,6 kN; A = apoio (11,5 cm da ponta, comprimento 10 cm, no eixo do tirante, 4,1 cm acima do fundo do dente); B = topo do dente na linha da suspensão (x = 34,8 cm), banzo c = 10,1 cm; braço z = 35,8 cm, a = 23,3 cm → θ = 57,0°. Forças: biela AB = Fd/sen θ = 642,4 kN; tirante T = Fd·cot θ + Hd = 436,3 kN (As = 10,04 cm², adotado 6,03 cm²); suspensão S = Fd = 538,6 kN (As = 12,39 cm², adotado 7,85 cm²); C = fundo da viga na suspensão: biela CE a 45° = 761,6 kN e inferior + grampo = 538,6 kN.
-r.Memoria[5].Linhas[15] = Resistências (αv2 = 0,840): fcd2 = 0,60·αv2·fcd = 14,40 MPa; fcd3 = 0,72·αv2·fcd = 17,28 MPa. Apoio (nó A, CCT): Fd na área do aparelho de apoio: 538,6 kN / (10,0 × 20) = 26,93 MPa > 17,28 MPa; Biela AB no nó A (CCT): 642,4 kN / (12,9 × 20) = 24,99 MPa > 17,28 MPa; Biela AB atravessada pela costura (região com tração transversal): 642,4 kN / (12,9 × 20) = 24,99 MPa > 14,40 MPa; Nó B (CCT): banzo comprimido no topo do dente: 350,2 kN / (10,1 × 20) = 17,28 MPa > 17,28 MPa; Biela CE no nó C (CTT: suspensão + inferior): 761,6 kN / (15,2 × 20) = 25,10 MPa > 14,40 MPa.
+r.Memoria[5].Linhas[15] = Resistências (αv2 = 0,840): fcd2 = 0,60·αv2·fcd = 14,40 MPa; fcd3 = 0,72·αv2·fcd = 17,28 MPa. Apoio (nó A, CCT): Fd na área do aparelho de apoio: 538,6 kN / (10,0 × 20) = 26,93 MPa > 17,28 MPa; Biela AB no nó A (CCT): 642,4 kN / (12,9 × 20) = 24,99 MPa > 17,28 MPa; Biela AB atravessada pela costura (região com tração transversal): 642,4 kN / (12,9 × 20) = 24,99 MPa > 14,40 MPa; Nó B (CCT): banzo comprimido no topo do dente: 350,2 kN / (10,1 × 20) = 17,28 MPa ≤ 17,28 MPa; Biela CE no nó C (CTT: suspensão + inferior): 761,6 kN / (15,2 × 20) = 25,10 MPa > 14,40 MPa.
 r.Memoria[5].Linhas.Count = 16
 r.Memoria[5].Titulo = 7. Dentes Gerber (NBR 9062, 7.4: consolo, 7.3; suspensão, 7.4.6)
 r.Memoria[6].Linhas[0] = h = 75 cm > 60 cm: 0,10 %·b·h = 1,5 cm² por face, espaçamento ≤ d/3 e ≤ 20 cm → 3 ø8 por face.
@@ -1052,14 +1052,14 @@ r.Verificacoes[8].Solicitacao = Fd = Vd = 538,6 kN (esq.)
 r.Verificacoes[8].Valor = σ = 26,93 MPa
 r.Verificacoes[9].Codigo = K44
 r.Verificacoes[9].Descricao = Nó do topo do dente da ponta esquerda (CCT: banzo comprimido junto da suspensão)
-r.Verificacoes[9].Dica = Aumente a altura do dente.
+r.Verificacoes[9].Dica = 
 r.Verificacoes[9].Grupo = Cálculo — Dente ponta esquerda, DG 45x25
 r.Verificacoes[9].Limite = ≤ 36,8 cm
-r.Verificacoes[9].Mensagem = Não atende (K44): Nó do topo do dente da ponta esquerda (CCT: banzo comprimido junto da suspensão): c = 10,1 cm (limite ≤ 36,8 cm) (NBR 6118, 22.3.2). Aumente a altura do dente.
+r.Verificacoes[9].Mensagem = OK (K44): Nó do topo do dente da ponta esquerda (CCT: banzo comprimido junto da suspensão): c = 10,1 cm (limite ≤ 36,8 cm) (NBR 6118, 22.3.2).
 r.Verificacoes[9].Referencia = NBR 6118, 22.3.2
 r.Verificacoes[9].Ressalva = 
-r.Verificacoes[9].Selo = NÃO ATENDE
-r.Verificacoes[9].Situacao = NaoAtende
+r.Verificacoes[9].Selo = OK
+r.Verificacoes[9].Situacao = Ok
 r.Verificacoes[9].Solicitacao = Fd = Vd = 538,6 kN (esq.)
 r.Verificacoes[9].Valor = c = 10,1 cm
 r.Verificacoes[10].Codigo = K45
@@ -1172,14 +1172,14 @@ r.Verificacoes[18].Solicitacao = Fd = Vd = 538,6 kN (dir.)
 r.Verificacoes[18].Valor = σ = 26,93 MPa
 r.Verificacoes[19].Codigo = K44
 r.Verificacoes[19].Descricao = Nó do topo do dente da ponta direita (CCT: banzo comprimido junto da suspensão)
-r.Verificacoes[19].Dica = Aumente a altura do dente.
+r.Verificacoes[19].Dica = 
 r.Verificacoes[19].Grupo = Cálculo — Dente ponta direita, DG 45x25
 r.Verificacoes[19].Limite = ≤ 36,8 cm
-r.Verificacoes[19].Mensagem = Não atende (K44): Nó do topo do dente da ponta direita (CCT: banzo comprimido junto da suspensão): c = 10,1 cm (limite ≤ 36,8 cm) (NBR 6118, 22.3.2). Aumente a altura do dente.
+r.Verificacoes[19].Mensagem = OK (K44): Nó do topo do dente da ponta direita (CCT: banzo comprimido junto da suspensão): c = 10,1 cm (limite ≤ 36,8 cm) (NBR 6118, 22.3.2).
 r.Verificacoes[19].Referencia = NBR 6118, 22.3.2
 r.Verificacoes[19].Ressalva = 
-r.Verificacoes[19].Selo = NÃO ATENDE
-r.Verificacoes[19].Situacao = NaoAtende
+r.Verificacoes[19].Selo = OK
+r.Verificacoes[19].Situacao = Ok
 r.Verificacoes[19].Solicitacao = Fd = Vd = 538,6 kN (dir.)
 r.Verificacoes[19].Valor = c = 10,1 cm
 r.Verificacoes[20].Codigo = K45

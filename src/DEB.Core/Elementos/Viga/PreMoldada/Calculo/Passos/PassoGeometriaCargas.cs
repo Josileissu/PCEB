@@ -124,7 +124,7 @@ internal static class PassoGeometriaCargas
         var cs = c.CapaSecao;
         if (capa > 0 && (cs.MesaDigE.HasValue || cs.MesaDigD.HasValue))
         {
-            bool passa = cs.MesaDigE > cs.B1NormaE + 1e-6 || cs.MesaDigD > cs.B1NormaD + 1e-6;
+            bool passa = cs.MesaDigE.HasValue && Excede(cs.MesaDigE.Value, cs.B1NormaE) || cs.MesaDigD.HasValue && Excede(cs.MesaDigD.Value, cs.B1NormaD);   // D73: a tolerância única
             string Dig(double? x) => x.HasValue ? N(x.Value, "0.#") : "norma";
             r.Verificacoes.Add(K("K51", "Capa", "Mesa colaborante digitada (b1 à esquerda, b2 à direita) × limite da NBR 6118",
                 $"b1 = {Dig(cs.MesaDigE)} / b2 = {Dig(cs.MesaDigD)} cm", $"≤ mín(0,10·a; 0,5·b2) = {N(cs.B1NormaE, "0.#")} / {N(cs.B1NormaD, "0.#")} cm",
@@ -152,6 +152,9 @@ internal static class PassoGeometriaCargas
                           (difere ? " — DIFERE da reação da análise: a diferença é carga que não está nos casos da análise" +
                                     (capa > 0 ? " (por exemplo, o peso do 2º estágio sobre a viga)" : "") + " ou o efeito da ligação; conferir." : "."));
         }
+        // D73: o aviso do peso da laje antes da capa (da análise) também na memória das cargas do dimensionamento
+        if (c.Analise?.Avisos.FirstOrDefault(a => a.StartsWith(AnaliseViga.InicioAvisoPesoLaje, System.StringComparison.Ordinal)) is { } avLaje)
+            m1.Linhas.Add("ATENÇÃO — " + avLaje);
         r.Memoria.Add(m1);
         if (cargas.Vazia) r.Avisos.Add("Sem cargas digitadas: o cálculo usa só o peso próprio da peça.");
         foreach (var p in cargas.Concentradas.Where(p => p.X < c.Xa || p.X > c.Xb))

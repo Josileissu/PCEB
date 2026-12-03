@@ -77,13 +77,25 @@ internal sealed class LimiteTensao
     public FibraTensao Fibra;
     /// <summary>true = tração (valor ≤ limite); false = compressão (valor ≥ limite).</summary>
     public bool Tracao;
-    public double Limite, Tolerancia, Escala = double.NaN;
+    public double Limite, Escala = double.NaN;
 
-    public bool Atende(double v) => Tracao ? v <= Limite + Tolerancia : v >= Limite - Tolerancia;
+    /// <summary>A tolerância única das verificações (D73, <see cref="ToleranciaVerificacao"/>); com limite zero, 0,1 % da escala (fct,f).</summary>
+    public bool Atende(double v) => ToleranciaVerificacao.Atende(v, Limite, Tracao, Escala);
 
     public double Uso(double v) => CriterioLimite.Uso(v, Limite, Tracao, Escala);
 
     public ClasseLimite Classe(double v) => double.IsNaN(v) ? ClasseLimite.Neutro : CriterioLimite.Classe(Atende(v), Uso(v));
+
+    /// <summary>
+    /// Estações em que o limite se aplica (null = todas). D73: o ELS-D só onde há protensão transferida — onde P = 0 a seção é de
+    /// concreto armado e a descompressão não tem sentido.
+    /// </summary>
+    public bool[] Aplica;
+
+    public bool AplicaEm(int i) => Aplica == null || i < 0 || i >= Aplica.Length || Aplica[i];
+
+    /// <summary>A classe na estação <paramref name="i"/>: neutra onde o limite não se aplica.</summary>
+    public ClasseLimite Classe(double v, int i) => AplicaEm(i) ? Classe(v) : ClasseLimite.Neutro;
 
     public bool Vale(CombinacaoProtensao cb, FibraTensao f) => Fibra == f && Combinacoes.Contains(cb);
 }

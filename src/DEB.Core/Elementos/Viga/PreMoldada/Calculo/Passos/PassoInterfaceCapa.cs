@@ -84,13 +84,13 @@ internal static class PassoInterfaceCapa
                 r.EspVao = sUsado; if (r.EspPonta > sUsado) r.EspPonta = sUsado;
             }
         }
-        r.Verificacoes.Add(K("K33", "Capa", "Cisalhamento na interface viga–capa", $"τsd = {N(r.TauSd * 10, "0.000")} MPa",
-            $"≤ τRd = {N(r.TauRd * 10, "0.000")} MPa", r.TauSd > r.TauRd + 1e-12, "NBR 9062, 6.3.3",
+        r.Verificacoes.Add(K("K33", "Capa", "Cisalhamento na interface viga–capa", $"τsd = {VL(r.TauSd * 10, r.TauRd * 10, "0.000").V} MPa",
+            $"≤ τRd = {VL(r.TauSd * 10, r.TauRd * 10, "0.000").L} MPa", Excede(r.TauSd, r.TauRd), "NBR 9062, 6.3.3",
             dica: espProprio ? "Reduza o espaçamento próprio do estribo da nervura (ou aumente a bitola dele) ou acrescente barras de ligação."
                 : nerv ? "Reduza o espaçamento dos estribos da nervura (e da peça, que andam juntos) ou acrescente barras de ligação."
                        : "Reduza o espaçamento dos estribos que sobem na capa ou acrescente barras de ligação."));
         r.Verificacoes.Add(K("K34", "Capa", "Limite da tensão na interface", $"τsd = {N(r.TauSd * 10, "0.000")} MPa",
-            $"< 0,25·fcd = {N(limite * 10, "0.00")} MPa", r.TauSd >= limite, "NBR 9062, 6.3.3",
+            $"≤ 0,25·fcd = {N(limite * 10, "0.00")} MPa", Excede(r.TauSd, limite), "NBR 9062, 6.3.3",
             dica: "Aumente a largura da interface ou a altura da viga."));
         r.Verificacoes.Add(K("K35", "Capa", "Superfície da interface intencionalmente áspera (≥ 0,5 cm em 3 cm), limpa e saturada", "nota no desenho",
             "6.3.4 e 6.3.5 e)", true, "NBR 9062, 6.3.4", SituacaoVerificacao.Conferir,
