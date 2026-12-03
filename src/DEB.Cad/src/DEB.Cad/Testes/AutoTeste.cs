@@ -1824,6 +1824,19 @@ public sealed class AutoTeste
                 var prod = ents.OfType<Table>().FirstOrDefault(x => x.Cells[0, 0].TextString.TrimStart().StartsWith("INFORMAÇÕES PARA PRODUÇÃO"));
                 Rel.AppendLine("        quadro de produção: " + (prod == null ? "(não achado)" : string.Join(" | ", Enumerable.Range(0, prod.Rows.Count).Select(l => prod.Cells[l, 0].TextString + " = " + (prod.Columns.Count > 1 ? prod.Cells[l, 1].TextString : "")))));
                 Checar(prod != null && prod.Rows.Count == 7 && prod.Cells[4, 1].TextString.Trim() == "3,523 m³", "pilar: quadro de produção em tabela com o volume calculado");
+                if (prod != null)
+                {
+                    // altura do texto que o CAD DESENHA (tabela explodida em memória), não a pedida: sem o SetTextHeight o GstarCAD
+                    // usava a do estilo de tabela e o quadro saía com texto minúsculo (queixa de 03/12/2026)
+                    double hEsperada = cfg.AlturaTexto(Desenho.CmPorUnidade(db, cfg), r.Escala);
+                    var partes = new DBObjectCollection();
+                    prod.Explode(partes);
+                    var alturas = partes.Cast<DBObject>().Select(o => o is MText mt ? mt.TextHeight : o is DBText dt ? dt.Height : 0).Where(a => a > 0).ToList();
+                    foreach (DBObject o in partes) o.Dispose();
+                    Rel.AppendLine(FormattableString.Invariant($"        quadro de produção: altura do texto desenhado {(alturas.Count == 0 ? "(sem textos)" : $"{alturas.Min():0.###}…{alturas.Max():0.###}")}, esperada {hEsperada:0.###}"));
+                    Checar(alturas.Count > 0 && alturas.All(a => Math.Abs(a - hEsperada) < 0.02 * hEsperada),
+                        "pilar: quadro de produção com a altura de texto da escala (a mesma da relação do aço)");
+                }
                 var refQ = btr.GetBlockReferenceIds(true, false).Cast<ObjectId>().FirstOrDefault();
                 if (prod != null && !refQ.IsNull)
                 {
