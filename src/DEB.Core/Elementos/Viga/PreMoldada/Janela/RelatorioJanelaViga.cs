@@ -642,7 +642,7 @@ public static class RelatorioJanelaViga
     private static Cel PorBielas(string texto, ProtensaoModelo m, int i)
     {
         double uso = m.VSd[i] / m.VRd2[i];
-        var k = CriterioLimite.Classe(m.VSd[i] <= m.VRd2[i], uso);
+        var k = CriterioLimite.Classe(ToleranciaVerificacao.Atende(m.VSd[i], m.VRd2[i], true), uso);
         return new Cel(texto, CriterioLimite.Css(k), $"KP26: VSd/VRd2 = {N(uso, "0.00")} — {CriterioLimite.Rotulo(k)}", true);
     }
 
@@ -692,7 +692,7 @@ public static class RelatorioJanelaViga
                 {
                     (Cel)(f.Nome + (f.Negativo ? " (negativo)" : "")), N(f.X, "0"), N(f.SigmaS, "0"), N(f.Acr, "0"), N(f.Rho, "0.0000"),
                     kp19 == null ? (Cel)N(f.Wk, "0.000")
-                                 : new Cel(N(f.Wk, "0.000"), CriterioLimite.Css(CriterioLimite.Classe(f.Wk <= 0.2 + 1e-9, f.Wk / 0.2)), "KP19: wk ≤ 0,2 mm", true),
+                                 : new Cel(N(f.Wk, "0.000"), CriterioLimite.Css(CriterioLimite.Classe(ToleranciaVerificacao.Atende(f.Wk, 0.2, true), f.Wk / 0.2)), "KP19: wk ≤ 0,2 mm", true),
                 }), numericas: new[] { false, true, true, true, true, true }));
             if (m.FissuraCritica.Count > 0) sb.Append(PassoAPasso($"abertura de fissuras ({m.Nome.ToLowerInvariant()})", new[] { PassoAPassoProtensao.Fissuras(m) }));
         }
@@ -786,12 +786,12 @@ public static class RelatorioJanelaViga
             Cel Sg(CombinacaoProtensao cb, bool topo) { double v = Tn(cb, topo); return PorLimites(N(v), m, cb, topo ? FibraTensao.Topo : FibraTensao.Base, v, null); }
             l.AddRange(new[] { Sg(CombinacaoProtensao.Ato, true), Sg(CombinacaoProtensao.Ato, false), Sg(CombinacaoProtensao.Frequente, true), Sg(CombinacaoProtensao.Frequente, false) });
             // MSd ≤ MRd com o critério da KP20 (estações com MSd > 0, a partir da 2ª)
-            var kM = i >= 1 && m.MSd[i] > 0 ? CriterioLimite.Classe(m.MSd[i] <= m.MRd[i], m.MSd[i] / m.MRd[i]) : ClasseLimite.Neutro;
+            var kM = i >= 1 && m.MSd[i] > 0 ? CriterioLimite.Classe(ToleranciaVerificacao.Atende(m.MSd[i], m.MRd[i], true), m.MSd[i] / m.MRd[i]) : ClasseLimite.Neutro;
             string tM = kM == ClasseLimite.Neutro ? "" : $"KP20: MSd/MRd = {N(m.MSd[i] / m.MRd[i], "0.00")} — {CriterioLimite.Rotulo(kM)}";
             l.AddRange(new[] { new Cel(x.M(s.MSd, "0.0"), CriterioLimite.Css(kM), tM, true), new Cel(x.M(s.MRd, "0.0"), CriterioLimite.Css(kM), tM, true), (Cel)N(s.Xd, "0.000") });
             l.AddRange(s.SigmaPdPorGrupo.Select(q => (Cel)N(q, "0")));
             l.AddRange(new[] { PorBielas(x.F(s.VSd, "0.0"), m, i), PorBielas(x.F(s.VRd2, "0.0"), m, i), (Cel)x.F(s.Vc0, "0.0"), x.M(s.M0, "0.0"), x.F(s.Vc, "0.0"), N(s.Asw, "0.00"),
-                kp19 == null || double.IsNaN(s.Wk) ? (Cel)N(s.Wk, "0.000") : new Cel(N(s.Wk, "0.000"), CriterioLimite.Css(CriterioLimite.Classe(s.Wk <= 0.2 + 1e-9, s.Wk / 0.2)), "KP19: wk ≤ 0,2 mm", true),
+                kp19 == null || double.IsNaN(s.Wk) ? (Cel)N(s.Wk, "0.000") : new Cel(N(s.Wk, "0.000"), CriterioLimite.Css(CriterioLimite.Classe(ToleranciaVerificacao.Atende(s.Wk, 0.2, true), s.Wk / 0.2)), "KP19: wk ≤ 0,2 mm", true),
                 N(s.FlechaAto * 10, "0.0"), N(s.FlechaInfinita * 10, "0.0") });
             return (IEnumerable<Cel>)l;
         });
