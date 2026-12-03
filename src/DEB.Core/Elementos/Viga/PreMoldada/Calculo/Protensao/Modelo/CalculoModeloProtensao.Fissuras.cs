@@ -16,7 +16,9 @@ internal sealed partial class CalculoModeloProtensao
 
     private void Fissuras()
     {
-        sBenv = EnvT(CombinacaoProtensao.Frequente, t => t.Base); sTenv = EnvT(CombinacaoProtensao.Frequente, t => t.Topo);
+        sBenv = EnvT(CombinacaoProtensao.Frequente, t => t.Base);
+        // D73 (complemento e): com capa, o negativo fissura a capa — vale a fibra mais tracionada entre o topo da peça e o topo da capa
+        sTenv = EnvT(CombinacaoProtensao.Frequente, t => t.TopoCapa == null ? t.Topo : t.Topo.Zip(t.TopoCapa, Math.Max).ToArray());
         Ec2 = Es / 15;
         wkArr = Enumerable.Repeat(double.NaN, n).ToArray();
         wkCrit = 0; iW = iMid; nFalta = 0; grW = "";
@@ -40,6 +42,12 @@ internal sealed partial class CalculoModeloProtensao
     /// <summary>Largura homogeneizada na cota y da seção composta (a capa entra com n = Ecs,capa/Ecs).</summary>
     private double Bw2(double y) => y <= S.H ? S.Largura(Math.Min(y, S.H)) : c.NL * C.LarguraSegundoEstagio(y);
 
+    /// <summary>Bitola (mm) suposta para a negativa da ligação na capa (D73: a mesma ø10 da posição, csCapa).</summary>
+    private const double PhiNegativaCapa = 10;
+
+    /// <summary>Largura real (não homogeneizada) na cota y: a peça ou o 2º estágio.</summary>
+    private double LarguraReal(double y) => y <= S.H ? S.Largura(Math.Min(y, S.H)) : C.LarguraSegundoEstagio(y);
+
     /// <summary>wk na estação i (momento positivo ou negativo): a maior entre as camadas que controlam a fissuração.</summary>
     private (double Wk, bool Falta, string Grupo, List<FissuraCamada> Camadas) Fissura(int i, bool neg)
     {
@@ -62,7 +70,15 @@ internal sealed partial class CalculoModeloProtensao
         }
         double phiS = pas.BitolaMm, aB = Math.PI * phiS * phiS / 400;
         if (pas.As > 0) aco.Add((pas.As, DOf(ys), Es, phiS, 2.25, !neg, Math.Max(1, (int)Math.Round(pas.As / aB)), ys, "armadura passiva inferior"));
-        if (pas.AsSup > 0) aco.Add((pas.AsSup, DOf(S.H - csSup), Es, phiS, 2.25, neg, Math.Max(1, (int)Math.Round(pas.AsSup / aB)), S.H - csSup, "armadura passiva superior"));
+        // D73 (complemento e): com capa, a fissuração do negativo usa a mesma armadura do ELU negativo (KP24) — a negativa da ligação proposta na
+        // capa (a maior As,nec−), a csCapa do topo do 2º estágio, ø10 (a hipótese da posição); o porta-estribo da peça não entra, como no ELU
+        double asCapa = comp && neg && AsNecN != null ? AsNecN.Where(q => !double.IsNaN(q) && !double.IsInfinity(q)).DefaultIfEmpty(0).Max() : 0;
+        if (asCapa > 0)
+        {
+            double yC = C.H - csCapa, aC = Math.PI * PhiNegativaCapa * PhiNegativaCapa / 400;
+            aco.Add((asCapa, DOf(yC), Es, PhiNegativaCapa, 2.25, true, Math.Max(1, (int)Math.Round(asCapa / aC)), yC, "negativa da ligação na capa (proposta, KP24)"));
+        }
+        else if (pas.AsSup > 0) aco.Add((pas.AsSup, DOf(S.H - csSup), Es, phiS, 2.25, neg, Math.Max(1, (int)Math.Round(pas.AsSup / aB)), S.H - csSup, "armadura passiva superior"));
         double dp = Pd > 0 ? PdD / Pd : 0;
         const int NZ = 160;
         (double F, double G) FG(double xn)
@@ -85,7 +101,7 @@ internal sealed partial class CalculoModeloProtensao
             double sig = sv.E * kap * (sv.D - xnF);
             if (!(sig > 0)) continue;
             double phc = sv.Phi / 10, faceD = neg ? Ht - sv.Y : sv.Y;
-            double hcr = Math.Min(faceD, 7.5 * phc) + 7.5 * phc, bLarg = S.Largura(sv.Y), bcr = Math.Min(bLarg > 0 ? bLarg : 0.1, sv.Nb * 15 * phc);
+            double hcr = Math.Min(faceD, 7.5 * phc) + 7.5 * phc, bLarg = LarguraReal(sv.Y), bcr = Math.Min(bLarg > 0 ? bLarg : 0.1, sv.Nb * 15 * phc);
             double rho = sv.A / (hcr * bcr), bas = sv.Phi / (12.5 * sv.Eta) * sig / sv.E;
             double w1 = bas * 3 * sig / fctm, w2 = bas * (4 / rho + 45), w = Math.Min(w1, w2);
             camadas.Add(new FissuraCamada

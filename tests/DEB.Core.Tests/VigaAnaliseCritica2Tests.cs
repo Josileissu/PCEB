@@ -45,6 +45,24 @@ public class VigaAnaliseCritica2Tests
     }
 
     /// <summary>
+    /// (e) Fissuração do negativo da protendida com capa: a mesma armadura do ELU negativo (KP24) — a negativa da ligação proposta na capa, na
+    /// cota da capa — e não o porta-estribo da peça; dispara pela fibra mais tracionada (o topo da capa).
+    /// </summary>
+    [Fact]
+    public void FissuracaoDoNegativoComCapaUsaANegativaDaCapa()
+    {
+        var d = JanelaVigaClarezaTests.VigaExemplo();
+        d.Entrada.Rotulado = false; d.Entrada.AlfaRE = 0.8; d.Entrada.AlfaRD = 0.8;   // ligação quase engastada: a capa fissura no apoio
+        var rp = CalculoJanelaViga.Rodar(d, new ConfiguracaoArmadura()).Calculo.Protensao;
+        var m = rp.Modelos.Single();
+        Assert.True(m.DNegativaCapa > 0);
+        var neg = m.FissuraCritica.Where(q => q.Negativo).ToList();
+        Assert.NotEmpty(neg);
+        Assert.All(neg, q => Assert.DoesNotContain("passiva superior", q.Nome));
+        Assert.Contains(neg, q => q.Nome.Contains("na capa"));
+    }
+
+    /// <summary>
     /// (c) A soma dos estribos de cortante e torção é o 17.7.2.3 da NBR 6118 (2014 e 2023: "A armadura transversal pode ser calculada pela soma
     /// das armaduras calculadas separadamente para VSd e TSd"); o 17.7.2.2 é a compressão das bielas (K14).
     /// </summary>
