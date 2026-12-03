@@ -66,9 +66,27 @@ public sealed class Flexao
     }
 
     /// <summary>Momento resistente (kN·cm) só com a armadura tracionada As, a linha neutra limitada ao x/d de ductilidade.</summary>
-    public double MRd(double As, double b, double d)
+    public double MRd(double As, double b, double d) => EstadoResistente(As, b, d).MRd;
+
+    /// <summary>
+    /// O estado último do <see cref="MRd"/> (as mesmas contas; D74, campos de tensões): linha neutra x, profundidade do bloco λx, área dele
+    /// (b·λx), distância do centroide à borda (λx/2), força no bloco Rcc = mín(As·fyd; αc·fcd·b·λx), braço z = d − λx/2, MRd = Rcc·z e a
+    /// tensão do bloco αc·fcd (kN, cm, kN/cm²).
+    /// </summary>
+    public EstadoUltimoFlexao EstadoResistente(double As, double b, double d)
     {
         double x = Math.Min(As * Fyd / (AlfaC * Fcd * b * Lambda), XdLim * d);
-        return Math.Min(As * Fyd, AlfaC * Fcd * b * Lambda * x) * (d - Lambda * x / 2);
+        double rcc = Math.Min(As * Fyd, AlfaC * Fcd * b * Lambda * x), z = d - Lambda * x / 2;
+        return new EstadoUltimoFlexao { X = x, Bloco = Lambda * x, ABloco = b * Lambda * x, T = Lambda * x / 2, Rcc = rcc, Z = z, MRd = rcc * z, TensaoBloco = AlfaC * Fcd };
     }
+}
+
+/// <summary>
+/// Estado último de flexão de uma seção de concreto armado com a armadura tracionada As (D74): o que dá o MRd — linha neutra X, profundidade
+/// do bloco comprimido (λx), área dele, distância do centroide do bloco à borda comprimida (T), força no bloco Rcc (= a do tirante), braço Z,
+/// MRd = Rcc·Z e a tensão do bloco (αc·fcd, × 0,9 quando a largura diminui para a borda). kN, cm, kN/cm², kN·cm.
+/// </summary>
+public sealed class EstadoUltimoFlexao
+{
+    public double X, Bloco, ABloco, T, Rcc, Z, MRd, TensaoBloco;
 }

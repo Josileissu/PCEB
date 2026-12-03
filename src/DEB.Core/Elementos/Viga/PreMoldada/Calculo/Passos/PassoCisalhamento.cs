@@ -18,7 +18,7 @@ namespace DEB.Core.Elementos.Viga.PreMoldada.Calculo.Passos;
 internal static class PassoCisalhamento
 {
     /// <summary>Fase transitória (só com capa): a peça sozinha com g = PP + capa fresca + laje (γg), d da peça.</summary>
-    private sealed class Transitoria
+    internal sealed class Transitoria
     {
         public double G;            // kN/m
         public EstaticaViga E;
@@ -38,7 +38,7 @@ internal static class PassoCisalhamento
     public static void Executar(ContextoCalculoViga c)
     {
         Resistencias(c);
-        var t = FaseTransitoria(c);
+        var t = c.TransitoriaCortante = FaseTransitoria(c);
         ArmaduraMinimaERamos(c);
         CargasIndiretas(c);
         var s = EscolherEstribos(c, t);
@@ -431,6 +431,38 @@ internal static class PassoCisalhamento
             $"≤ {N(s.SMax, "0.#")} cm ({(s.Rigoroso ? "Vd > 0,67·VRd2" : "Vd ≤ 0,67·VRd2")})", Math.Max(sP, sV) > s.SMax + 1e-9, "NBR 6118, 18.3.3.2"));
     }
 
+    /// <summary>
+    /// Estribos na seção x com a protensão (KP27 e o campo de tensões da D74): o adotado (n ramos da peça ø<paramref name="phi"/> c/<paramref name="s"/>
+    /// + o da nervura na seção composta, D70) e o necessário — o Asw/s da protensão <paramref name="aswProt"/> (cm²/m, Vc com M0 e o hiperestático)
+    /// + a torção n·A90 + a suspensão da aba + a parte da torção que passa à nervura. cm²/m; Cabe = a torção que passa à nervura cabe nela.
+    /// </summary>
+    internal static (double Tem, double Nec, bool Cabe) EstribosComProtensaoEm(ContextoCalculoViga c, double aswProt, double x, int n, double phi, double s)
+    {
+        // D70: o estribo da nervura soma na seção composta (RamosNervura = 0 sem ele), com a torção pelos dois estribos (passo 10)
+        double t = TemFinal(c, n, phi, s) * 100;
+        var tn = c.RamosNervura > 0 ? TorcaoNaNervura(c, x, n, phi, s) : (Extra: 0.0, Falta: 0.0, Cabe: true);
+        double nn = aswProt + n * c.As90Em(x) * 100 + c.SuspensaoAbaEm(x) * 100 + (tn.Cabe ? tn.Extra * 100 : 0);
+        return (t, nn, tn.Cabe);
+    }
+
+    /// <summary>
+    /// Estribos na seção x do concreto armado (K6, zonas e o campo de tensões da D74): o Asw/s necessário e o que os estribos ø<paramref name="phi"/>
+    /// c/<paramref name="s"/> com n ramos dão, nas duas fases — final (cortante <paramref name="vd"/> + torção + suspensão, mínimo; peça + nervura) e
+    /// transitória (peça sozinha, capa fresca; 0 sem capa). As mesmas funções da escolha dos estribos (<see cref="AtendeComNervura"/>). cm²/cm.
+    /// </summary>
+    internal static (double NecFinal, double TemFinal, double NecTrans, double TemTrans) EstribosEm(ContextoCalculoViga c, double vd, double x, int n, double phi, double s)
+    {
+        var t = c.TransitoriaCortante;
+        var tn = c.RamosNervura > 0 ? TorcaoNaNervura(c, x, n, phi, s) : (Extra: 0.0, Falta: 0.0, Cabe: true);
+        double necF = AswFinal(c, vd, x, n) + (tn.Cabe ? tn.Extra : double.PositiveInfinity);
+        double necT = t == null ? 0 : AswTrans(c, t, x, n);
+        return (necF, TemFinal(c, n, phi, s), necT, n * A(phi) / s);
+    }
+
+    /// <summary>Os estribos adotados em x (a proposta final): ramos e espaçamento da zona das pontas ou do vão (a mesma regra do KP27).</summary>
+    internal static (int Ramos, double Esp) EstriboAdotadoEm(ResultadoCalculoViga r, double x) =>
+        r.ZonaPonta > 0 && (x <= r.XZonaE || x >= r.XZonaD) ? (r.RamosPonta, r.EspPonta) : (r.RamosVao, r.EspVao);
+
     /// <summary>Estribos propostos (concreto armado, Vc sem a protensão) contra o Asw/s da protensão (Vc com M0 e o hiperestático).</summary>
     private static void ComProtensao(ContextoCalculoViga c, Estribos s)
     {
@@ -440,11 +472,9 @@ internal static class PassoCisalhamento
         double pior = double.PositiveInfinity, xPior = xa, tem = 0, nec = 0;
         foreach (double xx in rp.Modelos[0].X.Where(q => q >= xa - 1e-6 && q <= xb + 1e-6))
         {
-            // D70: o estribo da nervura soma na seção composta (RamosNervura = 0 sem ele), com a torção pelos dois estribos (passo 10)
-            double sx = s.Zona > 0 && (xx <= r.XZonaE || xx >= r.XZonaD) ? s.SP : s.SV, t = TemFinal(c, 2, s.Phi, sx) * 100;
-            var tn = c.RamosNervura > 0 ? TorcaoNaNervura(c, xx, 2, s.Phi, sx) : (Extra: 0.0, Falta: 0.0, Cabe: true);
-            double nn = rp.AswNec(xx) + 2 * c.As90Em(xx) * 100 + c.SuspensaoAbaEm(xx) * 100 + (tn.Cabe ? tn.Extra * 100 : 0);
-            double razao = tn.Cabe ? t / nn : 0;
+            double sx = s.Zona > 0 && (xx <= r.XZonaE || xx >= r.XZonaD) ? s.SP : s.SV;
+            var (t, nn, cabe) = EstribosComProtensaoEm(c, rp.AswNec(xx), xx, 2, s.Phi, sx);
+            double razao = cabe ? t / nn : 0;
             if (nn > 1e-9 && razao < pior) { pior = razao; xPior = xx; tem = t; nec = nn; }
         }
         if (double.IsInfinity(pior)) return;

@@ -233,6 +233,7 @@ public static class RelatorioJanelaViga
                 ("memorial", "MEMORIAL", AbaMemorial(x), null),
                 ("verif", "VERIFICAÇÕES", LegendaCodigos + Filtros(ver) + TabelaVerificacoes(x, ver), marcaV),
                 ("valid", "VALIDAÇÕES", AbaValidacoes(x), null),
+                ("campos", "CAMPOS DE TENSÕES", AbaCampos(x), null),
                 ("consid", "CONSIDERAÇÕES DO DETALHAMENTO", AbaConsideracoes(x), null),
             };
         var compl = ver.Where(v => !v.Codigo.StartsWith("KP", StringComparison.Ordinal)).ToList();
@@ -252,9 +253,16 @@ public static class RelatorioJanelaViga
             ("compl", "COMPLEMENTARES", compl.Count == 0 ? "<p class=\"vazio\">Sem verificações complementares.</p>" : LegendaCodigos + Filtros(compl) + TabelaVerificacoes(x, compl), null),
             ("detal", "DETALHAMENTO", AbaDetalhamento(x), null),
             ("porsecao", "POR SEÇÃO", AbaPorSecao(x), null),
+            ("campos", "CAMPOS DE TENSÕES", AbaCampos(x), null),
             ("hipoteses", "HIPÓTESES E REFERÊNCIAS", AbaHipoteses(x), null),
         };
     }
+
+    /// <summary>
+    /// Campos de tensões do ELU (D74): a mesma aba na viga armada e na protendida — o campo descontínuo de equilíbrio montado com os números do
+    /// cálculo (<see cref="CamposTensoesJanela"/>), nas unidades da janela.
+    /// </summary>
+    private static string AbaCampos(Ctx x) => Legenda() + CamposTensoesJanela.Html(x.C, (v, f) => x.F(v, f), (v, f) => x.M(v, f));
 
     /// <summary>Cabeçalho-resumo (protendida: não atendidas, P0 · P∞ no meio, perdas, MRd com Ap e Ap + As, MRd/MSd mín., VSd/VRd2 máx.).</summary>
     private static string Cabecalho(Ctx x)
@@ -853,6 +861,11 @@ public static class RelatorioJanelaViga
     internal static string ParaExportar(string html)
     {
         html = html.Replace("<details class=\"passos\">", "<details class=\"passos\" open>");
+        // campos de tensões (D74): no relatório, todos os modelos, um depois do outro (sem o seletor)
+        if (html.IndexOf("class=\"campos\"", StringComparison.Ordinal) >= 0)
+            html = System.Text.RegularExpressions.Regex.Replace(
+                System.Text.RegularExpressions.Regex.Replace(html, "(<div class=\"campovar\" data-k=\"\\d+\") hidden>", "$1>"),
+                "<div class=\"campossel\">.*?</select></label></div>", "", System.Text.RegularExpressions.RegexOptions.Singleline);
         if (html.IndexOf("class=\"mapa\"", StringComparison.Ordinal) < 0) return html;
         html = System.Text.RegularExpressions.Regex.Replace(html, "<div class=\"mapavar\" data-var=\"[^\"]*\" hidden>.*?<!--fimvar--></div>", "",
             System.Text.RegularExpressions.RegexOptions.Singleline);

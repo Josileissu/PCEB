@@ -126,7 +126,7 @@ public class JanelaVigaTests
         Assert.Contains(res["modelo3d"]["barras"].Itens, b => b["f"].Texto == "dente");
         // relatório da viga armada: as cinco abas, verificações com a solicitação e a RA no formato do CAD
         var abas = res["relatorio"]["abas"].Itens.Select(a => a["id"].Texto).ToList();
-        Assert.Equal(new[] { "relatorio", "memorial", "verif", "valid", "consid" }, abas);
+        Assert.Equal(new[] { "relatorio", "memorial", "verif", "valid", "campos", "consid" }, abas);
         string verif = res["relatorio"]["abas"][2]["html"].Texto;
         Assert.Contains("<th>Solicitação</th>", verif);
         Assert.Contains("data-sit=", verif);
@@ -151,7 +151,7 @@ public class JanelaVigaTests
         var (s, _) = Servico();
         var res = Calcular(s, Viga(s, "ex2"));
         var abas = res["relatorio"]["abas"].Itens.Select(a => a["id"].Texto).ToList();
-        Assert.Equal(new[] { "verif", "memorial", "secao", "perdas", "tensoes", "flexao", "cisalhamento", "fissuras", "flechas", "reacoes", "compl", "detal", "porsecao", "hipoteses" }, abas);
+        Assert.Equal(new[] { "verif", "memorial", "secao", "perdas", "tensoes", "flexao", "cisalhamento", "fissuras", "flechas", "reacoes", "compl", "detal", "porsecao", "campos", "hipoteses" }, abas);
         string cab = res["relatorio"]["cabecalho"].Texto;
         foreach (var t in new[] { "Não atendidas", "P0 · P∞ no meio", "Perdas totais", "MRd no meio", "MRd/MSd mín.", "VSd/VRd2 máx." }) Assert.Contains(t, cab);
         // séries para os gráficos (tensões e força), em kN e MPa

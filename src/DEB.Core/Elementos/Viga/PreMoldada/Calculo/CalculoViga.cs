@@ -63,6 +63,7 @@ public static class CalculoViga
         Solicitacoes(c.R, c.Cargas, c.Coef);
         PassoProtensao.Juntar(c);
         c.R.Proposta = Aplicar(v, c.R, c.Padrao);   // proposta nos valores do template
+        c.R.Contexto = c;                           // D74: o campo de tensões refaz as contas por seção com as mesmas funções
         return c.R;
     }
 

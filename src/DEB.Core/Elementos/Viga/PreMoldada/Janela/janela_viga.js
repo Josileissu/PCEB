@@ -545,6 +545,9 @@
     });
   }
   $('conteudoInf').addEventListener('change', async e => {
+    // campos de tensões (D74): todos os modelos vieram na aba; aqui só se mostra o escolhido
+    const sc = e.target.closest('select[data-campos]');
+    if (sc) { const bx = sc.closest('.campos'); if (bx) bx.querySelectorAll('.campovar').forEach(d => { d.hidden = d.dataset.k !== sc.value; }); return; }
     const s = e.target.closest('select[data-mapa]'); if (!s) return;
     const box = s.closest('.mapa'); if (!box) return;
     if (s.dataset.mapa === 'x') { mapaSecao(box); return; }

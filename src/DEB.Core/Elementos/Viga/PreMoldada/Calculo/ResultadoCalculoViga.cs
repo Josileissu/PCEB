@@ -106,6 +106,14 @@ public sealed class ResultadoCalculoViga
     /// </summary>
     internal double EspNervuraProposta { get; set; }
 
+    /// <summary>
+    /// O contexto do cálculo (materiais, seções, estáticas e as contas intermediárias dos passos), guardado para o campo de tensões da D74
+    /// (<see cref="CamposTensoesViga"/>) refazer as contas em cada seção com as MESMAS funções dos passos. Interno: fora das referências.
+    /// </summary>
+    internal ContextoCalculoViga Contexto { get; set; }
+    /// <summary>Modelo de bielas e tirantes de cada dente Gerber (passo 7, fase final), para o campo de tensões (D74). Interno.</summary>
+    internal List<BielasDenteCalculado> BielasDentes { get; } = new List<BielasDenteCalculado>();
+
     // torção (NBR 6118, 17.5.1 e 17.7.2; θ = 45°, o mesmo do modelo I do cortante)
     /// <summary>Momento de torção de cálculo junto aos apoios (kN·m); 0 = sem torção (sem carga na aba).</summary>
     public double TdE { get; set; }

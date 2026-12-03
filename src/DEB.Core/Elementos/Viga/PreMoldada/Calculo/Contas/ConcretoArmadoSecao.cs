@@ -152,9 +152,15 @@ public sealed class ConcretoArmadoSecao
     }
 
     /// <summary>Momento resistente (kN·cm) só com a armadura tracionada As, a linha neutra limitada ao x/d de ductilidade.</summary>
-    public double MRd(Flexao mat, double As, double d, bool topo = true)
+    public double MRd(Flexao mat, double As, double d, bool topo = true) => EstadoResistente(mat, As, d, topo).MRd;
+
+    /// <summary>
+    /// O estado último do <see cref="MRd"/> (as mesmas contas; D74, campos de tensões): linha neutra, bloco comprimido (profundidade λx, área
+    /// e centroide), força Rcc = mín(As·fyd; C(x)), braço z = d − t e a tensão do bloco αc·fcd (× 0,9 quando a largura diminui para a borda).
+    /// </summary>
+    public EstadoUltimoFlexao EstadoResistente(Flexao mat, double As, double d, bool topo = true)
     {
-        if (Retangular) return mat.MRd(As, B, d);
+        if (Retangular) return mat.EstadoResistente(As, B, d);
         double T = As * mat.Fyd, xl = mat.XdLim * d;
         double C(double x) => mat.AlfaC * FatorBloco(x, topo) * mat.Fcd * Bloco(mat.Lambda * x, topo).A;
         double xx = xl;
@@ -164,8 +170,13 @@ public sealed class ConcretoArmadoSecao
             for (int i = 0; i < 100 && hi - lo > 1e-10 * d; i++) { double m = (lo + hi) / 2; if (C(m) < T) lo = m; else hi = m; }
             xx = (lo + hi) / 2;
         }
-        var (_, t) = Bloco(mat.Lambda * xx, topo);
-        return Math.Min(T, C(xx)) * (d - t);
+        var (a, t) = Bloco(mat.Lambda * xx, topo);
+        double rcc = Math.Min(T, C(xx));
+        return new EstadoUltimoFlexao
+        {
+            X = xx, Bloco = mat.Lambda * xx, ABloco = a, T = t, Rcc = rcc, Z = d - t, MRd = rcc * (d - t),
+            TensaoBloco = mat.AlfaC * FatorBloco(xx, topo) * mat.Fcd,
+        };
     }
 
     /// <summary>

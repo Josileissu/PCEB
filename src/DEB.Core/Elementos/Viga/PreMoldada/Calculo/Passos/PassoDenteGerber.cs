@@ -350,6 +350,13 @@ internal static class PassoDenteGerber
             (capa > 0 ? "final, com a capa" : "", Bt(tem.Altura + capa, h + capa, dVig + capa, p.Vd, p.Hd)),
         };
         if (capa > 0) fases.Add(("transitória, peça sozinha", Bt(tem.Altura, h, dVig, p.VdT, p.HdT)));
+        // D74: o modelo da fase final vai para o campo de tensões da viga (o mesmo desenho e a mesma convenção)
+        c.R.BielasDentes.Add(new BielasDenteCalculado
+        {
+            Esquerda = p.Esq, Nome = tem.Nome, Fase = fases[0].Nome, R = fases[0].R, AsTirante = asTirTem, AsSuspensao = asSusTem,
+            AlturaDente = tem.Altura + capa, CompDente = tem.Comprimento, AlturaViga = h + capa, Fyd = c.Fyd, Fywd = c.Fywd,
+            XSuspIni = xS0, XSuspFim = xS1, CompApoio = c.CompApoio,
+        });
         foreach (var (nomeF, q0) in fases) MemoriaBielas(c, m7, nomeF, q0, asTirTem, asSusTem);
         VerificacoesBielas(c, p, tem, fases, asTirTem);
     }

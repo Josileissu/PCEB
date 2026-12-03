@@ -227,6 +227,8 @@ internal sealed class ContextoCalculoViga
     }
     /// <summary>Carga da aba subindo pelos estribos da alma (kN/cm, todos os lados).</summary>
     public double FdAbaPorCm { get; set; }
+    /// <summary>Fase transitória do cortante (peça sozinha, capa fresca; passo 5), para conferir os estribos em qualquer x (D74).</summary>
+    public Passos.PassoCisalhamento.Transitoria TransitoriaCortante { get; set; }
     /// <summary>Bitola (mm) e espaçamentos (cm) dos estribos propostos no passo 5.</summary>
     public double BitolaEstribo { get; set; }
     public double EspPonta { get; set; }
