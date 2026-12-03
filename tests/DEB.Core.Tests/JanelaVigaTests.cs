@@ -53,7 +53,7 @@ public class JanelaVigaTests
         Assert.Equal("demonstração", r["hospedeiro"]["nome"].Texto);
         Assert.False(r["hospedeiro"]["podeAplicar"].Booleano);
         Assert.NotEmpty(r["hospedeiro"]["motivoSemAplicar"].Texto);
-        Assert.Equal(7, r["vigas"].Quantidade);   // D57: + I, calha U e terça T
+        Assert.Equal(8, r["vigas"].Quantidade);   // D57: + I, calha U e terça T; D70: + V8 (nervura do 2º estágio)
         Assert.Contains(r["opcoes"]["formas"].Itens, f => f["id"].Texto == "P");
         // só o automático e a barra funcionam; os outros aparecem desabilitados
         Assert.Equal(new[] { "auto" }, r["opcoes"]["solvers"].Itens.Where(q => q["ativo"].Booleano).Select(q => q["id"].Texto));
@@ -67,7 +67,7 @@ public class JanelaVigaTests
     {
         var (s, _) = Servico();
         var l = Pedir(s, "listar");
-        Assert.Equal(new[] { "V1", "V2", "V3", "V4", "V5", "C1", "T1" }, l["vigas"].Itens.Select(q => q["nome"].Texto));
+        Assert.Equal(new[] { "V1", "V2", "V3", "V4", "V5", "C1", "T1", "V8" }, l["vigas"].Itens.Select(q => q["nome"].Texto));
         Assert.Equal("CP", l["vigas"][1]["tipo"].Texto);
         Assert.Equal("poligonal", l["vigas"][3]["secao"].Texto);
         var v2 = Viga(s, "ex2");

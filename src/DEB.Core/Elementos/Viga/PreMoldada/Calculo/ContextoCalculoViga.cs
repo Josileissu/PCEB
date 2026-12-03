@@ -167,6 +167,12 @@ internal sealed class ContextoCalculoViga
     public double AswMinimo { get; set; }
     public int RamosPonta { get; set; }
     public int RamosVao { get; set; }
+    /// <summary>
+    /// Ramos do estribo da nervura do 2º estágio (D70, 03/12/2026): 2 com a nervura mais estreita que o estribo da peça
+    /// (<see cref="TemplateVigaPreMoldada.EstriboNervura"/>), 0 sem ele. Mesma bitola e mesmos espaçamentos do estribo da peça; conta só
+    /// na seção composta (fase final), não na fase transitória.
+    /// </summary>
+    public int RamosNervura { get; set; }
     /// <summary>Carga da aba subindo pelos estribos da alma (kN/cm, todos os lados).</summary>
     public double FdAbaPorCm { get; set; }
     /// <summary>Bitola (mm) e espaçamentos (cm) dos estribos propostos no passo 5.</summary>

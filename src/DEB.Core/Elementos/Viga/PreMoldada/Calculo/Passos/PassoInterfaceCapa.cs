@@ -34,9 +34,12 @@ internal static class PassoInterfaceCapa
         r.TauSd = InterfaceCapa.TensaoSolicitante(fmd, av, bInt);          // kN/cm²
         double fckMin = Math.Min(c.Fck, c.Cargas.FckCapa > 0 ? c.Cargas.FckCapa : 25);
         double fctdInt = InterfaceCapa.Fctd(fckMin, k.GamaC);              // kN/cm²
-        // os estribos sobem na capa: os ramos do vão atravessam a interface (n ramos, D63, item 5)
+        // os estribos sobem na capa: os ramos do vão atravessam a interface (n ramos, D63, item 5); com a nervura mais estreita que o
+        // estribo da peça (D70, 03/12/2026), quem atravessa é o estribo da nervura (2 ramos, mesma bitola e espaçamento) — o da peça fecha
+        // no topo dela
+        bool nerv = c.RamosNervura > 0;
         double phiI = r.EstBitola > 0 ? r.EstBitola : c.BitolaEstriboPadrao;
-        int nI = r.RamosVao > 0 ? r.RamosVao : 2;
+        int nI = nerv ? c.RamosNervura : r.RamosVao > 0 ? r.RamosVao : 2;
         double TauRd(double s) => InterfaceCapa.TensaoResistente(nI * A(phiI), bInt, s, c.Fyd, fctdInt);
         double sAtual = r.EspVao > 0 ? r.EspVao : c.EspPadraoVao;
         double sUsado = sAtual;
@@ -54,17 +57,20 @@ internal static class PassoInterfaceCapa
                        (c.CapaSecao != null && c.CapaSecao.ComNervura ? " (contato da nervura b,2ºestágio com o topo da peça, D70)" : "") + " → " +
                        $"τsd = Fmd/(av·b) = {N(r.TauSd * 10, "0.000")} MPa.");
         m11.Linhas.Add($"Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C{N(fckMin, "0")}) = " +
-                       $"{N(fctdInt * 10, "0.000")} MPa; estribos ø{N(phiI, "0.#")} c/{N(sUsado, "0.#")} atravessando ({nI} ramos, " +
+                       $"{N(fctdInt * 10, "0.000")} MPa; {(nerv ? "estribos da nervura" : "estribos")} ø{N(phiI, "0.#")} c/{N(sUsado, "0.#")} atravessando ({nI} ramos, " +
                        $"As/(b·s) = {N(nI * A(phiI) / (bInt * sUsado) * 100, "0.00")} %, βs e βc da Tabela 10) → " +
-                       $"τRd = βs·As·fyd/(b·s) + βc·fctd = {N(r.TauRd * 10, "0.000")} MPa; limite 0,25·fcd = {N(limite * 10, "0.00")} MPa.");
+                       $"τRd = βs·As·fyd/(b·s) + βc·fctd = {N(r.TauRd * 10, "0.000")} MPa; limite 0,25·fcd = {N(limite * 10, "0.00")} MPa." +
+                       (nerv ? " D70: na nervura estreita o estribo da peça fecha no topo dela e não atravessa a interface — atravessa o da nervura." : ""));
         if (sUsado < sAtual - 1e-9)
         {
-            m11.Linhas.Add($"Para atender a interface, o espaçamento dos estribos do vão passa de {N(sAtual, "0.#")} para {N(sUsado, "0.#")} cm.");
+            m11.Linhas.Add($"Para atender a interface, o espaçamento dos estribos do vão passa de {N(sAtual, "0.#")} para {N(sUsado, "0.#")} cm" +
+                           (nerv ? " (o da peça e o da nervura, que andam juntos)." : "."));
             r.EspVao = sUsado; if (r.EspPonta > sUsado) r.EspPonta = sUsado;
         }
         r.Verificacoes.Add(K("K33", "Capa", "Cisalhamento na interface viga–capa", $"τsd = {N(r.TauSd * 10, "0.000")} MPa",
             $"≤ τRd = {N(r.TauRd * 10, "0.000")} MPa", r.TauSd > r.TauRd + 1e-12, "NBR 9062, 6.3.3",
-            dica: "Reduza o espaçamento dos estribos que sobem na capa ou acrescente barras de ligação."));
+            dica: nerv ? "Reduza o espaçamento dos estribos da nervura (e da peça, que andam juntos) ou acrescente barras de ligação."
+                       : "Reduza o espaçamento dos estribos que sobem na capa ou acrescente barras de ligação."));
         r.Verificacoes.Add(K("K34", "Capa", "Limite da tensão na interface", $"τsd = {N(r.TauSd * 10, "0.000")} MPa",
             $"< 0,25·fcd = {N(limite * 10, "0.00")} MPa", r.TauSd >= limite, "NBR 9062, 6.3.3",
             dica: "Aumente a largura da interface ou a altura da viga."));

@@ -98,8 +98,8 @@ public sealed partial class TemplateVigaPreMoldada
         string suf = Sufixo(esquerda);
         double X(double d) => esquerda ? d : L - d;   // distância à ponta → x da elevação
         var g = PosicoesGerber(t, cob, esquerda, L);
-        // com 2º estágio, até o topo da capa menos o cobrimento (D63, item 12)
-        double yTopoT = yT - cobT + Capa(v);
+        // com 2º estágio, até o topo da capa menos o cobrimento (D63, item 12); nervura estreita (D70, 03/12/2026): na peça
+        double yTopoT = yT - cobT + CapaDosEstribos(v);
         foreach (var xx in g) c.Linha(xx, yT - t.Altura + cobF, xx, yTopoT, "ARM-BARRA-DETALHE");
         if (g.Count > 0)
         {
@@ -272,7 +272,7 @@ public sealed partial class TemplateVigaPreMoldada
         if (t.EstGerberQtd > 0)
         {
             // pela face (a cobrimento do concreto), não pelo eixo (pedido do engenheiro, 27/11/2026)
-            c.Retangulo(sx0 + cobL, sy0 + cobF, sx0 + b - cobL, sy1 + Capa(v) - cobT, "ARM-BARRA-DETALHE");   // sobe na capa (D63, item 12)
+            c.Retangulo(sx0 + cobL, sy0 + cobF, sx0 + b - cobL, sy1 + CapaDosEstribos(v) - cobT, "ARM-BARRA-DETALHE");   // sobe na capa (D63, item 12)
             c.R.Faixas.Add(new FaixaTemplate { Barra = "gerber" + suf, Tipo = TipoFaixa.Indicacao, Referencias = { (sx0 + cobL, sy0 + (sy1 - sy0) / 2) },
                 Posicao = (sx0 - 5 * hc, sy0 + (sy1 - sy0) / 2), Escala = c.escC });
         }
@@ -318,8 +318,8 @@ public sealed partial class TemplateVigaPreMoldada
             foreach (var s in f.Cotados) bt.Cotados.Add(s);
             return bt;
         }
-        // 2º estágio (D63, item 12): os dois sobem até o topo da capa menos o cobrimento
-        double capa = Capa(v);
+        // 2º estágio (D63, item 12): os dois sobem até o topo da capa menos o cobrimento (nervura estreita, D70: ficam na peça)
+        double capa = CapaDosEstribos(v);
         if (t.EstGerberQtd > 0 && t.EstGerberBitola > 0) r.Add(Fechado("gerber" + Sufixo(esquerda), t.EstGerberBitola, t.Altura + capa - cobF - cobT, t.EstGerberQtd));
         if (t.SuspQtd > 0 && t.SuspBitola > 0) r.Add(Fechado("suspensao" + Sufixo(esquerda), t.SuspBitola, TopoTransversal(v, h) - cobF, t.SuspQtd));
         return r;

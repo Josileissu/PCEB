@@ -1,12 +1,39 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DEB.Core.Configuracao;
 using DEB.Core.Documentacao;
 using DEB.Core.Elementos.Viga.PreMoldada.Secoes;
+using DEB.Core.Estribos;
 using DEB.Core.Modelo;
 using DEB.Core.Motor;
 
 namespace DEB.Core.Elementos.Viga.PreMoldada;
+
+/// <summary>
+/// Estribo próprio da nervura do 2º estágio (D70, 03/12/2026): fechado, na largura da nervura, do topo do 2º estágio ao fundo da peça
+/// (<see cref="TemplateVigaPreMoldada.EstriboNervura"/>). Coordenadas da seção: x a partir da face esquerda da alma; y acima do fundo
+/// da peça; medidas externas (face das barras).
+/// </summary>
+public sealed class EstriboNervuraViga
+{
+    /// <summary>Faces da nervura (cm, x da seção).</summary>
+    public double XNervIni { get; set; }
+    public double XNervFim { get; set; }
+    public double BNervura => XNervFim - XNervIni;
+    /// <summary>Largura externa do estribo da peça (b − 2·cobrimento), que não cabe na nervura (cm).</summary>
+    public double LarguraPeca { get; set; }
+    /// <summary>Face externa esquerda do estribo (x) e a largura externa (b,2ºestágio − 2·cobrimento), cm.</summary>
+    public double X0 { get; set; }
+    public double Largura { get; set; }
+    /// <summary>Face externa de baixo (cobrimento do fundo) e de cima (h + h,laje + e,laje − cobrimento), acima do fundo da peça (cm).</summary>
+    public double Y0 { get; set; }
+    public double Y1 { get; set; }
+    public double Altura => Y1 - Y0;
+    /// <summary>Bitola (mm) e aço: os do estribo da peça.</summary>
+    public double Bitola { get; set; }
+    public string Aco { get; set; } = "CA-50";
+}
 
 /// <summary>
 /// Seção do 2º estágio (capa concretada na obra) com a mesa colaborante (D63, item 11; NBR 6118, 14.6.2.2): a capa de altura
@@ -55,6 +82,11 @@ public sealed class CapaViga
     /// <summary>Lados que recebem laje (a capa avança sobre eles).</summary>
     public bool LajeEsq { get; set; }
     public bool LajeDir { get; set; }
+    /// <summary>
+    /// Os lados com laje vêm da aba de laje ou do ressalto (D70, 03/12/2026: com eles a mesa automática fica só do lado da laje, também com
+    /// h,laje &gt; 0). Interno: fora das referências de regressão.
+    /// </summary>
+    internal bool LadosPelaAba { get; set; }
     /// <summary>Balanço colaborante de cada lado, a partir da face da alma (com nervura, da face da nervura; cm).</summary>
     public double B1E { get; set; }
     public double B1D { get; set; }
@@ -157,7 +189,8 @@ public sealed class CapaViga
               $"sobre o topo da peça, entre as pontas das lajes, e a capa (mesa) com e,laje = {N(Espessura)} cm acima da laje; altura do 2º estágio " +
               $"h,laje + e,laje = {N(Altura)} cm. "
             : "";
-        string lados = ComNervura ? "nervura entre as lajes (laje dos dois lados)"
+        string lados = ComNervura && !LadosPelaAba ? "nervura entre as lajes (laje dos dois lados)"
+                     : ComNervura && LajeEsq != LajeDir ? $"viga com aba/ressalto: laje só do lado {(LajeEsq ? "esquerdo" : "direito")} (a mesa automática fica desse lado, D70)"
                      : LajeEsq && LajeDir ? "laje dos dois lados" : LajeEsq || LajeDir ? $"laje só do lado {(LajeEsq ? "esquerdo" : "direito")}" : "sem laje lateral";
         string bwNome = ComNervura ? "b,2ºestágio" : "bw";
         if (!TemMesa)
@@ -209,17 +242,21 @@ public sealed partial class TemplateVigaPreMoldada
         Nervura(c, v);
         bool abaLaje = aba != null && aba.Existe && !aba.Consolo;
         bool comRess = ress != null && ress.Existe;
-        // com a nervura entre as pontas das lajes (D70), há laje dos dois lados
-        c.LajeEsq = c.ComNervura || (abaLaje && aba.Esquerda) || (comRess && !ress.Esquerda);
-        c.LajeDir = c.ComNervura || (abaLaje && aba.Direita) || (comRess && ress.Esquerda);
+        // mesa automática (D70, decisão do engenheiro de 03/12/2026: "a mesa automática deve valer apenas para um lado apenas com a viga com
+        // ressalto/aba"): viga com aba de laje ou ressalto → só o lado da laje, pela regra das abas/ressalto, também com h,laje > 0; viga sem
+        // aba nem ressalto com a nervura entre as pontas das lajes → laje dos dois lados
+        c.LadosPelaAba = abaLaje || comRess;
+        c.LajeEsq = (c.ComNervura && !c.LadosPelaAba) || (abaLaje && aba.Esquerda) || (comRess && !ress.Esquerda);
+        c.LajeDir = (c.ComNervura && !c.LadosPelaAba) || (abaLaje && aba.Direita) || (comRess && ress.Esquerda);
         Balancos(c, v, vao ?? VaoAutomatico(L, e, d));
         if (comRess) { if (ress.Esquerda) c.RessE = ress.Largura; else c.RessD = ress.Largura; }
         AvisosNervura(c);
-        // D70: os estribos sobem até o topo do 2º estágio na largura da peça; numa nervura mais estreita eles não cabem — conferir o detalhe
-        double wEst = b - 2 * v.Numero("CobLateral");
-        if (c.ComNervura && c.BNervura < wEst - 1e-6)
-            c.Avisos.Add($"2º estágio: a nervura (b,2ºestágio = {Num(c.BNervura, "0.#")} cm) é mais estreita que os estribos que sobem nela " +
-                         $"(b − 2·cobrimento = {Num(wEst, "0.#")} cm) — conferir o detalhe dos estribos na nervura.");
+        // D70 (03/12/2026): a nervura mais estreita que o estribo da peça leva estribo próprio (EstriboNervura); só a nervura estreita
+        // demais para ele fica com aviso
+        var en = EstriboNervura(v);
+        if (en != null && en.Largura < 4 * en.Bitola / 10 + 2 - 1e-6)
+            c.Avisos.Add($"2º estágio: a nervura (b,2ºestágio = {Num(c.BNervura, "0.#")} cm) deixa só {Num(en.Largura, "0.#")} cm para o estribo dela " +
+                         "(b,2ºestágio − 2·cobrimento) — conferir.");
         return c;
     }
 
@@ -297,7 +334,8 @@ public sealed partial class TemplateVigaPreMoldada
                 c.Avisos.Add($"2º estágio: a mesa digitada à {lado} ({Num(dig.Value, "0.#")} cm) passa do limite da NBR 6118, 14.6.2.2 " +
                              $"(mín(0,10·a; 0,5·b2) = {Num(norma, "0.#")} cm) — conferir.");
             if (!laje)
-                c.Avisos.Add($"2º estágio: a mesa digitada à {lado} fica num lado sem laje (sem aba de laje, ressalto nem h,laje) — conferir.");
+                c.Avisos.Add($"2º estágio: a mesa digitada à {lado} fica num lado sem laje " +
+                             (c.LadosPelaAba ? "(a aba de laje ou o ressalto estão do outro lado)" : "(sem aba de laje, ressalto nem h,laje)") + " — conferir.");
         }
         Conferir("esquerda", c.MesaDigE, c.B1NormaE, c.LajeEsq);
         Conferir("direita", c.MesaDigD, c.B1NormaD, c.LajeDir);
@@ -323,20 +361,115 @@ public sealed partial class TemplateVigaPreMoldada
     /// <summary>
     /// Topo (face externa, acima do fundo da viga, cm) dos estribos da alma (D63, item 12): com 2º estágio, até o topo da capa menos o
     /// cobrimento — fechado ou aberto (a saliência do aberto passa a ser a capa); sem capa, o fechado até h − cobrimento e o aberto com
-    /// a saliência acima do topo.
+    /// a saliência acima do topo. Nervura mais estreita que o estribo (D70, 03/12/2026): o estribo da peça fica na peça, h − cobrimento
+    /// (o que sobe é o <see cref="EstriboNervura"/>).
     /// </summary>
     public static double TopoEstribo(ValoresTemplate v, double h)
     {
         double capa = Capa(v), cobT = v.Numero("CobTopo");
-        if (capa > 0) return h + capa - cobT;
+        if (capa > 0) return h + CapaDosEstribos(v) - cobT;
         return v["EstTipo"] == EstAberto ? h + Math.Max(0, v.Numero("EstSaliencia")) : h - cobT;
     }
 
     /// <summary>
     /// Topo (face externa, acima do fundo da viga, cm) da armadura transversal fechada que não é estribo da alma — estribos do dente
-    /// Gerber, suspensão do dente, estribos curtos sobre as aberturas (D63, item 12): com 2º estágio, o topo da capa menos o cobrimento.
+    /// Gerber, suspensão do dente, estribos curtos sobre as aberturas (D63, item 12): com 2º estágio, o topo da capa menos o cobrimento;
+    /// com a nervura mais estreita que a peça (D70, 03/12/2026), o topo da peça menos o cobrimento (na largura da peça não cabem nela).
     /// </summary>
-    public static double TopoTransversal(ValoresTemplate v, double h) => h + Capa(v) - v.Numero("CobTopo");
+    public static double TopoTransversal(ValoresTemplate v, double h) => h + CapaDosEstribos(v) - v.Numero("CobTopo");
+
+    /// <summary>
+    /// Quanto os estribos da peça (largura b − 2·cobrimento) sobem acima do topo dela (cm): a altura do 2º estágio (D63, item 12); 0 com a
+    /// nervura mais estreita que eles (D70, 03/12/2026: "quando houver uma nervura mais estreita haverá um estribo para ela") — o estribo da
+    /// peça fecha no topo dela, como numa viga sem 2º estágio, e a nervura leva o <see cref="EstriboNervura"/>.
+    /// </summary>
+    public static double CapaDosEstribos(ValoresTemplate v) => EstriboNervura(v) != null ? 0 : Capa(v);
+
+    /// <summary>
+    /// Estribo próprio da nervura do 2º estágio (D70, decisão do engenheiro de 03/12/2026) — null quando não há: sem h,laje, nervura com a
+    /// largura da peça (b,2ºestágio ≥ b − 2·cobrimento: o estribo da peça cabe nela e sobe, como antes) ou seção poligonal (o padrão da
+    /// família, ainda sem a nervura estreita). Critério do detalhe (o mais próximo do que o template já faz — o estribo do ressalto, a faixa
+    /// estreita acima da alma, desce "até o fundo da viga" e é ligado lá embaixo; pedido do usuário de 11/11/2026): estribo FECHADO na largura
+    /// da nervura (b,2ºestágio − 2·cobrimento, centrado nela), do topo do 2º estágio (h + h,laje + e,laje − cobrimento) ATÉ O FUNDO DA PEÇA
+    /// (cobrimento), por dentro do estribo da peça — ancorado nos dois banzos da treliça: fecha em volta das barras de baixo (banzo tracionado)
+    /// e da mesa (banzo comprimido da seção composta). Bitola, aço e espaçamentos: os do estribo da peça (as mesmas posições das zonas; dois
+    /// ramos por posição).
+    /// </summary>
+    public static EstriboNervuraViga EstriboNervura(ValoresTemplate v)
+    {
+        double capa = Capa(v), hl = AlturaLaje(v);
+        if (capa <= 0 || hl <= 1e-9) return null;
+        try { if (SecaoPoligonalEm(v) != null) return null; }
+        catch (ArgumentException) { return null; }
+        double b = v.Numero("B"), h = v.Numero("H"), cobL = v.Numero("CobLateral");
+        // a nervura como na CapaViga: b,2ºestágio digitado centrado no topo da peça (sem o ressalto), ou o topo inteiro
+        var rs = LerRessalto(v, b, h, null);
+        double t0 = rs.Existe && rs.Esquerda ? rs.Largura : 0, t1 = b - (rs.Existe && !rs.Esquerda ? rs.Largura : 0);
+        double bd = Math.Max(0, v.Numero(ParBNervura));
+        double x0 = bd > 1e-9 ? (t0 + t1 - bd) / 2 : t0, x1 = bd > 1e-9 ? (t0 + t1 + bd) / 2 : t1;
+        double wPeca = b - 2 * cobL;
+        if (x1 - x0 >= wPeca - 1e-6) return null;
+        return new EstriboNervuraViga
+        {
+            XNervIni = x0, XNervFim = x1, LarguraPeca = wPeca,
+            X0 = x0 + cobL, Largura = Math.Max(0.5, x1 - x0 - 2 * cobL),
+            Y0 = v.Numero("CobFundo"), Y1 = h + capa - v.Numero("CobTopo"),
+            Bitola = v.Numero("EstBitola"), Aco = v["EstAco"],
+        };
+    }
+
+    /// <summary>Nome da barra do estribo da nervura (D70, 03/12/2026).</summary>
+    public const string BarraEstriboNervura = "estribonerv";
+
+    /// <summary>Forma do estribo da nervura (fechado, medidas externas) para a relação do aço.</summary>
+    private static BarraTemplate FormaEstriboNervura(EstriboNervuraViga en, ConfiguracaoArmadura cfg)
+    {
+        var f = GeradorEstribo.FechadoPadrao(new List<(double X, double Y)> { (0, 0), (en.Largura, 0), (en.Largura, en.Altura), (0, en.Altura) },
+            en.Bitola, en.Aco, cfg.Dobramento);
+        var bt = new BarraTemplate { Nome = BarraEstriboNervura, Bitola = en.Bitola, Aco = en.Aco, Estribo = true, Escala = 0, Quantidade = 1 };
+        bt.Vertices.AddRange(f.Vertices.Select(p => (p.X, p.Y)));
+        bt.Formatos.AddRange(f.Formatos);
+        foreach (var s in f.Sobrepostos) bt.Sobrepostos.Add(s);
+        foreach (var s in f.Cotados) bt.Cotados.Add(s);
+        return bt;
+    }
+
+    /// <summary>
+    /// Faixas do estribo da nervura (D70, 03/12/2026) em <paramref name="yF"/>: uma por zona dos estribos da peça (os mesmos trechos e
+    /// espaçamentos, as de reforço das aberturas contadas), um estribo por posição — a relação do aço conta por elas.
+    /// </summary>
+    private static void CadeiaEstribosNervura(Ctx c, ConfiguracaoArmadura cfg, List<ZonaEstriboViga> zonas, double yF)
+    {
+        double hv = c.hV, esc = c.escV;
+        foreach (var z in zonas)
+        {
+            FaixaTemplate f;
+            if (z.Contada > 0) f = FaixaContada(BarraEstriboNervura, z.X1, z.X2, yF, z.Contada, yF + 0.8 * hv, esc, cfg);
+            else
+            {
+                // a mesma conta da cadeia dos estribos da peça (CadeiaEstribos): a cota vai até a divisa
+                double fim = z.FimFaixa ?? z.X2, e0 = Math.Max(0, Math.Min(1, cfg.EspacamentoInicialFaixa)) * z.Esp;
+                f = new FaixaTemplate { Barra = BarraEstriboNervura, Tipo = TipoFaixa.Ortogonal, P1 = (z.X1, yF), P2 = (z.X2, yF), Posicao = ((z.X1 + z.X2) / 2, yF + 0.8 * hv),
+                    Espacamento = z.Esp, Escala = esc, AfastamentoFinal = z.X2 - fim > 1e-6 ? z.X2 - fim + e0 : 0 };
+            }
+            f.TextoCentrado = true;
+            c.R.Faixas.Add(f);
+        }
+    }
+
+    /// <summary>
+    /// Na SEÇÃO - ARMADURA (alma de sx0 a sx0 + b, fundo em sy0): o estribo da nervura pela face (a cobrimento do concreto) e a indicação
+    /// dele à esquerda, na altura da nervura (fora da mesa e do lado oposto ao das peles).
+    /// </summary>
+    private static void EstriboNervuraNaSecao(Ctx c, EstriboNervuraViga en, CapaViga cp, double sx0, double sy0, double sy1)
+    {
+        double hc = c.hC, xa = sx0 + en.X0, xb = xa + en.Largura;
+        c.Retangulo(xa, sy0 + en.Y0, xb, sy0 + en.Y1, "ARM-BARRA-DETALHE");
+        double yr = sy1 + (cp != null && cp.ComNervura ? cp.HLaje / 2 : (sy0 + en.Y1 - sy1) / 2);
+        double xEsq = sx0 + Math.Min(0, cp?.XIni ?? 0);
+        c.R.Faixas.Add(new FaixaTemplate { Barra = BarraEstriboNervura, Tipo = TipoFaixa.Indicacao, Referencias = { (xa, yr) },
+            Posicao = (xEsq - 4 * hc, yr), Escala = c.escC });
+    }
 
     /// <summary>Espaço acima do topo da alma na seção (o ressalto e a capa em T/L, com a linha de cotas em cima deles).</summary>
     private static double FolgaTopoSecao(Ctx c, RessaltoViga rs, CapaViga cp)

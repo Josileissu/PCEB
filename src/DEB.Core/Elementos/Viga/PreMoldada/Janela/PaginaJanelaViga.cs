@@ -208,6 +208,16 @@ public static class ExemplosJanelaViga
         v7.Valores["CobAlternativa"] = "Sim";
         v7.Valores["DiamAgregado"] = "9.5";   // brita 0: com 15 mm de cobrimento, dmáx ≤ 1,2 × 15 = 18 mm (NBR 6118, 7.4.7.6)
         v7.Entrada.VigaCP = 0.45; v7.Entrada.VigaSC = 0.6;
-        return new List<DadosVigaJanela> { v1, v2, v3, v4, v5, v6, v7 };
+        // V8 (D70, 03/12/2026): armada com 2º estágio pelo croqui — nervura b,2ºestágio 25 cm sobre a peça de 40 (mais estreita que o estribo
+        // da peça: estribo próprio da nervura, somado no cortante), h,laje 20, e,laje 5 e a mesa automática dos dois lados (sem aba nem ressalto)
+        var v8 = Base("ex8", "V8");
+        v8.Valores["B"] = "40"; v8.Valores["H"] = "70"; v8.Valores["L"] = "800"; v8.Valores["Fck"] = "35";
+        v8.Valores["ExtE"] = TemplateVigaPreMoldada.Reta; v8.Valores["ExtD"] = TemplateVigaPreMoldada.Reta;
+        v8.Valores["SegEstagio"] = "Sim"; v8.Valores["SegEstagioCapa"] = "5";
+        v8.Valores[TemplateVigaPreMoldada.ParHLaje] = "20"; v8.Valores[TemplateVigaPreMoldada.ParBNervura] = "25";
+        v8.Valores["Longitudinais"] = "Inferior|4|16|1|0|0||;Pele|2|10|1|0|0||";
+        Laje(v8, 280, 150, 300, 5);
+        v8.Entrada.FckCapa = 25;
+        return new List<DadosVigaJanela> { v1, v2, v3, v4, v5, v6, v7, v8 };
     }
 }

@@ -73,12 +73,15 @@ public static class VigaRebarLayout
             }
         }
 
-        // porta-estribo do 2º estágio (na capa, cantos de cima do estribo, por dentro)
+        // porta-estribo do 2º estágio (na capa, cantos de cima do estribo, por dentro); com a nervura mais estreita que a peça (D70,
+        // 03/12/2026), nos cantos de cima do estribo da nervura
+        var en = TemplateVigaPreMoldada.EstriboNervura(v);
         int nPorta = capa > 0 ? Math.Max(0, v.Inteiro("PortaEstriboQtd")) : 0;
         if (nPorta > 0)
         {
             double rp = v.Numero("PortaEstriboBitola") / 20, zp = z0 + h + capa - cobT - t - rp;
             double ya = y0 + cobL + t + rp, yb = y0 + b - cobL - t - rp;
+            if (en != null) { ya = y0 + en.X0 + t + rp; yb = y0 + en.X0 + en.Largura - t - rp; }
             for (int i = 0; i < nPorta; i++)
             {
                 double y = nPorta == 1 ? (ya + yb) / 2 : ya + i * (yb - ya) / (nPorta - 1);
@@ -97,7 +100,7 @@ public static class VigaRebarLayout
         }
         if (v.SimNao("Protendida")) avisos.Add("Viga protendida: as cordoalhas não são criadas no Revit (o cálculo e a armação no Revit são só de concreto armado).");
         double ya0 = y0 + cobL + t / 2, ya1 = y0 + b - cobL - t / 2, za0 = z0 + cobF + t / 2;
-        double za1 = z0 + h + capa - cobT - t / 2;
+        double za1 = z0 + h + TemplateVigaPreMoldada.CapaDosEstribos(v) - cobT - t / 2;   // nervura estreita (D70): o da peça fica nela
         bool aberto = v["EstTipo"] == TemplateVigaPreMoldada.EstAberto;
         // ponta das pernas do aberto: a saliência acima do topo; com 2º estágio, o topo da capa menos o cobrimento (D63, item 12)
         double zAberto = z0 + TemplateVigaPreMoldada.TopoEstribo(v, h);
@@ -117,6 +120,16 @@ public static class VigaRebarLayout
                 {
                     Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Points = Estribo(x, est), Closed = !aberto, Hooks135 = !aberto, Normal = Loc.UnitA,
                 });
+            // estribo da nervura (D70, 03/12/2026): fechado, na largura da nervura, do fundo da peça ao topo do 2º estágio, nas mesmas posições
+            if (en != null)
+            {
+                double na = y0 + en.X0 + t / 2, nb = y0 + en.X0 + en.Largura - t / 2, nz0 = z0 + en.Y0 + t / 2, nz1 = z0 + en.Y1 - t / 2;
+                AdicionarConjuntos(bars, z.Posicoes, x => new BarDef
+                {
+                    Role = BarRole.Stirrup, DiameterMm = phiT, Steel = acoT, Closed = true, Hooks135 = true, Normal = Loc.UnitA,
+                    Points = { P(x, na, nz0), P(x, nb, nz0), P(x, nb, nz1), P(x, na, nz1) },
+                });
+            }
         }
 
         // consolo lateral para outra viga: estribos de suspensão EXTRAS da alma no trecho do consolo (os mesmos da elevação do CAD)

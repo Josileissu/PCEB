@@ -133,7 +133,7 @@ public static class SecoesJanelaViga
         {
             // a capa no topo do polígono em T/L com a mesa colaborante (D63, ajuste de 01/12/2026), a mesma da folha e do cálculo
             Pol(cp.Contorno(s.YMin, s.H).Select(q => (q.X, q.Y)), "oc", false);
-            Txt(s.YMin + cp.XFim - 0.5, s.H + cp.Altura + 1, cp.TemMesa ? $"CAPA bf = {N(cp.Bf)}" : "CAPA", 2.0, "tx2", 2);
+            CotasCapa(cp, s.YMin, s.H, s.YMin, Lin, Txt);   // D70: b1 | b,2ºestágio | b2, bf, h,laje e e,laje
         }
         else if (capa > 0)
         {
@@ -178,6 +178,61 @@ public static class SecoesJanelaViga
         double pad = 3;
         string svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"svgsec fx\" viewBox=\"{F(x0 - pad)} {F(y0 - pad)} {F(x1 - x0 + 2 * pad)} {F(y1 - y0 + 2 * pad)}\" preserveAspectRatio=\"xMidYMin meet\">{sb}</svg>";
         return (svg, leg);
+    }
+
+    /// <summary>
+    /// Cotas do 2º estágio na seção da janela (D70, pedido do engenheiro de 03/12/2026; antes só o rótulo "CAPA bf = …"): b1 | b,2ºestágio |
+    /// b2 numa cadeia acima da mesa e bf numa segunda linha; h,laje e e,laje numa cadeia vertical à esquerda de tudo, com os nomes do croqui
+    /// (sem nervura, só e,laje). <paramref name="x0"/> = y da seção em que a capa tem x = 0; <paramref name="zTopo"/> = topo da peça;
+    /// <paramref name="yEsqPeca"/> = a face mais à esquerda da peça (a cadeia vertical fica fora dela e da capa).
+    /// </summary>
+    private static void CotasCapa(CapaViga cp, double x0, double zTopo, double yEsqPeca, Action<double, double, double, double, string> lin,
+        Action<double, double, string, double, string, int> txt)
+    {
+        if (cp == null || !cp.Existe) return;
+        const double hh = 2.0;
+        double zc = zTopo + cp.Altura, xn0 = x0 + cp.XNervIni, xn1 = x0 + cp.XNervFim;
+        // o nome junto da medida quando cabe no trecho; senão, só a medida
+        string Rot(string nome, double w) { string t = $"{nome} = {N(w)}"; return 0.62 * hh * t.Length <= w - 1 ? t : N(w); }
+        void CotaH(double ya, double yb, double z, string t)
+        {
+            lin(ya, z, yb, z, "ct");
+            foreach (var yy in new[] { ya, yb }) { lin(yy - 0.6, z - 0.6, yy + 0.6, z + 0.6, "ct"); lin(yy, zc + 0.6, yy, z + 0.8, "ct"); }
+            txt((ya + yb) / 2, z + 0.7, t, hh, "tc", 1);
+        }
+        // cadeia de cima: balanço | nervura (sem ela, o topo da peça) | balanço
+        double xa = x0 + cp.XIni, xb = x0 + cp.XFim;
+        var xs = new List<double> { xa, xb };
+        if (cp.B1E > 1e-6 || cp.ComNervura) xs.Add(xn0);
+        if (cp.B1D > 1e-6 || cp.ComNervura) xs.Add(xn1);
+        xs = xs.Select(x => Math.Round(x, 6)).Distinct().OrderBy(x => x).ToList();
+        double z1 = zc + 3.5;
+        for (int i = 0; i + 1 < xs.Count; i++)
+        {
+            double a = xs[i], b = xs[i + 1], w = b - a;
+            string nome = Math.Abs(a - xn0) < 1e-6 && Math.Abs(b - xn1) < 1e-6 ? (cp.ComNervura ? "b,2º" : "bw")
+                        : b <= xn0 + 1e-6 ? "b1" : a >= xn1 - 1e-6 ? "b2" : "";
+            CotaH(a, b, z1, nome.Length > 0 ? Rot(nome, w) : N(w));
+        }
+        if (cp.TemMesa)
+        {
+            double f0 = cp.B1E > 1e-6 ? xa : xn0, f1 = cp.B1D > 1e-6 ? xb : xn1;
+            CotaH(f0, f1, z1 + 4, "bf = " + N(cp.Bf));
+        }
+        // cadeia vertical à esquerda: h,laje (a nervura) e e,laje (a mesa), os nomes na horizontal à esquerda da linha
+        double xv = Math.Min(Math.Min(xa, xn0), yEsqPeca) - 4.5;
+        var trechos = new List<(double Za, double Zb, string Nome)>();
+        if (cp.ComNervura) trechos.Add((zTopo, zTopo + cp.HLaje, "h,laje"));
+        trechos.Add((zTopo + cp.HLaje, zc, "e,laje"));
+        double zUlt = double.NegativeInfinity;
+        foreach (var (za, zb, nome) in trechos)
+        {
+            lin(xv, za, xv, zb, "ct");
+            foreach (var zz in new[] { za, zb }) lin(xv - 0.6, zz - 0.6, xv + 0.6, zz + 0.6, "ct");
+            double zt = Math.Max((za + zb) / 2 - 0.7, zUlt + 2.8);
+            txt(xv - 1, zt, $"{nome} = {N(zb - za)}", hh, "tc", 2);
+            zUlt = zt;
+        }
     }
 
     private static string Primeira(string s) => string.IsNullOrEmpty(s) ? s : s.Substring(0, 1) + s.Substring(1).ToLowerInvariant();
@@ -251,7 +306,7 @@ public static class SecoesJanelaViga
             // a capa do 2º estágio em T/L com a mesa colaborante (D63, item 11), a mesma da folha; também no dente
             var cp = c.Calculo.CapaSecao ?? TemplateVigaPreMoldada.LerCapa(v, b, L, e, d, aba, TemplateVigaPreMoldada.LerRessalto(v, b, h, null));
             Pol(cp.Contorno(0, h), "oc", false);
-            Txt(cp.XFim - 0.5, h + capa + 1, cp.TemMesa ? $"CAPA bf = {N(cp.Bf)}" : "CAPA", fT * 0.7, "tx2", 2);
+            CotasCapa(cp, 0, h, cont.Min(p => p.Item1), Lin, Txt);   // D70: b1 | b,2ºestágio | b2, bf, h,laje e e,laje
         }
 
         // barras: estribos (o mais próximo do corte, por tipo) e as que atravessam o plano

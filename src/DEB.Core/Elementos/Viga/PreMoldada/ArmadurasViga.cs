@@ -447,6 +447,11 @@ public sealed partial class TemplateVigaPreMoldada
         double topoEst = yB + TopoEstribo(v, h);
         foreach (var x in zonas.SelectMany(z => z.Posicoes))
             c.Linha(x, yB + cobF, x, topoEst, "ARM-BARRA-DETALHE");
+        // estribo da nervura (D70, 03/12/2026): nas mesmas posições, do fundo da peça ao topo do 2º estágio (cobre o da peça na elevação)
+        var en = EstriboNervura(v);
+        if (en != null)
+            foreach (var x in zonas.SelectMany(z => z.Posicoes))
+                c.Linha(x, yB + en.Y0, x, yB + en.Y1, "ARM-BARRA-DETALHE");
         // longitudinais também dentro da forma (pedido do usuário, 25/11/2026): cada linha na altura dela na seção (a mesma das
         // SEÇÕES - ARMADURA), de onde começa até onde termina
         double cobLat = v.Numero("CobLateral"), phiEstL = v.Numero("EstBitola");
@@ -469,6 +474,17 @@ public sealed partial class TemplateVigaPreMoldada
         void Desce() { yLinha -= folga; folga = 4.5 * hv; }
         int linhasCurtos = CadeiaEstribos(c, v, cfg, zonas, abs, h, yF, yF - folga);
         if (linhasCurtos > 0) { Desce(); yLinha -= (linhasCurtos - 1) * 4.5 * hv; }
+        if (en != null && zonas.Count > 0)
+        {
+            // estribo da nervura (D70): a mesma cadeia das zonas numa linha própria, com o rótulo embaixo
+            // o texto das faixas fica acima da linha (até duas linhas nas zonas estreitas): abaixo do comprimento das de cima
+            double yN = yLinha - folga - 3 * hv;
+            CadeiaEstribosNervura(c, cfg, zonas, yN);
+            c.Texto(string.Join(" / ", c.Linhas("ESTRIBO DA NERVURA (2º ESTÁGIO)", "RIB STIRRUP (2ND STAGE)")), (zonas[0].X1 + zonas[zonas.Count - 1].X2) / 2,
+                yN - 3.2 * hv, 0.6 * hv, 1);
+            Desce();
+            yLinha -= 4.5 * hv;
+        }
         DenteEmElevacao(c, v, cfg, L, e, true, yT, yB, yF);
         DenteEmElevacao(c, v, cfg, L, d, false, yT, yB, yF);
         // divisas da cadeia de faixas (dente, suspensão, zonas) ligadas à forma por uma linha tracejada, como as das pontas
@@ -653,13 +669,19 @@ public sealed partial class TemplateVigaPreMoldada
             // relação (FormaEstribo) já tem essas medidas externas. 4/6 ramos (D63, item 5): os estribos iguais sobrepostos da zona do corte
             var zCorte = zonas.Where(z => z.Contada <= 0).FirstOrDefault(z => xCorte >= z.X1 - 1e-6 && xCorte <= z.X2 + 1e-6)
                          ?? zonas.OrderBy(z => Math.Min(Math.Abs(xCorte - z.X1), Math.Abs(xCorte - z.X2))).First();
+            // nervura mais estreita que o estribo da peça (D70, 03/12/2026): o da peça fecha no topo dela e a nervura leva o estribo dela
+            var en = cp != null && cp.Existe ? EstriboNervura(v) : null;
+            double capaEst = en != null ? 0 : capa;
             foreach (var (ex0, ew) in ArranjoEstribos(v, zCorte.Ramos, b, h, longs).Estribos)
-                c.Retangulo(sx0 + ex0, sy0 + cobF, sx0 + ex0 + ew, sy1 + capa - cobT, "ARM-BARRA-DETALHE");
+                c.Retangulo(sx0 + ex0, sy0 + cobF, sx0 + ex0 + ew, sy1 + capaEst - cobT, "ARM-BARRA-DETALHE");
+            if (en != null) EstriboNervuraNaSecao(c, en, cp, sx0, sy0, sy1);
             int nPorta = capa > 0 ? Math.Max(0, v.Inteiro("PortaEstriboQtd")) : 0;
             if (nPorta > 0)
             {
-                // porta-estribo nos cantos de cima, por dentro do estribo (na capa; confirmado pelo usuário, 2026-11-11)
+                // porta-estribo nos cantos de cima, por dentro do estribo (na capa; confirmado pelo usuário, 2026-11-11); com o estribo da
+                // nervura, nos cantos de cima dele
                 double rp = v.Numero("PortaEstriboBitola") / 20, yp = sy1 + capa - cobT - 2 * t - rp, xa = sx0 + cobL + 2 * t + rp, xb = sx0 + b - cobL - 2 * t - rp;
+                if (en != null) { xa = sx0 + en.X0 + 2 * t + rp; xb = sx0 + en.X0 + en.Largura - 2 * t - rp; }
                 var pp = nPorta == 1 ? new List<(double, double)> { ((xa + xb) / 2, yp) } : Enumerable.Range(0, nPorta).Select(i => (xa + i * (xb - xa) / (nPorta - 1), yp)).ToList();
                 foreach (var (px, py) in pp) c.R.Circulos.Add(new CirculoTemplate { X = px, Y = py, Raio = rp, Layer = "ARM-BARRA-SECAO" });
                 c.R.Faixas.Add(new FaixaTemplate { Barra = "portaestribo", Tipo = TipoFaixa.Indicacao, Referencias = pp, Posicao = (sx0 - 4 * hc, sy1 + capa + 2 * hc), Escala = c.escC });
@@ -731,7 +753,8 @@ public sealed partial class TemplateVigaPreMoldada
         double? largura = null, string nome = "estribo")
     {
         double cobL = v.Numero("CobLateral"), cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo");
-        double w = largura ?? b - 2 * cobL, hh = h + Capa(v) - cobF - cobT, phi = v.Numero("EstBitola");   // 2º estágio: sobe na capa
+        // 2º estágio: sobe na capa (com a nervura mais estreita que ele, D70 de 03/12/2026, fica na peça)
+        double w = largura ?? b - 2 * cobL, hh = h + CapaDosEstribos(v) - cobF - cobT, phi = v.Numero("EstBitola");
         string aco = v["EstAco"];
         var bt = new BarraTemplate { Nome = nome, Bitola = phi, Aco = aco, Estribo = true, Escala = 0, Quantidade = 1 };
         if (v["EstTipo"] == EstAberto)

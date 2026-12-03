@@ -386,6 +386,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         if (zonas.Count > 0)
         {
             if (sp == null)
+            {
                 // uma forma por barra de estribos da alma (D63, item 5: 4/6 ramos = estribo mais estreito, iguais sobrepostos); a do vão
                 // ao lado da seção do vão e a da ponta (outros ramos) ao lado da seção da ponta
                 foreach (var g in zonas.GroupBy(z => z.Barra).OrderBy(g => g.Key == "estribo" ? 0 : 1))
@@ -399,6 +400,9 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
                     if (fe.Repeticoes > 1) formasRamos.Add(fe);
                     Forma(g.Key == "estribo" ? idVao : idPonta ?? idVao, fe);
                 }
+                // estribo da nervura do 2º estágio (D70, 03/12/2026) ao lado da seção do vão
+                if (EstriboNervura(v) is { } enF) Forma(idVao, FormaEstriboNervura(enF, cfg));
+            }
             else
             {
                 // seção poligonal: as peças do padrão no lugar do estribo retangular (a 1ª é o "estribo" das zonas)

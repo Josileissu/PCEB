@@ -1,9 +1,9 @@
 {
-  "titulo": "Seção do 2º estágio pelo croqui: nervura b,2ºestágio × h,laje e mesa b1 | b,2ºestágio | b2 com e,laje (D70)",
+  "titulo": "Seção do 2º estágio pelo croqui: nervura b,2ºestágio × h,laje e mesa b1 | b,2ºestágio | b2 com e,laje (D70; estribo da nervura e mesa automática, 03/12/2026)",
   "folhas": [
     {
       "nome": "croqui_b40",
-      "legenda": "Peça 40 × 60, h,laje = 20, e,laje = 5, b1 = 30, b2 = 45, b,2ºestágio vazio (= o topo da peça, 40): nervura 40 × 20 sobre a peça e a mesa 115 × 5 por cima; estribos até o topo do 2º estágio (h + 25 − cobrimento).",
+      "legenda": "Peça 40 × 60, h,laje = 20, e,laje = 5, b1 = 30, b2 = 45, b,2ºestágio vazio (= o topo da peça, 40): nervura 40 × 20 sobre a peça e a mesa 115 × 5 por cima; a nervura tem a largura da peça, então o estribo da peça sobe até o topo do 2º estágio (h + 25 − cobrimento), como antes.",
       "valores": {
         "Nome": "VN1",
         "B": "40",
@@ -17,11 +17,74 @@
         "SegEstagioMesaE": "30",
         "SegEstagioMesaD": "45",
         "Longitudinais": "Inferior|4|16|1|0|0||;Pele|2|10|1|0|0||"
-      }
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1100,
+            30,
+            1900,
+            300
+          ],
+          "legenda": "SEÇÃO A-A (forma, com as cotas b1 | b,2º | b2, bf, h,laje e e,laje) e SEÇÃO A-A - ARMADURA"
+        },
+        {
+          "nome": "faixas",
+          "caixa": [
+            0,
+            1180,
+            900,
+            1520
+          ],
+          "legenda": "ARMADURAS EM ELEVAÇÃO: estribos e as faixas (com a nervura estreita, a faixa do estribo da nervura numa linha própria)"
+        }
+      ]
+    },
+    {
+      "nome": "nervura_estreita_b40",
+      "legenda": "A mesma peça com b,2ºestágio = 25 (mais estreita que o estribo da peça, 35): o estribo da peça fecha no topo dela (h − cobrimento) e a nervura leva estribo próprio, fechado, 20 × 80 (do fundo da peça ao topo do 2º estágio), mesma bitola e espaçamentos, com faixa própria na elevação e forma na relação; o porta-estribo vai nos cantos de cima dele.",
+      "valores": {
+        "Nome": "VN3",
+        "B": "40",
+        "H": "60",
+        "L": "600",
+        "ExtE": "Reta",
+        "ExtD": "Reta",
+        "SegEstagio": "Sim",
+        "SegEstagioCapa": "5",
+        "SegEstagioHLaje": "20",
+        "SegEstagioBNervura": "25",
+        "SegEstagioMesaE": "30",
+        "SegEstagioMesaD": "45",
+        "Longitudinais": "Inferior|4|16|1|0|0||;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1100,
+            30,
+            1900,
+            300
+          ],
+          "legenda": "SEÇÃO A-A (forma, com as cotas b1 | b,2º | b2, bf, h,laje e e,laje) e SEÇÃO A-A - ARMADURA"
+        },
+        {
+          "nome": "faixas",
+          "caixa": [
+            0,
+            1180,
+            900,
+            1520
+          ],
+          "legenda": "ARMADURAS EM ELEVAÇÃO: estribos e as faixas (com a nervura estreita, a faixa do estribo da nervura numa linha própria)"
+        }
+      ]
     },
     {
       "nome": "nervura_30_dentes",
-      "legenda": "Peça 50 × 70 com dentes Gerber, b,2ºestágio = 30 (centrada no topo), h,laje = 16, e,laje = 6, b1 = 30, b2 vazio (pela norma, 0,10·a): a nervura assenta no meio do topo e os estribos do dente e da alma sobem até o topo do 2º estágio.",
+      "legenda": "Peça 50 × 70 com dentes Gerber, b,2ºestágio = 30 (centrada no topo, mais estreita que o estribo da peça, 45), h,laje = 16, e,laje = 6, b1 = 30, b2 vazio (pela norma, 0,10·a): os estribos da alma e do dente ficam na peça e o estribo da nervura sobe até o topo do 2º estágio.",
       "valores": {
         "Nome": "VN2",
         "B": "50",
@@ -35,7 +98,70 @@
         "SegEstagioBNervura": "30",
         "SegEstagioMesaE": "30",
         "Longitudinais": "Inferior|5|16|1|0|0||;Pele|2|10|1|0|0||"
-      }
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1100,
+            30,
+            1900,
+            300
+          ],
+          "legenda": "SEÇÃO A-A (forma, com as cotas b1 | b,2º | b2, bf, h,laje e e,laje) e SEÇÃO A-A - ARMADURA"
+        },
+        {
+          "nome": "faixas",
+          "caixa": [
+            0,
+            1180,
+            900,
+            1520
+          ],
+          "legenda": "ARMADURAS EM ELEVAÇÃO: estribos e as faixas (com a nervura estreita, a faixa do estribo da nervura numa linha própria)"
+        }
+      ]
+    },
+    {
+      "nome": "aba_mesa_um_lado",
+      "legenda": "Aba de laje à direita (L) com h,laje = 15, e,laje = 5 e as mesas vazias: a mesa automática fica só do lado da laje (a direita), mesmo com h,laje > 0 (D70, 03/12/2026); a nervura com a largura do topo (25) deixa o estribo da peça subir.",
+      "valores": {
+        "Nome": "VN4",
+        "B": "25",
+        "H": "60",
+        "L": "600",
+        "ExtE": "Reta",
+        "ExtD": "Reta",
+        "Aba": "Direita (L)",
+        "AbaLargura": "15",
+        "AbaAltura": "20",
+        "SegEstagio": "Sim",
+        "SegEstagioCapa": "5",
+        "SegEstagioHLaje": "15",
+        "Longitudinais": "Inferior|3|16|1|0|0||;Pele|2|10|1|0|0||"
+      },
+      "recortes": [
+        {
+          "nome": "secoes",
+          "caixa": [
+            1100,
+            30,
+            1900,
+            300
+          ],
+          "legenda": "SEÇÃO A-A (forma, com as cotas b1 | b,2º | b2, bf, h,laje e e,laje) e SEÇÃO A-A - ARMADURA"
+        },
+        {
+          "nome": "faixas",
+          "caixa": [
+            0,
+            1180,
+            900,
+            1520
+          ],
+          "legenda": "ARMADURAS EM ELEVAÇÃO: estribos e as faixas (com a nervura estreita, a faixa do estribo da nervura numa linha própria)"
+        }
+      ]
     }
   ]
 }
