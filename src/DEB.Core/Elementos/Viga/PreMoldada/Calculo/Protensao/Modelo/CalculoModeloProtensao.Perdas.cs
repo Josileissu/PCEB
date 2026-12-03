@@ -16,7 +16,7 @@ internal sealed partial class CalculoModeloProtensao
     private double[] P0, Pe0, PInf, PeInf, Pi, eRes;
     private double ApTot, apj, ap28;
     // hiperestáticos da protensão (kN·cm, kN)
-    private double[] Mh0, Mhi, Vhi;
+    private double[] Mhi, Vhi;
 
     private void ForcasEPerdas()
     {
@@ -37,7 +37,7 @@ internal sealed partial class CalculoModeloProtensao
         {
             // encurtamento elástico (9.6.3.3.2.1), por grupo: Δσg = αp·σc,g, com σc,g na altura do grupo pela força de TODOS os grupos
             // depois das perdas deles e pelo peso próprio
-            var dsg = PerdasProtensao.EncurtamentoElastico(Enumerable.Range(0, ng).Select(g => Af[g][i]).ToArray(), sig1, ey, A, I, apj, Mg1Ato[i]);
+            var dsg = PerdasProtensao.EncurtamentoElastico(Enumerable.Range(0, ng).Select(g => Af[g][i]).ToArray(), sig1, ey, A, I, apj, Mg1[i]);
             double p0 = 0, pe0 = 0;
             for (int g = 0; g < ng; g++)
             {
@@ -56,7 +56,7 @@ internal sealed partial class CalculoModeloProtensao
             double pinf = 0, peinf = 0;
             for (int g = 0; g < ng; g++)
             {
-                double sc = p0 / A + pe0 * ey[g] / I - Mg1Ato[i] * ey[g] / I;   // compressão +
+                double sc = p0 / A + pe0 * ey[g] / I - Mg1[i] * ey[g] / I;   // compressão +
                 double psiInf = Math.Max(0, 2.5 * TabelasProtensao.Psi1000(sP0[g][i] / fptk, ep.RelaxacaoBaixa) / 100 - gs[g].PsiTj);
                 (dRet[g][i], dFlu[g][i], dRel[g][i]) =
                     PerdasProtensao.Progressivas(sP0[g][i], sc, c.EcsPorMil / 1000, c.PhiF, psiInf, ap28, eta, rhop, Ep);
@@ -79,11 +79,16 @@ internal sealed partial class CalculoModeloProtensao
         m.Pi = Pi.ToArray(); m.P0 = P0.ToArray(); m.PInf = PInf.ToArray(); m.Excentricidade = eRes;
     }
 
-    /// <summary>Hiperestáticos da protensão (ligação semirrígida): curvatura imposta −P·e no vão, molas pelo αR (11.3.3.5).</summary>
+    /// <summary>
+    /// Hiperestático da protensão na ligação semirrígida (11.3.3.5), pela sequência de construção (D69): a protensão é aplicada na pista,
+    /// com a peça isostática, e a ligação só passa a existir na obra — a força que já estava na peça não gera hiperestático. O que a
+    /// ligação restringe é a curvatura imposta DEPOIS dela: a variação de P·e pelas perdas progressivas, ΔP·e = P∞·e − P0·e (todas
+    /// elas contadas depois da ligação), com as molas pelo αR.
+    /// </summary>
     private void Hiperestaticos()
     {
-        (Mh0, _) = HiperestaticoProtensao.Calcular(x, Pe0, xa, xb, sol.AlfaRE, sol.AlfaRD);
-        (Mhi, Vhi) = HiperestaticoProtensao.Calcular(x, PeInf, xa, xb, sol.AlfaRE, sol.AlfaRD);
-        m.Mh0 = Mh0.Select(q => q / 100).ToArray(); m.MhInf = Mhi.Select(q => q / 100).ToArray();
+        var dPe = Enumerable.Range(0, n).Select(i => PeInf[i] - Pe0[i]).ToArray();
+        (Mhi, Vhi) = HiperestaticoProtensao.Calcular(x, dPe, xa, xb, sol.AlfaRE, sol.AlfaRD);
+        m.MhInf = Mhi.Select(q => q / 100).ToArray();
     }
 }

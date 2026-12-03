@@ -286,12 +286,13 @@ public class VigaProtensaoCalculoTests
     [Fact]
     public void SemirrigidoCriaHiperestaticoDaProtensao()
     {
-        // engaste perfeito nas duas pontas com protensão simétrica: o hiperestático no vão é a média de P·e (rotação total nula)
+        // engaste perfeito nas duas pontas com protensão simétrica: o hiperestático no vão é a média do P·e imposto depois da ligação
+        // (rotação total nula) — a variação pelas perdas progressivas, (P∞ − P0)·e (D69)
         var v = Viga(UmaFiada);
         var ent = new EntradaAnaliseViga { Rotulado = false, Semirrigido = true, AlfaRE = 1, AlfaRD = 1, ApoioE = 0, ApoioD = 0, VigaCP = 10, VigaSC = 8 };
         var r = Rodar(v, ent);
         var m = r.Modelos.Single(); var S = r.Secao;
-        var pe = m.X.Select((x, i) => m.PInf[i] * m.Excentricidade[i]).ToArray();
+        var pe = m.X.Select((x, i) => (m.PInf[i] - m.P0[i]) * m.Excentricidade[i]).ToArray();
         double media = 0; for (int i = 1; i < m.X.Length; i++) media += 0.5 * (pe[i] + pe[i - 1]) * (m.X[i] - m.X[i - 1]);
         media /= 1000;
         Assert.Equal(media / 100, m.MhInf[m.IMeio], 1);

@@ -104,8 +104,7 @@ public sealed class ProtensaoModelo
     public double[] P0 { get; set; }
     public double[] PInf { get; set; }
     public double[] Excentricidade { get; set; }
-    /// <summary>Momentos hiperestáticos da protensão (kN·m) com P0 e P∞ (zero no rotulado).</summary>
-    public double[] Mh0 { get; set; }
+    /// <summary>Momento hiperestático da protensão (kN·m) depois da ligação: o da variação de P·e pelas perdas progressivas (zero no rotulado).</summary>
     public double[] MhInf { get; set; }
     public Dictionary<CombinacaoProtensao, TensoesFibras> Tensoes { get; } = new Dictionary<CombinacaoProtensao, TensoesFibras>();
     /// <summary>ELU de flexão (kN·m): solicitante positivo e negativo (envoltória) e resistentes.</summary>

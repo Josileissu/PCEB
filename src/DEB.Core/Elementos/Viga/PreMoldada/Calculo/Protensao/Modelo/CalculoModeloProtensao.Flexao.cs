@@ -126,7 +126,7 @@ internal sealed partial class CalculoModeloProtensao
         return (o, objs);
     }
 
-    private double MsdCons(int i) => ep.GamaGConstrucao * (Mg1[i] + MgL[i]) + ep.GamaQConstrucao * Mqc[i] + Math.Max(1.2 * Mh0[i], 0.9 * Mh0[i]);
+    private double MsdCons(int i) => ep.GamaGConstrucao * (Mg1[i] + MgL[i]) + ep.GamaQConstrucao * Mqc[i];   // antes da ligação: sem hiperestático (D69)
 
     private void FlexaoElu()
     {

@@ -89,16 +89,12 @@ public sealed class SolicitacoesProtensao
     public Func<double, int, EsforcosProtensao> Em { get; set; }
     /// <summary>Largura de influência da laje (cm; 0 = desconhecida): mesa colaborante da capa e carga de construção.</summary>
     public double LarguraInfluencia { get; set; }
-    /// <summary>
-    /// Momento do peso próprio da peça ainda isostática (kN·cm), sobre os mesmos apoios: é o que vale no ato da protensão, quando
-    /// a ligação ainda não existe. Nulo = o Mg1 de <see cref="Em"/> já é o isostático (modelo rotulado, viga biapoiada).
-    /// </summary>
-    public Func<double, double> Mg1Isostatico { get; set; }
 
     /// <summary>
     /// Esforços de um modelo da análise da viga (AnaliseViga): o caso PP (viga + laje, ambas uniformes) é repartido entre g1 (peso
     /// próprio) e gL (PP da laje) na proporção das cargas; CP vai para g2 e SC para q; a carga de construção é o PP na escala
-    /// qc/PP (mesma estrutura, mesma distribuição).
+    /// qc/PP (mesma estrutura, mesma distribuição). Na ligação semirrígida o caso PP entra isostático (a peça, a laje e a concretagem
+    /// da capa carregam a viga antes de a ligação existir, D69); a ligação só aparece em CP e SC.
     /// </summary>
     public static SolicitacoesProtensao DaAnalise(ResultadoAnaliseViga r, ModeloAnaliseViga m, double cargaConstrucaoKNm2)
     {
@@ -106,17 +102,16 @@ public sealed class SolicitacoesProtensao
         double f1 = ppTot > 0 ? r.PPViga / ppTot : 1, fL = ppTot > 0 ? (ppTot - r.PPViga) / ppTot : 0;
         double qcLin = cargaConstrucaoKNm2 * li / 100;   // kN/m
         double fc = ppTot > 0 ? qcLin / ppTot : 0;
-        var pp = Ordenar(m.Casos[CasoViga.PP]); var cp = Ordenar(m.Casos[CasoViga.CP]); var sc = Ordenar(m.Casos[CasoViga.SC]);
-        // no ato a peça está sozinha na pista: o peso próprio sem a restrição da ligação (só muda no modelo com αR > 0)
-        var iso = m.AlfaRE > 0 || m.AlfaRD > 0 ? new EstaticaViga(r.L, r.ApoioE, r.L - r.ApoioD, r.PPViga / 100) : null;
+        var pp = Ordenar(m.PPIsostatico ?? m.Casos[CasoViga.PP]); var cp = Ordenar(m.Casos[CasoViga.CP]); var sc = Ordenar(m.Casos[CasoViga.SC]);
         return new SolicitacoesProtensao
         {
-            Mg1Isostatico = iso != null ? iso.M : (Func<double, double>)null,
             Nome = m.Nome, Xa = r.ApoioE, Xb = r.L - r.ApoioD, AlfaRE = m.AlfaRE, AlfaRD = m.AlfaRD, LarguraInfluencia = li,
             Em = (x, lado) =>
             {
                 double xl = lado < 0 ? x - 2e-3 : lado > 0 ? x + 2e-3 : x;
-                double mpp = Interp(pp, x, p => p.M) * 100, mcp = Interp(cp, x, p => p.M) * 100, msc = Interp(sc, x, p => p.M) * 100;
+                // no eixo do apoio esquerdo o diagrama salta (momento da ligação): vale o lado do vão, como no apoio direito
+                double xm = m.AlfaRE > 0 && lado >= 0 && Math.Abs(x - r.ApoioE) < 1e-6 ? x + 2e-3 : x;
+                double mpp = Interp(pp, x, p => p.M) * 100, mcp = Interp(cp, xm, p => p.M) * 100, msc = Interp(sc, xm, p => p.M) * 100;
                 double vpp = Interp(pp, xl, p => p.V), vcp = Interp(cp, xl, p => p.V), vsc = Interp(sc, xl, p => p.V);
                 return new EsforcosProtensao(f1 * mpp, fL * mpp, mcp, msc, fc * mpp, f1 * vpp, fL * vpp, vcp, vsc);
             },

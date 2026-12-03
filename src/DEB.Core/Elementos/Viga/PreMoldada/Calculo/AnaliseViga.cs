@@ -114,6 +114,11 @@ public sealed class ModeloAnaliseViga
     public double RsecE { get; set; }
     public double RsecD { get; set; }
     public Dictionary<CasoViga, List<PontoDiagrama>> Casos { get; } = new Dictionary<CasoViga, List<PontoDiagrama>>();
+    /// <summary>
+    /// O caso PP com a viga ainda isostática (sem as molas), nas mesmas estações: é o que a peça protendida recebe antes de a ligação
+    /// existir (D69). Nulo no modelo rotulado, em que o PP de <see cref="Casos"/> já é esse.
+    /// </summary>
+    public List<PontoDiagrama> PPIsostatico { get; set; }
     /// <summary>Reações verticais características por caso (kN): esquerda e direita.</summary>
     public Dictionary<CasoViga, (double E, double D)> Reacoes { get; } = new Dictionary<CasoViga, (double, double)>();
     /// <summary>ELU, combinação normal: γg·(PP + CP) + γq·SC.</summary>
@@ -469,6 +474,12 @@ public static class AnaliseViga
             var fl = Resolver(null, est, xa, xb, kE, kD, matEls, r, pontuais, sec, ppBarras, ent.LajePP.Linear);
             foreach (var c in esf.Keys)
                 mod.Casos[c] = esf[c].Select((p, i) => new PontoDiagrama(p.X, p.M, p.V, fl[c][i].Flecha)).ToList();
+            if (kE > 0 || kD > 0)
+            {
+                var iso = Resolver(null, est, xa, xb, 0, 0, matSec, r, pontuais, sec, ppBarras, ent.LajePP.Linear)[CasoViga.PP];
+                var isoFl = Resolver(null, est, xa, xb, 0, 0, matEls, r, pontuais, sec, ppBarras, ent.LajePP.Linear)[CasoViga.PP];
+                mod.PPIsostatico = iso.Select((p, i) => new PontoDiagrama(p.X, p.M, p.V, isoFl[i].Flecha)).ToList();
+            }
             for (int i = 0; i < mod.Casos[CasoViga.PP].Count; i++)
             {
                 PontoDiagrama P(CasoViga c) => mod.Casos[c][i];
