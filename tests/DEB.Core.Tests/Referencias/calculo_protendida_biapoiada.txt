@@ -753,10 +753,10 @@ r.Memoria[3].Linhas.Count = 6
 r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[4].Linhas[0] = d = 66,4 cm; αv2 = 1 − fck/250 = 0,840; VRd2 = 0,27·αv2·fcd·b·d = 1290,2 kN; Vd,máx = 159,0 kN (Vd/VRd2 = 0,12).
 r.Memoria[4].Linhas[1] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,754·30·66,4/10 = 209,6 kN (flexão simples, 17.4.2.2 b).
-r.Memoria[4].Linhas[2] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % → 4,21 cm²/m.
+r.Memoria[4].Linhas[2] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % × bw,méd 30,0 cm (a largura média da alma ao longo de d, 17.4.1.1.1) → 4,21 cm²/m.
 r.Memoria[4].Linhas[3] = Na ponta que governa (esquerda), passo a passo:
 r.Memoria[4].Linhas[4] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 159,0 − 209,6)/(0,9 × 66,4 × 435/10) × 100 = 0,00 cm²/m (Vd ≤ Vc: o concreto resiste sozinho);
-r.Memoria[4].Linhas[5] =   → cortante = 0,00 cm²/m; mínimo ρsw·bw = 4,21 cm²/m (17.4.1.1.1) → vale o maior: 4,21 cm²/m;
+r.Memoria[4].Linhas[5] =   → cortante = 0,00 cm²/m; mínimo ρsw·bw,méd = 4,21 cm²/m (17.4.1.1.1) → vale o maior: 4,21 cm²/m;
 r.Memoria[4].Linhas[6] =   → Asw/s,nec na ponta = 4,21 cm²/m.
 r.Memoria[4].Linhas[7] = Na ponta: Asw/s,nec = 4,21 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,312/10 × 100 = 6,23 cm²/m ≥ 4,21).
 r.Memoria[4].Linhas[8] = No vão: ø6,3 c/12,5 (2 ramos = 4,99 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).

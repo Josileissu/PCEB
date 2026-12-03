@@ -163,8 +163,9 @@ internal sealed class ContextoCalculoViga
     public double AlturaUtilPeca { get; set; }
     public double AlturaUtil { get; set; }
     public double Alfav2 { get; set; }
-    /// <summary>Asw/s mínimo (cm²/cm).</summary>
+    /// <summary>Asw/s mínimo (cm²/cm) e a largura dele, a média da alma ao longo de d (cm; 17.4.1.1.1).</summary>
     public double AswMinimo { get; set; }
+    public double BwMinimo { get; set; }
     public int RamosPonta { get; set; }
     public int RamosVao { get; set; }
     /// <summary>

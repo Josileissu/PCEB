@@ -610,12 +610,12 @@ r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[4].Linhas[0] = d = 154,3 cm; αv2 = 1 − fck/250 = 0,880; VRd2 = 0,27·αv2·fcd·b·d = 1492,4 kN; Vd,máx = 348,5 kN (Vd/VRd2 = 0,23).
 r.Memoria[4].Linhas[1] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,448·19·154,3/10 = 254,7 kN (flexão simples, 17.4.2.2 b).
 r.Memoria[4].Linhas[2] = 2º estágio: d = d da peça 144,3 + capa 10 = 154,3 cm com todas as cargas. Fase transitória (capa fresca, peça sozinha): g = PP 7,79 + capa 0,48 + laje 25,00 = 33,27 kN/m → Vd = 140,2 kN; d = 144,3 cm, VRd2 = 1395,6 kN, Vc = 238,2 kN, Asw/s = 10,45 cm²/m na ponta. Os estribos atendem às duas fases.
-r.Memoria[4].Linhas[3] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,116 % → 2,20 cm²/m.
+r.Memoria[4].Linhas[3] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,116 % × bw,méd 19,0 cm (a largura média da alma ao longo de d, 17.4.1.1.1) → 2,20 cm²/m.
 r.Memoria[4].Linhas[4] = Suspensão da carga da aba no trecho dela (18.3.6): Fd = 92,3 kN/m ÷ fywd = 2,12 cm²/m, somada aos estribos da alma (a favor da segurança: sem contar o ramo do estribo da aba na face oposta).
 r.Memoria[4].Linhas[5] = Na ponta que governa (direita, fase final com a capa), passo a passo:
 r.Memoria[4].Linhas[6] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 348,5 − 254,7)/(0,9 × 154,3 × 435/10) × 100 = 1,55 cm²/m;
 r.Memoria[4].Linhas[7] =   → torção: 2 ramos × A90/s = 2 × 4,16 = 8,33 cm²/m (A90 do passo 10, por ramo);
-r.Memoria[4].Linhas[8] =   → cortante + torção = 9,88 cm²/m; mínimo ρsw·bw = 2,20 cm²/m (17.4.1.1.1) → vale o maior: 9,88 cm²/m;
+r.Memoria[4].Linhas[8] =   → cortante + torção = 9,88 cm²/m; mínimo ρsw·bw,méd = 2,20 cm²/m (17.4.1.1.1) → vale o maior: 9,88 cm²/m;
 r.Memoria[4].Linhas[9] =   → + suspensão da aba (18.3.6), somada fora do mínimo: 9,88 + 2,12 = 12,01 cm²/m;
 r.Memoria[4].Linhas[10] =   → Asw/s,nec na ponta = 12,01 cm²/m (o maior entre a fase final, 12,01, e a transitória, 10,45).
 r.Memoria[4].Linhas[11] = Na ponta: Asw/s,nec = 12,01 cm²/m → ø8 c/7,5 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,503/7,5 × 100 = 13,40 cm²/m ≥ 12,01).

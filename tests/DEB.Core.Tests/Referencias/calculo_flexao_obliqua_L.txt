@@ -760,10 +760,10 @@ r.Memoria[4].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[5].Linhas[0] = bw = 25,0 cm: a menor largura do polígono entre a linha neutra (x = 6,7 cm do topo) e a armadura tracionada.
 r.Memoria[5].Linhas[1] = d = 56,1 cm; αv2 = 1 − fck/250 = 0,860; VRd2 = 0,27·αv2·fcd·b·d = 813,7 kN; Vd,máx = 106,7 kN (Vd/VRd2 = 0,13).
 r.Memoria[5].Linhas[2] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,605·25·56,1/10 = 135,0 kN (flexão simples, 17.4.2.2 b).
-r.Memoria[5].Linhas[3] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,128 % → 3,21 cm²/m.
+r.Memoria[5].Linhas[3] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,128 % × bw,méd 25,0 cm (a largura média da alma ao longo de d, 17.4.1.1.1) → 3,21 cm²/m.
 r.Memoria[5].Linhas[4] = Na ponta que governa (esquerda), passo a passo:
 r.Memoria[5].Linhas[5] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 106,7 − 135,0)/(0,9 × 56,1 × 435/10) × 100 = 0,00 cm²/m (Vd ≤ Vc: o concreto resiste sozinho);
-r.Memoria[5].Linhas[6] =   → cortante = 0,00 cm²/m; mínimo ρsw·bw = 3,21 cm²/m (17.4.1.1.1) → vale o maior: 3,21 cm²/m;
+r.Memoria[5].Linhas[6] =   → cortante = 0,00 cm²/m; mínimo ρsw·bw,méd = 3,21 cm²/m (17.4.1.1.1) → vale o maior: 3,21 cm²/m;
 r.Memoria[5].Linhas[7] =   → Asw/s,nec na ponta = 3,21 cm²/m.
 r.Memoria[5].Linhas[8] = Na ponta: Asw/s,nec = 3,21 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,312/10 × 100 = 6,23 cm²/m ≥ 3,21).
 r.Memoria[5].Linhas[9] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).

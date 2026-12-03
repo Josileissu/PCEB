@@ -1149,12 +1149,12 @@ r.Memoria[3].Linhas.Count = 3
 r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[4].Linhas[0] = d = 35,9 cm; αv2 = 1 − fck/250 = 0,840; VRd2 = 0,27·αv2·fcd·b·d = 325,4 kN; Vd,máx = 328,8 kN (Vd/VRd2 = 1,01).
 r.Memoria[4].Linhas[1] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,754·14·35,9/10 = 52,9 kN (flexão simples, 17.4.2.2 b).
-r.Memoria[4].Linhas[2] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % → 1,96 cm²/m.
+r.Memoria[4].Linhas[2] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % × bw,méd 14,0 cm (a largura média da alma ao longo de d, 17.4.1.1.1) → 1,96 cm²/m.
 r.Memoria[4].Linhas[3] = Suspensão da carga da aba no trecho dela (18.3.6): Fd = 113,4 kN/m ÷ fywd = 2,61 cm²/m, somada aos estribos da alma (a favor da segurança: sem contar o ramo do estribo da aba na face oposta).
 r.Memoria[4].Linhas[4] = Na ponta que governa (direita), passo a passo:
 r.Memoria[4].Linhas[5] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 328,8 − 52,9)/(0,9 × 35,9 × 435/10) × 100 = 19,66 cm²/m;
 r.Memoria[4].Linhas[6] =   → torção: 2 ramos × A90/s = 2 × 29,96 = 59,93 cm²/m (A90 do passo 10, por ramo);
-r.Memoria[4].Linhas[7] =   → cortante + torção = 79,59 cm²/m; mínimo ρsw·bw = 1,96 cm²/m (17.4.1.1.1) → vale o maior: 79,59 cm²/m;
+r.Memoria[4].Linhas[7] =   → cortante + torção = 79,59 cm²/m; mínimo ρsw·bw,méd = 1,96 cm²/m (17.4.1.1.1) → vale o maior: 79,59 cm²/m;
 r.Memoria[4].Linhas[8] =   → + suspensão da aba (18.3.6), somada fora do mínimo: 79,59 + 2,61 = 82,20 cm²/m;
 r.Memoria[4].Linhas[9] =   → Asw/s,nec na ponta = 82,20 cm²/m.
 r.Memoria[4].Linhas[10] = Na ponta: Asw/s,nec = 82,20 cm²/m → ø12,5 c/2,5 (2 ramos: As,sw = 2·A(ø)/s = 2 × 1,227/2,5 × 100 = 98,17 cm²/m ≥ 82,20).

@@ -398,12 +398,12 @@ r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[4].Linhas[0] = bw = 12,0 cm: a menor largura do polígono entre a linha neutra (x = 2,6 cm do topo) e a armadura tracionada.
 r.Memoria[4].Linhas[1] = d = 136,1 cm; αv2 = 1 − fck/250 = 0,840; VRd2 = 0,27·αv2·fcd·b·d = 1058,1 kN; Vd,máx = 91,2 kN (Vd/VRd2 = 0,09).
 r.Memoria[4].Linhas[2] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,754·12·136,1/10 = 171,9 kN (flexão simples, 17.4.2.2 b).
-r.Memoria[4].Linhas[3] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % → 1,68 cm²/m.
+r.Memoria[4].Linhas[3] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % × bw,méd 12,2 cm (a largura média da alma ao longo de d, 17.4.1.1.1) → 1,71 cm²/m.
 r.Memoria[4].Linhas[4] = Na ponta que governa (esquerda), passo a passo:
 r.Memoria[4].Linhas[5] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 91,2 − 171,9)/(0,9 × 136,1 × 435/10) × 100 = 0,00 cm²/m (Vd ≤ Vc: o concreto resiste sozinho);
-r.Memoria[4].Linhas[6] =   → cortante = 0,00 cm²/m; mínimo ρsw·bw = 1,68 cm²/m (17.4.1.1.1) → vale o maior: 1,68 cm²/m;
-r.Memoria[4].Linhas[7] =   → Asw/s,nec na ponta = 1,68 cm²/m.
-r.Memoria[4].Linhas[8] = Na ponta: Asw/s,nec = 1,68 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,312/10 × 100 = 6,23 cm²/m ≥ 1,68).
+r.Memoria[4].Linhas[6] =   → cortante = 0,00 cm²/m; mínimo ρsw·bw,méd = 1,71 cm²/m (17.4.1.1.1) → vale o maior: 1,71 cm²/m;
+r.Memoria[4].Linhas[7] =   → Asw/s,nec na ponta = 1,71 cm²/m.
+r.Memoria[4].Linhas[8] = Na ponta: Asw/s,nec = 1,71 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,312/10 × 100 = 6,23 cm²/m ≥ 1,71).
 r.Memoria[4].Linhas[9] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).
 r.Memoria[4].Linhas[10] = O padrão do escritório é o mínimo: espaçamentos até 10 (pontas) e 15 cm (vão), bitola a partir de ø6,3.
 r.Memoria[4].Linhas[11] = VRd3 = Vc + Vsw: pontas 503,8 kN, vão 393,2 kN. Decalagem do diagrama de Md: aℓ = 136,1 cm (17.4.2.2 c).
@@ -654,8 +654,8 @@ r.Verificacoes[5].Codigo = K6
 r.Verificacoes[5].Descricao = Estribos nas pontas (Asw/s)
 r.Verificacoes[5].Dica = 
 r.Verificacoes[5].Grupo = Cálculo — Cisalhamento
-r.Verificacoes[5].Limite = ≥ 1,68 cm²/m
-r.Verificacoes[5].Mensagem = OK (K6): Estribos nas pontas (Asw/s): 6,23 cm²/m (limite ≥ 1,68 cm²/m) (NBR 6118, 17.4.2.2).
+r.Verificacoes[5].Limite = ≥ 1,71 cm²/m
+r.Verificacoes[5].Mensagem = OK (K6): Estribos nas pontas (Asw/s): 6,23 cm²/m (limite ≥ 1,71 cm²/m) (NBR 6118, 17.4.2.2).
 r.Verificacoes[5].Referencia = NBR 6118, 17.4.2.2
 r.Verificacoes[5].Ressalva = 
 r.Verificacoes[5].Selo = OK

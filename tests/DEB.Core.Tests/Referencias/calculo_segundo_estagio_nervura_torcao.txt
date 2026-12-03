@@ -1161,14 +1161,14 @@ r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[4].Linhas[0] = d = 81,1 cm; αv2 = 1 − fck/250 = 0,840; VRd2 = 0,27·αv2·fcd·b·d = 2101,3 kN; Vd,máx = 114,2 kN (Vd/VRd2 = 0,05).
 r.Memoria[4].Linhas[1] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,754·40·81,1/10 = 341,4 kN (flexão simples, 17.4.2.2 b).
 r.Memoria[4].Linhas[2] = 2º estágio: d = d da peça 56,1 + capa 25 = 81,1 cm com todas as cargas (cortante pela seção inteira: d com o 2º estágio todo, h,laje 20 + e,laje 5 cm). Fase transitória (capa fresca, peça sozinha): g = PP 6,75 + capa 1,88 + laje 0,00 = 8,63 kN/m → Vd = 34,4 kN; d = 56,1 cm, VRd2 = 1453,3 kN, Vc = 236,1 kN, Asw/s = 6,28 cm²/m na ponta. Os estribos atendem às duas fases.
-r.Memoria[4].Linhas[3] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % → 5,61 cm²/m.
+r.Memoria[4].Linhas[3] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % × bw,méd 40,0 cm (a largura média da alma ao longo de d, 17.4.1.1.1) → 5,61 cm²/m.
 r.Memoria[4].Linhas[4] = Suspensão da carga da aba no trecho dela (18.3.6): Fd = 29,1 kN/m ÷ fywd = 0,67 cm²/m, somada aos estribos da alma (a favor da segurança: sem contar o ramo do estribo da aba na face oposta).
 r.Memoria[4].Linhas[5] = Estribo da nervura: b,2ºestágio = 30 cm < b − 2·cobrimento = 35 cm — o estribo da peça não cabe na nervura: fecha no topo da peça (h − cobrimento), e a nervura leva estribo próprio, fechado, 25 × 80 cm (medidas externas), do fundo da peça ao topo do 2º estágio, por dentro do estribo da peça, com bitola própria øn = 8 e espaçamento próprio sn = 12,5 cm (2 ramos por posição).
 r.Memoria[4].Linhas[6] = Onde cada estribo conta: na fase final (seção composta, d com o 2º estágio inteiro) o estribo da nervura fecha em volta das barras de baixo (banzo tracionado) e da mesa (banzo comprimido) — ancorado nos dois banzos da treliça, os 2 ramos dele somam aos 2 da peça: Asw/s = 2·A(ø)/s + 2·A(øn)/sn. Na fase transitória (peça sozinha, capa fresca) a parte de cima dele ainda está fora do concreto e ele não fecha no banzo comprimido da peça: conta só o estribo da peça, 2·A(ø)/s.
 r.Memoria[4].Linhas[7] = Na ponta que governa (esquerda, fase final com a capa), passo a passo:
 r.Memoria[4].Linhas[8] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 114,2 − 341,4)/(0,9 × 81,1 × 435/10) × 100 = 0,00 cm²/m (Vd ≤ Vc: o concreto resiste sozinho);
 r.Memoria[4].Linhas[9] =   → torção: 2 ramos × A90/s = 2 × 1,95 = 3,90 cm²/m (A90 do passo 10, por ramo);
-r.Memoria[4].Linhas[10] =   → cortante + torção = 3,90 cm²/m; mínimo ρsw·bw = 5,61 cm²/m (17.4.1.1.1) → vale o maior: 5,61 cm²/m;
+r.Memoria[4].Linhas[10] =   → cortante + torção = 3,90 cm²/m; mínimo ρsw·bw,méd = 5,61 cm²/m (17.4.1.1.1) → vale o maior: 5,61 cm²/m;
 r.Memoria[4].Linhas[11] =   → + suspensão da aba (18.3.6), somada fora do mínimo: 5,61 + 0,67 = 6,28 cm²/m;
 r.Memoria[4].Linhas[12] =   → Asw/s,nec na ponta = 6,28 cm²/m (o maior entre a fase final, 6,28, e a transitória, 6,28).
 r.Memoria[4].Linhas[13] = Na ponta: fase final Asw/s = 6,28 cm²/m; fase transitória 6,28 cm²/m → ø6,3 c/7,5 e a nervura ø8 c/12,5: peça + nervura 2·A(ø)/s + 2·A(øn)/sn = 16,36 cm²/m; só a peça 2·A(ø)/s = 8,31 cm²/m.

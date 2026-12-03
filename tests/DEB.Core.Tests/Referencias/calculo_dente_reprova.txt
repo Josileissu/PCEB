@@ -747,10 +747,10 @@ r.Memoria[3].Linhas.Count = 3
 r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[4].Linhas[0] = d = 70,9 cm; αv2 = 1 − fck/250 = 0,840; VRd2 = 0,27·αv2·fcd·b·d = 918,5 kN; Vd,máx = 538,6 kN (Vd/VRd2 = 0,59).
 r.Memoria[4].Linhas[1] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,754·20·70,9/10 = 149,2 kN (flexão simples, 17.4.2.2 b).
-r.Memoria[4].Linhas[2] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % → 2,81 cm²/m.
+r.Memoria[4].Linhas[2] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % × bw,méd 20,0 cm (a largura média da alma ao longo de d, 17.4.1.1.1) → 2,81 cm²/m.
 r.Memoria[4].Linhas[3] = Na ponta que governa (esquerda), passo a passo:
 r.Memoria[4].Linhas[4] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 538,6 − 149,2)/(0,9 × 70,9 × 435/10) × 100 = 14,04 cm²/m;
-r.Memoria[4].Linhas[5] =   → cortante = 14,04 cm²/m; mínimo ρsw·bw = 2,81 cm²/m (17.4.1.1.1) → vale o maior: 14,04 cm²/m;
+r.Memoria[4].Linhas[5] =   → cortante = 14,04 cm²/m; mínimo ρsw·bw,méd = 2,81 cm²/m (17.4.1.1.1) → vale o maior: 14,04 cm²/m;
 r.Memoria[4].Linhas[6] =   → Asw/s,nec na ponta = 14,04 cm²/m.
 r.Memoria[4].Linhas[7] = Na ponta: Asw/s,nec = 14,04 cm²/m → ø10 c/10 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,785/10 × 100 = 15,71 cm²/m ≥ 14,04).
 r.Memoria[4].Linhas[8] = No vão: ø10 c/15 (2 ramos = 10,47 cm²/m); s,máx = 0,6d ≤ 30 cm = 30 cm (18.3.3.2); zona das pontas: 100 cm a partir da face do dente (ou da ponta).

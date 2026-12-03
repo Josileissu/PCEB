@@ -85,7 +85,10 @@ internal static class PassoCisalhamento
     private static void ArmaduraMinimaERamos(ContextoCalculoViga c)
     {
         var r = c.R;
-        c.AswMinimo = Cisalhamento.TaxaMinima(c.Fctm, c.Fywk) * r.Bw;   // ρsw,mín·bw, cm²/cm
+        // ρsw,mín·bw,méd (cm²/cm): a largura média da alma ao longo de d da peça (17.4.1.1.1; D73, decisão do engenheiro de 03/12/2026:
+        // "a largura média"), a mesma função da KP27 (mesas de fora: largura > 1,5 × o bw do cortante, como na protendida); o bw do cortante (VRd2, Vc) continua o menor entre a linha neutra e a armadura
+        c.BwMinimo = Cisalhamento.LarguraMediaDaAlma(c.SecaoPeca.Largura, Math.Max(0, c.H - c.AlturaUtilPeca), c.H, r.Bw);
+        c.AswMinimo = Cisalhamento.TaxaMinima(c.Fctm, c.Fywk) * c.BwMinimo;
         bool poligonalTpl = TemplateVigaPreMoldada.SecaoPoligonalEm(c.V) != null;
         c.RamosPonta = poligonalTpl ? 2 : TemplateVigaPreMoldada.RamosEstribo(c.V, true);
         c.RamosVao = poligonalTpl ? 2 : TemplateVigaPreMoldada.RamosEstribo(c.V, false);
@@ -306,8 +309,8 @@ internal static class PassoCisalhamento
                           $"VRd2 = {N(t.VRd2, "0.0")} kN, Vc = {N(t.Vc, "0.0")} kN, Asw/s = {N(AswTrans(c, t, xa + 1e-6, nRP) * 100, "0.00")} cm²/m na ponta. " +
                           "Os estribos atendem às duas fases.");
         double rhoMin = Cisalhamento.TaxaMinima(c.Fctm, c.Fywk);
-        m5.Linhas.Add($"Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = {N(fywd * 10, "0")} MPa; mínimo ρsw = 0,2·fctm/fywk = {N(rhoMin * 100, "0.000")} % → " +
-                      $"{N(c.AswMinimo * 100, "0.00")} cm²/m.");
+        m5.Linhas.Add($"Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = {N(fywd * 10, "0")} MPa; mínimo ρsw = 0,2·fctm/fywk = {N(rhoMin * 100, "0.000")} % × " +
+                      $"bw,méd {N(c.BwMinimo, "0.0")} cm (a largura média da alma ao longo de d, 17.4.1.1.1) → {N(c.AswMinimo * 100, "0.00")} cm²/m.");
         if (c.FdAbaPorCm > 0)
             m5.Linhas.Add($"Suspensão da carga da aba no trecho dela (18.3.6): Fd = {N(c.FdAbaPorCm * 100, "0.0")} kN/m ÷ fywd = " +
                           $"{N(r.AsSuspAba, "0.00")} cm²/m, " +
@@ -394,7 +397,7 @@ internal static class PassoCisalhamento
             (v <= vc ? " (Vd ≤ Vc: o concreto resiste sozinho)" : "") + ";",
         };
         if (tor > 0) l.Add($"  → torção: {n} ramos × A90/s = {n} × {N(c.As90Em(x) * 100, "0.00")} = {N(tor * 100, "0.00")} cm²/m (A90 do passo 10, por ramo);");
-        l.Add($"  → cortante{(tor > 0 ? " + torção" : "")} = {N(soma * 100, "0.00")} cm²/m; mínimo ρsw·bw = {N(c.AswMinimo * 100, "0.00")} cm²/m (17.4.1.1.1) → vale o maior: {N(base_ * 100, "0.00")} cm²/m;");
+        l.Add($"  → cortante{(tor > 0 ? " + torção" : "")} = {N(soma * 100, "0.00")} cm²/m; mínimo ρsw·bw,méd = {N(c.AswMinimo * 100, "0.00")} cm²/m (17.4.1.1.1) → vale o maior: {N(base_ * 100, "0.00")} cm²/m;");
         if (susp > 0) l.Add($"  → + suspensão da aba (18.3.6), somada fora do mínimo: {N(base_ * 100, "0.00")} + {N(susp * 100, "0.00")} = {N((base_ + susp) * 100, "0.00")} cm²/m;");
         l.Add($"  → Asw/s,nec na ponta = {N(Math.Max(fin, tr) * 100, "0.00")} cm²/m" + (c.Capa > 0 ? $" (o maior entre a fase final, {N(fin * 100, "0.00")}, e a transitória, {N(tr * 100, "0.00")})." : "."));
         return l;

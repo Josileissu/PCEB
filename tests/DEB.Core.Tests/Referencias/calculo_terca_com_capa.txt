@@ -750,12 +750,12 @@ r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[4].Linhas[0] = bw = 5,0 cm: a menor largura do polígono entre a linha neutra (x = 0,0 cm do topo) e a armadura tracionada.
 r.Memoria[4].Linhas[1] = d = 65,9 cm; αv2 = 1 − fck/250 = 0,840; VRd2 = 0,27·αv2·fcd·b·d = 213,4 kN; Vd,máx = 181,4 kN (Vd/VRd2 = 0,85).
 r.Memoria[4].Linhas[2] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,754·5·65,9/10 = 34,7 kN (flexão simples, 17.4.2.2 b).
-r.Memoria[4].Linhas[3] = 2º estágio: d = d da peça 55,9 + capa 10 = 65,9 cm com todas as cargas. Fase transitória (capa fresca, peça sozinha): g = PP 3,00 + capa 0,53 + laje -0,00 = 3,53 kN/m → Vd = 24,1 kN; d = 55,9 cm, VRd2 = 181,0 kN, Vc = 29,4 kN, Asw/s = 0,70 cm²/m na ponta. Os estribos atendem às duas fases.
-r.Memoria[4].Linhas[4] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % → 0,70 cm²/m.
+r.Memoria[4].Linhas[3] = 2º estágio: d = d da peça 55,9 + capa 10 = 65,9 cm com todas as cargas. Fase transitória (capa fresca, peça sozinha): g = PP 3,00 + capa 0,53 + laje -0,00 = 3,53 kN/m → Vd = 24,1 kN; d = 55,9 cm, VRd2 = 181,0 kN, Vc = 29,4 kN, Asw/s = 0,86 cm²/m na ponta. Os estribos atendem às duas fases.
+r.Memoria[4].Linhas[4] = Asw/s = (Vsd − Vc)/(0,9·d·fywd), fywd = 435 MPa; mínimo ρsw = 0,2·fctm/fywk = 0,140 % × bw,méd 6,2 cm (a largura média da alma ao longo de d, 17.4.1.1.1) → 0,86 cm²/m.
 r.Memoria[4].Linhas[5] = Na ponta que governa (direita, fase final com a capa), passo a passo:
 r.Memoria[4].Linhas[6] =   → cortante: Asw,V/s = máx(0; Vd − Vc)/(0,9·d·fywd) = máx(0; 181,4 − 34,7)/(0,9 × 65,9 × 435/10) × 100 = 5,69 cm²/m;
-r.Memoria[4].Linhas[7] =   → cortante = 5,69 cm²/m; mínimo ρsw·bw = 0,70 cm²/m (17.4.1.1.1) → vale o maior: 5,69 cm²/m;
-r.Memoria[4].Linhas[8] =   → Asw/s,nec na ponta = 5,69 cm²/m (o maior entre a fase final, 5,69, e a transitória, 0,70).
+r.Memoria[4].Linhas[7] =   → cortante = 5,69 cm²/m; mínimo ρsw·bw,méd = 0,86 cm²/m (17.4.1.1.1) → vale o maior: 5,69 cm²/m;
+r.Memoria[4].Linhas[8] =   → Asw/s,nec na ponta = 5,69 cm²/m (o maior entre a fase final, 5,69, e a transitória, 0,86).
 r.Memoria[4].Linhas[9] = Na ponta: Asw/s,nec = 5,69 cm²/m → ø6,3 c/10 (2 ramos: As,sw = 2·A(ø)/s = 2 × 0,312/10 × 100 = 6,23 cm²/m ≥ 5,69).
 r.Memoria[4].Linhas[10] = No vão: ø6,3 c/15 (2 ramos = 4,16 cm²/m); s,máx = 0,3d ≤ 20 cm = 19,8 cm (18.3.3.2); zona das pontas: 120 cm a partir da face do dente (ou da ponta).
 r.Memoria[4].Linhas[11] = Com a capa, a interface viga–capa (passo 11) pode apertar o espaçamento dos estribos; o valor final é o do passo 11 e do resumo da armadura.

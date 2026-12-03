@@ -20,6 +20,23 @@ public static class Cisalhamento
     /// <summary>Taxa mínima de estribos: ρsw,mín = 0,2·fctm/fywk (17.4.1.1.1), com fctm em kN/cm² e fywk em MPa.</summary>
     public static double TaxaMinima(double fctm, double fywk) => 0.2 * fctm * 10 / fywk;
 
+    /// <summary>
+    /// Largura da alma para a armadura transversal mínima (17.4.1.1.1: "bw é a largura média da alma, medida ao longo da altura útil da
+    /// seção") — a função ÚNICA da viga armada (K6, K15) e da protendida (KP27), decisão do engenheiro de 03/12/2026 ("a largura média").
+    /// Média de b(z) entre <paramref name="zBase"/> (a armadura tracionada) e <paramref name="zTopo"/> (o topo da peça), cm do fundo, com as
+    /// mesas de fora (largura &gt; 1,5·<paramref name="bMin"/>, a menor largura da alma); sem alma medida, <paramref name="bMin"/>.
+    /// </summary>
+    public static double LarguraMediaDaAlma(Func<double, double> largura, double zBase, double zTopo, double bMin)
+    {
+        double soma = 0; int n = 0;
+        for (int q = 0; q < 40; q++)
+        {
+            double w = largura(zBase + (zTopo - zBase) * (q + 0.5) / 40);
+            if (w > 0 && w <= 1.5 * bMin) { soma += w; n++; }
+        }
+        return n > 0 ? soma / n : bMin;
+    }
+
     /// <summary>Estribos pelo cortante: Asw/s = (Vd − Vc)/(0,9·d·fywd), em cm²/cm (zero se o concreto resiste sozinho).</summary>
     public static double AswPorCortante(double vd, double vc, double d, double fywd) => Math.Max(0, vd - vc) / (0.9 * d * fywd);
 

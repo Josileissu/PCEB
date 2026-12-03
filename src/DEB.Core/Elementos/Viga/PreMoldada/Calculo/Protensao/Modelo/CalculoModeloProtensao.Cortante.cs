@@ -83,13 +83,9 @@ internal sealed partial class CalculoModeloProtensao
         return double.IsInfinity(bmin) ? S.BwMin : bmin;
     }
 
-    /// <summary>17.4.1.1.1: a armadura mínima usa a largura média da alma ao longo de d; as mesas (largura &gt; 1,5·mínima) ficam de fora.</summary>
-    private double LarguraMediaDaAlma(double dd, double bmin)
-    {
-        double sW = 0, yb_ = Math.Max(0, C.H - dd), yt_ = S.H; int nW = 0;
-        for (int q = 0; q < 40; q++) { double w = S.Largura(yb_ + (yt_ - yb_) * (q + 0.5) / 40); if (w > 0 && w <= 1.5 * bmin) { sW += w; nW++; } }
-        return nW > 0 ? sW / nW : bmin;
-    }
+    /// <summary>17.4.1.1.1: a largura média da alma ao longo de d (da armadura tracionada ao topo da peça) — a conta única do K6 e da KP27.</summary>
+    private double LarguraMediaDaAlma(double dd, double bmin) =>
+        Cisalhamento.LarguraMediaDaAlma(y => S.Largura(y), Math.Max(0, C.H - dd), S.H, bmin);
 
     /// <summary>Maior |Vd| na estação i (à esquerda e à direita dela), na envoltória do ELU com o hiperestático da protensão.</summary>
     private double CortanteDeCalculo(int i)
