@@ -71,8 +71,10 @@ public readonly struct EsforcosProtensao
     public double VgL { get; }
     public double Vg2 { get; }
     public double Vq { get; }
-    public EsforcosProtensao(double mg1, double mgL, double mg2, double mq, double mqc, double vg1, double vgL, double vg2, double vq)
-    { Mg1 = mg1; MgL = mgL; Mg2 = mg2; Mq = mq; Mqc = mqc; Vg1 = vg1; VgL = vgL; Vg2 = vg2; Vq = vq; }
+    /// <summary>Cortante da carga de construção (kN; o mapa de cores do cisalhamento na concretagem da capa, D71 de 04/12/2026).</summary>
+    public double Vqc { get; }
+    public EsforcosProtensao(double mg1, double mgL, double mg2, double mq, double mqc, double vg1, double vgL, double vg2, double vq, double vqc = 0)
+    { Mg1 = mg1; MgL = mgL; Mg2 = mg2; Mq = mq; Mqc = mqc; Vg1 = vg1; VgL = vgL; Vg2 = vg2; Vq = vq; Vqc = vqc; }
 }
 
 /// <summary>Esforços de um modelo de ligação (rotulado ou semirrígido) para o cálculo da protensão.</summary>
@@ -113,7 +115,7 @@ public sealed class SolicitacoesProtensao
                 double xm = m.AlfaRE > 0 && lado >= 0 && Math.Abs(x - r.ApoioE) < 1e-6 ? x + 2e-3 : x;
                 double mpp = Interp(pp, x, p => p.M) * 100, mcp = Interp(cp, xm, p => p.M) * 100, msc = Interp(sc, xm, p => p.M) * 100;
                 double vpp = Interp(pp, xl, p => p.V), vcp = Interp(cp, xl, p => p.V), vsc = Interp(sc, xl, p => p.V);
-                return new EsforcosProtensao(f1 * mpp, fL * mpp, mcp, msc, fc * mpp, f1 * vpp, fL * vpp, vcp, vsc);
+                return new EsforcosProtensao(f1 * mpp, fL * mpp, mcp, msc, fc * mpp, f1 * vpp, fL * vpp, vcp, vsc, fc * vpp);
             },
         };
     }
@@ -136,7 +138,7 @@ public sealed class SolicitacoesProtensao
             Em = (x, lado) =>
             {
                 double xl = lado < 0 ? x - 1e-6 : x + 1e-6;
-                return new EsforcosProtensao(e1.M(x), eL.M(x), e2.M(x), eq.M(x), ec.M(x), e1.V(xl), eL.V(xl), e2.V(xl), eq.V(xl));
+                return new EsforcosProtensao(e1.M(x), eL.M(x), e2.M(x), eq.M(x), ec.M(x), e1.V(xl), eL.V(xl), e2.V(xl), eq.V(xl), ec.V(xl));
             },
         };
     }

@@ -98,7 +98,7 @@ public sealed class CalculoJanelaViga
 /// Serviço da janela de análise de viga (D56): recebe a mensagem JSON da página e devolve a resposta JSON. A página não calcula nada
 /// (D26): listas, cálculo, desenho da folha (o mesmo do template que vai para o CAD), relatório e textos saem daqui. O hospedeiro (CAD,
 /// Revit ou a demonstração) só repassa as mensagens. Formato: pedido {"id", "pedido", ...}; resposta {"id", "pedido", "ok", "erro"?, ...}.
-/// Pedidos: inicio, listar, unidades, ler, padrao, calcular, corrigir, dentes, desenharDente, gravarDentes, exportar, aplicar, salvarProjeto, abrirProjeto (ver docs/mapa/comandos.md e a D56).
+/// Pedidos: inicio, listar, unidades, ler, padrao, calcular, mapa, corrigir, dentes, desenharDente, gravarDentes, exportar, aplicar, salvarProjeto, abrirProjeto (ver docs/mapa/comandos.md e a D56).
 /// </summary>
 public sealed class ServicoJanelaViga
 {
@@ -136,6 +136,14 @@ public sealed class ServicoJanelaViga
                 {
                     var c = Calcular(m["viga"]);
                     resp.Definir("resultado", RespostaJanelaViga.Montar(c, un, Cfg));
+                    break;
+                }
+                case "mapa":
+                {
+                    // D71 (04/12/2026): uma variante do mapa de cores (modelo, situação, grandeza), desenhada aqui; a aba só leva a padrão
+                    var c = Calcular(m["viga"]);
+                    resp.Definir("html", MapaTensoesJanela.VarianteDoPedido(c, (int)(m["modelo"]?.Numero ?? 0), (int)(m["situacao"]?.Numero ?? 0),
+                        m["grandeza"]?.Texto ?? GrandezaMapa.Sigma));
                     break;
                 }
                 case "corrigir": Corrigir(resp, m); break;

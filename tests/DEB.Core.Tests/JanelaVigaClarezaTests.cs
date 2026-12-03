@@ -67,16 +67,15 @@ public class JanelaVigaClarezaTests
                           $"<body class=\"rel\"><h2>{a["titulo"].Texto}</h2>{abas["cabecalho"].Texto}{RelatorioJanelaViga.ParaExportar(a["html"].Texto)}</body></html>";
             File.WriteAllText(Path.Combine(saida, "aba_" + a["id"].Texto + ".html"), html, new UTF8Encoding(false));
         }
-        // o mapa de cores noutra situação (semirrígido, quase permanente, perto do apoio direito): o mesmo HTML da janela, com o seletor
-        // trocado por um roteiro igual ao da página
-        string ps = abas["abas"].Itens.First(a => a["id"].Texto == "porsecao")["html"].Texto;
-        string roteiro = "<script>(function(){const box=document.querySelector('.mapa');const S=(k,v)=>{const s=box.querySelector(`select[data-mapa=\"${k}\"]`);s.value=v;};" +
-            "S('m','1');S('c','6');const sx=box.querySelector('select[data-mapa=\"x\"]');sx.value=sx.options[sx.options.length-2].value;" +
-            "const m='1',c='6',xi=sx.value;box.querySelectorAll('.mapavar').forEach(d=>{const on=d.dataset.var===`${m}|${c}`;d.hidden=!on;if(!on)return;" +
-            "d.querySelectorAll('.mapasec').forEach(q=>{q.hidden=q.dataset.x!==xi;});d.querySelectorAll('[data-xm]').forEach(q=>{if(q.getAttribute('data-xm')===xi)q.removeAttribute('hidden');else q.setAttribute('hidden','');});});})();</script>";
-        string so = ps.Substring(ps.IndexOf("<div class=\"mapa\">", StringComparison.Ordinal));
+        // o mapa de cores noutra situação (semirrígido, quase permanente, perto do apoio direito): a variante que o núcleo devolve ao
+        // pedido "mapa" da página (04/12/2026: a aba só leva a padrão)
+        var rp = c.Calculo.Protensao;
+        var mq = rp.Modelos[1];
+        var est = RelatorioJanelaViga.Estacoes(rp.Modelos.OrderBy(q => q.MRdSobreMSdMin).First());
+        var sel = MapaTensoesJanela.EstacoesSecao(mq, est);
+        string so = MapaTensoesJanela.Variante(c, rp, 1, CombinacaoProtensao.QuasePermanente, GrandezaMapa.Sigma, est, sel[sel.Count - 2]);
         File.WriteAllText(Path.Combine(saida, "mapa_semirrigido_qp.html"),
-            $"<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><style>{css} body.rel{{padding:14px 18px;max-width:1560px}}</style></head><body class=\"rel\">{so}{roteiro}</body></html>",
+            $"<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><style>{css} body.rel{{padding:14px 18px;max-width:1560px}} .mapa [hidden]{{display:none!important}}</style></head><body class=\"rel\"><div class=\"mapa\">{so}</div></body></html>",
             new UTF8Encoding(false));
         var sb = new StringBuilder();
         foreach (var v in c.Calculo.Verificacoes) sb.AppendLine($"{v.Codigo}\t{v.Selo}\t{(double.IsNaN(v.Uso) ? "" : (v.Uso * 100).ToString("0", CultureInfo.InvariantCulture) + " %")}\t{v.Descricao}\t{v.Valor}\t{v.Limite}");

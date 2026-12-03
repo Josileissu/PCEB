@@ -116,6 +116,28 @@ internal sealed class ContasModeloProtensao
     public bool[] NegativoDomina;
     public double Fctd, Fcd, Alfav2, RhoSwMin, Fywd, W0Base, W0Topo, AlturaTotal;
     public bool Usa08h;
+    /// <summary>
+    /// Cortante característico de cada situação das tensões, por estágio (D71, mapa de cores do cisalhamento, 04/12/2026): o que atua na
+    /// peça sozinha e o que atua na seção composta, com as mesmas cargas e a mesma sequência das tensões normais.
+    /// </summary>
+    public Dictionary<CombinacaoProtensao, CortantesEstagio> Cortantes = new Dictionary<CombinacaoProtensao, CortantesEstagio>();
+}
+
+/// <summary>
+/// Cortante característico (kN, forças à esquerda, para cima +) de uma situação em cada estação, separado por estágio como as tensões
+/// normais: <see cref="Peca"/> na peça sozinha (peso próprio, laje, construção, hiperestático da protensão) e <see cref="Composta"/> na seção
+/// composta (permanentes depois da capa e a variável). Nas estações com salto (apoio, carga concentrada) vale o lado de maior |V|
+/// (<see cref="Lado"/>: −1 logo à esquerda, +1 logo à direita). As cordoalhas são retas (pré-tração): a protensão não tem componente
+/// vertical — o cortante dela é só o do hiperestático (ligação semirrígida).
+/// </summary>
+internal sealed class CortantesEstagio
+{
+    public double[] Peca, Composta;
+    public int[] Lado;
+    /// <summary>Parte do hiperestático da protensão em <see cref="Peca"/> (kN).</summary>
+    public double[] Hiperestatico;
+    /// <summary>Descrição das cargas de cada estágio (para a aba).</summary>
+    public string TextoPeca = "", TextoComposta = "";
 }
 
 /// <summary>

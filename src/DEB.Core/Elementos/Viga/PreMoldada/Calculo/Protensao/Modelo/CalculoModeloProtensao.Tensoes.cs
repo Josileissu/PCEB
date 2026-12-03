@@ -39,6 +39,7 @@ internal sealed partial class CalculoModeloProtensao
             Por(CombinacaoProtensao.QuasePermanente, i, Bas(), mcp + psi2 * Mq[i], tc.Concat(new[] { ($"ψ2·Mq = {N(psi2)} × Mq", psi2 * Mq[i]) }).ToArray());
         }
         m.Contas.Parcelas = parcelas;
+        CortantesPorEstagio();
         AvisarCompressaoNaLiberacao();
         // ---- tensões para a janela (MPa)
         foreach (var kv in st)
@@ -87,6 +88,44 @@ internal sealed partial class CalculoModeloProtensao
         p.Capa = t.TopoCapa != null && mc.HasValue ? sL * 10 : double.NaN;
         p.BaseCapa = t.TopoCapa != null && mc.HasValue ? p.McBaseCapa : double.NaN;
         parcelas[cb][i] = p;
+    }
+
+    /// <summary>
+    /// Cortante de cada situação por estágio (D71, mapa de cores do cisalhamento, 04/12/2026), com as MESMAS cargas e a mesma sequência das
+    /// tensões normais acima: ato = g1 na peça; concretagem da capa = g1 + g,laje + q,constr na peça; serviço = g1 (+ g,laje sem
+    /// escoramento) + o hiperestático da protensão na peça e g2 (+ g,laje com escoramento) + ψ·q na seção composta. Nas estações com salto
+    /// vale o lado de maior |V|.
+    /// </summary>
+    private void CortantesPorEstagio()
+    {
+        bool Vao(int i, int lado) => lado > 0 ? x[i] >= xa - 1e-6 && x[i] < xb - 1e-6 : x[i] > xa + 1e-6 && x[i] <= xb + 1e-6;
+        foreach (var cb in st.Keys)
+        {
+            var ce = new CortantesEstagio { Peca = new double[n], Composta = new double[n], Lado = new int[n], Hiperestatico = new double[n] };
+            double fq = cb == CombinacaoProtensao.Rara ? 1 : cb == CombinacaoProtensao.Frequente ? psi1 : cb == CombinacaoProtensao.QuasePermanente ? psi2 : 0;
+            bool servico = cb != CombinacaoProtensao.Ato && cb != CombinacaoProtensao.ConcretagemInicio && cb != CombinacaoProtensao.ConcretagemInfinito;
+            (double P, double C, double H) Em(EsforcosProtensao q, int i, int lado)
+            {
+                if (cb == CombinacaoProtensao.Ato) return (q.Vg1, 0, 0);
+                if (!servico) return (q.Vg1 + q.VgL + q.Vqc, 0, 0);
+                double h = Vao(i, lado) ? Vhi[i] : 0;
+                return (q.Vg1 + (esc ? 0 : q.VgL) + h, q.Vg2 + (esc ? q.VgL : 0) + fq * q.Vq, h);
+            }
+            for (int i = 0; i < n; i++)
+            {
+                var d = i < n - 1 ? Em(esR[i], i, 1) : ((double P, double C, double H)?)null;
+                var e = i > 0 ? Em(esL[i], i, -1) : ((double P, double C, double H)?)null;
+                bool usaE = e.HasValue && (!d.HasValue || Math.Abs(e.Value.P + e.Value.C) > Math.Abs(d.Value.P + d.Value.C) + 1e-9);
+                var v = usaE ? e.Value : d.Value;
+                ce.Peca[i] = v.P; ce.Composta[i] = v.C; ce.Hiperestatico[i] = v.H; ce.Lado[i] = usaE ? -1 : 1;
+            }
+            ce.TextoPeca = cb == CombinacaoProtensao.Ato ? "g1 (peso próprio da peça)"
+                         : !servico ? "g1 + g,laje + q,construção (capa fresca)"
+                         : (esc ? "g1" : "g1 + g,laje") + (sol.AlfaRE > 0 || sol.AlfaRD > 0 ? " + hiperestático da protensão (ΔP·e)" : "");
+            ce.TextoComposta = !servico ? "" : (esc ? "g2 + g,laje" : "g2") +
+                (cb == CombinacaoProtensao.Rara ? " + q" : cb == CombinacaoProtensao.Frequente ? $" + ψ1·q (ψ1 = {N(psi1)})" : cb == CombinacaoProtensao.QuasePermanente ? $" + ψ2·q (ψ2 = {N(psi2)})" : "");
+            m.Contas.Cortantes[cb] = ce;
+        }
     }
 
     // envoltória com e sem a carga variável (a permanente sozinha também é uma combinação de serviço)

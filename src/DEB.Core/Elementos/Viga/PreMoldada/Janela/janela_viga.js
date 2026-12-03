@@ -60,6 +60,7 @@
       case 'dentes': return DEMO.dentes && DEMO.dentes[m.viga.id] ? Object.assign(r, JSON.parse(JSON.stringify(DEMO.dentes[m.viga.id])), { id: m.id }) : erro('Demonstração: sem os dentes desta viga.');
       case 'desenharDente': return erro('Demonstração (sem o núcleo): o desenho não acompanha a edição — abra a janela pelo CAD ou pelo Revit.');
       case 'gravarDentes': return erro('Demonstração: o catálogo de dentes só é gravado pelo CAD ou pelo Revit.');
+      case 'mapa': return erro('Demonstração (sem o núcleo): só a variante padrão do mapa vem gravada; as outras situações e grandezas o núcleo desenha — abra a janela pelo CAD ou pelo Revit.');
       case 'corrigir': return erro('Demonstração: a correção recalcula a viga — abra a janela pelo CAD ou pelo Revit.');
       default: return erro('Demonstração: pedido "' + m.pedido + '" não disponível.');
     }
@@ -534,18 +535,34 @@
     box_.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
     if (tab) tab.querySelectorAll('tbody tr').forEach(tr => { tr.hidden = b.dataset.f !== 'todas' && tr.dataset.sit !== b.dataset.f; });
   });
-  // mapa de cores da aba POR SEÇÃO (D71): o núcleo manda todas as variantes em SVG; aqui só mostra a escolhida (modelo, situação, seção x)
-  $('conteudoInf').addEventListener('change', e => {
+  // mapa de cores da aba POR SEÇÃO (D71): a aba traz a variante padrão em SVG; outra (modelo, situação, grandeza) o núcleo desenha sob
+  // pedido ("mapa", 04/12/2026) e aqui só troca o bloco; a seção x é escolhida entre as que vieram no bloco
+  function mapaSecao(box) {
+    const q = box.querySelector('select[data-mapa="x"]'), xi = q ? q.value : '';
+    box.querySelectorAll('.mapavar').forEach(d => {
+      d.querySelectorAll('.mapasec').forEach(s => { s.hidden = s.dataset.x !== xi; });
+      d.querySelectorAll('[data-xm]').forEach(s => { if (s.getAttribute('data-xm') === xi) s.removeAttribute('hidden'); else s.setAttribute('hidden', ''); });
+    });
+  }
+  $('conteudoInf').addEventListener('change', async e => {
     const s = e.target.closest('select[data-mapa]'); if (!s) return;
     const box = s.closest('.mapa'); if (!box) return;
+    if (s.dataset.mapa === 'x') { mapaSecao(box); return; }
     const v = k => { const q = box.querySelector(`select[data-mapa="${k}"]`); return q ? q.value : ''; };
-    const m = v('m'), c = v('c'), xi = v('x');
-    box.querySelectorAll('.mapavar').forEach(d => {
-      const on = d.dataset.var === `${m}|${c}`; d.hidden = !on;
-      if (!on) return;
-      d.querySelectorAll('.mapasec').forEach(q => { q.hidden = q.dataset.x !== xi; });
-      d.querySelectorAll('[data-xm]').forEach(q => { if (q.getAttribute('data-xm') === xi) q.removeAttribute('hidden'); else q.setAttribute('hidden', ''); });
-    });
+    const chave = `${v('m')}|${v('c')}|${v('g')}`, atual = box.querySelector('.mapavar');
+    if (atual && atual.dataset.var === chave) { mapaSecao(box); return; }
+    const it = item(); if (!it) return;
+    box.classList.add('carregando');
+    try {
+      const r = await pedir('mapa', { viga: it.viga, modelo: +v('m'), situacao: +v('c'), grandeza: v('g') });
+      if (it !== item()) return;
+      const novo = box.querySelector('.mapavar');
+      if (novo) novo.outerHTML = r.html; else box.insertAdjacentHTML('beforeend', r.html);
+      mapaSecao(box);
+    } catch (err) {
+      const d = box.querySelector('.mapavar');
+      if (d) { d.dataset.var = ''; d.innerHTML = `<p class="mapacap">${esc('Mapa de cores: ' + err.message)}</p><!--fimvar-->`; }
+    } finally { box.classList.remove('carregando'); }
   });
 
   // ================================================================== BOTÃO CORRIGIR (D66)

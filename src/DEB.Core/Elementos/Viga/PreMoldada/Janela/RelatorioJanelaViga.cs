@@ -630,7 +630,7 @@ public static class RelatorioJanelaViga
     }
 
     /// <summary>Estações para as tabelas por seção: pontas, apoios, d dos apoios, quartos e meio.</summary>
-    private static List<int> Estacoes(ProtensaoModelo m, int n = 0)
+    internal static List<int> Estacoes(ProtensaoModelo m, int n = 0)
     {
         var xs = m.X; double L = xs[xs.Length - 1], d = m.AlturaUtil[m.IMeio];
         var alvo = n > 0 ? Enumerable.Range(0, n + 1).Select(k => L * k / n).ToList()
