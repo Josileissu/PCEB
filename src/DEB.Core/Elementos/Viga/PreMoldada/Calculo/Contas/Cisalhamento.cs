@@ -49,7 +49,16 @@ public static class Cisalhamento
         vd > vc + 1e-9 ? Math.Min(d, Math.Max(0.5 * d, d * vd / (2 * (vd - vc)))) : d;
 
     /// <summary>Armadura que chega ao apoio: As ≥ (aℓ/d)·Vd/fyd (cm²; 18.3.2.4).</summary>
-    public static double AsNoApoio(double al, double d, double vd, double fyd) => al / d * vd / fyd;
+    public static double AsNoApoio(double al, double d, double vd, double fyd) => AsNoApoio(ForcaNoApoio(al, d, vd), 0, fyd);
+
+    /// <summary>Força a ancorar no apoio: Rst = (aℓ/d)·Vd (kN; 18.3.2.4 b).</summary>
+    public static double ForcaNoApoio(double al, double d, double vd) => al / d * vd;
+
+    /// <summary>
+    /// Armadura passiva que falta no apoio (cm²) com a força <paramref name="fp"/> (kN) já ancorada pelas cordoalhas aderentes até o eixo do
+    /// apoio: máx(0; Rst − Fp)/fyd — a conta única da K8/K16 e da KP31 (D73; NBR 6118, 18.3.2.4 b e 9.4.5).
+    /// </summary>
+    public static double AsNoApoio(double rst, double fp, double fyd) => Math.Max(0, rst - fp) / fyd;
 
     /// <summary>
     /// Vc na flexo-compressão e na peça protendida (17.4.2.2 b): Vc = Vc0·(1 + M0/MSd,máx) ≤ 2·Vc0, com M0 o momento que anula a

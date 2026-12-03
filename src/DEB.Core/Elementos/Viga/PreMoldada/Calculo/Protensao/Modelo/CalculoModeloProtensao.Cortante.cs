@@ -98,13 +98,14 @@ internal sealed partial class CalculoModeloProtensao
     {
         double dd = dSh[i], vv = VSd[i], vc = Vc[i];
         double al = Cisalhamento.Decalagem(vv, vc, dd);
-        double rst = al / dd * vv, fp = 0;
+        double rst = Cisalhamento.ForcaNoApoio(al, dd, vv), fp = 0;
         for (int g = 0; g < ng; g++)
         {
             var gr = gs[g]; double sMid = sInf[g][iMid];
             double s = esq ? x[i] - gr.Ini - gr.IsolE : gr.Fim - gr.IsolD - x[i];
             if (s > 0) fp += gr.Ap * Math.Min(sMid * Math.Min(1, s / gr.Lbpt), sMid);
         }
-        return (rst, fp, Math.Max(0, rst - fp) / fyd);
+        // D73: a conta única da armadura no apoio (K8, K16 e KP31)
+        return (rst, fp, Cisalhamento.AsNoApoio(rst, fp, fyd));
     }
 }

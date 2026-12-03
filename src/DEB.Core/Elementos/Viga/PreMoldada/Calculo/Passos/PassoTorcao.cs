@@ -332,11 +332,30 @@ internal static class PassoTorcao
                        $"mínima 0,2·fctm/fywk·he = {N(TorcaoViga.AslMinPorCm(st, fctm, fywk) * 100, "0.00")} cm²/m → " +
                        $"por face: topo e fundo {N(faceB)} cm², laterais {N(faceH)} cm² cada; " +
                        $"total {N(asl * st.Ue)} cm².");
-        // fundo: a ancoragem no apoio (18.3.2.4) + a parcela da torção
-        double alE = Cisalhamento.Decalagem(vdCrit, r.Vc, dV);
-        double fundoNec = Cisalhamento.AsNoApoio(alE, dV, vdCrit, fyd) + faceB, fundoTem = r.Inferior?.Area ?? 0;
-        r.Verificacoes.Add(K("K16", "Torção", "Longitudinal do fundo no apoio (ancoragem + torção)", $"{N(fundoTem)} cm²", $"≥ {N(fundoNec)} cm²",
-            fundoTem < fundoNec - 1e-9, "NBR 6118, 17.7.1.2", dica: "Leve mais barras inferiores até os apoios."));
+        // fundo: a ancoragem no apoio (18.3.2.4) + a parcela da torção — na ponta da maior torção; ponta com dente Gerber não entra (D73: lá a
+        // força do apoio vai ao tirante e à suspensão do dente, passo 7); na protendida a ancoragem desconta as cordoalhas (a conta da KP31)
+        bool esqCrit = r.TdE >= r.TdD;
+        ExtremidadeViga extCrit = esqCrit ? c.ExtremidadeE : c.ExtremidadeD, extOutra = esqCrit ? c.ExtremidadeD : c.ExtremidadeE;
+        bool? esqK16 = !extCrit.TemDente ? esqCrit : !extOutra.TemDente ? !esqCrit : (bool?)null;
+        if (esqK16 == null)
+            m10.Linhas.Add("Longitudinal do fundo no apoio (K16): não se aplica — as duas pontas têm dente Gerber, e lá a força do apoio vai ao tirante e à " +
+                           "suspensão do dente (passo 7); a parcela da torção no fundo fica com as barras que chegam ao dente.");
+        else
+        {
+            bool e16 = esqK16.Value;
+            double vd16 = e16 == esqCrit ? vdCrit : (e16 ? r.VdE : r.VdD);
+            var prot = PassoAncoragem.Protendida(c, e16);
+            double ancoragem = prot.HasValue ? prot.Value.AsFalta : Cisalhamento.AsNoApoio(Cisalhamento.Decalagem(vd16, r.Vc, dV), dV, vd16, fyd);
+            double fundoNec = ancoragem + faceB, fundoTem = r.Inferior?.Area ?? 0;
+            if (e16 != esqCrit || prot.HasValue)
+                m10.Linhas.Add($"Longitudinal do fundo no apoio (K16), ponta {(e16 ? "esquerda" : "direita")}" +
+                               (e16 != esqCrit ? " (a outra tem dente Gerber: lá a força do apoio vai ao tirante e à suspensão do dente)" : "") +
+                               (prot.HasValue ? $": ancoragem máx(0; Rst − Fp)/fyd = máx(0; {N(prot.Value.Rst, "0.0")} − {N(prot.Value.Fp, "0.0")})/fyd = {N(ancoragem)} cm² (as cordoalhas, como na KP31)"
+                                              : $": ancoragem (aℓ/d)·Vd/fyd = {N(ancoragem)} cm²") +
+                               $" + torção {N(faceB)} cm² = {N(fundoNec)} cm².");
+            r.Verificacoes.Add(K("K16", "Torção", "Longitudinal do fundo no apoio (ancoragem + torção)", $"{N(fundoTem)} cm²", $"≥ {N(fundoNec)} cm²",
+                fundoTem < fundoNec - 1e-9, "NBR 6118, 17.7.1.2", dica: "Leve mais barras inferiores até os apoios."));
+        }
         // no meio do trecho: flexão + o que sobra da torção
         double tdMeio = c.TdEm(r.XMdMax);
         if (tdMeio > 1e-6 && r.Inferior != null)

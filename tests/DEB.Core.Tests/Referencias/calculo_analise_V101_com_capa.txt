@@ -674,9 +674,10 @@ r.Memoria[10].Linhas[4] = Bielas (θ = 45°, o mesmo do modelo I): TRd,2 = 0,5·
 r.Memoria[10].Linhas[5] = Cortante com torção (17.7.2.2): Vd/VRd2 + Td/TRd2 = 348,5/1492,4 + 54,17/118,94 = 0,69 ≤ 1.
 r.Memoria[10].Linhas[6] = Estribos (17.5.1.6): A90/s = Td/(2·Ae·fywd) = 4,16 cm²/m por ramo; somado ao cortante (17.7.2.2): 4,94 cm²/m por ramo (2 ramos); ø8 c/7,5 = 6,70 cm²/m por ramo.
 r.Memoria[10].Linhas[7] = Longitudinal (17.5.1.6): Asℓ/ue = Td/(2·Ae·fyd) = 4,16 cm²/m; mínima 0,2·fctm/fywk·he = 0,98 cm²/m → por face: topo e fundo 0,44 cm², laterais 5,9 cm² cada; total 12,67 cm².
-r.Memoria[10].Linhas[8] = Faces laterais: 12 ø8 por face = 6,03 cm² ≥ 5,9 cm² (barras a até 35 cm, 18.3.4; entram como pele).
-r.Memoria[10].Linhas[9] = No meio do Md máximo a torção vale 1,34 kN·m. A ligação no apoio deve resistir a Td = 54,17 kN·m (NBR 9062).
-r.Memoria[10].Linhas.Count = 10
+r.Memoria[10].Linhas[8] = Longitudinal do fundo no apoio (K16): não se aplica — as duas pontas têm dente Gerber, e lá a força do apoio vai ao tirante e à suspensão do dente (passo 7); a parcela da torção no fundo fica com as barras que chegam ao dente.
+r.Memoria[10].Linhas[9] = Faces laterais: 12 ø8 por face = 6,03 cm² ≥ 5,9 cm² (barras a até 35 cm, 18.3.4; entram como pele).
+r.Memoria[10].Linhas[10] = No meio do Md máximo a torção vale 1,34 kN·m. A ligação no apoio deve resistir a Td = 54,17 kN·m (NBR 9062).
+r.Memoria[10].Linhas.Count = 11
 r.Memoria[10].Titulo = 10. Torção de equilíbrio — laje apoiada na aba (NBR 6118, 17.5.1, 17.7.2 e 18.3.4)
 r.Memoria[11].Linhas[0] = Md do 2º estágio (γg·CP + γq·SC) = 316,3 kN·m em x = 308 cm; z = 0,9·d = 0,9·154,3 = 138,8 cm → Fmd = Md/z = 227,8 kN (compressão na capa).
 r.Memoria[11].Linhas[1] = av = 294 cm (do momento nulo ao máximo); b = 19 cm → τsd = Fmd/(av·b) = 0,408 MPa.
@@ -1266,127 +1267,115 @@ r.Verificacoes[34].Selo = OK
 r.Verificacoes[34].Situacao = Ok
 r.Verificacoes[34].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
 r.Verificacoes[34].Valor = 6,70 cm²/m
-r.Verificacoes[35].Codigo = K16
-r.Verificacoes[35].Descricao = Longitudinal do fundo no apoio (ancoragem + torção)
-r.Verificacoes[35].Dica = Leve mais barras inferiores até os apoios.
+r.Verificacoes[35].Codigo = K21
+r.Verificacoes[35].Descricao = Longitudinal do fundo no Md máximo (flexão + torção)
+r.Verificacoes[35].Dica = 
 r.Verificacoes[35].Grupo = Cálculo — Torção
-r.Verificacoes[35].Limite = ≥ 8,45 cm²
-r.Verificacoes[35].Mensagem = Não atende (K16): Longitudinal do fundo no apoio (ancoragem + torção): 8,04 cm² (limite ≥ 8,45 cm²) (NBR 6118, 17.7.1.2). Leve mais barras inferiores até os apoios.
+r.Verificacoes[35].Limite = ≥ 8 cm²
+r.Verificacoes[35].Mensagem = OK (K21): Longitudinal do fundo no Md máximo (flexão + torção): 8,04 cm² (limite ≥ 8 cm²) (NBR 6118, 17.7.1.2).
 r.Verificacoes[35].Referencia = NBR 6118, 17.7.1.2
 r.Verificacoes[35].Ressalva = 
-r.Verificacoes[35].Selo = NÃO ATENDE
-r.Verificacoes[35].Situacao = NaoAtende
-r.Verificacoes[35].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
+r.Verificacoes[35].Selo = OK
+r.Verificacoes[35].Situacao = Ok
+r.Verificacoes[35].Solicitacao = Md = 525,8 kN·m (x = 308 cm); Td = 54,17 kN·m
 r.Verificacoes[35].Valor = 8,04 cm²
-r.Verificacoes[36].Codigo = K21
-r.Verificacoes[36].Descricao = Longitudinal do fundo no Md máximo (flexão + torção)
+r.Verificacoes[36].Codigo = K17
+r.Verificacoes[36].Descricao = Longitudinal do topo no apoio (porta-estribo da peça)
 r.Verificacoes[36].Dica = 
 r.Verificacoes[36].Grupo = Cálculo — Torção
-r.Verificacoes[36].Limite = ≥ 8 cm²
-r.Verificacoes[36].Mensagem = OK (K21): Longitudinal do fundo no Md máximo (flexão + torção): 8,04 cm² (limite ≥ 8 cm²) (NBR 6118, 17.7.1.2).
-r.Verificacoes[36].Referencia = NBR 6118, 17.7.1.2
+r.Verificacoes[36].Limite = ≥ 0,44 cm²
+r.Verificacoes[36].Mensagem = OK (K17): Longitudinal do topo no apoio (porta-estribo da peça): 0,62 cm² (limite ≥ 0,44 cm²) (NBR 6118, 17.5.1.6).
+r.Verificacoes[36].Referencia = NBR 6118, 17.5.1.6
 r.Verificacoes[36].Ressalva = 
 r.Verificacoes[36].Selo = OK
 r.Verificacoes[36].Situacao = Ok
-r.Verificacoes[36].Solicitacao = Md = 525,8 kN·m (x = 308 cm); Td = 54,17 kN·m
-r.Verificacoes[36].Valor = 8,04 cm²
-r.Verificacoes[37].Codigo = K17
-r.Verificacoes[37].Descricao = Longitudinal do topo no apoio (porta-estribo da peça)
+r.Verificacoes[36].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
+r.Verificacoes[36].Valor = 0,62 cm²
+r.Verificacoes[37].Codigo = K18
+r.Verificacoes[37].Descricao = Longitudinal das faces laterais (por face)
 r.Verificacoes[37].Dica = 
 r.Verificacoes[37].Grupo = Cálculo — Torção
-r.Verificacoes[37].Limite = ≥ 0,44 cm²
-r.Verificacoes[37].Mensagem = OK (K17): Longitudinal do topo no apoio (porta-estribo da peça): 0,62 cm² (limite ≥ 0,44 cm²) (NBR 6118, 17.5.1.6).
-r.Verificacoes[37].Referencia = NBR 6118, 17.5.1.6
+r.Verificacoes[37].Limite = ≥ 5,9 cm²
+r.Verificacoes[37].Mensagem = OK (K18): Longitudinal das faces laterais (por face): 6,03 cm² (limite ≥ 5,9 cm²) (NBR 6118, 17.5.1.6 e 18.3.4).
+r.Verificacoes[37].Referencia = NBR 6118, 17.5.1.6 e 18.3.4
 r.Verificacoes[37].Ressalva = 
 r.Verificacoes[37].Selo = OK
 r.Verificacoes[37].Situacao = Ok
 r.Verificacoes[37].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
-r.Verificacoes[37].Valor = 0,62 cm²
-r.Verificacoes[38].Codigo = K18
-r.Verificacoes[38].Descricao = Longitudinal das faces laterais (por face)
-r.Verificacoes[38].Dica = 
+r.Verificacoes[37].Valor = 6,03 cm²
+r.Verificacoes[38].Codigo = K19
+r.Verificacoes[38].Descricao = Ligação no apoio resiste à torção (pino, chumbador, consolo)
+r.Verificacoes[38].Dica = A torção de equilíbrio precisa de vínculo no apoio: confira a ligação e a estabilidade na montagem.
 r.Verificacoes[38].Grupo = Cálculo — Torção
-r.Verificacoes[38].Limite = ≥ 5,9 cm²
-r.Verificacoes[38].Mensagem = OK (K18): Longitudinal das faces laterais (por face): 6,03 cm² (limite ≥ 5,9 cm²) (NBR 6118, 17.5.1.6 e 18.3.4).
-r.Verificacoes[38].Referencia = NBR 6118, 17.5.1.6 e 18.3.4
+r.Verificacoes[38].Limite = dimensionar a ligação
+r.Verificacoes[38].Mensagem = Conferir (K19): Ligação no apoio resiste à torção (pino, chumbador, consolo): Td = 54,17 kN·m (limite dimensionar a ligação) (NBR 9062, 7). A torção de equilíbrio precisa de vínculo no apoio: confira a ligação e a estabilidade na montagem.
+r.Verificacoes[38].Referencia = NBR 9062, 7
 r.Verificacoes[38].Ressalva = 
-r.Verificacoes[38].Selo = OK
-r.Verificacoes[38].Situacao = Ok
+r.Verificacoes[38].Selo = CONFERIR
+r.Verificacoes[38].Situacao = Conferir
 r.Verificacoes[38].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
-r.Verificacoes[38].Valor = 6,03 cm²
-r.Verificacoes[39].Codigo = K19
-r.Verificacoes[39].Descricao = Ligação no apoio resiste à torção (pino, chumbador, consolo)
-r.Verificacoes[39].Dica = A torção de equilíbrio precisa de vínculo no apoio: confira a ligação e a estabilidade na montagem.
+r.Verificacoes[38].Valor = Td = 54,17 kN·m
+r.Verificacoes[39].Codigo = K20
+r.Verificacoes[39].Descricao = Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto
+r.Verificacoes[39].Dica = Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho).
 r.Verificacoes[39].Grupo = Cálculo — Torção
-r.Verificacoes[39].Limite = dimensionar a ligação
-r.Verificacoes[39].Mensagem = Conferir (K19): Ligação no apoio resiste à torção (pino, chumbador, consolo): Td = 54,17 kN·m (limite dimensionar a ligação) (NBR 9062, 7). A torção de equilíbrio precisa de vínculo no apoio: confira a ligação e a estabilidade na montagem.
-r.Verificacoes[39].Referencia = NBR 9062, 7
+r.Verificacoes[39].Limite = 18.3.4
+r.Verificacoes[39].Mensagem = Conferir (K20): Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto: detalhe da armação (limite 18.3.4) (NBR 6118, 18.3.4). Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho).
+r.Verificacoes[39].Referencia = NBR 6118, 18.3.4
 r.Verificacoes[39].Ressalva = 
 r.Verificacoes[39].Selo = CONFERIR
 r.Verificacoes[39].Situacao = Conferir
-r.Verificacoes[39].Solicitacao = Vd = 348,5 kN; Td = 54,17 kN·m
-r.Verificacoes[39].Valor = Td = 54,17 kN·m
-r.Verificacoes[40].Codigo = K20
-r.Verificacoes[40].Descricao = Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto
-r.Verificacoes[40].Dica = Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho).
-r.Verificacoes[40].Grupo = Cálculo — Torção
-r.Verificacoes[40].Limite = 18.3.4
-r.Verificacoes[40].Mensagem = Conferir (K20): Estribos fechados com ganchos a 45° (135°) e uma barra em cada canto: detalhe da armação (limite 18.3.4) (NBR 6118, 18.3.4). Confira o gancho dos estribos no desenho (o template ainda não troca o gancho sozinho).
-r.Verificacoes[40].Referencia = NBR 6118, 18.3.4
+r.Verificacoes[39].Solicitacao = 
+r.Verificacoes[39].Valor = detalhe da armação
+r.Verificacoes[40].Codigo = K33
+r.Verificacoes[40].Descricao = Cisalhamento na interface viga–capa
+r.Verificacoes[40].Dica = 
+r.Verificacoes[40].Grupo = Cálculo — Capa
+r.Verificacoes[40].Limite = ≤ τRd = 1,283 MPa
+r.Verificacoes[40].Mensagem = OK (K33): Cisalhamento na interface viga–capa: τsd = 0,408 MPa (limite ≤ τRd = 1,283 MPa) (NBR 9062, 6.3.3).
+r.Verificacoes[40].Referencia = NBR 9062, 6.3.3
 r.Verificacoes[40].Ressalva = 
-r.Verificacoes[40].Selo = CONFERIR
-r.Verificacoes[40].Situacao = Conferir
-r.Verificacoes[40].Solicitacao = 
-r.Verificacoes[40].Valor = detalhe da armação
-r.Verificacoes[41].Codigo = K33
-r.Verificacoes[41].Descricao = Cisalhamento na interface viga–capa
+r.Verificacoes[40].Selo = OK
+r.Verificacoes[40].Situacao = Ok
+r.Verificacoes[40].Solicitacao = Vd = 348,5 kN
+r.Verificacoes[40].Valor = τsd = 0,408 MPa
+r.Verificacoes[41].Codigo = K34
+r.Verificacoes[41].Descricao = Limite da tensão na interface
 r.Verificacoes[41].Dica = 
 r.Verificacoes[41].Grupo = Cálculo — Capa
-r.Verificacoes[41].Limite = ≤ τRd = 1,283 MPa
-r.Verificacoes[41].Mensagem = OK (K33): Cisalhamento na interface viga–capa: τsd = 0,408 MPa (limite ≤ τRd = 1,283 MPa) (NBR 9062, 6.3.3).
+r.Verificacoes[41].Limite = < 0,25·fcd = 5,36 MPa
+r.Verificacoes[41].Mensagem = OK (K34): Limite da tensão na interface: τsd = 0,408 MPa (limite < 0,25·fcd = 5,36 MPa) (NBR 9062, 6.3.3).
 r.Verificacoes[41].Referencia = NBR 9062, 6.3.3
 r.Verificacoes[41].Ressalva = 
 r.Verificacoes[41].Selo = OK
 r.Verificacoes[41].Situacao = Ok
 r.Verificacoes[41].Solicitacao = Vd = 348,5 kN
 r.Verificacoes[41].Valor = τsd = 0,408 MPa
-r.Verificacoes[42].Codigo = K34
-r.Verificacoes[42].Descricao = Limite da tensão na interface
-r.Verificacoes[42].Dica = 
+r.Verificacoes[42].Codigo = K35
+r.Verificacoes[42].Descricao = Superfície da interface intencionalmente áspera (≥ 0,5 cm em 3 cm), limpa e saturada
+r.Verificacoes[42].Dica = Os coeficientes βs e βc da Tabela 10 valem para a superfície áspera: confirme a nota na prancha.
 r.Verificacoes[42].Grupo = Cálculo — Capa
-r.Verificacoes[42].Limite = < 0,25·fcd = 5,36 MPa
-r.Verificacoes[42].Mensagem = OK (K34): Limite da tensão na interface: τsd = 0,408 MPa (limite < 0,25·fcd = 5,36 MPa) (NBR 9062, 6.3.3).
-r.Verificacoes[42].Referencia = NBR 9062, 6.3.3
+r.Verificacoes[42].Limite = 6.3.4 e 6.3.5 e)
+r.Verificacoes[42].Mensagem = Conferir (K35): Superfície da interface intencionalmente áspera (≥ 0,5 cm em 3 cm), limpa e saturada: nota no desenho (limite 6.3.4 e 6.3.5 e)) (NBR 9062, 6.3.4). Os coeficientes βs e βc da Tabela 10 valem para a superfície áspera: confirme a nota na prancha.
+r.Verificacoes[42].Referencia = NBR 9062, 6.3.4
 r.Verificacoes[42].Ressalva = 
-r.Verificacoes[42].Selo = OK
-r.Verificacoes[42].Situacao = Ok
-r.Verificacoes[42].Solicitacao = Vd = 348,5 kN
-r.Verificacoes[42].Valor = τsd = 0,408 MPa
-r.Verificacoes[43].Codigo = K35
-r.Verificacoes[43].Descricao = Superfície da interface intencionalmente áspera (≥ 0,5 cm em 3 cm), limpa e saturada
-r.Verificacoes[43].Dica = Os coeficientes βs e βc da Tabela 10 valem para a superfície áspera: confirme a nota na prancha.
-r.Verificacoes[43].Grupo = Cálculo — Capa
-r.Verificacoes[43].Limite = 6.3.4 e 6.3.5 e)
-r.Verificacoes[43].Mensagem = Conferir (K35): Superfície da interface intencionalmente áspera (≥ 0,5 cm em 3 cm), limpa e saturada: nota no desenho (limite 6.3.4 e 6.3.5 e)) (NBR 9062, 6.3.4). Os coeficientes βs e βc da Tabela 10 valem para a superfície áspera: confirme a nota na prancha.
-r.Verificacoes[43].Referencia = NBR 9062, 6.3.4
+r.Verificacoes[42].Selo = CONFERIR
+r.Verificacoes[42].Situacao = Conferir
+r.Verificacoes[42].Solicitacao = 
+r.Verificacoes[42].Valor = nota no desenho
+r.Verificacoes[43].Codigo = K48
+r.Verificacoes[43].Descricao = Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500
+r.Verificacoes[43].Dica = 
+r.Verificacoes[43].Grupo = Cálculo — Estabilidade lateral
+r.Verificacoes[43].Limite = ≤ 50 e ≤ 500
+r.Verificacoes[43].Mensagem = OK (K48): Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500: 31,7 e 250 (limite ≤ 50 e ≤ 500) (NBR 9062, 6.1.6).
+r.Verificacoes[43].Referencia = NBR 9062, 6.1.6
 r.Verificacoes[43].Ressalva = 
-r.Verificacoes[43].Selo = CONFERIR
-r.Verificacoes[43].Situacao = Conferir
+r.Verificacoes[43].Selo = OK
+r.Verificacoes[43].Situacao = Ok
 r.Verificacoes[43].Solicitacao = 
-r.Verificacoes[43].Valor = nota no desenho
-r.Verificacoes[44].Codigo = K48
-r.Verificacoes[44].Descricao = Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500
-r.Verificacoes[44].Dica = 
-r.Verificacoes[44].Grupo = Cálculo — Estabilidade lateral
-r.Verificacoes[44].Limite = ≤ 50 e ≤ 500
-r.Verificacoes[44].Mensagem = OK (K48): Estabilidade lateral da peça: L/bf ≤ 50 e L·h/bf² ≤ 500: 31,7 e 250 (limite ≤ 50 e ≤ 500) (NBR 9062, 6.1.6).
-r.Verificacoes[44].Referencia = NBR 9062, 6.1.6
-r.Verificacoes[44].Ressalva = 
-r.Verificacoes[44].Selo = OK
-r.Verificacoes[44].Situacao = Ok
-r.Verificacoes[44].Solicitacao = 
-r.Verificacoes[44].Valor = 31,7 e 250
-r.Verificacoes.Count = 45
+r.Verificacoes[43].Valor = 31,7 e 250
+r.Verificacoes.Count = 44
 r.Wk = 0
 r.XLn = 2.97648788
 r.XMdMax = 308.460459

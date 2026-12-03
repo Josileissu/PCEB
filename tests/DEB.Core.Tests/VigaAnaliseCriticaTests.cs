@@ -66,4 +66,50 @@ public class VigaAnaliseCriticaTests
         Assert.Contains($"{(naPonta ? 4 : 2)} ramos", kp27.Valor);
         Assert.Equal(naPonta ? 4 : 2, n);
     }
+
+    // ------------------------------------------------------------------ item 2: ancoragem no apoio
+
+    [Fact]
+    public void K16_NaoSeAplicaComDenteNasDuasPontas()
+    {
+        var v = new ValoresTemplate(new TemplateVigaPreMoldada().Parametros);
+        v["B"] = "25"; v["H"] = "75"; v["L"] = "700"; v["Fck"] = "40"; v["ExtE"] = "DG 45x25"; v["ExtD"] = "DG 45x25";
+        v["Aba"] = TemplateVigaPreMoldada.AbaDir; v["AbaLargura"] = "20"; v["AbaAltura"] = "20";
+        var r = CalculoViga.Calcular(v, new CargasViga { G = 10, Q = 5, GAba = 15, QAba = 5 });
+        Assert.Contains(r.Verificacoes, q => q.Codigo == "K15");                 // a torção foi calculada
+        Assert.DoesNotContain(r.Verificacoes, q => q.Codigo == "K16");
+        Assert.Contains(r.Memoria.SelectMany(m => m.Linhas), l => l.Contains("K16") && l.Contains("não se aplica") && l.Contains("tirante"));
+    }
+
+    [Fact]
+    public void K16_ComDenteNumaPonta_UsaAPontaReta()
+    {
+        var v = new ValoresTemplate(new TemplateVigaPreMoldada().Parametros);
+        v["B"] = "25"; v["H"] = "75"; v["L"] = "700"; v["Fck"] = "40"; v["ExtE"] = "Reta"; v["ExtD"] = "DG 45x25";
+        // aba só na metade da direita: a maior torção fica na ponta do dente
+        v["Aba"] = TemplateVigaPreMoldada.AbaDir; v["AbaLargura"] = "20"; v["AbaAltura"] = "20"; v["AbaIni"] = "400"; v["AbaFim"] = "650";
+        var r = CalculoViga.Calcular(v, new CargasViga { G = 10, Q = 5, GAba = 15, QAba = 5 });
+        Assert.True(r.TdD > r.TdE);   // a ponta da maior torção é a do dente: o K16 vai para a ponta reta e a memória diz por quê
+        Assert.Contains(r.Memoria.SelectMany(m => m.Linhas), l => l.Contains("K16") && l.Contains("ponta esquerda") && l.Contains("dente Gerber"));
+        Assert.Single(r.Verificacoes, q => q.Codigo == "K16");
+    }
+
+    [Fact]
+    public void Protendida_AncoragemNoApoio_SoPelaContaDaKP31()
+    {
+        var v = Protendida(x => { x["Aba"] = TemplateVigaPreMoldada.AbaDir; x["AbaLargura"] = "20"; x["AbaAltura"] = "20"; });
+        var r = CalculoViga.Calcular(v, new CargasViga { G = 10, Q = 8, GAba = 15, QAba = 5, ApoioE = 15, ApoioD = 15 });
+        // sem dois resultados para o mesmo fenômeno: a K8 (sem as cordoalhas) não sai; a KP31 (Rst − Fp) fica
+        Assert.DoesNotContain(r.Verificacoes, q => q.Codigo == "K8");
+        Assert.Contains(r.Verificacoes, q => q.Codigo == "KP31");
+        var m6 = r.Memoria.Single(m => m.Titulo.StartsWith("6."));
+        Assert.All(m6.Linhas, l => Assert.Contains("Rst − Fp", l));
+        // o K16 desconta as cordoalhas com os números da KP31: limite = (Rst − Fp)/fyd + parcela da torção
+        var k16 = r.Verificacoes.Single(q => q.Codigo == "K16");
+        var linha = r.Memoria.SelectMany(m => m.Linhas).Single(l => l.StartsWith("Longitudinal do fundo no apoio (K16)"));
+        Assert.Contains("como na KP31", linha);
+        var kp31 = r.Verificacoes.Where(q => q.Codigo == "KP31").Select(q => Numeros(q.Limite)[0]).Max();
+        double faceB = Numeros(linha.Substring(linha.IndexOf("+ torção", StringComparison.Ordinal)))[0];
+        Assert.Equal(kp31 + faceB, Numeros(k16.Limite)[0], 1);
+    }
 }
