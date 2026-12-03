@@ -144,7 +144,21 @@ public sealed partial class TemplateVigaPreMoldada
           descricao: "Pedido do usuário (2026-11-11): a capa (2º estágio) é concretada na obra. A seção vira \"b x h+capa\", os estribos sobem " +
                      "na capa e a peça leva um porta-estribo só para segurar os estribos; nota na prancha. A armadura superior é suprimida: vai no detalhe " +
                      "do capeamento da laje (decisão do usuário, 2026-11-11)."),
-        P(G14, "SegEstagioCapa", "Altura do 2º estágio (capa)", "10", "cm", min: 1),
+        P(G14, "SegEstagioCapa", "e,laje: espessura da capa (mesa; sem laje = altura do 2º estágio)", "10", "cm", min: 1,
+          descricao: "D70: espessura da capa concretada sobre a laje (a mesa colaborante). Com h,laje = 0 é a altura do 2º estágio sobre a peça, como antes."),
+        // D70 (pedido do engenheiro, 03/12/2026): seção do 2º estágio pelo croqui — nervura b,2ºestágio × h,laje sobre o topo da peça, entre as
+        // pontas das lajes, e a mesa (capa) b1 + b,2ºestágio + b2 com a espessura e,laje acima da laje
+        P(G14, ParHLaje, "h,laje: altura da laje (nervura do 2º estágio; 0 = sem laje sobre a peça)", "0", "cm", min: 0,
+          descricao: "D70: altura da laje apoiada sobre a peça = altura da nervura concretada na obra entre as pontas das lajes. 0 = a capa " +
+                     "assenta direto no topo da peça (seção de antes). O 2º estágio passa a ter h,laje + e,laje de altura."),
+        P(G14, ParBNervura, "b,2ºestágio: largura da nervura sobre a peça (vazio = topo da peça)", "", "cm", min: 0,
+          descricao: "D70: largura da nervura de 2º estágio entre as pontas das lajes, centrada no topo da peça. Vazio ou 0 = a largura do topo " +
+                     "(a alma, sem o ressalto). Só vale com h,laje > 0."),
+        P(G14, ParMesaE, "b1: largura da mesa (capa) à esquerda da nervura (vazio = pela norma)", "", "cm", min: 0,
+          descricao: "D70: quanto a capa avança para a esquerda a partir da face da nervura (sem laje: da face da alma). Vazio = automático pela " +
+                     "NBR 6118 (14.6.2.2), b1 = mín(0,10·a; 0,5·distância à viga vizinha); 0 = sem mesa desse lado. Acima do limite da norma: \"Conferir\"."),
+        P(G14, ParMesaD, "b2: largura da mesa (capa) à direita da nervura (vazio = pela norma)", "", "cm", min: 0,
+          descricao: "D70: como b1, para a direita (o lado de baixo da planta). Não confundir com a distância livre até a viga vizinha (b2 da norma)."),
         // D63 (ajuste do engenheiro, 01/12/2026): "a" escolhido pelo engenheiro e b2 por lado
         P(G14, ParCapaA, "Capa: distância a entre os momentos nulos", CapaAVao, tipo: TipoParametro.Opcao, opcoes: OpcoesCapaA,
           descricao: "NBR 6118, 14.6.2.2: a = ℓ (vão biapoiado), 0,75ℓ (tramo com momento numa só ponta), 0,60ℓ (momento nas duas pontas) " +
@@ -176,12 +190,35 @@ public sealed partial class TemplateVigaPreMoldada
     public static string OpcaoCapaA(ValoresTemplate v) => OpcoesCapaA.Contains(v[ParCapaA]) ? v[ParCapaA] : CapaAVao;
 
     /// <summary>
-    /// Altura do 2º estágio (capa concretada na obra); 0 = viga sem 2º estágio. A calha U não leva capa (D63, ajuste do engenheiro de
+    /// Altura do 2º estágio sobre o topo da peça (concreto da obra): h,laje + e,laje (D70; sem laje, a capa); 0 = viga sem 2º estágio. É
+    /// a medida de tudo que sobe até o topo do 2º estágio (estribos, d, cotas). A calha U não leva capa (D63, ajuste do engenheiro de
     /// 01/12/2026): com a seção calha, 0 mesmo com o 2º estágio marcado (sem desenho, sem seção composta, estribos sem subir) — ver
     /// <see cref="CapaIgnoradaNaCalha"/> para o aviso.
     /// </summary>
-    public static double Capa(ValoresTemplate v) =>
+    public static double Capa(ValoresTemplate v)
+    {
+        double e = EspessuraCapa(v);
+        return e > 0 ? e + Math.Max(0, v.Numero(ParHLaje)) : 0;
+    }
+
+    /// <summary>Seção do 2º estágio pelo croqui (D70): as chaves de h,laje, b,2ºestágio e das mesas b1 (esquerda) e b2 (direita).</summary>
+    public const string ParHLaje = "SegEstagioHLaje", ParBNervura = "SegEstagioBNervura", ParMesaE = "SegEstagioMesaE", ParMesaD = "SegEstagioMesaD";
+
+    /// <summary>e,laje (D70): espessura da capa — a mesa colaborante (cm); 0 = sem 2º estágio. Sem laje (h,laje = 0), a altura do 2º estágio.</summary>
+    public static double EspessuraCapa(ValoresTemplate v) =>
         v.SimNao("SegEstagio") && !SecaoCalha(v) ? Math.Max(0, v.Numero("SegEstagioCapa")) : 0;
+
+    /// <summary>h,laje (D70): altura da nervura do 2º estágio sobre o topo da peça (cm); 0 = a capa assenta na peça (seção de antes).</summary>
+    public static double AlturaLaje(ValoresTemplate v) => EspessuraCapa(v) > 0 ? Math.Max(0, v.Numero(ParHLaje)) : 0;
+
+    /// <summary>Mesa digitada de um lado (D70): null = vazio (automático pela norma); senão a largura (cm, ≥ 0).</summary>
+    public static double? MesaDigitada(ValoresTemplate v, bool esquerda)
+    {
+        string s = v[esquerda ? ParMesaE : ParMesaD].Trim();
+        if (s.Length == 0) return null;
+        return double.TryParse(s.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var x)
+            ? Math.Max(0, x) : (double?)null;
+    }
 
     /// <summary>Aviso do 2º estágio marcado numa calha U (ignorado).</summary>
     public const string AvisoCalhaSemCapa = "Calha U: a calha não leva capa do 2º estágio — o 2º estágio marcado foi ignorado (sem capa, sem seção composta, estribos até o topo da calha).";

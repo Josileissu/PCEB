@@ -128,7 +128,8 @@ public sealed partial class TemplateVigaPreMoldada
         void D(string rot, string val) => r.DadosRelatorio.Add(new KeyValuePair<string, string>(rot, val));
         double capa = Capa(v);
         D("Quantidade de peças", Math.Max(1, v.Inteiro("Quantidade")).ToString());
-        D("Seção", $"{N("B")} × {N("H")} cm" + (capa > 0 ? $" + capa {KitDesenho.Num(capa, "0.##")} cm (2º estágio)" : "") + (aba.Existe ? ", com aba" : ""));
+        D("Seção", $"{N("B")} × {N("H")} cm" + (capa > 0 && AlturaLaje(v) > 0 ? $" + 2º estágio {KitDesenho.Num(capa, "0.##")} cm (h,laje {KitDesenho.Num(AlturaLaje(v), "0.##")} + e,laje {KitDesenho.Num(EspessuraCapa(v), "0.##")})"
+                                        : capa > 0 ? $" + capa {KitDesenho.Num(capa, "0.##")} cm (2º estágio)" : "") + (aba.Existe ? ", com aba" : ""));
         D("Comprimento", $"{N("L")} cm");
         D("Extremidades", $"esquerda: {Ponta(e)}; direita: {Ponta(d)}");
         D("Concreto", $"fck = {N("Fck")} MPa; fcj no saque {N("FcjSaque")} MPa; na montagem {N("FcjMontagem")} MPa");

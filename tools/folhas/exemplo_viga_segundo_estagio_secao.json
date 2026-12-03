@@ -1,0 +1,41 @@
+{
+  "titulo": "Seção do 2º estágio pelo croqui: nervura b,2ºestágio × h,laje e mesa b1 | b,2ºestágio | b2 com e,laje (D70)",
+  "folhas": [
+    {
+      "nome": "croqui_b40",
+      "legenda": "Peça 40 × 60, h,laje = 20, e,laje = 5, b1 = 30, b2 = 45, b,2ºestágio vazio (= o topo da peça, 40): nervura 40 × 20 sobre a peça e a mesa 115 × 5 por cima; estribos até o topo do 2º estágio (h + 25 − cobrimento).",
+      "valores": {
+        "Nome": "VN1",
+        "B": "40",
+        "H": "60",
+        "L": "600",
+        "ExtE": "Reta",
+        "ExtD": "Reta",
+        "SegEstagio": "Sim",
+        "SegEstagioCapa": "5",
+        "SegEstagioHLaje": "20",
+        "SegEstagioMesaE": "30",
+        "SegEstagioMesaD": "45",
+        "Longitudinais": "Inferior|4|16|1|0|0||;Pele|2|10|1|0|0||"
+      }
+    },
+    {
+      "nome": "nervura_30_dentes",
+      "legenda": "Peça 50 × 70 com dentes Gerber, b,2ºestágio = 30 (centrada no topo), h,laje = 16, e,laje = 6, b1 = 30, b2 vazio (pela norma, 0,10·a): a nervura assenta no meio do topo e os estribos do dente e da alma sobem até o topo do 2º estágio.",
+      "valores": {
+        "Nome": "VN2",
+        "B": "50",
+        "H": "70",
+        "L": "650",
+        "ExtE": "DG 45x25",
+        "ExtD": "DG 45x25",
+        "SegEstagio": "Sim",
+        "SegEstagioCapa": "6",
+        "SegEstagioHLaje": "16",
+        "SegEstagioBNervura": "30",
+        "SegEstagioMesaE": "30",
+        "Longitudinais": "Inferior|5|16|1|0|0||;Pele|2|10|1|0|0||"
+      }
+    }
+  ]
+}

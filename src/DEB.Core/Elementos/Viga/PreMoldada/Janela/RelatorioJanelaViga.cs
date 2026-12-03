@@ -334,7 +334,10 @@ public static class RelatorioJanelaViga
         {
             sb.Append("<h4>Seção composta (capa homogeneizada)</h4>").Append(Tabela(new[] { "Propriedade", "Valor" }, new[]
             {
-                new[] { "Capa: espessura / largura colaborante", $"{N(rp.Capa, "0.#")} cm / {N(C.Bc, "0.#")} cm" }, new[] { "Relação dos módulos nL", N(C.NL, "0.000") },
+                C.Hn > 0
+                    // D70: nervura sob a mesa
+                    ? new[] { "Nervura (b,2ºestágio × h,laje) / capa (e,laje × bf)", $"{N(C.Bn, "0.#")} × {N(C.Hn, "0.#")} cm / {N(C.Hc, "0.#")} × {N(C.Bc, "0.#")} cm" }
+                    : new[] { "Capa: espessura / largura colaborante", $"{N(rp.Capa, "0.#")} cm / {N(C.Bc, "0.#")} cm" }, new[] { "Relação dos módulos nL", N(C.NL, "0.000") },
                 new[] { "Área / altura", $"{N(C.A, "0")} cm² / {N(C.H, "0.#")} cm" }, new[] { "yc / I", $"{N(C.Yc, "0.00")} cm / {N(C.I, "0")} cm⁴" },
                 new[] { "W na base / no topo da viga", $"{N(C.WiB, "0")} / {N(C.WsB, "0")} cm³" },
             }, numericas: new[] { false, true }));

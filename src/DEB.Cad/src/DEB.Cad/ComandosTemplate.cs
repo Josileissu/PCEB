@@ -794,7 +794,9 @@ internal sealed class ParametrosEditaveis : CustomTypeDescriptor
         public override void SetValue(object c, object valor)
         {
             var s = (valor as string ?? "").Trim();
-            if (_p.Tipo == TipoParametro.Numero || _p.Tipo == TipoParametro.Inteiro || _p.Tipo == TipoParametro.Bitola)
+            // número com padrão vazio aceita vazio (= automático; D70: b,2ºestágio e as mesas b1/b2 da viga)
+            bool vazioValido = s.Length == 0 && string.IsNullOrEmpty(_p.Padrao);
+            if (!vazioValido && (_p.Tipo == TipoParametro.Numero || _p.Tipo == TipoParametro.Inteiro || _p.Tipo == TipoParametro.Bitola))
             {
                 if (!double.TryParse(s.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out _))
                     throw new ArgumentException("Informe um número.");

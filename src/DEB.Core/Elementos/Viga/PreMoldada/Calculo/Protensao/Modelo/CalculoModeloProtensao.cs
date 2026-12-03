@@ -96,7 +96,10 @@ internal sealed partial class CalculoModeloProtensao
     private void SecaoDoModelo()
     {
         var capaM = c.Capa > 0 ? c.CapaPara(lvao) : null;
-        C = capaM != null && capaM.Existe ? SecaoComposta.Com(S, capaM.Bf, c.Capa, c.NL) : SecaoComposta.Sem(S);
+        // D70: com a nervura (h,laje > 0), a nervura b,2ºestágio × h,laje e a mesa bf × e,laje
+        C = capaM == null || !capaM.Existe ? SecaoComposta.Sem(S)
+            : capaM.ComNervura ? SecaoComposta.Com(S, capaM.Bf, c.Capa - capaM.HLaje, c.NL, capaM.BNervura, capaM.HLaje)
+            : SecaoComposta.Com(S, capaM.Bf, c.Capa, c.NL);
         m.LarguraColaborante = C.Bc; m.SecaoFinal = C; m.Capa = capaM;
         comp = c.Capa > 0; esc = comp && ep.Escorado;
     }

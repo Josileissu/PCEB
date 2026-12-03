@@ -360,6 +360,7 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
         double fSec = sp != null ? Math.Max(1, escV / escC) : 1, bSec = fSec * b;
         // na poligonal, a capa assenta no topo do polígono (D63, ajuste de 01/12/2026, item 4); o que ela passa da caixa vai na escala da seção
         var capaSec = sp != null ? CapaPoligono(v, sp, L, e, d) : LerCapa(v, b, L, e, d, aba, ress);
+        foreach (var a in capaSec.Avisos) if (!r.Avisos.Contains(a)) r.Avisos.Add(a);   // D70: mesa digitada, nervura (conferir)
         double foraE = Math.Max(aba.LargE, fSec * capaSec.ForaE), foraD = Math.Max(aba.LargD, fSec * capaSec.ForaD);
         double wAba = foraE + foraD;
         double xS = L + 25 * hv, yS = 0, xSA = xS + bSec + wAba + 25 * hc;

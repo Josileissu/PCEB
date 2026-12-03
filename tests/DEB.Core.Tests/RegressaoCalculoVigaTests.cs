@@ -214,6 +214,17 @@ public class RegressaoCalculoVigaTests
             return CalculoViga.Calcular(v, AnaliseViga.CargasParaCalculo(e, v), analise: AnaliseViga.Rodar(v, e));
         },
         ["protendida_secao_I"] = ProtendidaI,
+        // D70: seção do 2º estágio pelo croqui — nervura b,2ºestágio × h,laje e mesa b1 + b,2º + b2 com e,laje; b2 (mesa à direita) acima do
+        // limite da norma (distância à viga vizinha 60 → 0,5·60 = 30 < 45): K51 "conferir"
+        ["segundo_estagio_nervura"] = () => CalculoViga.Calcular(Capa(v =>
+        {
+            v["B"] = "40"; v["SegEstagioCapa"] = "5"; v[TemplateVigaPreMoldada.ParHLaje] = "20"; v[TemplateVigaPreMoldada.ParBNervura] = "30";
+            v[TemplateVigaPreMoldada.ParMesaE] = "30"; v[TemplateVigaPreMoldada.ParMesaD] = "45"; v["SegEstagioB2D"] = "60";
+        }), new CargasViga { G = 15, Q = 8 }),
+        ["protendida_segundo_estagio_nervura"] = () => CalculoViga.Calcular(Protendida(x =>
+        {
+            x["SegEstagio"] = "Sim"; x["SegEstagioCapa"] = "5"; x[TemplateVigaPreMoldada.ParHLaje] = "15"; x[TemplateVigaPreMoldada.ParMesaE] = "40";
+        }), new CargasViga { G = 10, Q = 8 }),
     };
 
     public static IEnumerable<object[]> Casos() => Rodar.Keys.Select(c => new object[] { c });

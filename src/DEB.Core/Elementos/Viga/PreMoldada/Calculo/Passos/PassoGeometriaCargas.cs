@@ -1,5 +1,6 @@
 using System.Linq;
 using DEB.Core.Documentacao;
+using DEB.Core.Normas.Verificacao;
 using static DEB.Core.Elementos.Viga.PreMoldada.Calculo.CalculoViga;
 
 namespace DEB.Core.Elementos.Viga.PreMoldada.Calculo.Passos;
@@ -38,13 +39,19 @@ internal static class PassoGeometriaCargas
         c.CapaSecao = c.DeGerador
             ? TemplateVigaPreMoldada.CapaPoligono(c.V, c.Secao, L, c.ExtremidadeE, c.ExtremidadeD, r.Vao)
             : TemplateVigaPreMoldada.LerCapa(c.V, b, L, c.ExtremidadeE, c.ExtremidadeD, c.Aba, c.Ressalto, r.Vao);
-        c.LarguraCapa = c.DeGerador ? c.CapaSecao.Bf : c.LarguraTopo + c.CapaSecao.B1E + c.CapaSecao.B1D;
-        c.SecaoComposta = capa > 0 ? new ConcretoArmadoSecao(c.SecaoPeca.Secao, capa, c.LarguraCapa) : c.SecaoPeca;
+        c.LarguraCapa = c.DeGerador || c.CapaSecao.ComNervura ? c.CapaSecao.Bf : c.LarguraTopo + c.CapaSecao.B1E + c.CapaSecao.B1D;
+        // D70: com a nervura (h,laje > 0), b,2ºestágio × h,laje e a mesa bf × e,laje; sem ela, a capa bf × e,laje como antes
+        c.SecaoComposta = capa <= 0 ? c.SecaoPeca
+            : c.CapaSecao.ComNervura ? new ConcretoArmadoSecao(c.SecaoPeca.Secao, c.CapaSecao.Camadas(c.LarguraCapa))
+            : new ConcretoArmadoSecao(c.SecaoPeca.Secao, capa, c.LarguraCapa);
         r.CapaSecao = c.CapaSecao; r.LarguraCapa = capa > 0 ? c.LarguraCapa : 0;
         c.Volume = TemplateVigaPreMoldada.Volume(b, h, L, c.ExtremidadeE, c.ExtremidadeD) + c.Aba.VolumeCm3 / 1e6 + c.Ressalto.VolumeCm3(L) / 1e6;   // m³
         // com a análise, o peso próprio é o dela (o mesmo volume; com a seção do vão poligonal, o do polígono — D56)
         r.G1 = c.Analise != null ? c.Analise.PPViga : c.Volume * gc / (L / 100);
-        r.GCapa = capa > 0 ? c.LarguraTopo * capa / 1e4 * gc : 0;
+        // peso do 2º estágio sobre a viga: sem laje, a capa na largura do topo; com a nervura (D70), a nervura e a capa sobre ela
+        // (b,2ºestágio × (h,laje + e,laje)); a capa sobre a laje é carga da laje
+        r.GCapa = capa <= 0 ? 0 : c.CapaSecao.ComNervura ? c.CapaSecao.BNervura * capa / 1e4 * gc : c.LarguraTopo * capa / 1e4 * gc;
+        if (capa > 0) foreach (var a in c.CapaSecao.Avisos) if (!r.Avisos.Contains(a)) r.Avisos.Add(a);
     }
 
     private static void CargasEEstaticas(ContextoCalculoViga c)
@@ -93,7 +100,9 @@ internal static class PassoGeometriaCargas
         var r = c.R; var cargas = c.Cargas; var aba = c.Aba; var eg = c.EstaticaG; var eq = c.EstaticaQ;
         double b = c.B, h = c.H, L = c.L, capa = c.Capa, gc = c.PesoEspecifico, nAba = c.NAba;
         var m1 = new PassoMemoria { Titulo = "1. Geometria, apoios e cargas (valores característicos)" };
-        m1.Linhas.Add($"Seção {N(b, "0.#")} × {N(h, "0.#")} cm" + (capa > 0 ? $" + capa de {N(capa, "0.#")} cm (2º estágio)" : "") +
+        m1.Linhas.Add($"Seção {N(b, "0.#")} × {N(h, "0.#")} cm" +
+                      (capa > 0 && c.CapaSecao.ComNervura ? $" + 2º estágio de {N(capa, "0.#")} cm (nervura h,laje = {N(c.CapaSecao.HLaje, "0.#")} cm + capa e,laje = {N(c.CapaSecao.Espessura, "0.#")} cm)"
+                       : capa > 0 ? $" + capa de {N(capa, "0.#")} cm (2º estágio)" : "") +
                       (c.DoPoligono ? "" : aba.Existe ? "; seção com aba: o cálculo usa a alma (b × h), a favor da segurança" : "") +
                       $"; comprimento L = {N(L, "0.#")} cm.");
         if (c.DoPoligono)
@@ -104,10 +113,24 @@ internal static class PassoGeometriaCargas
                       (cargas.ApoioE > 0 || cargas.ApoioD > 0 ? " (digitados)" : " (eixo do pino; sem pino, meio do dente; ponta reta, 10 cm)") +
                       $" → vão de cálculo ℓ = {N(r.Vao, "0.#")} cm.");
         m1.Linhas.Add($"Peso próprio: volume {N(c.Volume, "0.000")} m³ × {N(gc, "0.#")} kN/m³ / {N(L / 100, "0.00")} m = g1 = {N(r.G1, "0.00")} kN/m.");
-        if (capa > 0) m1.Linhas.Add($"Capa sobre a viga: {N(b / 100, "0.00")} × {N(capa / 100, "0.00")} m × {N(gc, "0.#")} kN/m³ = {N(r.GCapa, "0.00")} kN/m.");
+        if (capa > 0 && c.CapaSecao.ComNervura)
+            m1.Linhas.Add($"2º estágio sobre a viga (nervura + capa sobre ela, D70): b,2ºestágio × (h,laje + e,laje) = {N(c.CapaSecao.BNervura / 100, "0.00")} × " +
+                          $"({N(c.CapaSecao.HLaje / 100, "0.00")} + {N(c.CapaSecao.Espessura / 100, "0.00")}) m × {N(gc, "0.#")} kN/m³ = {N(r.GCapa, "0.00")} kN/m.");
+        else if (capa > 0) m1.Linhas.Add($"Capa sobre a viga: {N(b / 100, "0.00")} × {N(capa / 100, "0.00")} m × {N(gc, "0.#")} kN/m³ = {N(r.GCapa, "0.00")} kN/m.");
         if (capa > 0)
             m1.Linhas.Add(c.CapaSecao.Memoria() +
                           (c.CapaSecao.TemMesa ? " A capa fora da viga (sobre a laje) é carga da laje (g2), não entra no peso próprio." : ""));
+        // D70: mesa digitada acima do limite da norma ou num lado sem laje — conferir, sem bloquear
+        var cs = c.CapaSecao;
+        if (capa > 0 && (cs.MesaDigE.HasValue || cs.MesaDigD.HasValue))
+        {
+            bool passa = cs.MesaDigE > cs.B1NormaE + 1e-6 || cs.MesaDigD > cs.B1NormaD + 1e-6;
+            string Dig(double? x) => x.HasValue ? N(x.Value, "0.#") : "norma";
+            r.Verificacoes.Add(K("K51", "Capa", "Mesa colaborante digitada (b1 à esquerda, b2 à direita) × limite da NBR 6118",
+                $"b1 = {Dig(cs.MesaDigE)} / b2 = {Dig(cs.MesaDigD)} cm", $"≤ mín(0,10·a; 0,5·b2) = {N(cs.B1NormaE, "0.#")} / {N(cs.B1NormaD, "0.#")} cm",
+                passa, "NBR 6118, 14.6.2.2", SituacaoVerificacao.Conferir,
+                "A mesa digitada passa da largura colaborante da norma: confirme a largura ou deixe o campo vazio (automático)."));
+        }
         m1.Linhas.Add($"Permanente adicional (digitada): g2 = {N(cargas.G, "0.00")} kN/m; variável: q = {N(cargas.Q, "0.00")} kN/m.");
         if (cargas.GAba > 0 || cargas.QAba > 0)
             m1.Linhas.Add($"Na aba (por lado{(c.LadosAba == 2 ? ", dois lados" : "")}): g = {N(cargas.GAba, "0.00")} kN/m, " +

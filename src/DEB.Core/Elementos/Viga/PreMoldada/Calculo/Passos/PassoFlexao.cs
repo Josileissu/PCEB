@@ -121,11 +121,19 @@ internal static class PassoFlexao
         m3.Linhas.Add($"d = h − (cobrimento + estribo + CG das barras) = {N(dd, "0.0")} cm" +
                       (capa > 0 ? $" (peça); com a capa, d = {N(dd + capa, "0.0")} cm" : "") + ".");
         if (c.CapaSecao.TemMesa)
-            m3.Linhas.Add($"Momento positivo no 2º estágio: a mesa colaborante (bf = {N(c.LarguraCapa, "0.#")} cm, hf = {N(capa, "0.#")} cm, " +
-                          $"seção {c.CapaSecao.Forma}) entra na compressão; " +
-                          (mat.Lambda * f.X <= capa + 1e-9
+        {
+            // D70: hf = e,laje; com a nervura, o bloco que passa da capa desce na nervura (e dela na alma)
+            double hf = c.CapaSecao.Espessura;
+            bool nerv = c.CapaSecao.ComNervura;
+            m3.Linhas.Add($"Momento positivo no 2º estágio: a mesa colaborante (bf = {N(c.LarguraCapa, "0.#")} cm, hf = {N(hf, "0.#")} cm, " +
+                          $"seção {c.CapaSecao.Forma}" + (nerv ? $", sobre a nervura b,2ºestágio = {N(c.CapaSecao.BNervura, "0.#")} cm × h,laje = {N(c.CapaSecao.HLaje, "0.#")} cm" : "") +
+                          ") entra na compressão; " +
+                          (mat.Lambda * f.X <= hf + 1e-9
                               ? $"λx = {N(mat.Lambda * f.X, "0.0")} cm ≤ hf: o bloco comprimido fica na capa."
+                              : nerv && mat.Lambda * f.X <= capa + 1e-9
+                              ? $"λx = {N(mat.Lambda * f.X, "0.0")} cm > hf: o bloco comprimido desce na nervura."
                               : $"λx = {N(mat.Lambda * f.X, "0.0")} cm > hf: o bloco comprimido desce na alma."));
+        }
         string dupla = f.AsCompr > 0 ? $" > {N(mat.XdLim)}: armadura dupla, As' = {N(f.AsCompr)} cm²" : "";
         if (c.DoPoligono || !caC.Retangular)
             m3.Linhas.Add($"Bloco comprimido integrado {(c.DoPoligono ? "no polígono" : "na seção composta")}: " +

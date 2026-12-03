@@ -29,6 +29,8 @@ internal static class PassoInterfaceCapa
         if (total) { fmd = FCapa(mP); xMd2 = mP.XForcaCapaElu; }
         double av = Math.Max(1, Math.Min(xMd2 - c.Xa, c.Xb - xMd2));       // do momento nulo ao máximo (o lado mais curto)
         double bInt = c.DeGerador ? c.LarguraTopo : c.B;
+        // D70: com a nervura, a interface é o contato dela com o topo da peça (b,2ºestágio, limitada ao topo)
+        if (c.CapaSecao != null && c.CapaSecao.ComNervura) bInt = Math.Min(bInt, c.CapaSecao.LarguraContato);
         r.TauSd = InterfaceCapa.TensaoSolicitante(fmd, av, bInt);          // kN/cm²
         double fckMin = Math.Min(c.Fck, c.Cargas.FckCapa > 0 ? c.Cargas.FckCapa : 25);
         double fctdInt = InterfaceCapa.Fctd(fckMin, k.GamaC);              // kN/cm²
@@ -48,7 +50,8 @@ internal static class PassoInterfaceCapa
             m11.Linhas.Add($"Viga protendida: no ELU a capa recebe a compressão do Md total, Fmd = mín(MSd/z; Rcc da capa no estado último) = " +
                            $"mín({N(mP.MSdCapaElu * 100 / z, "0.0")}; {N(mP.ForcaCapaElu, "0.0")}) = {N(fmd, "0.0")} kN (x = {N(xMd2, "0")} cm, passo P7) " +
                            $"> {N(fmd2, "0.0")} kN do 2º estágio — vale a maior.");
-        m11.Linhas.Add($"av = {N(av, "0")} cm (do momento nulo ao máximo); b = {N(bInt, "0.#")} cm → " +
+        m11.Linhas.Add($"av = {N(av, "0")} cm (do momento nulo ao máximo); b = {N(bInt, "0.#")} cm" +
+                       (c.CapaSecao != null && c.CapaSecao.ComNervura ? " (contato da nervura b,2ºestágio com o topo da peça, D70)" : "") + " → " +
                        $"τsd = Fmd/(av·b) = {N(r.TauSd * 10, "0.000")} MPa.");
         m11.Linhas.Add($"Interface áspera (rugosidade ≥ 0,5 cm em 3 cm, 6.3.4); fctd do concreto mais fraco (C{N(fckMin, "0")}) = " +
                        $"{N(fctdInt * 10, "0.000")} MPa; estribos ø{N(phiI, "0.#")} c/{N(sUsado, "0.#")} atravessando ({nI} ramos, " +

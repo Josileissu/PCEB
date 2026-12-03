@@ -91,7 +91,7 @@
     return vir(v);
   }
   const attrs = o => `${o.iff ? ` data-if="${o.iff}"` : ''}${o.tip ? ` title="${esc(o.tip)}"` : ''}`;
-  const F = (path, label, un, o = {}) => `<label class="f${o.wide ? ' wide' : ''}"${attrs(o)}><span>${label}</span><div class="iu"><input type="text" inputmode="decimal" data-p="${path}"${o.u ? ` data-u="${o.u}"` : ''}${o.txt ? ' data-txt="1"' : ''} value="${esc(valorTela(path, o.u))}"${o.ro ? ' readonly' : ''}><i>${o.u ? U(o.u).s : (un || '')}</i></div></label>`;
+  const F = (path, label, un, o = {}) => `<label class="f${o.wide ? ' wide' : ''}"${attrs(o)}><span>${label}</span><div class="iu"><input type="text" inputmode="decimal" data-p="${path}"${o.u ? ` data-u="${o.u}"` : ''}${o.txt ? ' data-txt="1"' : ''}${o.vazio ? ` data-vazio="1" placeholder="${esc(o.vazio)}"` : ''} value="${esc(valorTela(path, o.u))}"${o.ro ? ' readonly' : ''}><i>${o.u ? U(o.u).s : (un || '')}</i></div></label>`;
   const T = (path, label, o = {}) => `<label class="f${o.wide ? ' wide' : ''}"${attrs(o)}><span>${label}</span><div class="iu"><input type="text" class="txt" data-p="${path}" data-t="s" value="${esc(get(viga(), path) ?? '')}"><i></i></div></label>`;
   const S = (path, label, opts, o = {}) => `<label class="f${o.wide ? ' wide' : ''}"${attrs(o)}><span>${label}</span><div class="iu"><select data-p="${path}" data-t="s">${opts.map(([k, t]) => `<option value="${esc(k)}"${String(get(viga(), path)) === String(k) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select><i>${o.un || ''}</i></div></label>`;
   const C = (path, label, o = {}) => `<label class="ck${o.wide ? ' wide' : ''}"${attrs(o)}><input type="checkbox" data-p="${path}" data-t="${o.simnao ? 'sn' : 'b'}"${(o.simnao ? get(viga(), path) === 'Sim' : get(viga(), path)) ? ' checked' : ''}><span>${label}</span></label>`;
@@ -159,9 +159,11 @@
       ${S('valores.ExtE', 'Ponta esquerda', ops(o.opExtE))}${S('valores.ExtD', 'Ponta direita', ops(o.opExtE))}
       <button type="button" class="mini wide" data-dlg="dentes" title="Catálogo de dentes Gerber (forma e armadura), dentes calculados e consolo/aba desta viga">Dentes e consolos…</button>
       ${C('valores.SegEstagio', 'Capa de 2º estágio', { wide: true, simnao: true })}
-      ${F('valores.SegEstagioCapa', 'espessura da capa', 'cm', { iff: 'capa' })}${F('entrada.fckCapa', 'fck da capa', 'MPa', { iff: 'capa' })}
+      ${F('valores.SegEstagioCapa', 'e,laje (espessura da capa)', 'cm', { iff: 'capa', tip: 'Espessura da capa acima da laje (a mesa colaborante); sem laje, a altura do 2º estágio sobre a peça' })}${F('entrada.fckCapa', 'fck da capa', 'MPa', { iff: 'capa' })}
       ${S('valores.SegEstagioA', 'Capa: a (momentos nulos)', ops(o.opSegEstagioA), { iff: 'capa', wide: true, tip: 'NBR 6118, 14.6.2.2: distância entre os pontos de momento nulo da mesa colaborante (ℓ = vão de cálculo)' })}
       ${F('valores.SegEstagioB2E', 'b2 esquerda', 'cm', { iff: 'capa', tip: 'Distância livre até a viga vizinha à esquerda (0 = sem limite: viga de borda ou central); b1 ≤ 0,5·b2' })}${F('valores.SegEstagioB2D', 'b2 direita', 'cm', { iff: 'capa', tip: 'Distância livre até a viga vizinha à direita (0 = sem limite)' })}
+      ${F('valores.SegEstagioHLaje', 'h,laje (altura da laje)', 'cm', { iff: 'capa', tip: 'D70: altura da laje sobre a peça = altura da nervura do 2º estágio entre as pontas das lajes (0 = a capa assenta na peça)' })}${F('valores.SegEstagioBNervura', 'b,2ºestágio (nervura)', 'cm', { iff: 'capa', vazio: 'topo da peça', tip: 'D70: largura da nervura sobre a peça, centrada no topo (vazio = o topo da peça); só com h,laje > 0' })}
+      ${F('valores.SegEstagioMesaE', 'b1 (mesa à esquerda)', 'cm', { iff: 'capa', vazio: 'pela norma', tip: 'D70: largura da capa à esquerda da nervura (vazio = automático pela NBR 6118, 14.6.2.2; 0 = sem mesa); acima do limite da norma, conferir' })}${F('valores.SegEstagioMesaD', 'b2 (mesa à direita)', 'cm', { iff: 'capa', vazio: 'pela norma', tip: 'D70: largura da capa à direita da nervura (vazio = automático pela norma; 0 = sem mesa). Não é a distância à viga vizinha' })}
     </div>`;
     const lj = (k, n) => `<tr><td>${n}</td><td><input type="text" inputmode="decimal" data-p="entrada.${k}.valor" data-u="superficie" value="${esc(valorTela('entrada.' + k + '.valor', 'superficie'))}"></td><td>${U('superficie').s}</td><td><input type="text" inputmode="decimal" data-p="entrada.${k}.vao" value="${esc(valorTela('entrada.' + k + '.vao'))}"></td><td>m</td><td class="n calc" data-out="lin-${k}"></td></tr>`;
     const vg = (k, n) => `<tr><td>${n}</td><td><input type="text" inputmode="decimal" data-p="entrada.${k}" data-u="linear" value="${esc(valorTela('entrada.' + k, 'linear'))}"></td><td>${U('linear').s}</td></tr>`;
@@ -278,7 +280,8 @@
     const txt = el.value.trim(), x = num(txt);
     el.classList.toggle('ruim', txt !== '' && !isFinite(x));
     if (txt !== '' && !isFinite(x)) return false;
-    if (path.startsWith('valores.')) { set(v, path, txt === '' ? '0' : String(x)); return true; }
+    // campo que aceita vazio (D70: b,2ºestágio e as mesas b1/b2; vazio = automático)
+    if (path.startsWith('valores.')) { set(v, path, txt === '' ? (el.dataset.vazio ? '' : '0') : String(x)); return true; }
     if (path.startsWith('poligono.')) { const [, k, c] = path.split('.'); v.poligono[+k][+c] = isFinite(x) ? x : 0; return true; }
     if (path.startsWith('secao.')) { v.secao = v.secao || {}; const k = path.slice(6); if (txt === '') delete v.secao[k]; else v.secao[k] = x; return true; }
     const f = el.dataset.u ? U(el.dataset.u).f : 1;

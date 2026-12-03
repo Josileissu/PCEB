@@ -38,7 +38,7 @@ internal sealed partial class CalculoModeloProtensao
     }
 
     /// <summary>Largura homogeneizada na cota y da seção composta (a capa entra com n = Ecs,capa/Ecs).</summary>
-    private double Bw2(double y) => y <= S.H ? S.Largura(Math.Min(y, S.H)) : c.NL * C.Bc;
+    private double Bw2(double y) => y <= S.H ? S.Largura(Math.Min(y, S.H)) : c.NL * C.LarguraSegundoEstagio(y);
 
     /// <summary>wk na estação i (momento positivo ou negativo): a maior entre as camadas que controlam a fissuração.</summary>
     private (double Wk, bool Falta, string Grupo, List<FissuraCamada> Camadas) Fissura(int i, bool neg)

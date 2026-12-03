@@ -40,7 +40,7 @@ internal sealed partial class CalculoModeloProtensao
     {
         double AsU = asOv ?? (neg ? pas.AsSup : pas.As);
         double Htop = final ? C.H : S.H;
-        Func<double, double> width = final ? (Func<double, double>)(y => y <= S.H ? S.Largura(Math.Min(y, S.H)) : C.Bc) : S.Largura;
+        Func<double, double> width = final ? (Func<double, double>)(y => y <= S.H ? S.Largura(Math.Min(y, S.H)) : C.LarguraSegundoEstagio(y)) : S.Largura;
         Func<double, LeiConcreto> law = final ? (Func<double, LeiConcreto>)(y => y > S.H + 1e-9 ? lawL : lawB) : (_ => lawB);
         double ecu = law(neg ? 0 : Htop).Ecu;
         double Depth(double yy) => neg ? yy : Htop - yy;

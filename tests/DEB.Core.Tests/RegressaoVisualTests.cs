@@ -42,7 +42,7 @@ public class RegressaoVisualTests
     public static IEnumerable<object[]> Casos() => new[]
     {
         "pilar_padrao", "viga_padrao_dentes", "viga_reta_protendida", "viga_aba_topo_dois_lados", "viga_aba_elevada_um_lado", "viga_L_aba_no_fundo",
-        "viga_consolo_lateral", "viga_aba_e_ressalto", "viga_cantoneira_inferior", "viga_t_segundo_estagio", "viga_secao_I", "viga_secao_I_segundo_estagio", "viga_calha_U", "viga_terca_T", "analise_secao_I_protendida", "bloco_motor_padrao", "bloco_motor_b28", "base_reservatorio_padrao", "reservatorio_padrao",
+        "viga_consolo_lateral", "viga_aba_e_ressalto", "viga_cantoneira_inferior", "viga_t_segundo_estagio", "viga_segundo_estagio_nervura", "viga_secao_I", "viga_secao_I_segundo_estagio", "viga_calha_U", "viga_terca_T", "analise_secao_I_protendida", "bloco_motor_padrao", "bloco_motor_b28", "base_reservatorio_padrao", "reservatorio_padrao",
     }.Select(c => new object[] { c });
 
     private static ResultadoTemplate Caso(string nome)
@@ -73,6 +73,11 @@ public class RegressaoVisualTests
             case "viga_t_segundo_estagio":
                 return Gerar(viga, ("Nome", "VT2"), ("B", "25"), ("H", "70"), ("L", "600"), ("Idioma", "PT"), ("Aba", TemplateVigaPreMoldada.AbaDois), ("AbaLargura", "15"),
                     ("AbaAltura", "20"), ("SegEstagio", "Sim"), ("SegEstagioCapa", "8"), ("Longitudinais", "Inferior|4|16|1|0|0||;Pele|2|10|1|0|0||"));
+            // D70: seção do 2º estágio pelo croqui — nervura b,2ºestágio 30 × h,laje 20 sobre a peça de 40, capa e,laje 5 com b1 30 ≠ b2 45
+            case "viga_segundo_estagio_nervura":
+                return Gerar(viga, ("Nome", "VN1"), ("B", "40"), ("H", "60"), ("L", "600"), ("Idioma", "PT"), ("SegEstagio", "Sim"), ("SegEstagioCapa", "5"),
+                    (TemplateVigaPreMoldada.ParHLaje, "20"), (TemplateVigaPreMoldada.ParBNervura, "30"), (TemplateVigaPreMoldada.ParMesaE, "30"),
+                    (TemplateVigaPreMoldada.ParMesaD, "45"), ("Longitudinais", "Inferior|4|16|1|0|0||;Pele|2|10|1|0|0||"));
             case "viga_cantoneira_inferior": return Gerar(viga, ("Nome", "V102"), ("B", "25"), ("H", "60"), ("L", "737"), ("Idioma", "PT"), ("CantInfE", "Sim"), ("CantInfD", "Sim"));
             // D57: seções poligonais pelo padrão de armadura da família (I com mísulas, calha U, terça T)
             case "viga_secao_I":

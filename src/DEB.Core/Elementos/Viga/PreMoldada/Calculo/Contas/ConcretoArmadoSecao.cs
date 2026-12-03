@@ -37,6 +37,21 @@ public sealed class ConcretoArmadoSecao
         H += capa;
     }
 
+    /// <summary>
+    /// Seção composta com o 2º estágio em camadas sobre o topo, de baixo para cima (altura, largura): D70 — a nervura b,2ºestágio × h,laje e
+    /// a mesa bf × e,laje (<see cref="CapaViga.Camadas"/>). Uma camada só = o construtor de antes.
+    /// </summary>
+    public ConcretoArmadoSecao(SecaoViga secao, IEnumerable<(double Altura, double Largura)> camadas) : this(secao)
+    {
+        foreach (var (hc, bc) in camadas)
+        {
+            if (hc <= 0) continue;
+            _pts.Add((H, bc)); _pts.Add((H + hc, bc));
+            Retangular = Retangular && Math.Abs(bc - B) < 1e-9;
+            H += hc;
+        }
+    }
+
     /// <summary>Conferência (testes): a mesma seção, mas integrada em faixas mesmo quando é retangular (sem as fórmulas fechadas).</summary>
     public static ConcretoArmadoSecao PorIntegracao(SecaoViga secao) => new ConcretoArmadoSecao(secao) { Retangular = false };
 

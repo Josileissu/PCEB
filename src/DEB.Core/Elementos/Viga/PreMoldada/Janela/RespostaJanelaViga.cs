@@ -303,8 +303,18 @@ public static class RespostaJanelaViga
         if (c.Calculo.CapaSecao is { } cp && cp.Existe)
         {
             // seção poligonal: as barras vão com z = y − eixo da caixa (sem espelhar); a capa idem (D63, ajuste de 01/12/2026)
-            if (cp.Poligonal && c.Dados.Poligonal && c.Secao != null) { double bc = c.Secao.B / 2; o.Definir("capaZ0", cp.XIni - bc); o.Definir("capaZ1", cp.XFim - bc); }
-            else { o.Definir("capaZ0", b / 2 - cp.XFim); o.Definir("capaZ1", b / 2 - cp.XIni); }
+            if (cp.Poligonal && c.Dados.Poligonal && c.Secao != null)
+            {
+                double bc = c.Secao.B / 2; o.Definir("capaZ0", cp.XIni - bc); o.Definir("capaZ1", cp.XFim - bc);
+                if (cp.ComNervura) { o.Definir("capaNz0", cp.XNervIni - bc); o.Definir("capaNz1", cp.XNervFim - bc); }
+            }
+            else
+            {
+                o.Definir("capaZ0", b / 2 - cp.XFim); o.Definir("capaZ1", b / 2 - cp.XIni);
+                if (cp.ComNervura) { o.Definir("capaNz0", b / 2 - cp.XNervFim); o.Definir("capaNz1", b / 2 - cp.XNervIni); }
+            }
+            // D70: a nervura do 2º estágio (b,2ºestágio × h,laje) sob a mesa
+            if (cp.ComNervura) o.Definir("capaHl", cp.HLaje);
         }
         var bars = ValorJson.NovaLista();
         if (c.Dados.Poligonal && c.Secao != null) BarrasDoPadrao3D(c, bars);

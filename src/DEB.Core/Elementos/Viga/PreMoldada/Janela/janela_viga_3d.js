@@ -118,8 +118,11 @@
     if (!isFinite(zMin)) { zMin = -m.b / 2; zMax = m.b / 2; }
     if (m.capa > 0) {
       // capa em T/L (D63, item 11): as faces vêm do núcleo (capaZ0, capaZ1); sem elas, a largura da alma
-      const h = m.h, hc = m.capa, za = m.capaZ0 ?? -m.b / 2, zb = m.capaZ1 ?? m.b / 2, cp = [[za, h], [zb, h], [zb, h + hc], [za, h + hc]], n = fat ? Math.max(1, Math.ceil(L / passo)) : 1;
-      for (let k = 0; k < n; k++) { const xa = L * k / n, xb = L * (k + 1) / n; [[0, 1], [1, 2], [2, 3], [3, 0]].forEach(([i, j]) => quad('capa', Pd(xa, cp[i][1], cp[i][0]), Pd(xb, cp[i][1], cp[i][0]), Pd(xb, cp[j][1], cp[j][0]), Pd(xa, cp[j][1], cp[j][0]), corCapa)); cp.forEach(q => aresta.push(Pd(xa, q[1], q[0]), Pd(xb, q[1], q[0]))); }
+      // D70: com a nervura (capaHl = h,laje), o contorno em T do croqui: nervura de capaNz0 a capaNz1 e a mesa por cima
+      const h = m.h, hc = m.capa, za = m.capaZ0 ?? -m.b / 2, zb = m.capaZ1 ?? m.b / 2, hl = m.capaHl || 0, n0 = m.capaNz0 ?? za, n1 = m.capaNz1 ?? zb;
+      const cp = hl > 0 ? [[n0, h], [n1, h], [n1, h + hl], [zb, h + hl], [zb, h + hc], [za, h + hc], [za, h + hl], [n0, h + hl]]
+                        : [[za, h], [zb, h], [zb, h + hc], [za, h + hc]], n = fat ? Math.max(1, Math.ceil(L / passo)) : 1;
+      for (let k = 0; k < n; k++) { const xa = L * k / n, xb = L * (k + 1) / n; cp.map((_, i) => [i, (i + 1) % cp.length]).forEach(([i, j]) => quad('capa', Pd(xa, cp[i][1], cp[i][0]), Pd(xb, cp[i][1], cp[i][0]), Pd(xb, cp[j][1], cp[j][0]), Pd(xa, cp[j][1], cp[j][0]), corCapa)); cp.forEach(q => aresta.push(Pd(xa, q[1], q[0]), Pd(xb, q[1], q[0]))); }
     }
     const corA = hex3(COR.apo[0]);
     (m.apoios || []).forEach(a => {

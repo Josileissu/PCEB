@@ -126,6 +126,11 @@ public sealed class SecaoComposta
     /// <summary>Largura colaborante (cm; 0 = sem capa).</summary>
     public double Bc { get; private set; }
     public double Hc { get; private set; }
+    /// <summary>Nervura do 2º estágio sob a mesa (D70): largura b,2ºestágio e altura h,laje (cm; 0 = a capa assenta na peça).</summary>
+    public double Bn { get; private set; }
+    public double Hn { get; private set; }
+    /// <summary>Altura da pré-moldada (cm): acima dela, o concreto do 2º estágio.</summary>
+    public double HPeca { get; private set; }
     public double NL { get; private set; } = 1;
     /// <summary>Módulos da seção composta: base da viga, topo da viga e topo da capa (cm³).</summary>
     public double WiB { get; private set; }
@@ -134,19 +139,32 @@ public sealed class SecaoComposta
 
     public static SecaoComposta Sem(PerfilLarguras s) => new SecaoComposta
     {
-        A = s.A, Yc = s.Yc, I = s.I, H = s.H, WiB = s.Wi, WsB = s.Ws, WsL = s.Ws,
+        A = s.A, Yc = s.Yc, I = s.I, H = s.H, HPeca = s.H, WiB = s.Wi, WsB = s.Ws, WsL = s.Ws,
     };
 
-    public static SecaoComposta Com(PerfilLarguras s, double bc, double hc, double nL)
+    /// <summary>
+    /// Largura (sem homogeneizar) do 2º estágio na cota y acima da peça (cm): a nervura até h,laje (D70) e a mesa acima; 0 abaixo da peça.
+    /// </summary>
+    public double LarguraSegundoEstagio(double y) => y <= HPeca ? 0 : y <= HPeca + Hn + 1e-9 && Hn > 0 ? Bn : Bc;
+
+    public static SecaoComposta Com(PerfilLarguras s, double bc, double hc, double nL) => Com(s, bc, hc, nL, 0, 0);
+
+    /// <summary>
+    /// D70: a pré-moldada + a nervura <paramref name="bn"/> × <paramref name="hn"/> (h,laje) + a mesa <paramref name="bc"/> × <paramref name="hc"/>
+    /// (e,laje), o 2º estágio homogeneizado por <paramref name="nL"/>. hn = 0 = a seção de antes.
+    /// </summary>
+    public static SecaoComposta Com(PerfilLarguras s, double bc, double hc, double nL, double bn, double hn)
     {
         var pts = s.Pontos.ToList();
-        pts.Add((s.H, nL * bc));
-        pts.Add((s.H + hc, nL * bc));
+        if (hn > 0) { pts.Add((s.H, nL * bn)); pts.Add((s.H + hn, nL * bn)); }
+        pts.Add((s.H + hn, nL * bc));
+        pts.Add((s.H + hn + hc, nL * bc));
         var (a, yc, i) = PerfilLarguras.Propriedades(pts);
+        double ht = s.H + hn + hc;
         return new SecaoComposta
         {
-            A = a, Yc = yc, I = i, H = s.H + hc, Bc = bc, Hc = hc, NL = nL,
-            WiB = i / yc, WsB = i / (s.H - yc), WsL = i / (s.H + hc - yc),
+            A = a, Yc = yc, I = i, H = ht, HPeca = s.H, Bc = bc, Hc = hc, Bn = hn > 0 ? bn : 0, Hn = Math.Max(0, hn), NL = nL,
+            WiB = i / yc, WsB = i / (s.H - yc), WsL = i / (ht - yc),
         };
     }
 }

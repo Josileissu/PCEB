@@ -35,7 +35,11 @@ internal static class MemoriaProtensao
         if (c.Capa > 0)
             foreach (var m in r.Modelos)
                 // a mesa colaborante é a do desenho (CapaViga; D63, ajuste do engenheiro de 01/12/2026), com o ℓ deste modelo
-                p2.Linhas.Add($"{m.Nome}: capa de {N(c.Capa, "0.#")} cm (fck = {N(c.FckL, "0.#")} MPa) com a mesa colaborante do desenho, bf = {N(m.LarguraColaborante, "0.#")} cm" +
+                p2.Linhas.Add($"{m.Nome}: " + (m.Capa != null && m.Capa.ComNervura
+                                  // D70: as cinco medidas do 2º estágio (b1, b,2ºestágio, b2, h,laje, e,laje)
+                                  ? $"2º estágio de {N(c.Capa, "0.#")} cm — nervura b,2ºestágio = {N(m.Capa.BNervura, "0.#")} × h,laje = {N(m.Capa.HLaje, "0.#")} cm " +
+                                    $"e capa e,laje = {N(m.Capa.Espessura, "0.#")} cm com b1 = {N(m.Capa.B1E, "0.#")} e b2 = {N(m.Capa.B1D, "0.#")} cm"
+                                  : $"capa de {N(c.Capa, "0.#")} cm") + $" (fck = {N(c.FckL, "0.#")} MPa) com a mesa colaborante do desenho, bf = {N(m.LarguraColaborante, "0.#")} cm" +
                               (m.Capa != null && m.Capa.Existe ? $" (seção {m.Capa.Forma}). {m.Capa.Memoria()}" : ".") +
                               $" Seção composta homogeneizada por Ecs,capa/Ecs = {N(c.NL, "0.000")}.");
         r.Memoria.Add(p2);
