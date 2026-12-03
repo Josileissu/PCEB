@@ -152,6 +152,9 @@ internal static class PassoGeometriaCargas
                           (difere ? " — DIFERE da reação da análise: a diferença é carga que não está nos casos da análise" +
                                     (capa > 0 ? " (por exemplo, o peso do 2º estágio sobre a viga)" : "") + " ou o efeito da ligação; conferir." : "."));
         }
+        // D73: o aviso do peso da laje antes da capa (da análise) também na memória das cargas do dimensionamento
+        if (c.Analise?.Avisos.FirstOrDefault(a => a.StartsWith(AnaliseViga.InicioAvisoPesoLaje, System.StringComparison.Ordinal)) is { } avLaje)
+            m1.Linhas.Add("ATENÇÃO — " + avLaje);
         r.Memoria.Add(m1);
         if (cargas.Vazia) r.Avisos.Add("Sem cargas digitadas: o cálculo usa só o peso próprio da peça.");
         foreach (var p in cargas.Concentradas.Where(p => p.X < c.Xa || p.X > c.Xb))

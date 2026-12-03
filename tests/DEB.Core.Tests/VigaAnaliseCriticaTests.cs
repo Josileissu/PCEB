@@ -113,6 +113,33 @@ public class VigaAnaliseCriticaTests
         Assert.Equal(kp31 + faceB, Numeros(k16.Limite)[0], 1);
     }
 
+    // ------------------------------------------------------------------ item 4: peso da laje antes da capa
+
+    [Theory]
+    [InlineData(true, 0, 2, true)]     // capa, PP,laje zero e CP,laje: avisa
+    [InlineData(false, 0, 2, false)]   // sem capa: a sequência de construção não se aplica
+    [InlineData(true, 3, 2, false)]    // PP,laje informado
+    [InlineData(true, 0, 0, false)]    // sem CP,laje
+    public void PesoDaLajeAntesDaCapa_Aviso(bool capa, double pp, double cp, bool avisa)
+    {
+        var v = new ValoresTemplate(new TemplateVigaPreMoldada().Parametros);
+        v["B"] = "20"; v["H"] = "60"; v["L"] = "600"; v["ExtE"] = "Reta"; v["ExtD"] = "Reta"; v["Fck"] = "40";
+        if (capa) { v["SegEstagio"] = "Sim"; v["SegEstagioCapa"] = "10"; }
+        var e = new EntradaAnaliseViga
+        {
+            Semirrigido = false, VigaCP = 2, LajePP = { Valor = pp, VaoInfluencia = 5 }, LajeCP = { Valor = cp, VaoInfluencia = 5 },
+            LajeSC = { Valor = 3, VaoInfluencia = 5 },
+        };
+        var an = AnaliseViga.Rodar(v, e);
+        var calc = CalculoViga.Calcular(v, AnaliseViga.CargasParaCalculo(e, v), analise: an);
+        bool temAviso = an.Avisos.Any(a => a.StartsWith(AnaliseViga.InicioAvisoPesoLaje) && a.Contains("PP,laje") && a.Contains("seção composta"));
+        Assert.Equal(avisa, temAviso);
+        // na memória das cargas: passo A2 da análise e passo 1 do dimensionamento
+        var a2 = MemoriaAnaliseViga.PassosAnalise(an, e).Single(p => p.Titulo.StartsWith("A2."));
+        Assert.Equal(avisa, a2.Linhas.Any(l => l.Contains(AnaliseViga.InicioAvisoPesoLaje)));
+        Assert.Equal(avisa, calc.Memoria.Single(p => p.Titulo.StartsWith("1.")).Linhas.Any(l => l.Contains(AnaliseViga.InicioAvisoPesoLaje)));
+    }
+
     // ------------------------------------------------------------------ item 3: tolerância única
 
     [Fact]

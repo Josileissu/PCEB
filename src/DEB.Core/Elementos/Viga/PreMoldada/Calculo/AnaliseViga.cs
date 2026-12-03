@@ -331,6 +331,25 @@ public static class AnaliseViga
         return (s * dx / 3 + b * e.AlturaPonta(h) * e.CompDente + b * d.AlturaPonta(h) * d.CompDente) / 1e6;
     }
 
+    /// <summary>Começo do aviso do peso da laje antes da capa (a memória das cargas, passo A2, repete o aviso).</summary>
+    public const string InicioAvisoPesoLaje = "Peso da laje antes da capa:";
+
+    /// <summary>
+    /// Aviso (D73, 03/12/2026; item A1.2 da análise crítica) quando a viga tem 2º estágio (capa), o peso próprio da laje (PP,laje) é zero e há
+    /// permanente de laje (CP,laje): a sequência de construção só põe na peça isolada o que vem em PP,laje — CP,laje vai para a seção composta
+    /// e para a ligação. Não muda o cálculo. null = sem aviso.
+    /// </summary>
+    public static string AvisoPesoLajeAntesDaCapa(ValoresTemplate v, EntradaAnaliseViga ent)
+    {
+        if (v == null || ent == null) return null;
+        bool capa = TemplateVigaPreMoldada.Capa(v) > 0 && !TemplateVigaPreMoldada.CapaIgnoradaNaCalha(v);
+        if (!capa || Math.Abs(ent.LajePP.Linear) > 1e-9 || !(ent.LajeCP.Linear > 1e-9)) return null;
+        return $"{InicioAvisoPesoLaje} a viga tem capa (2º estágio), o peso próprio da laje (PP,laje) está zerado e há carga permanente de laje " +
+               $"(CP,laje = {Fmt.Virgula(ent.LajeCP.Linear, "0.##")} kN/m). Pela sequência de construção, CP,laje atua na seção composta e na " +
+               "ligação; só PP,laje carrega a peça isolada antes da capa endurecer. Se a CP,laje inclui o peso da laje, ponha esse peso no campo " +
+               "PP,laje (deixe em CP,laje só o que vem depois da capa: revestimento, forro, alvenaria).";
+    }
+
     public static ResultadoAnaliseViga Rodar(ValoresTemplate v, EntradaAnaliseViga ent, CoeficientesViga k = null, IReadOnlyList<TipoDente> catalogo = null)
     {
         k ??= new CoeficientesViga();
@@ -375,6 +394,8 @@ public static class AnaliseViga
         double xa = r.ApoioE, xb = L - r.ApoioD;
         if (xb - xa < 1) throw new ArgumentException("Vão de cálculo nulo: confira os apoios.");
         if (ress.VolumeCm3(L) > 0) r.Avisos.Add("Ressalto: entra no peso próprio, não na rigidez do modelo.");
+        // D73 (A1.2 da análise crítica): com capa, o peso da laje só entra na peça isolada se vier em PP,laje
+        if (AvisoPesoLajeAntesDaCapa(v, ent) is { } avLaje) r.Avisos.Add(avLaje);
         r.Linear[CasoViga.CP] = ent.VigaCP + ent.LajeCP.Linear;
         r.Linear[CasoViga.SC] = ent.VigaSC + ent.LajeSC.Linear;
         r.VaoInfluencia = Math.Max(Math.Max(ent.LajePP.VaoInfluencia, ent.LajeCP.VaoInfluencia), ent.LajeSC.VaoInfluencia) * 100;
