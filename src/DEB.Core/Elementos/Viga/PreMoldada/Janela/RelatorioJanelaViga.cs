@@ -416,9 +416,10 @@ public static class RelatorioJanelaViga
         m.Itens.FirstOrDefault(i => i.Codigo == cod && (f == null || f(i)));
 
     /// <summary>Classe de uma tensão diante dos limites que valem para a combinação e a fibra (o pior deles), com a dica dos códigos.</summary>
-    private static Cel PorLimites(string texto, ProtensaoModelo m, CombinacaoProtensao cb, FibraTensao fib, double v, bool? tracao)
+    private static Cel PorLimites(string texto, ProtensaoModelo m, CombinacaoProtensao cb, FibraTensao fib, double v, bool? tracao, int i = -1)
     {
-        var lims = m.LimitesTensao.Where(l => l.Vale(cb, fib) && (tracao == null || l.Tracao == tracao.Value)).ToList();
+        // D73: só os limites que se aplicam na estação (o ELS-D, onde há protensão transferida)
+        var lims = m.LimitesTensao.Where(l => l.Vale(cb, fib) && (tracao == null || l.Tracao == tracao.Value) && l.AplicaEm(i)).ToList();
         if (lims.Count == 0 || double.IsNaN(v)) return new Cel(texto, "", "", true);
         var k = lims.Select(l => l.Classe(v)).Aggregate(ClasseLimite.Neutro, CriterioLimite.Pior);
         string tit = string.Join("; ", lims.Select(l => $"{l.Codigo} {(l.Tracao ? "≤" : "≥")} {N(l.Limite, "0.00")} (uso {CriterioLimite.UsoTexto(l.Uso(v))})"));
@@ -530,12 +531,12 @@ public static class RelatorioJanelaViga
             {
                 if (!m.Tensoes.TryGetValue(cb, out var t)) continue;
                 int iTmax = Arg(t.Topo, true), iBmax = Arg(t.Base, true), iTmin = Arg(t.Topo, false), iBmin = Arg(t.Base, false);
-                Cel V(double[] a, int k, FibraTensao f, bool tracao) => PorLimites($"{N(a[k])} (x = {N(m.X[k], "0")})", m, cb, f, a[k], tracao);
+                Cel V(double[] a, int k, FibraTensao f, bool tracao) => PorLimites($"{N(a[k])} (x = {N(m.X[k], "0")})", m, cb, f, a[k], tracao, k);
                 Cel capa = new Cel("—", "", "", true);
                 if (t.TopoCapa != null && t.TopoCapa.Any(v => !double.IsNaN(v)))
                 {
                     int iC = Arg(t.TopoCapa, false);
-                    capa = PorLimites($"{N(t.TopoCapa[iC])} (x = {N(m.X[iC], "0")})", m, cb, FibraTensao.TopoCapa, t.TopoCapa[iC], false);
+                    capa = PorLimites($"{N(t.TopoCapa[iC])} (x = {N(m.X[iC], "0")})", m, cb, FibraTensao.TopoCapa, t.TopoCapa[iC], false, iC);
                 }
                 lin.Add(new[] { (Cel)nome, V(t.Topo, iTmax, FibraTensao.Topo, true), V(t.Topo, iTmin, FibraTensao.Topo, false), V(t.Base, iBmax, FibraTensao.Base, true), V(t.Base, iBmin, FibraTensao.Base, false), capa });
             }
@@ -546,7 +547,7 @@ public static class RelatorioJanelaViga
             {
                 var (cb, i, v) = PassoAPassoProtensao.Governante(m, l);
                 if (i < 0) continue;
-                var k = l.Classe(v);
+                var k = l.Classe(v, i);
                 lims.Add(new[]
                 {
                     (Cel)l.Codigo, l.Rotulo, PassoAPassoProtensao.NomeFibra(l.Fibra), string.Join(", ", l.Combinacoes.Select(PassoAPassoProtensao.NomeCombinacao)),
@@ -783,7 +784,7 @@ public static class RelatorioJanelaViga
             var s = m.NaSecao(i);
             var l = new List<Cel> { N(s.X, "0"), x.F(s.P0, "0.0"), x.F(s.PInf, "0.0"), N(s.Excentricidade, "0.0") };
             double Tn(CombinacaoProtensao cb, bool topo) => s.Tensoes.TryGetValue(cb, out var t) ? (topo ? t.Topo : t.Base) : double.NaN;
-            Cel Sg(CombinacaoProtensao cb, bool topo) { double v = Tn(cb, topo); return PorLimites(N(v), m, cb, topo ? FibraTensao.Topo : FibraTensao.Base, v, null); }
+            Cel Sg(CombinacaoProtensao cb, bool topo) { double v = Tn(cb, topo); return PorLimites(N(v), m, cb, topo ? FibraTensao.Topo : FibraTensao.Base, v, null, i); }
             l.AddRange(new[] { Sg(CombinacaoProtensao.Ato, true), Sg(CombinacaoProtensao.Ato, false), Sg(CombinacaoProtensao.Frequente, true), Sg(CombinacaoProtensao.Frequente, false) });
             // MSd ≤ MRd com o critério da KP20 (estações com MSd > 0, a partir da 2ª)
             var kM = i >= 1 && m.MSd[i] > 0 ? CriterioLimite.Classe(ToleranciaVerificacao.Atende(m.MSd[i], m.MRd[i], true), m.MSd[i] / m.MRd[i]) : ClasseLimite.Neutro;

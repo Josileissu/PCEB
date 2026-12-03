@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using DEB.Core.Motor;
 using DEB.Core.Elementos.Viga.PreMoldada;
 using DEB.Core.Elementos.Viga.PreMoldada.Calculo;
+using DEB.Core.Elementos.Viga.PreMoldada.Calculo.Protensao;
 using DEB.Core.Normas.Verificacao;
 using Xunit;
 
@@ -178,6 +179,35 @@ public class VigaAnaliseCriticaTests
             Assert.InRange(xv, 25 - 0.5, 975 + 0.5);
         }
         Assert.Contains(r.Protensao.Memoria.Single(p => p.Titulo.StartsWith("P8.")).Linhas, l => l.Contains("face do recorte"));
+    }
+
+    // ------------------------------------------------------------------ item 6: dicas por fibra e ELS-D só com protensão
+
+    [Fact]
+    public void ElsD_SoOndeHaProtensao_EDicaPorFibra()
+    {
+        var r = CalculoViga.Calcular(Protendida(), new CargasViga { G = 10, Q = 8 });
+        foreach (var m in r.Protensao.Modelos)
+        {
+            foreach (var cod in new[] { "KP16", "KP17" })
+            {
+                var it = m.Itens.Single(i => i.Codigo == cod);
+                int i0 = Array.FindIndex(m.X, x => Math.Abs(x - it.X) < 1e-9);
+                Assert.True(m.PInf[i0] > 1e-6, $"{cod} em x = {it.X} sem protensão");   // antes: x = 0, P∞ = 0
+            }
+            // os limites do ELS-D não colorem as estações sem protensão
+            var lD = m.LimitesTensao.First(l => l.Codigo == "KP17");
+            int semP = Array.FindIndex(m.PInf, p => p <= 1e-6);
+            Assert.True(semP >= 0);
+            Assert.Equal(ClasseLimite.Neutro, lD.Classe(99, semP));
+        }
+        // tração no topo: a dica não manda aumentar a protensão
+        foreach (var q in r.Verificacoes.Where(v => v.Codigo == "KP14" || v.Codigo == "KP16").Where(v => !string.IsNullOrEmpty(v.Dica)))
+        {
+            Assert.DoesNotContain("Aumente a protensão", q.Dica);
+            Assert.Contains("topo", q.Dica);
+        }
+        Assert.Contains(r.Verificacoes, v => v.Codigo == "KP16" && v.Situacao == SituacaoVerificacao.NaoAtende && v.Dica.Contains("isole cordoalhas"));
     }
 
     // ------------------------------------------------------------------ item 3: tolerância única

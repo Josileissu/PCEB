@@ -518,8 +518,8 @@ r.Memoria[15].Linhas[6] = KP4 base da peça: o extremo é σ = 0 em x = 1500 cm 
 r.Memoria[15].Linhas[7] = KP6 base da peça, ato da protensão, x = 304 cm: σ = −σP − σPe + σM = −4,23 − 6,39 + 1,26 = -9,36 MPa (NBR 6118, 17.2.4.3.2 a) — Compressão no ato: 0,7·fcj: ≥ -21,00 MPa; uso 44 % — atende [rotulado]
 r.Memoria[15].Linhas[8] = KP14 topo da peça, frequente, x = 1500 cm: σ = −σP + σPe − σM − σMc = −0,00 + 0,00 − (-0,12) − (-0,40) = 0,52 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-F (frequente): tração ≤ α·fctk,inf: ≤ 3,45 MPa; uso 15 % — atende [semirrígido (αr = 0,1)]
 r.Memoria[15].Linhas[9] = KP15 base da peça, frequente, x = 750 cm: σ = −σP − σPe + σM + σMc = −3,20 − 4,84 + 5,87 + 3,85 = 1,68 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-F (frequente): tração ≤ α·fctk,inf: ≤ 3,45 MPa; uso 48 % — atende [rotulado]
-r.Memoria[15].Linhas[10] = KP16 topo da peça, quase permanente, x = 1500 cm: σ = −σP + σPe − σM − σMc = −0,00 + 0,00 − (-0,12) − (-0,36) = 0,48 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-D (quase permanente): sem tração: ≤ 0,00 MPa; uso 113 % — NÃO ATENDE [semirrígido (αr = 0,1)]
-r.Memoria[15].Linhas[11] = KP17 base da peça, quase permanente, x = 750 cm: σ = −σP − σPe + σM + σMc = −3,20 − 4,84 + 5,87 + 3,42 = 1,25 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-D (quase permanente): sem tração: ≤ 0,00 MPa; uso 136 % — NÃO ATENDE [rotulado]
+r.Memoria[15].Linhas[10] = KP16 topo da peça, quase permanente, x = 4 cm: σ = −σP + σPe − σM − σMc = −0,07 + 0,12 − (-0,06) − (-0,32) = 0,43 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-D (quase permanente): sem tração onde há protensão: ≤ 0,00 MPa; uso 112 % — NÃO ATENDE [semirrígido (αr = 0,1)]
+r.Memoria[15].Linhas[11] = KP17 base da peça, quase permanente, x = 750 cm: σ = −σP − σPe + σM + σMc = −3,20 − 4,84 + 5,87 + 3,42 = 1,25 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-D (quase permanente): sem tração onde há protensão: ≤ 0,00 MPa; uso 136 % — NÃO ATENDE [rotulado]
 r.Memoria[15].Linhas[12] = KP18 topo da peça, quase permanente, x = 750 cm: σ = −σP + σPe − σM − σMc = −3,20 + 5,29 − 6,42 − 3,74 = -8,07 MPa (NBR 6118, 17.2.4.4.1) — Compressão (quase permanente): 0,45·fck: ≥ -20,25 MPa; uso 39 % — atende [rotulado]
 r.Memoria[15].Linhas[13] = KP18 base da peça, permanente (P∞), x = 300 cm: σ = −σP − σPe + σM + σMc = −3,16 − 4,78 + 3,65 + 1,16 = -3,13 MPa (NBR 6118, 17.2.4.4.1) — Compressão (quase permanente): 0,45·fck: ≥ -20,25 MPa; uso 15 % — atende [semirrígido (αr = 0,1)]
 r.Memoria[15].Linhas[14] = KP18 topo da peça, frequente, x = 750 cm: σ = −σP + σPe − σM − σMc = −3,20 + 5,29 − 6,42 − 4,20 = -8,54 MPa (NBR 6118, 17.2.4.4.1) — Compressão (frequente): 0,6·fck: ≥ -27,00 MPa; uso 31 % — atende [rotulado]
@@ -54210,23 +54210,23 @@ r.Protensao.Verificacoes[11].Situacao = Ok
 r.Protensao.Verificacoes[11].Solicitacao = P∞ = 879 kN; Mg = 790,6 kN·m; ψ·Mq = 0,4 × 421,9 kN·m (x = 750 cm)
 r.Protensao.Verificacoes[11].Valor = 1,68 MPa (x = 750 cm, rotulado)
 r.Protensao.Verificacoes[12].Codigo = KP16
-r.Protensao.Verificacoes[12].Descricao = ELS-D (quase permanente): sem tração no topo da viga
-r.Protensao.Verificacoes[12].Dica = Aumente a protensão.
+r.Protensao.Verificacoes[12].Descricao = ELS-D (quase permanente): sem tração no topo da viga (onde há protensão transferida)
+r.Protensao.Verificacoes[12].Dica = Tração no topo: diminua a protensão nas pontas (isole cordoalhas), ponha cordoalhas ou armadura passiva superior (aumentar a protensão piora o topo).
 r.Protensao.Verificacoes[12].Grupo = Protensão — Serviço
 r.Protensao.Verificacoes[12].Limite = ≤ 0,00 MPa
-r.Protensao.Verificacoes[12].Mensagem = Não atende (KP16): ELS-D (quase permanente): sem tração no topo da viga: 0,48 MPa (x = 1500 cm, semirrígido (αr = 0,1)) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Aumente a protensão.
+r.Protensao.Verificacoes[12].Mensagem = Não atende (KP16): ELS-D (quase permanente): sem tração no topo da viga (onde há protensão transferida): 0,43 MPa (x = 4 cm, semirrígido (αr = 0,1)) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Tração no topo: diminua a protensão nas pontas (isole cordoalhas), ponha cordoalhas ou armadura passiva superior (aumentar a protensão piora o topo).
 r.Protensao.Verificacoes[12].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Protensao.Verificacoes[12].Ressalva = 
 r.Protensao.Verificacoes[12].Selo = NÃO ATENDE
 r.Protensao.Verificacoes[12].Situacao = NaoAtende
-r.Protensao.Verificacoes[12].Solicitacao = P∞ = 0 kN; Mg = -20,1 kN·m; ψ·Mq = 0,3 × -40,2 kN·m (x = 1500 cm)
-r.Protensao.Verificacoes[12].Valor = 0,48 MPa (x = 1500 cm, semirrígido (αr = 0,1))
+r.Protensao.Verificacoes[12].Solicitacao = P∞ = 18 kN; Mg = -12,4 kN·m; ψ·Mq = 0,3 × -36,1 kN·m (x = 4 cm)
+r.Protensao.Verificacoes[12].Valor = 0,43 MPa (x = 4 cm, semirrígido (αr = 0,1))
 r.Protensao.Verificacoes[13].Codigo = KP17
-r.Protensao.Verificacoes[13].Descricao = ELS-D (quase permanente): sem tração no base da viga
+r.Protensao.Verificacoes[13].Descricao = ELS-D (quase permanente): sem tração no base da viga (onde há protensão transferida)
 r.Protensao.Verificacoes[13].Dica = Aumente a protensão.
 r.Protensao.Verificacoes[13].Grupo = Protensão — Serviço
 r.Protensao.Verificacoes[13].Limite = ≤ 0,00 MPa
-r.Protensao.Verificacoes[13].Mensagem = Não atende (KP17): ELS-D (quase permanente): sem tração no base da viga: 1,25 MPa (x = 750 cm, rotulado) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Aumente a protensão.
+r.Protensao.Verificacoes[13].Mensagem = Não atende (KP17): ELS-D (quase permanente): sem tração no base da viga (onde há protensão transferida): 1,25 MPa (x = 750 cm, rotulado) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Aumente a protensão.
 r.Protensao.Verificacoes[13].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Protensao.Verificacoes[13].Ressalva = 
 r.Protensao.Verificacoes[13].Selo = NÃO ATENDE
@@ -54755,23 +54755,23 @@ r.Verificacoes[22].Situacao = Ok
 r.Verificacoes[22].Solicitacao = P∞ = 879 kN; Mg = 790,6 kN·m; ψ·Mq = 0,4 × 421,9 kN·m (x = 750 cm)
 r.Verificacoes[22].Valor = 1,68 MPa (x = 750 cm, rotulado)
 r.Verificacoes[23].Codigo = KP16
-r.Verificacoes[23].Descricao = ELS-D (quase permanente): sem tração no topo da viga
-r.Verificacoes[23].Dica = Aumente a protensão.
+r.Verificacoes[23].Descricao = ELS-D (quase permanente): sem tração no topo da viga (onde há protensão transferida)
+r.Verificacoes[23].Dica = Tração no topo: diminua a protensão nas pontas (isole cordoalhas), ponha cordoalhas ou armadura passiva superior (aumentar a protensão piora o topo).
 r.Verificacoes[23].Grupo = Protensão — Serviço
 r.Verificacoes[23].Limite = ≤ 0,00 MPa
-r.Verificacoes[23].Mensagem = Não atende (KP16): ELS-D (quase permanente): sem tração no topo da viga: 0,48 MPa (x = 1500 cm, semirrígido (αr = 0,1)) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Aumente a protensão.
+r.Verificacoes[23].Mensagem = Não atende (KP16): ELS-D (quase permanente): sem tração no topo da viga (onde há protensão transferida): 0,43 MPa (x = 4 cm, semirrígido (αr = 0,1)) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Tração no topo: diminua a protensão nas pontas (isole cordoalhas), ponha cordoalhas ou armadura passiva superior (aumentar a protensão piora o topo).
 r.Verificacoes[23].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Verificacoes[23].Ressalva = 
 r.Verificacoes[23].Selo = NÃO ATENDE
 r.Verificacoes[23].Situacao = NaoAtende
-r.Verificacoes[23].Solicitacao = P∞ = 0 kN; Mg = -20,1 kN·m; ψ·Mq = 0,3 × -40,2 kN·m (x = 1500 cm)
-r.Verificacoes[23].Valor = 0,48 MPa (x = 1500 cm, semirrígido (αr = 0,1))
+r.Verificacoes[23].Solicitacao = P∞ = 18 kN; Mg = -12,4 kN·m; ψ·Mq = 0,3 × -36,1 kN·m (x = 4 cm)
+r.Verificacoes[23].Valor = 0,43 MPa (x = 4 cm, semirrígido (αr = 0,1))
 r.Verificacoes[24].Codigo = KP17
-r.Verificacoes[24].Descricao = ELS-D (quase permanente): sem tração no base da viga
+r.Verificacoes[24].Descricao = ELS-D (quase permanente): sem tração no base da viga (onde há protensão transferida)
 r.Verificacoes[24].Dica = Aumente a protensão.
 r.Verificacoes[24].Grupo = Protensão — Serviço
 r.Verificacoes[24].Limite = ≤ 0,00 MPa
-r.Verificacoes[24].Mensagem = Não atende (KP17): ELS-D (quase permanente): sem tração no base da viga: 1,25 MPa (x = 750 cm, rotulado) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Aumente a protensão.
+r.Verificacoes[24].Mensagem = Não atende (KP17): ELS-D (quase permanente): sem tração no base da viga (onde há protensão transferida): 1,25 MPa (x = 750 cm, rotulado) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Aumente a protensão.
 r.Verificacoes[24].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Verificacoes[24].Ressalva = 
 r.Verificacoes[24].Selo = NÃO ATENDE

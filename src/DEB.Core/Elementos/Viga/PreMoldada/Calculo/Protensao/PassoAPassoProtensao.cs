@@ -152,7 +152,7 @@ internal static class PassoAPassoProtensao
             if (a == null) continue;
             for (int i = 0; i < a.Length; i++)
             {
-                double v = a[i]; if (double.IsNaN(v)) continue;
+                double v = a[i]; if (double.IsNaN(v) || !lim.AplicaEm(i)) continue;   // D73: só onde o limite se aplica
                 if (iG < 0 || (lim.Tracao ? v > vG : v < vG)) { iG = i; vG = v; cbG = cb; }
             }
         }

@@ -868,8 +868,8 @@ r.Memoria[14].Linhas[5] = KP4 base da peça: o extremo é σ = 0 em x = 0 cm (at
 r.Memoria[14].Linhas[6] = KP6 base da peça, ato da protensão, x = 215 cm: σ = −σP − σPe + σM = −4,08 − 9,91 + 1,69 = -12,31 MPa (NBR 6118, 17.2.4.3.2 a) — Compressão no ato: 0,7·fcj: ≥ -17,50 MPa; uso 70 % — atende [biapoiada]
 r.Memoria[14].Linhas[7] = KP14 topo da peça, permanente (P∞), x = 113 cm: σ = −σP + σPe − σM − σMc = −2,16 + 5,51 − 0,95 − 1,80 = 0,60 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-F (frequente): tração ≤ α·fctk,inf: ≤ 3,68 MPa; uso 16 % — atende [biapoiada]
 r.Memoria[14].Linhas[8] = KP15 base da peça: o extremo é σ = 0 em x = 0 cm (frequente; ponta sem protensão transferida e sem momento) — ELS-F (frequente): tração ≤ α·fctk,inf: ≤ 3,68 MPa, atende. [biapoiada]
-r.Memoria[14].Linhas[9] = KP16 topo da peça, permanente (P∞), x = 113 cm: σ = −σP + σPe − σM − σMc = −2,16 + 5,51 − 0,95 − 1,80 = 0,60 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-D (quase permanente): sem tração: ≤ 0,00 MPa; uso 116 % — NÃO ATENDE [biapoiada]
-r.Memoria[14].Linhas[10] = KP17 base da peça: o extremo é σ = 0 em x = 0 cm (quase permanente; ponta sem protensão transferida e sem momento) — ELS-D (quase permanente): sem tração: ≤ 0,00 MPa, atende. [biapoiada]
+r.Memoria[14].Linhas[9] = KP16 topo da peça, permanente (P∞), x = 113 cm: σ = −σP + σPe − σM − σMc = −2,16 + 5,51 − 0,95 − 1,80 = 0,60 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-D (quase permanente): sem tração onde há protensão: ≤ 0,00 MPa; uso 116 % — NÃO ATENDE [biapoiada]
+r.Memoria[14].Linhas[10] = KP17 base da peça, permanente (P∞), x = 3 cm: σ = −σP − σPe + σM + σMc = −0,05 − 0,13 + 0,00 + 0,00 = -0,18 MPa (NBR 6118, 13.4.2 e Tabela 13.4) — ELS-D (quase permanente): sem tração onde há protensão: ≤ 0,00 MPa; uso 94 % — atende (atenção) [biapoiada]
 r.Memoria[14].Linhas[11] = KP18 topo da peça, quase permanente, x = 500 cm: σ = −σP + σPe − σM − σMc = −3,02 + 7,32 − 2,56 − 6,04 = -4,29 MPa (NBR 6118, 17.2.4.4.1) — Compressão (quase permanente): 0,45·fck: ≥ -18,00 MPa; uso 23 % — atende [biapoiada]
 r.Memoria[14].Linhas[12] = KP18 base da peça, permanente (P∞), x = 213 cm: σ = −σP − σPe + σM + σMc = −2,97 − 7,20 + 1,67 + 3,18 = -5,32 MPa (NBR 6118, 17.2.4.4.1) — Compressão (quase permanente): 0,45·fck: ≥ -18,00 MPa; uso 29 % — atende [biapoiada]
 r.Memoria[14].Linhas[13] = KP18 topo da peça, frequente, x = 500 cm: σ = −σP + σPe − σM − σMc = −3,02 + 7,32 − 2,56 − 6,42 = -4,68 MPa (NBR 6118, 17.2.4.4.1) — Compressão (frequente): 0,6·fck: ≥ -24,00 MPa; uso 19 % — atende [biapoiada]
@@ -28475,11 +28475,11 @@ r.Protensao.Verificacoes[10].Situacao = Ok
 r.Protensao.Verificacoes[10].Solicitacao = P∞ = 0 kN; Mg = 0,0 kN·m; ψ·Mq = 0,4 × -0,0 kN·m (x = 0 cm)
 r.Protensao.Verificacoes[10].Valor = 0,00 MPa (x = 0 cm)
 r.Protensao.Verificacoes[11].Codigo = KP16
-r.Protensao.Verificacoes[11].Descricao = ELS-D (quase permanente): sem tração no topo da viga
-r.Protensao.Verificacoes[11].Dica = Aumente a protensão.
+r.Protensao.Verificacoes[11].Descricao = ELS-D (quase permanente): sem tração no topo da viga (onde há protensão transferida)
+r.Protensao.Verificacoes[11].Dica = Tração no topo: diminua a protensão nas pontas (isole cordoalhas), ponha cordoalhas ou armadura passiva superior (aumentar a protensão piora o topo).
 r.Protensao.Verificacoes[11].Grupo = Protensão — Serviço
 r.Protensao.Verificacoes[11].Limite = ≤ 0,00 MPa
-r.Protensao.Verificacoes[11].Mensagem = Não atende (KP16): ELS-D (quase permanente): sem tração no topo da viga: 0,60 MPa (x = 113 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Aumente a protensão.
+r.Protensao.Verificacoes[11].Mensagem = Não atende (KP16): ELS-D (quase permanente): sem tração no topo da viga (onde há protensão transferida): 0,60 MPa (x = 113 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Tração no topo: diminua a protensão nas pontas (isole cordoalhas), ponha cordoalhas ou armadura passiva superior (aumentar a protensão piora o topo).
 r.Protensao.Verificacoes[11].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Protensao.Verificacoes[11].Ressalva = 
 r.Protensao.Verificacoes[11].Selo = NÃO ATENDE
@@ -28487,17 +28487,17 @@ r.Protensao.Verificacoes[11].Situacao = NaoAtende
 r.Protensao.Verificacoes[11].Solicitacao = P∞ = 454 kN; Mg = 67,4 kN·m; ψ·Mq = 0,3 × 35,3 kN·m (x = 113 cm)
 r.Protensao.Verificacoes[11].Valor = 0,60 MPa (x = 113 cm)
 r.Protensao.Verificacoes[12].Codigo = KP17
-r.Protensao.Verificacoes[12].Descricao = ELS-D (quase permanente): sem tração no base da viga
+r.Protensao.Verificacoes[12].Descricao = ELS-D (quase permanente): sem tração no base da viga (onde há protensão transferida)
 r.Protensao.Verificacoes[12].Dica = 
 r.Protensao.Verificacoes[12].Grupo = Protensão — Serviço
 r.Protensao.Verificacoes[12].Limite = ≤ 0,00 MPa
-r.Protensao.Verificacoes[12].Mensagem = OK (KP17): ELS-D (quase permanente): sem tração no base da viga: 0,00 MPa (x = 0 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
+r.Protensao.Verificacoes[12].Mensagem = OK (KP17): ELS-D (quase permanente): sem tração no base da viga (onde há protensão transferida): -0,18 MPa (x = 3 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
 r.Protensao.Verificacoes[12].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Protensao.Verificacoes[12].Ressalva = 
 r.Protensao.Verificacoes[12].Selo = OK
 r.Protensao.Verificacoes[12].Situacao = Ok
-r.Protensao.Verificacoes[12].Solicitacao = P∞ = 0 kN; Mg = 0,0 kN·m; ψ·Mq = 0,3 × -0,0 kN·m (x = 0 cm)
-r.Protensao.Verificacoes[12].Valor = 0,00 MPa (x = 0 cm)
+r.Protensao.Verificacoes[12].Solicitacao = P∞ = 11 kN; Mg = -0,0 kN·m; ψ·Mq = 0,3 × -0,0 kN·m (x = 3 cm)
+r.Protensao.Verificacoes[12].Valor = -0,18 MPa (x = 3 cm)
 r.Protensao.Verificacoes[13].Codigo = KP18
 r.Protensao.Verificacoes[13].Descricao = Compressão (frequente), base da viga
 r.Protensao.Verificacoes[13].Dica = 
@@ -28984,11 +28984,11 @@ r.Verificacoes[19].Situacao = Ok
 r.Verificacoes[19].Solicitacao = P∞ = 0 kN; Mg = 0,0 kN·m; ψ·Mq = 0,4 × -0,0 kN·m (x = 0 cm)
 r.Verificacoes[19].Valor = 0,00 MPa (x = 0 cm)
 r.Verificacoes[20].Codigo = KP16
-r.Verificacoes[20].Descricao = ELS-D (quase permanente): sem tração no topo da viga
-r.Verificacoes[20].Dica = Aumente a protensão.
+r.Verificacoes[20].Descricao = ELS-D (quase permanente): sem tração no topo da viga (onde há protensão transferida)
+r.Verificacoes[20].Dica = Tração no topo: diminua a protensão nas pontas (isole cordoalhas), ponha cordoalhas ou armadura passiva superior (aumentar a protensão piora o topo).
 r.Verificacoes[20].Grupo = Protensão — Serviço
 r.Verificacoes[20].Limite = ≤ 0,00 MPa
-r.Verificacoes[20].Mensagem = Não atende (KP16): ELS-D (quase permanente): sem tração no topo da viga: 0,60 MPa (x = 113 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Aumente a protensão.
+r.Verificacoes[20].Mensagem = Não atende (KP16): ELS-D (quase permanente): sem tração no topo da viga (onde há protensão transferida): 0,60 MPa (x = 113 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4). Tração no topo: diminua a protensão nas pontas (isole cordoalhas), ponha cordoalhas ou armadura passiva superior (aumentar a protensão piora o topo).
 r.Verificacoes[20].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Verificacoes[20].Ressalva = 
 r.Verificacoes[20].Selo = NÃO ATENDE
@@ -28996,17 +28996,17 @@ r.Verificacoes[20].Situacao = NaoAtende
 r.Verificacoes[20].Solicitacao = P∞ = 454 kN; Mg = 67,4 kN·m; ψ·Mq = 0,3 × 35,3 kN·m (x = 113 cm)
 r.Verificacoes[20].Valor = 0,60 MPa (x = 113 cm)
 r.Verificacoes[21].Codigo = KP17
-r.Verificacoes[21].Descricao = ELS-D (quase permanente): sem tração no base da viga
+r.Verificacoes[21].Descricao = ELS-D (quase permanente): sem tração no base da viga (onde há protensão transferida)
 r.Verificacoes[21].Dica = 
 r.Verificacoes[21].Grupo = Protensão — Serviço
 r.Verificacoes[21].Limite = ≤ 0,00 MPa
-r.Verificacoes[21].Mensagem = OK (KP17): ELS-D (quase permanente): sem tração no base da viga: 0,00 MPa (x = 0 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
+r.Verificacoes[21].Mensagem = OK (KP17): ELS-D (quase permanente): sem tração no base da viga (onde há protensão transferida): -0,18 MPa (x = 3 cm) (limite ≤ 0,00 MPa) (NBR 6118, 13.4.2 e Tabela 13.4).
 r.Verificacoes[21].Referencia = NBR 6118, 13.4.2 e Tabela 13.4
 r.Verificacoes[21].Ressalva = 
 r.Verificacoes[21].Selo = OK
 r.Verificacoes[21].Situacao = Ok
-r.Verificacoes[21].Solicitacao = P∞ = 0 kN; Mg = 0,0 kN·m; ψ·Mq = 0,3 × -0,0 kN·m (x = 0 cm)
-r.Verificacoes[21].Valor = 0,00 MPa (x = 0 cm)
+r.Verificacoes[21].Solicitacao = P∞ = 11 kN; Mg = -0,0 kN·m; ψ·Mq = 0,3 × -0,0 kN·m (x = 3 cm)
+r.Verificacoes[21].Valor = -0,18 MPa (x = 3 cm)
 r.Verificacoes[22].Codigo = KP18
 r.Verificacoes[22].Descricao = Compressão (frequente), base da viga
 r.Verificacoes[22].Dica = 

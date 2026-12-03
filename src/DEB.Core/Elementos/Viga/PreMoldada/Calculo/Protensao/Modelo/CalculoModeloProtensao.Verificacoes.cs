@@ -134,6 +134,11 @@ internal sealed partial class CalculoModeloProtensao
         var combosEls = c.Nivel == 3 ? new[] { (CombinacaoProtensao.Rara, "F"), (CombinacaoProtensao.Frequente, "D") }
                       : c.Nivel == 2 ? new[] { (CombinacaoProtensao.Frequente, "F"), (CombinacaoProtensao.QuasePermanente, "D") }
                       : new[] { (CombinacaoProtensao.Frequente, "W") };
+        // D73 (A7.4c): a dica depende da fibra — tração no TOPO não se resolve aumentando a protensão (piora); na base, sim
+        const string dicaTopo = "Tração no topo: diminua a protensão nas pontas (isole cordoalhas), ponha cordoalhas ou armadura passiva superior " +
+                                "(aumentar a protensão piora o topo).";
+        // D73 (A7.4a): o ELS-D só onde há protensão transferida (P∞ > 0); onde P = 0 a seção é de concreto armado e a descompressão não se aplica
+        var comP = PInf.Select(p => p > 1e-6).ToArray();
         foreach (var (cb, tp) in combosEls)
             foreach (bool topo in new[] { true, false })
             {
@@ -142,18 +147,22 @@ internal sealed partial class CalculoModeloProtensao
                 if (tp == "F")
                 {
                     var lF = Limite(topo ? "KP14" : "KP15", $"ELS-F ({CNome(cb)}): tração ≤ α·fctk,inf", "NBR 6118, 13.4.2 e Tabela 13.4", Fib(topo), true, fctf * 10,
-                cb, CombinacaoProtensao.Permanente);
+                        cb, CombinacaoProtensao.Permanente);
                     Add(topo ? "KP14" : "KP15", "Serviço", $"ELS-F ({CNome(cb)}): tração no {FibNm(topo)} ≤ α·fctk,inf", a[iT] * 10, fctf * 10, lF.Atende(a[iT] * 10), "MPa", iT, "≤",
-                        "NBR 6118, 13.4.2 e Tabela 13.4", SolEls(cb, iT), "Aumente a protensão (ou a altura da viga).");
+                        "NBR 6118, 13.4.2 e Tabela 13.4", SolEls(cb, iT), topo ? dicaTopo : "Aumente a protensão (ou a altura da viga).");
                 }
                 else if (tp == "D")
                 {
-                    // descompressão: limite 0 com a tolerância de 0,005 MPa (0,0005 kN/cm²) de sempre
-                    var lD = Limite(topo ? "KP16" : "KP17", $"ELS-D ({CNome(cb)}): sem tração", "NBR 6118, 13.4.2 e Tabela 13.4", Fib(topo), true, 0,
-                cb, CombinacaoProtensao.Permanente);
-                    var q = Add(topo ? "KP16" : "KP17", "Serviço", $"ELS-D ({CNome(cb)}): sem tração no {FibNm(topo)}", a[iT] * 10, 0, lD.Atende(a[iT] * 10), "MPa", iT, "≤",
-                        "NBR 6118, 13.4.2 e Tabela 13.4", SolEls(cb, iT), "Aumente a protensão.");
-                    q.UsoExibido = lD.Uso(a[iT] * 10);
+                    // descompressão: limite 0 (a tolerância única de 0,1 % de fct,f, D73), só nas estações com protensão transferida
+                    var lD = Limite(topo ? "KP16" : "KP17", $"ELS-D ({CNome(cb)}): sem tração onde há protensão", "NBR 6118, 13.4.2 e Tabela 13.4", Fib(topo), true, 0,
+                        cb, CombinacaoProtensao.Permanente);
+                    lD.Aplica = comP;
+                    int iD = -1;
+                    for (int i = 0; i < n; i++) if (comP[i] && (iD < 0 || a[i] > a[iD])) iD = i;
+                    if (iD < 0) continue;   // sem protensão transferida em lugar nenhum
+                    var q = Add(topo ? "KP16" : "KP17", "Serviço", $"ELS-D ({CNome(cb)}): sem tração no {FibNm(topo)} (onde há protensão transferida)", a[iD] * 10, 0,
+                        lD.Atende(a[iD] * 10), "MPa", iD, "≤", "NBR 6118, 13.4.2 e Tabela 13.4", SolEls(cb, iD), topo ? dicaTopo : "Aumente a protensão.");
+                    q.UsoExibido = lD.Uso(a[iD] * 10);
                 }
             }
         if (c.Nivel >= 2)
