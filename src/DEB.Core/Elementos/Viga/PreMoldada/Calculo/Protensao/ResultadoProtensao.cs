@@ -215,6 +215,11 @@ public sealed class ProtensaoModelo
     /// armadura. 0 sem capa (a negativa é a superior da peça).
     /// </summary>
     public double DNegativaCapa { get; set; }
+    /// <summary>
+    /// D73, complemento f: o momento negativo (kN·m, ≤ 0) do trecho de apoio (da ponta ao eixo do apoio) desprezado nas verificações do negativo
+    /// — 0 quando não há, ou quando há ligação semirrígida ou balanço de verdade (aí as verificações saem).
+    /// </summary>
+    public double MdNegApoioDesprezado { get; set; }
     /// <summary>Armadura para a tração no ato (cm²), no topo e na base.</summary>
     public double[] AsAtoTopo { get; set; }
     public double[] AsAtoBase { get; set; }

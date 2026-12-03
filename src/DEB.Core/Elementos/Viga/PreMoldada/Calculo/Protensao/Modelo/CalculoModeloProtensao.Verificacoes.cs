@@ -213,6 +213,8 @@ internal sealed partial class CalculoModeloProtensao
         {
             int iW2 = 0; double wR = double.PositiveInfinity;
             int iN = ArgMax(AsNecN); double needN = AsNecN[iN];
+            // D73 (complemento f): de onde vem o momento negativo — da ligação ou de um balanço de verdade (o trecho de apoio não chega aqui)
+            string origem(int i) => OrigemDoNegativo(i);
             if (comp)
             {
                 // D73 (A2.4): com capa, a negativa da ligação é a armadura da CAPA (d do fundo da peça até ela, a compressão no fundo da peça) e o
@@ -222,7 +224,7 @@ internal sealed partial class CalculoModeloProtensao
                 Add("KP24", "Flexão (ELU)", $"Momento negativo da ligação: armadura na capa (d = {N(C.H - csCapa, "0.0")} cm, do fundo da peça à armadura da capa)",
                     double.IsInfinity(needN) ? double.NaN : needN, double.NaN, double.IsInfinity(needN) ? false : (bool?)null, "cm²", iN,
                     double.IsInfinity(needN) ? "seção insuficiente" : "detalhar na capa", "NBR 6118, 17.2.2 e 14.6.4.3",
-                    $"Md− = {N(MSdNeg[iN] / 100, "0.0")} kN·m (ligação semirrígida)",
+                    $"Md− = {N(MSdNeg[iN] / 100, "0.0")} kN·m {origem(iN)}",
                     double.IsInfinity(needN) ? "A compressão no fundo da peça não equilibra o negativo: diminua o αR ou aumente a seção."
                         : $"Detalhe As = {N(needN)} cm² de negativa na capa sobre o apoio (até onde o momento negativo acaba + aℓ + ℓb) e ancorada na ligação; " +
                           "a rigidez da ligação (αR) não é conferida.");
@@ -231,13 +233,13 @@ internal sealed partial class CalculoModeloProtensao
             {
                 for (int i = 0; i < n; i++) if (MSdNeg[i] < 0) { double rr = MRdN[i] / -MSdNeg[i]; if (rr < wR) { wR = rr; iW2 = i; } }
                 Add("KP23", "Flexão (ELU)", "Momento negativo: |MSd| ≤ MRd", -MSdNeg[iW2] / 100, MRdN[iW2] / 100, Ate(-MSdNeg[iW2], MRdN[iW2], true), "kN·m", iW2, "≤",
-                    "NBR 6118, 17.2.2", $"Md− = {N(MSdNeg[iW2] / 100, "0.0")} kN·m (ligação semirrígida)", "Aumente a armadura superior (negativa).", "0.0");
+                    "NBR 6118, 17.2.2", $"Md− = {N(MSdNeg[iW2] / 100, "0.0")} kN·m {origem(iW2)}", "Aumente a armadura superior (negativa).", "0.0");
                 Add("KP24", "Flexão (ELU)", "Momento negativo: armadura superior ≥ As,nec", pas.AsSup, double.IsInfinity(needN) ? double.NaN : needN, double.IsInfinity(needN) ? false : Ate(pas.AsSup, needN, false),
-                    "cm²", iN, double.IsInfinity(needN) ? "seção insuficiente" : "≥", "NBR 6118, 17.2.2", $"Md− = {N(MSdNeg[iN] / 100, "0.0")} kN·m", "Aumente a armadura superior (negativa).");
+                    "cm²", iN, double.IsInfinity(needN) ? "seção insuficiente" : "≥", "NBR 6118, 17.2.2", $"Md− = {N(MSdNeg[iN] / 100, "0.0")} kN·m {origem(iN)}", "Aumente a armadura superior (negativa).");
             }
             // a protensão comprime a zona comprimida do negativo: a ductilidade sai da seção com a menor folga
             Add("KP32", "Flexão (ELU)", "Ductilidade x/d no momento negativo", flexN[iW2].Xd, xdLim, Ate(flexN[iW2].Xd, xdLim, true), "", iW2, "≤", "NBR 6118, 14.6.4.3",
-                $"Md− = {N(MSdNeg[iW2] / 100, "0.0")} kN·m", "Aumente a altura da viga ou diminua a armadura negativa (menos engastamento).", "0.000");
+                $"Md− = {N(MSdNeg[iW2] / 100, "0.0")} kN·m {origem(iW2)}", "Aumente a altura da viga ou diminua a armadura negativa (menos engastamento).", "0.000");
         }
         Add("KP25", "Flexão (ELU)", "Ductilidade x/d (meio do vão)", fMid.Xd, xdLim, Ate(fMid.Xd, xdLim, true), "", iMid, "≤", "NBR 6118, 14.6.4.3",
             $"Md = {N(MSd[iMid] / 100, "0.0")} kN·m", "Aumente a altura da viga ou ponha armadura de compressão.", "0.000");
@@ -271,6 +273,19 @@ internal sealed partial class CalculoModeloProtensao
             "NBR 6118, 17.3.2 e Tabela 13.3", $"PP + CP + ψ2·SC = {N(psi2)}·SC, com P∞; × (1 + φ) = {N(1 + c.PhiF)}", "Reveja a protensão ou a altura da viga.", "0.00");
         Add("KP29", "Deformação", "Flecha da carga variável", Math.Abs(m.FlechaVariavel[iQ]), lvao / 350, Ate(Math.Abs(m.FlechaVariavel[iQ]), lvao / 350, true), "cm", iQ, "≤", "NBR 6118, Tabela 13.3",
             "SC (característica)", "Aumente a rigidez da viga.", "0.00");
+    }
+
+    /// <summary>
+    /// De onde vem o momento negativo da estação i (D73, complemento f): com Md− entre os apoios, "(ligação semirrígida)"; senão, de um balanço
+    /// de verdade (trecho além do eixo do apoio &gt; h, <see cref="BalancoDeVerdade"/>). O trecho de apoio (a ≤ h) não gera estas verificações.
+    /// </summary>
+    private string OrigemDoNegativo(int i)
+    {
+        double tol = 1e-6 * Math.Max(1, MSd.Max(Math.Abs));
+        bool ligacao = Enumerable.Range(0, n).Any(j => x[j] > xa + 1e-6 && x[j] < xb - 1e-6 && MSdNeg[j] < -tol);
+        if (ligacao) return "(ligação semirrígida)";
+        double a = x[i] <= (xa + xb) / 2 ? xa : L - xb;
+        return $"(balanço de {N(a, "0.#")} cm além do eixo do apoio)";
     }
 
     private void VerificarAncoragem()

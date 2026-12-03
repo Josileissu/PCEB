@@ -212,11 +212,22 @@ internal sealed partial class CalculoModeloProtensao
         m.MRdMeio = fMid.MRd / 100; m.XdMeio = fMid.Xd; m.SigmaPdMeio = fMid.SigP * 10; m.MdMin = Mmin / 100;
     }
 
-    /// <summary>Momento negativo (só quando as cargas o produzem).</summary>
+    /// <summary>
+    /// Momento negativo (só quando as cargas o produzem). D73, complemento f (decisão do engenheiro de 03/12/2026): o trecho de apoio — da
+    /// ponta da peça ao eixo do apoio, onde o modelo tem o apoio — é um balancinho carregado (Md = −pd·a²/2 no eixo, p. ex. −0,16 kN·m com
+    /// a = 10 cm): é físico, mas fica na região do apoio e NÃO gera as verificações do negativo (KP23, KP24, KP32) nem a negativa da ligação.
+    /// Elas só saem com momento negativo entre os apoios (ligação semirrígida) ou num balanço de verdade (<see cref="BalancoDeVerdade"/>).
+    /// Os esforços (MSdNeg) não mudam.
+    /// </summary>
     private void MomentoNegativo()
     {
-        double refM = Math.Max(MSd.Max(), 1);
-        temNeg = MSdNeg.Any(q => q < -1e-6 * refM);
+        double refM = Math.Max(MSd.Max(), 1), tol = 1e-6 * refM;
+        bool ligacao = Enumerable.Range(0, n).Any(i => x[i] > xa + 1e-6 && x[i] < xb - 1e-6 && MSdNeg[i] < -tol);
+        bool balE = BalancoDeVerdade(xa), balD = BalancoDeVerdade(L - xb);
+        bool Conta(int i) => MSdNeg[i] < -tol && (ligacao || (x[i] <= xa + 1e-6 && balE) || (x[i] >= xb - 1e-6 && balD));
+        temNeg = Enumerable.Range(0, n).Any(Conta);
+        // o momento do trecho de apoio que ficou de fora (para a memória)
+        m.MdNegApoioDesprezado = temNeg ? 0 : MSdNeg.DefaultIfEmpty(0).Min() / 100;
         if (temNeg)
         {
             AsNecN = new double[n];
@@ -228,4 +239,10 @@ internal sealed partial class CalculoModeloProtensao
             m.DNegativaCapa = comp ? C.H - csCapa : 0;
         }
     }
+
+    /// <summary>
+    /// Balanço de verdade (D73, complemento f): o trecho além do eixo do apoio mais longo que a altura da peça (a &gt; h). Até h é o trecho de
+    /// apoio da ponta (a distância ao eixo do apoio, o mesmo critério das flechas: "as pontas além dos apoios não são balanços").
+    /// </summary>
+    internal bool BalancoDeVerdade(double a) => a > S.H + 1e-6;
 }

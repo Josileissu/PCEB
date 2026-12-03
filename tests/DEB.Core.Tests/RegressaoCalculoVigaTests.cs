@@ -132,7 +132,7 @@ public class RegressaoCalculoVigaTests
         return CalculoJanelaViga.Rodar(d, new ConfiguracaoArmadura()).Calculo;
     }
 
-    private static readonly Dictionary<string, Func<ResultadoCalculoViga>> Rodar = new Dictionary<string, Func<ResultadoCalculoViga>>
+    internal static readonly Dictionary<string, Func<ResultadoCalculoViga>> Rodar = new Dictionary<string, Func<ResultadoCalculoViga>>
     {
         ["retangular_simples"] = () => CalculoViga.Calcular(Viga(), Cargas()),
         ["concentrada_e_sem_alcas"] = () => CalculoViga.Calcular(Viga(v => v["Alcas"] = "Não"),

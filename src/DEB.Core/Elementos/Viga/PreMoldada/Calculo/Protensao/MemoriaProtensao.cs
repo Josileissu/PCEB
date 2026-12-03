@@ -130,6 +130,10 @@ internal static class MemoriaProtensao
             p7.Linhas.Add(bf.Titulo + ":");
             p7.Linhas.AddRange(bf.Textos().Select(t => "  " + t));
         }
+        foreach (var m in r.Modelos.Where(q => q.MdNegApoioDesprezado < -1e-9))
+            p7.Linhas.Add($"{m.Nome}: o momento negativo do trecho de apoio (da ponta ao eixo do apoio, Md = −pd·a²/2 = {N(m.MdNegApoioDesprezado, "0.00")} kN·m) " +
+                          "é desprezado nas verificações do negativo (KP23, KP24, KP32): fica na região do apoio, sem ligação semirrígida nem balanço de verdade " +
+                          "(trecho além do eixo maior que a altura da peça).");
         p7.Linhas.Add($"Armadura passiva considerada: inferior {N(r.Passiva.As)} cm² (y = {N(r.Passiva.YAs, "0.0")} cm); superior {N(r.Passiva.AsSup)} cm² (a {N(r.Passiva.CsSup, "0.0")} cm do topo).");
         r.Memoria.Add(p7);
 

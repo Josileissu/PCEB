@@ -15345,6 +15345,7 @@ r.Protensao.ModeloDaFlecha.MSdNeg[399] = 0
 r.Protensao.ModeloDaFlecha.MSdNeg[400] = 0
 r.Protensao.ModeloDaFlecha.MSdNeg.Count = 401
 r.Protensao.ModeloDaFlecha.MdMin = 389.713751
+r.Protensao.ModeloDaFlecha.MdNegApoioDesprezado = 0
 r.Protensao.ModeloDaFlecha.Mg1[0] = 1.5499449E-12
 r.Protensao.ModeloDaFlecha.Mg1[1] = 1.88114063
 r.Protensao.ModeloDaFlecha.Mg1[2] = 3.76228125
@@ -42341,6 +42342,7 @@ r.Protensao.Modelos[1].MSdNeg[399] = -80.9100821
 r.Protensao.Modelos[1].MSdNeg[400] = -97.4607219
 r.Protensao.Modelos[1].MSdNeg.Count = 401
 r.Protensao.Modelos[1].MdMin = 389.713751
+r.Protensao.Modelos[1].MdNegApoioDesprezado = 0
 r.Protensao.Modelos[1].Mg1[0] = 1.5499449E-12
 r.Protensao.Modelos[1].Mg1[1] = 1.88114063
 r.Protensao.Modelos[1].Mg1[2] = 3.76228125
@@ -54342,7 +54344,7 @@ r.Protensao.Verificacoes[22].Referencia = NBR 6118, 17.2.2
 r.Protensao.Verificacoes[22].Ressalva = 
 r.Protensao.Verificacoes[22].Selo = OK
 r.Protensao.Verificacoes[22].Situacao = Ok
-r.Protensao.Verificacoes[22].Solicitacao = Md− = -97,5 kN·m
+r.Protensao.Verificacoes[22].Solicitacao = Md− = -97,5 kN·m (ligação semirrígida)
 r.Protensao.Verificacoes[22].Valor = 9,42 cm² (x = 1500 cm, semirrígido (αr = 0,1))
 r.Protensao.Verificacoes[23].Codigo = KP25
 r.Protensao.Verificacoes[23].Descricao = Ductilidade x/d (meio do vão)
@@ -54438,7 +54440,7 @@ r.Protensao.Verificacoes[30].Referencia = NBR 6118, 14.6.4.3
 r.Protensao.Verificacoes[30].Ressalva = 
 r.Protensao.Verificacoes[30].Selo = OK
 r.Protensao.Verificacoes[30].Situacao = Ok
-r.Protensao.Verificacoes[30].Solicitacao = Md− = -97,5 kN·m
+r.Protensao.Verificacoes[30].Solicitacao = Md− = -97,5 kN·m (ligação semirrígida)
 r.Protensao.Verificacoes[30].Valor = 0,077 (x = 1500 cm, semirrígido (αr = 0,1))
 r.Protensao.Verificacoes[31].Codigo = KP33
 r.Protensao.Verificacoes[31].Descricao = Taxa mínima de armadura de flexão: As + Ap ≥ 0,15 %·Ac (meio do vão)
@@ -54887,7 +54889,7 @@ r.Verificacoes[33].Referencia = NBR 6118, 17.2.2
 r.Verificacoes[33].Ressalva = 
 r.Verificacoes[33].Selo = OK
 r.Verificacoes[33].Situacao = Ok
-r.Verificacoes[33].Solicitacao = Md− = -97,5 kN·m
+r.Verificacoes[33].Solicitacao = Md− = -97,5 kN·m (ligação semirrígida)
 r.Verificacoes[33].Valor = 9,42 cm² (x = 1500 cm, semirrígido (αr = 0,1))
 r.Verificacoes[34].Codigo = KP25
 r.Verificacoes[34].Descricao = Ductilidade x/d (meio do vão)
@@ -54983,7 +54985,7 @@ r.Verificacoes[41].Referencia = NBR 6118, 14.6.4.3
 r.Verificacoes[41].Ressalva = 
 r.Verificacoes[41].Selo = OK
 r.Verificacoes[41].Situacao = Ok
-r.Verificacoes[41].Solicitacao = Md− = -97,5 kN·m
+r.Verificacoes[41].Solicitacao = Md− = -97,5 kN·m (ligação semirrígida)
 r.Verificacoes[41].Valor = 0,077 (x = 1500 cm, semirrígido (αr = 0,1))
 r.Verificacoes[42].Codigo = KP33
 r.Verificacoes[42].Descricao = Taxa mínima de armadura de flexão: As + Ap ≥ 0,15 %·Ac (meio do vão)

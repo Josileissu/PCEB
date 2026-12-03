@@ -63,6 +63,45 @@ public class VigaAnaliseCritica2Tests
     }
 
     /// <summary>
+    /// (f) O "momento residual" do modelo ROTULADO é o trecho de apoio: a ponta da peça além do eixo do apoio (a = xa), um balancinho carregado —
+    /// Md− = −pd·a²/2 no eixo, zero entre os apoios. Físico, não numérico; decisão do engenheiro (03/12/2026): o eixo do apoio fica, os esforços
+    /// ficam, mas esse momento não gera as verificações do negativo (KP23, KP24, KP32) nem a negativa — só a ligação semirrígida ou um balanço
+    /// de verdade (a &gt; h). A memória diz que ele foi desprezado.
+    /// </summary>
+    [Fact]
+    public void MomentoDoTrechoDeApoioNaoGeraAsVerificacoesDoNegativo()
+    {
+        var r = RegressaoCalculoVigaTests.Rodar["protendida_capa_analise"]();   // a referência da D73 (KP32 em x = 10 cm, rotulado)
+        var rp = r.Protensao;
+        var rot = rp.Modelos.Single(q => q.Nome == "Rotulado");
+        // os esforços não mudam: o negativo existe só no eixo do apoio e além dele, nada entre os apoios
+        var neg = Enumerable.Range(0, rot.X.Length).Where(i => rot.MSdNeg[i] < -1e-9).ToList();
+        Assert.NotEmpty(neg);
+        Assert.All(neg, i => Assert.True(rot.X[i] <= rot.Xa + 1e-6 || rot.X[i] >= rot.Xb - 1e-6, $"x = {rot.X[i]}"));
+        // o valor no eixo = −q·a²/2: o modelo leva a carga do trecho ao nó da ponta, Mg1, Mg2 e Mq são retos até o eixo
+        int ia = Array.FindIndex(rot.X, q => Math.Abs(q - rot.Xa) < 1e-6);
+        Assert.True(ia > 0);
+        foreach (var s in new[] { rot.Mg1, rot.Mg2, rot.Mq })
+            if (Math.Abs(s[ia]) > 1e-12) Assert.Equal(s[ia] / rot.Xa, s[1] / rot.X[1], 9);
+        double a = rot.Xa / 100;   // m
+        Assert.InRange(-rot.Mg1[ia] / (a * a / 2), 1, 100);   // o peso próprio em kN/m: valor físico
+        Assert.True(rot.Xa <= 90, "trecho de apoio (a ≤ h)");
+        // sem verificações do negativo no rotulado; o momento desprezado vai para a memória
+        Assert.DoesNotContain(rot.Itens, q => q.Codigo == "KP23" || q.Codigo == "KP24" || q.Codigo == "KP32");
+        Assert.Null(rot.MRdNeg); Assert.Null(rot.AsNecNeg);
+        Assert.True(rot.MdNegApoioDesprezado < 0);
+        Assert.Equal(rot.MSdNeg.Min(), rot.MdNegApoioDesprezado, 9);   // kN·m
+        Assert.Contains(r.Memoria.SelectMany(q => q.Linhas), l => l.StartsWith("Rotulado: o momento negativo do trecho de apoio"));
+        // o semirrígido continua com elas
+        var semi = rp.Modelos.Single(q => q.Nome != "Rotulado");
+        Assert.Equal(0, semi.MdNegApoioDesprezado);
+        foreach (var cod in new[] { "KP24", "KP32" })
+            Assert.Contains("ligação semirrígida", semi.Itens.Single(q => q.Codigo == cod).Solicitacao);
+        // e a do relatório (pior entre os modelos) já não é a do rotulado
+        Assert.DoesNotContain("rotulado", r.Verificacoes.Single(q => q.Codigo == "KP32").Valor);
+    }
+
+    /// <summary>
     /// (c) A soma dos estribos de cortante e torção é o 17.7.2.3 da NBR 6118 (2014 e 2023: "A armadura transversal pode ser calculada pela soma
     /// das armaduras calculadas separadamente para VSd e TSd"); o 17.7.2.2 é a compressão das bielas (K14).
     /// </summary>

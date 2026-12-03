@@ -482,7 +482,8 @@ public static class CamposTensoesViga
                 var q = PassoCisalhamento.EstribosComProtensaoEm(c, aswV, aswMin, x, nr, r.EstBitola, s);
                 return (q.Tem, q.Cabe ? q.Nec : double.PositiveInfinity, 0, 0);
             });
-            if (m.MSdNeg[i] < -1e-9)
+            // só com as verificações do negativo (D73, complemento f: o trecho de apoio, da ponta ao eixo, não conta)
+            if (m.MSdNeg[i] < -1e-9 && m.MRdNeg != null)
             {
                 e.MdNeg = m.MSdNeg[i];
                 if (m.DNegativaCapa > 0)
@@ -536,7 +537,7 @@ public static class CamposTensoesViga
                          "σcw/fcd2 = VSd/VRd2 (KP26). Estribos: Vsw = VSd − Vc (Vc com M0 e o MSd,máx do semitramo, 17.4.2.2 b); Asw/s = máx(mínimo; cortante + " +
                          $"torção) + suspensão, a mesma conta da KP27, contra o adotado: {cm.TextoEstribos}. Alma só da face do recorte do dente para dentro (D73).");
         if (C != null && C.H > S.H + 1e-9) cm.Hipoteses.Add($"2º estágio: fase final com a seção composta (altura {N(C.H, "0.#")} cm), a do ELU do cálculo.");
-        if (mNeg.Any(q => q.V > 1e-9))
+        if (m.MRdNeg != null && mNeg.Any(q => q.V > 1e-9))
             cm.Hipoteses.Add(m.DNegativaCapa > 0
                 ? "Momento negativo (semirrígido): o tirante superior é a negativa da ligação na capa (D73), a área proposta pela KP24 (a conferir no detalhe do " +
                   $"capeamento), d = {N(m.DNegativaCapa, "0.0")} cm do fundo da peça; uso = As,nec(x)/As proposta; o braço 0,9·d é só para desenhar a força."
