@@ -576,6 +576,13 @@ public sealed class ComandosTemplate
             var cel = tab.Cells[l, c];
             cel.TextHeight = h;
             cel.TextString = (s ?? "").Replace(TabelaTemplate.Quebra, "\\P");
+            // NÃO é redundante com cel.TextHeight: no GstarCAD 2021 só o SetTextHeight (obsoleto, aviso CS0618) fixa a altura;
+            // sem ele o texto fica com a altura do estilo de tabela, minúsculo num quadro dimensionado pela escala (removido
+            // em 30/11/2026 para tirar o aviso, o quadro de produção saiu pequeno no CAD — queixa do engenheiro, 03/12/2026).
+            // A relação do aço (ServicoRA.Preencher) usa o mesmo método.
+#pragma warning disable CS0618
+            try { tab.SetTextHeight(l, c, h); } catch (Rt.Exception ex) { Log.Erro("Tabela.SetTextHeight", ex); }
+#pragma warning restore CS0618
             // margens da célula (a propriedade global da tabela não tem efeito no GstarCAD 2021)
             try
             {
