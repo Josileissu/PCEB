@@ -154,7 +154,7 @@ internal static class MemoriaProtensao
                        "capa e a redistribuição por fluência (NBR 9062, 6.3.1); a distância de regularização de 9.6.2.3 (as tensões usam ℓbpt).");
         p11.Linhas.Add("Perda por fluência com σc,p0g só da protensão e do peso próprio (as outras permanentes aliviam: a favor da segurança para P∞); " +
                        "Vc com M0/MSd,máx da própria seção (17.4.2.2).");
-        p11.Linhas.Add("Carga variável aplicada no vão inteiro (sem alternância por trecho); hiperestático da protensão pelo αR das ligações (o EI da barra é o da análise).");
+        p11.Linhas.Add("Carga variável aplicada no vão inteiro (sem alternância por trecho); hiperestático da protensão pelo αR das ligações (o EI da barra é o da análise), só depois da ligação: no ato da protensão a peça é isostática em qualquer modelo (peso próprio biapoiado, sem hiperestático).");
         r.Memoria.Add(p11);
     }
 }

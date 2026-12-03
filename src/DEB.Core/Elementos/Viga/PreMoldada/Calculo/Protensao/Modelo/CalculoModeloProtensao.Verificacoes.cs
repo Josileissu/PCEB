@@ -66,7 +66,7 @@ internal sealed partial class CalculoModeloProtensao
         {
             var a = topo ? st[CombinacaoProtensao.Ato].Topo : st[CombinacaoProtensao.Ato].Base;
             int iT = Ext(a, true), iC = Ext(a, false);
-            string sol0(int i) => $"γp·P0 = {N(gp)} × {N(P0[i], "0")} kN; Mg1 = {N(Mg1[i] / 100, "0.0")} kN·m ({Xs(i)})";
+            string sol0(int i) => $"γp·P0 = {N(gp)} × {N(P0[i], "0")} kN; Mg1 = {N(Mg1Ato[i] / 100, "0.0")} kN·m, peça isostática ({Xs(i)})";
             Add(topo ? "KP3" : "KP4", "Ato da protensão", $"Tração no ato, {FibNm(topo)}", a[iT] * 10, limAtoT * 10, a[iT] <= limAtoT, "MPa", iT, "≤",
                 "NBR 6118, 17.2.4.3.2 b", sol0(iT), topo ? "Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7)." : "Detalhe a armadura do ato (KP8).");
             Add(topo ? "KP5" : "KP6", "Ato da protensão", $"Compressão no ato, {FibNm(topo)}", a[iC] * 10, limAtoC * 10, a[iC] >= limAtoC, "MPa", iC, "≥",

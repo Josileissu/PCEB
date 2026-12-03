@@ -20,7 +20,8 @@ internal sealed partial class CalculoModeloProtensao
             if (comp && !esc || (cb != CombinacaoProtensao.ConcretagemInicio && cb != CombinacaoProtensao.ConcretagemInfinito)) st[cb] = Nova();
         for (int i = 0; i < n; i++)
         {
-            Por(CombinacaoProtensao.Ato, i, Pre(gp * P0[i], gp * Pe0[i], Mg1[i] + gp * Mh0[i]), null);
+            // ato: peça isostática, sem o hiperestático da protensão (a ligação semirrígida ainda não existe na liberação)
+            Por(CombinacaoProtensao.Ato, i, Pre(gp * P0[i], gp * Pe0[i], Mg1Ato[i]), null);
             if (comp && !esc)
             {
                 Por(CombinacaoProtensao.ConcretagemInicio, i, Pre(P0[i], Pe0[i], Mg1[i] + MgL[i] + Mqc[i] + Mh0[i]), null);
@@ -65,7 +66,7 @@ internal sealed partial class CalculoModeloProtensao
     private void AvisarCompressaoNaLiberacao()
     {
         // 8.2.11: a fluência da Tabela 8.1 (linear) vale para compressão até 0,5·fc no primeiro carregamento (aqui P0 com γp = 1,0)
-        double scAto = -Enumerable.Range(0, n).Min(i => { var q = Pre(P0[i], Pe0[i], Mg1[i] + Mh0[i]); return Math.Min(q.T, q.B); }) * 10;
+        double scAto = -Enumerable.Range(0, n).Min(i => { var q = Pre(P0[i], Pe0[i], Mg1Ato[i]); return Math.Min(q.T, q.B); }) * 10;
         if (scAto > 0.5 * c.Fckj + 1e-9)
         {
             string avF = $"Compressão no concreto na liberação ({N(scAto, "0.0")} MPa) acima de 0,5·fcj = {N(0.5 * c.Fckj, "0.0")} MPa: a fluência " +

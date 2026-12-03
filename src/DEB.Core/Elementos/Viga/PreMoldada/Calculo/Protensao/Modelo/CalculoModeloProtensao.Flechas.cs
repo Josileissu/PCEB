@@ -16,7 +16,7 @@ internal sealed partial class CalculoModeloProtensao
         double[] kAto = new double[n], kQP = new double[n], kQ = new double[n];
         for (int i = 0; i < n; i++)
         {
-            kAto[i] = (Mg1[i] + Mh0[i] - Pe0[i]) / (EcsJ * S.I);
+            kAto[i] = (Mg1Ato[i] - Pe0[i]) / (EcsJ * S.I);   // peça isostática no ato
             double pm = Mg1[i] + (esc ? 0 : MgL[i]) + Mhi[i] - PeInf[i], cp = Mg2[i] + (esc ? MgL[i] : 0);
             double kPerm = (pm / S.I + cp / C.I) / Ecs, kq = Mq[i] / (Ecs * C.I);
             kQP[i] = (kPerm + psi2 * kq) * fatorEq[i];

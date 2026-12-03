@@ -823,7 +823,7 @@ r.Memoria[19].Linhas[4] = Flecha só no vão entre apoios (as pontas além do ap
 r.Memoria[19].Linhas[5] = A Tabela 8.1 começa em t0 = 5 dias: com a liberação antes disso, φ e εcs são os de 5 dias (contra a segurança nas perdas e na contraflecha; para mais precisão, Anexo A com a idade fictícia da cura — os dois valores podem ser digitados).
 r.Memoria[19].Linhas[6] = Não entram no cálculo: as perdas iniciais por retração e por temperatura na cura térmica (9.6.3.2 d); a retração diferencial entre a viga e a capa e a redistribuição por fluência (NBR 9062, 6.3.1); a distância de regularização de 9.6.2.3 (as tensões usam ℓbpt).
 r.Memoria[19].Linhas[7] = Perda por fluência com σc,p0g só da protensão e do peso próprio (as outras permanentes aliviam: a favor da segurança para P∞); Vc com M0/MSd,máx da própria seção (17.4.2.2).
-r.Memoria[19].Linhas[8] = Carga variável aplicada no vão inteiro (sem alternância por trecho); hiperestático da protensão pelo αR das ligações (o EI da barra é o da análise).
+r.Memoria[19].Linhas[8] = Carga variável aplicada no vão inteiro (sem alternância por trecho); hiperestático da protensão pelo αR das ligações (o EI da barra é o da análise), só depois da ligação: no ato da protensão a peça é isostática em qualquer modelo (peso próprio biapoiado, sem hiperestático).
 r.Memoria[19].Linhas.Count = 9
 r.Memoria[19].Titulo = P11. Adotado no cálculo (para conferência do engenheiro)
 r.Memoria.Count = 20
@@ -1042,7 +1042,7 @@ r.Protensao.Hipoteses[4] = Flecha só no vão entre apoios (as pontas além do a
 r.Protensao.Hipoteses[5] = A Tabela 8.1 começa em t0 = 5 dias: com a liberação antes disso, φ e εcs são os de 5 dias (contra a segurança nas perdas e na contraflecha; para mais precisão, Anexo A com a idade fictícia da cura — os dois valores podem ser digitados).
 r.Protensao.Hipoteses[6] = Não entram no cálculo: as perdas iniciais por retração e por temperatura na cura térmica (9.6.3.2 d); a retração diferencial entre a viga e a capa e a redistribuição por fluência (NBR 9062, 6.3.1); a distância de regularização de 9.6.2.3 (as tensões usam ℓbpt).
 r.Protensao.Hipoteses[7] = Perda por fluência com σc,p0g só da protensão e do peso próprio (as outras permanentes aliviam: a favor da segurança para P∞); Vc com M0/MSd,máx da própria seção (17.4.2.2).
-r.Protensao.Hipoteses[8] = Carga variável aplicada no vão inteiro (sem alternância por trecho); hiperestático da protensão pelo αR das ligações (o EI da barra é o da análise).
+r.Protensao.Hipoteses[8] = Carga variável aplicada no vão inteiro (sem alternância por trecho); hiperestático da protensão pelo αR das ligações (o EI da barra é o da análise), só depois da ligação: no ato da protensão a peça é isostática em qualquer modelo (peso próprio biapoiado, sem hiperestático).
 r.Protensao.Hipoteses.Count = 9
 r.Protensao.LimiteCompressaoAto = -17.5
 r.Protensao.LimiteCompressaoFrequente = -24
@@ -28679,7 +28679,7 @@ r.Protensao.Verificacoes[4].Referencia = NBR 6118, 17.2.4.3.2 b
 r.Protensao.Verificacoes[4].Ressalva = 
 r.Protensao.Verificacoes[4].Selo = NÃO ATENDE
 r.Protensao.Verificacoes[4].Situacao = NaoAtende
-r.Protensao.Verificacoes[4].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m (x = 215 cm)
+r.Protensao.Verificacoes[4].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m, peça isostática (x = 215 cm)
 r.Protensao.Verificacoes[4].Valor = 4,14 MPa (x = 215 cm)
 r.Protensao.Verificacoes[5].Codigo = KP4
 r.Protensao.Verificacoes[5].Descricao = Tração no ato, base da viga
@@ -28691,7 +28691,7 @@ r.Protensao.Verificacoes[5].Referencia = NBR 6118, 17.2.4.3.2 b
 r.Protensao.Verificacoes[5].Ressalva = 
 r.Protensao.Verificacoes[5].Selo = OK
 r.Protensao.Verificacoes[5].Situacao = Ok
-r.Protensao.Verificacoes[5].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = -0,0 kN·m (x = 0 cm)
+r.Protensao.Verificacoes[5].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = 0,0 kN·m, peça isostática (x = 0 cm)
 r.Protensao.Verificacoes[5].Valor = 0,00 MPa (x = 0 cm)
 r.Protensao.Verificacoes[6].Codigo = KP5
 r.Protensao.Verificacoes[6].Descricao = Compressão no ato, topo da viga
@@ -28703,7 +28703,7 @@ r.Protensao.Verificacoes[6].Referencia = NBR 6118, 17.2.4.3.2 a
 r.Protensao.Verificacoes[6].Ressalva = 
 r.Protensao.Verificacoes[6].Selo = OK
 r.Protensao.Verificacoes[6].Situacao = Ok
-r.Protensao.Verificacoes[6].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = -0,0 kN·m (x = 0 cm)
+r.Protensao.Verificacoes[6].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = 0,0 kN·m, peça isostática (x = 0 cm)
 r.Protensao.Verificacoes[6].Valor = 0,00 MPa (x = 0 cm)
 r.Protensao.Verificacoes[7].Codigo = KP6
 r.Protensao.Verificacoes[7].Descricao = Compressão no ato, base da viga
@@ -28715,7 +28715,7 @@ r.Protensao.Verificacoes[7].Referencia = NBR 6118, 17.2.4.3.2 a
 r.Protensao.Verificacoes[7].Ressalva = 
 r.Protensao.Verificacoes[7].Selo = OK
 r.Protensao.Verificacoes[7].Situacao = Ok
-r.Protensao.Verificacoes[7].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m (x = 215 cm)
+r.Protensao.Verificacoes[7].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m, peça isostática (x = 215 cm)
 r.Protensao.Verificacoes[7].Valor = -12,31 MPa (x = 215 cm)
 r.Protensao.Verificacoes[8].Codigo = KP7
 r.Protensao.Verificacoes[8].Descricao = Armadura superior para a tração no ato (Δσs ≤ 250 MPa)
@@ -29212,7 +29212,7 @@ r.Verificacoes[15].Referencia = NBR 6118, 17.2.4.3.2 b
 r.Verificacoes[15].Ressalva = 
 r.Verificacoes[15].Selo = NÃO ATENDE
 r.Verificacoes[15].Situacao = NaoAtende
-r.Verificacoes[15].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m (x = 215 cm)
+r.Verificacoes[15].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m, peça isostática (x = 215 cm)
 r.Verificacoes[15].Valor = 4,14 MPa (x = 215 cm)
 r.Verificacoes[16].Codigo = KP4
 r.Verificacoes[16].Descricao = Tração no ato, base da viga
@@ -29224,7 +29224,7 @@ r.Verificacoes[16].Referencia = NBR 6118, 17.2.4.3.2 b
 r.Verificacoes[16].Ressalva = 
 r.Verificacoes[16].Selo = OK
 r.Verificacoes[16].Situacao = Ok
-r.Verificacoes[16].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = -0,0 kN·m (x = 0 cm)
+r.Verificacoes[16].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = 0,0 kN·m, peça isostática (x = 0 cm)
 r.Verificacoes[16].Valor = 0,00 MPa (x = 0 cm)
 r.Verificacoes[17].Codigo = KP5
 r.Verificacoes[17].Descricao = Compressão no ato, topo da viga
@@ -29236,7 +29236,7 @@ r.Verificacoes[17].Referencia = NBR 6118, 17.2.4.3.2 a
 r.Verificacoes[17].Ressalva = 
 r.Verificacoes[17].Selo = OK
 r.Verificacoes[17].Situacao = Ok
-r.Verificacoes[17].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = -0,0 kN·m (x = 0 cm)
+r.Verificacoes[17].Solicitacao = γp·P0 = 1,1 × 0 kN; Mg1 = 0,0 kN·m, peça isostática (x = 0 cm)
 r.Verificacoes[17].Valor = 0,00 MPa (x = 0 cm)
 r.Verificacoes[18].Codigo = KP6
 r.Verificacoes[18].Descricao = Compressão no ato, base da viga
@@ -29248,7 +29248,7 @@ r.Verificacoes[18].Referencia = NBR 6118, 17.2.4.3.2 a
 r.Verificacoes[18].Ressalva = 
 r.Verificacoes[18].Selo = OK
 r.Verificacoes[18].Situacao = Ok
-r.Verificacoes[18].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m (x = 215 cm)
+r.Verificacoes[18].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m, peça isostática (x = 215 cm)
 r.Verificacoes[18].Valor = -12,31 MPa (x = 215 cm)
 r.Verificacoes[19].Codigo = KP7
 r.Verificacoes[19].Descricao = Armadura superior para a tração no ato (Δσs ≤ 250 MPa)

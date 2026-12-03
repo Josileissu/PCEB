@@ -89,6 +89,11 @@ public sealed class SolicitacoesProtensao
     public Func<double, int, EsforcosProtensao> Em { get; set; }
     /// <summary>Largura de influência da laje (cm; 0 = desconhecida): mesa colaborante da capa e carga de construção.</summary>
     public double LarguraInfluencia { get; set; }
+    /// <summary>
+    /// Momento do peso próprio da peça ainda isostática (kN·cm), sobre os mesmos apoios: é o que vale no ato da protensão, quando
+    /// a ligação ainda não existe. Nulo = o Mg1 de <see cref="Em"/> já é o isostático (modelo rotulado, viga biapoiada).
+    /// </summary>
+    public Func<double, double> Mg1Isostatico { get; set; }
 
     /// <summary>
     /// Esforços de um modelo da análise da viga (AnaliseViga): o caso PP (viga + laje, ambas uniformes) é repartido entre g1 (peso
@@ -102,8 +107,11 @@ public sealed class SolicitacoesProtensao
         double qcLin = cargaConstrucaoKNm2 * li / 100;   // kN/m
         double fc = ppTot > 0 ? qcLin / ppTot : 0;
         var pp = Ordenar(m.Casos[CasoViga.PP]); var cp = Ordenar(m.Casos[CasoViga.CP]); var sc = Ordenar(m.Casos[CasoViga.SC]);
+        // no ato a peça está sozinha na pista: o peso próprio sem a restrição da ligação (só muda no modelo com αR > 0)
+        var iso = m.AlfaRE > 0 || m.AlfaRD > 0 ? new EstaticaViga(r.L, r.ApoioE, r.L - r.ApoioD, r.PPViga / 100) : null;
         return new SolicitacoesProtensao
         {
+            Mg1Isostatico = iso != null ? iso.M : (Func<double, double>)null,
             Nome = m.Nome, Xa = r.ApoioE, Xb = r.L - r.ApoioD, AlfaRE = m.AlfaRE, AlfaRD = m.AlfaRD, LarguraInfluencia = li,
             Em = (x, lado) =>
             {

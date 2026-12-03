@@ -37,6 +37,8 @@ internal sealed partial class CalculoModeloProtensao
     private bool comp, esc;
     private EsforcosProtensao[] es, esL, esR;
     private double[] Mg1, MgL, Mg2, Mq, Mqc;
+    // peso próprio da peça isostática: o ato da protensão (liberação na pista) é anterior à ligação, em qualquer modelo
+    private double[] Mg1Ato;
 
     public CalculoModeloProtensao(Contexto contexto, SolicitacoesProtensao solicitacoes)
     {
@@ -107,6 +109,7 @@ internal sealed partial class CalculoModeloProtensao
         for (int i = 0; i < n; i++) { es[i] = sol.Em(x[i], 0); esL[i] = sol.Em(x[i], -1); esR[i] = sol.Em(x[i], 1); }
         Mg1 = es.Select(q => q.Mg1).ToArray(); MgL = es.Select(q => q.MgL).ToArray(); Mg2 = es.Select(q => q.Mg2).ToArray();
         Mq = es.Select(q => q.Mq).ToArray(); Mqc = es.Select(q => q.Mqc).ToArray();
+        Mg1Ato = (sol.Mg1Isostatico != null ? x.Select(sol.Mg1Isostatico) : Mg1).Select(q => q + 0.0).ToArray();   // + 0,0: sem zero negativo nas tensões
     }
 
     // ---- auxiliares numéricos

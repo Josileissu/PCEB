@@ -37,7 +37,7 @@ internal sealed partial class CalculoModeloProtensao
         {
             // encurtamento elástico (9.6.3.3.2.1), por grupo: Δσg = αp·σc,g, com σc,g na altura do grupo pela força de TODOS os grupos
             // depois das perdas deles e pelo peso próprio
-            var dsg = PerdasProtensao.EncurtamentoElastico(Enumerable.Range(0, ng).Select(g => Af[g][i]).ToArray(), sig1, ey, A, I, apj, Mg1[i]);
+            var dsg = PerdasProtensao.EncurtamentoElastico(Enumerable.Range(0, ng).Select(g => Af[g][i]).ToArray(), sig1, ey, A, I, apj, Mg1Ato[i]);
             double p0 = 0, pe0 = 0;
             for (int g = 0; g < ng; g++)
             {
@@ -56,7 +56,7 @@ internal sealed partial class CalculoModeloProtensao
             double pinf = 0, peinf = 0;
             for (int g = 0; g < ng; g++)
             {
-                double sc = p0 / A + pe0 * ey[g] / I - Mg1[i] * ey[g] / I;   // compressão +
+                double sc = p0 / A + pe0 * ey[g] / I - Mg1Ato[i] * ey[g] / I;   // compressão +
                 double psiInf = Math.Max(0, 2.5 * TabelasProtensao.Psi1000(sP0[g][i] / fptk, ep.RelaxacaoBaixa) / 100 - gs[g].PsiTj);
                 (dRet[g][i], dFlu[g][i], dRel[g][i]) =
                     PerdasProtensao.Progressivas(sP0[g][i], sc, c.EcsPorMil / 1000, c.PhiF, psiInf, ap28, eta, rhop, Ep);
