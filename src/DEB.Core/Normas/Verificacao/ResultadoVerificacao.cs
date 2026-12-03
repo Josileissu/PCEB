@@ -45,6 +45,12 @@ public sealed class ResultadoVerificacao
     /// </summary>
     public string Ressalva { get; set; } = "";
 
+    /// <summary>
+    /// Uso da verificação (valor/limite), quando ela é numérica (as KP da protensão), para a coluna "Uso" e a cor de atenção (uso ≥ 90 %)
+    /// da janela de viga (D71); NaN = sem número. Não entra na comparação dos aceites nem no texto.
+    /// </summary>
+    internal double Uso { get; set; } = double.NaN;
+
     /// <summary>Selo da situação para tabelas e relatórios: "OK", "CONFERIR", "NÃO ATENDE", com a <see cref="Ressalva"/> entre parênteses.</summary>
     public string Selo =>
         (Situacao == SituacaoVerificacao.NaoAtende ? "NÃO ATENDE" : Situacao == SituacaoVerificacao.Conferir ? "CONFERIR" : "OK") +

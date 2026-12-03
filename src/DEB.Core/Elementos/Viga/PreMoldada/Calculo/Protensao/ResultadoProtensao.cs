@@ -43,6 +43,8 @@ public sealed class GrupoProtensao
     public double PerdaRelaxacaoInicial { get; set; }
     public double Sigma1 { get; set; }
     public double PsiTj { get; set; }
+    /// <summary>Para o passo a passo (D71): σ depois da acomodação (MPa), ψ1000 nessa tensão (fração) e o fator da idade (t/41,67)^0,15.</summary>
+    internal double SigmaAposAcomodacao, Psi1000Inicial, FatorIdade;
     /// <summary>Fim da transferência, a partir da ponta esquerda: começo da aderência + ℓbpt (cm).</summary>
     public double FimTransfE => Ini + IsolE + Lbpt;
     /// <summary>Início da transferência pela direita: fim da aderência − ℓbpt (cm).</summary>
@@ -77,6 +79,77 @@ public sealed class SerieGrupo
     public double[] PerdaRetracao { get; set; }
     public double[] PerdaFluencia { get; set; }
     public double[] PerdaRelaxacao { get; set; }
+
+    /// <summary>Termos das perdas deste grupo para o passo a passo (D71; fora da referência da regressão).</summary>
+    internal ContasPerdasGrupo Contas { get; set; }
+}
+
+/// <summary>
+/// Termos intermediários das perdas de um grupo ao longo da viga (D71), guardados pela própria conta: excentricidade eg (cm), área
+/// aderente (cm²), Δσ do encurtamento pelo sistema de todos os grupos e σc,p0g (MPa), ψ1000 e ψ∞ (fração), χ e o denominador.
+/// </summary>
+internal sealed class ContasPerdasGrupo
+{
+    public double Ey;
+    public double[] Af, EncurtamentoSistema, SigmaCp0g, Psi1000Inf, PsiInf, Chi, Den;
+}
+
+/// <summary>
+/// Termos comuns de um modelo para o passo a passo (D71): seção pré-moldada (cm), P·e no ato e no tempo infinito (kN·cm), Mg1 (kN·cm),
+/// η por estação, ρp, αp (liberação e 28 dias), Ep e fptk (MPa), φ e εcs (‰).
+/// </summary>
+internal sealed class ContasModeloProtensao
+{
+    public double A, I, Yc, Ws, Wi, RhoP, ApTot, AlfaPj, AlfaP28, Ep, Fptk, PhiF, EcsPorMil;
+    public double[] Pe0, PeInf, Mg1, Eta;
+    /// <summary>Parcelas das tensões por combinação e estação (as mesmas contas que deram as tensões).</summary>
+    public Dictionary<CombinacaoProtensao, ParcelasTensao[]> Parcelas = new Dictionary<CombinacaoProtensao, ParcelasTensao[]>();
+    /// <summary>Estado último de flexão (camadas) nas estações resolvidas; MRd das outras é interpolado entre elas.</summary>
+    public Dictionary<int, DetalheFlexao> Flexao = new Dictionary<int, DetalheFlexao>();
+    /// <summary>Passo das estações com o estado último resolvido (as outras interpolam).</summary>
+    public int PassoFlexao;
+    /// <summary>Cortante por estação: largura média da alma (cm), σ de descompressão (kN/cm²), borda (true = topo, negativo domina),
+    /// MSd usado no Vc (kN·cm), Asw/s pelo cortante e o mínimo (cm²/cm), fctd e fcd (kN/cm²), αv2, ρsw,mín e fywd (kN/cm²).</summary>
+    public double[] BwMedio, SigmaDescomp, MSdVc, AswCortante, AswMinimo;
+    /// <summary>Coeficientes (γg, γq, γp do hiperestático) da combinação que dá o MSd positivo em cada estação.</summary>
+    public (double G, double Q, double H)[] CombinacaoMSd;
+    public bool[] NegativoDomina;
+    public double Fctd, Fcd, Alfav2, RhoSwMin, Fywd, W0Base, W0Topo, AlturaTotal;
+    public bool Usa08h;
+}
+
+/// <summary>
+/// Parcelas da tensão normal numa estação e combinação (D71), saídas da mesma conta que guardou a tensão: na peça
+/// σ = −P/A ± P·e/W ∓ M/W e, na seção composta, ∓ Mc/Wc (Mc = momento que atua depois da capa); MPa, tração +.
+/// </summary>
+internal sealed class ParcelasTensao
+{
+    /// <summary>P (kN) e o nome dele (γp·P0, P0, P∞), P·e (kN·cm), momento na peça M e na seção composta Mc (kN·cm; NaN sem seção composta).</summary>
+    public string NomeP = "";
+    public double P, Pe, M, Mc = double.NaN;
+    /// <summary>Componentes do momento na peça e na composta, com o nome (kN·cm).</summary>
+    public List<(string Nome, double Valor)> TermosM = new List<(string, double)>(), TermosMc = new List<(string, double)>();
+    /// <summary>Parcelas em MPa: −P/A, P·e/Ws, −P·e/Wi, −M/Ws, M/Wi, −Mc/WsB, Mc/WiB, −nL·Mc/WsL (topo da capa) e −nL·Mc/WsB (base da capa).</summary>
+    public double PA, PeTopo, PeBase, MTopo, MBase, McTopo, McBase, McCapa, McBaseCapa;
+    /// <summary>Tensões (MPa) guardadas pela conta: topo e base da peça, topo e base da capa (NaN sem capa ou capa sem tensão).</summary>
+    public double Topo, Base, Capa = double.NaN, BaseCapa = double.NaN;
+}
+
+/// <summary>Estado último de flexão de uma estação resolvida (D71): linha neutra, curvatura, camadas e a resultante do concreto.</summary>
+internal sealed class DetalheFlexao
+{
+    public double X, Kappa, Ecu, DMax, X23, Htop, MRd, Cc, Mc, DEff;
+    public bool Dominio2;
+    public List<CamadaFlexao> Camadas = new List<CamadaFlexao>();
+}
+
+/// <summary>Uma camada no estado último: área (cm²), profundidade d (cm), pré-alongamento, deformação da flexão, tensão (kN/cm²) e o
+/// limite de ancoragem (kN/cm², cordoalha).</summary>
+internal sealed class CamadaFlexao
+{
+    public string Nome = "";
+    public bool Protensao;
+    public double A, D, EpsPre, EpsFlexao, Sigma, Cap;
 }
 
 /// <summary>Combinações das tensões normais (sentido: tração +).</summary>
@@ -199,6 +272,12 @@ public sealed class ProtensaoModelo
     };
 
     internal List<ItemVerificacao> Itens { get; } = new List<ItemVerificacao>();
+
+    /// <summary>Termos das contas deste modelo para o passo a passo (D71; fora da referência da regressão).</summary>
+    internal ContasModeloProtensao Contas { get; set; }
+
+    /// <summary>Limites de tensão das verificações KP deste modelo (os mesmos que decidem as verificações e colorem as tabelas, D71).</summary>
+    internal List<LimiteTensao> LimitesTensao { get; } = new List<LimiteTensao>();
 }
 
 /// <summary>Uma camada de controle da fissuração (grupo de cordoalhas ou passiva) na seção crítica: σs (MPa), Acr (cm²), ρr e wk (mm).</summary>
@@ -212,6 +291,8 @@ public sealed class FissuraCamada
     public double Wk { get; set; }
     /// <summary>Calculada para o momento negativo (fibra de cima tracionada).</summary>
     public bool Negativo { get; set; }
+    /// <summary>Termos de wk para o passo a passo (D71): φ (mm), η1, Es (MPa), fctm (MPa) e as duas expressões de 17.3.3.2 (mm).</summary>
+    internal double Phi, Eta1, Es, Fctm, Wk1, Wk2;
 }
 
 /// <summary>Valores de uma seção de cálculo (kN, kN·m, cm, MPa, cm²; Asw em cm²/m; wk em mm).</summary>
@@ -290,6 +371,9 @@ public sealed class ResultadoProtensao
     /// <summary>Armadura passiva usada nas verificações.</summary>
     public PassivaProtensao Passiva { get; set; }
 
+    /// <summary>Dados de entrada da protensão (pista, acomodação, idade, relaxação), para o passo a passo (D71).</summary>
+    internal EntradaProtensao Entrada { get; set; }
+
     /// <summary>Asw/s necessário (cm²/m) em x, o maior dos modelos.</summary>
     public double AswNec(double x) => Modelos.Count == 0 ? 0 : Modelos.Max(m => Valor(m.X, m.Asw, x));
 
@@ -312,6 +396,12 @@ internal sealed class ItemVerificacao
     /// <summary>true = atende; false = não atende; null = só conferir.</summary>
     public bool? Ok;
     public string Formato = "0.00";
+    /// <summary>Uso mostrado nas tabelas (D71) quando a <see cref="Utilizacao"/> não serve (limite zero da descompressão); NaN = a dela.</summary>
+    public double UsoExibido = double.NaN;
+
+    /// <summary>Uso (valor/limite) para as cores das tabelas e a coluna "Uso" das verificações (D71); NaN sem valor ou limite.</summary>
+    public double Uso => !double.IsNaN(UsoExibido) ? UsoExibido
+        : double.IsNaN(Valor) || double.IsInfinity(Valor) || double.IsNaN(Limite) || double.IsInfinity(Limite) ? double.NaN : Utilizacao;
 
     public double Utilizacao
     {

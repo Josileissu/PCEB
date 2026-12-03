@@ -60,6 +60,23 @@ internal sealed partial class CalculoModeloProtensao
         }
     }
 
+    /// <summary>
+    /// Registra um limite de tensão (D71): o mesmo objeto decide a verificação (Atende) e colore as células das tabelas da janela.
+    /// Valores em MPa (as tensões internas × 10, como as séries do <see cref="ProtensaoModelo"/>).
+    /// </summary>
+    private LimiteTensao Limite(string cod, string rotulo, string refer, FibraTensao fib, bool tracao, double limMPa, double tolMPa, params CombinacaoProtensao[] cbs)
+    {
+        var l = new LimiteTensao
+        {
+            Codigo = cod, Rotulo = rotulo, Referencia = refer, Fibra = fib, Tracao = tracao, Limite = limMPa, Tolerancia = tolMPa, Combinacoes = cbs,
+            Escala = fctf * 10,
+        };
+        m.LimitesTensao.Add(l);
+        return l;
+    }
+
+    private static FibraTensao Fib(bool topo) => topo ? FibraTensao.Topo : FibraTensao.Base;
+
     private void VerificarAto()
     {
         foreach (bool topo in new[] { true, false })
@@ -67,9 +84,11 @@ internal sealed partial class CalculoModeloProtensao
             var a = topo ? st[CombinacaoProtensao.Ato].Topo : st[CombinacaoProtensao.Ato].Base;
             int iT = Ext(a, true), iC = Ext(a, false);
             string sol0(int i) => $"γp·P0 = {N(gp)} × {N(P0[i], "0")} kN; Mg1 = {N(Mg1[i] / 100, "0.0")} kN·m, peça isostática ({Xs(i)})";
-            Add(topo ? "KP3" : "KP4", "Ato da protensão", $"Tração no ato, {FibNm(topo)}", a[iT] * 10, limAtoT * 10, a[iT] <= limAtoT, "MPa", iT, "≤",
+            var lT = Limite(topo ? "KP3" : "KP4", "Tração no ato: 1,2·fctm,j", "NBR 6118, 17.2.4.3.2 b", Fib(topo), true, limAtoT * 10, 0, CombinacaoProtensao.Ato);
+            Add(topo ? "KP3" : "KP4", "Ato da protensão", $"Tração no ato, {FibNm(topo)}", a[iT] * 10, limAtoT * 10, lT.Atende(a[iT] * 10), "MPa", iT, "≤",
                 "NBR 6118, 17.2.4.3.2 b", sol0(iT), topo ? "Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7)." : "Detalhe a armadura do ato (KP8).");
-            Add(topo ? "KP5" : "KP6", "Ato da protensão", $"Compressão no ato, {FibNm(topo)}", a[iC] * 10, limAtoC * 10, a[iC] >= limAtoC, "MPa", iC, "≥",
+            var lC = Limite(topo ? "KP5" : "KP6", "Compressão no ato: 0,7·fcj", "NBR 6118, 17.2.4.3.2 a", Fib(topo), false, limAtoC * 10, 0, CombinacaoProtensao.Ato);
+            Add(topo ? "KP5" : "KP6", "Ato da protensão", $"Compressão no ato, {FibNm(topo)}", a[iC] * 10, limAtoC * 10, lC.Atende(a[iC] * 10), "MPa", iC, "≥",
                 "NBR 6118, 17.2.4.3.2 a", sol0(iC), "Aumente o fcj da liberação ou isole cordoalhas nas pontas.");
         }
         int iAt = Ext(AsAtoT, true), iAb = Ext(AsAtoB, true);
@@ -91,9 +110,13 @@ internal sealed partial class CalculoModeloProtensao
             var envT = a0.Select((s, i) => Math.Max(s, a1[i])).ToArray(); var envC = a0.Select((s, i) => Math.Min(s, a1[i])).ToArray();
             int iT = Ext(envT, true), iC = Ext(envC, false);
             string sc(int i) => $"P0 e P∞; Mg1 + Mg,laje + Mq,constr = {N((Mg1[i] + MgL[i] + Mqc[i]) / 100, "0.0")} kN·m ({Xs(i)})";
-            Add(topo ? "KP9" : "KP10", "Concretagem da capa", $"Tração na concretagem da capa, {FibNm(topo)}", envT[iT] * 10, fctf * 10, envT[iT] <= fctf, "MPa", iT, "≤",
+            var lT = Limite(topo ? "KP9" : "KP10", "Tração na concretagem da capa: α·fctk,inf", "NBR 6118, 17.2.4.3 e NBR 9062", Fib(topo), true, fctf * 10, 0,
+                CombinacaoProtensao.ConcretagemInicio, CombinacaoProtensao.ConcretagemInfinito);
+            Add(topo ? "KP9" : "KP10", "Concretagem da capa", $"Tração na concretagem da capa, {FibNm(topo)}", envT[iT] * 10, fctf * 10, lT.Atende(envT[iT] * 10), "MPa", iT, "≤",
                 "NBR 6118, 17.2.4.3 e NBR 9062", sc(iT), "Escore a viga na concretagem ou reveja a protensão.");
-            Add(topo ? "KP11" : "KP12", "Concretagem da capa", $"Compressão na concretagem da capa, {FibNm(topo)}", envC[iC] * 10, -0.6 * c.Fck, envC[iC] >= -0.6 * c.Fck * MPa, "MPa", iC, "≥",
+            var lC = Limite(topo ? "KP11" : "KP12", "Compressão na concretagem da capa: 0,6·fck", "NBR 6118, 17.2.4.3 e NBR 9062", Fib(topo), false, -0.6 * c.Fck * MPa * 10, 0,
+                CombinacaoProtensao.ConcretagemInicio, CombinacaoProtensao.ConcretagemInfinito);
+            Add(topo ? "KP11" : "KP12", "Concretagem da capa", $"Compressão na concretagem da capa, {FibNm(topo)}", envC[iC] * 10, -0.6 * c.Fck, lC.Atende(envC[iC] * 10), "MPa", iC, "≥",
                 "NBR 6118, 17.2.4.3 e NBR 9062", sc(iC), "Reveja a protensão.");
         }
         int iF = 0; double w = double.PositiveInfinity;
@@ -114,11 +137,21 @@ internal sealed partial class CalculoModeloProtensao
                 var a = EnvT(cb, t => topo ? t.Topo : t.Base);
                 int iT = Ext(a, true);
                 if (tp == "F")
-                    Add(topo ? "KP14" : "KP15", "Serviço", $"ELS-F ({CNome(cb)}): tração no {FibNm(topo)} ≤ α·fctk,inf", a[iT] * 10, fctf * 10, a[iT] <= fctf, "MPa", iT, "≤",
+                {
+                    var lF = Limite(topo ? "KP14" : "KP15", $"ELS-F ({CNome(cb)}): tração ≤ α·fctk,inf", "NBR 6118, 13.4.2 e Tabela 13.4", Fib(topo), true, fctf * 10, 0,
+                        cb, CombinacaoProtensao.Permanente);
+                    Add(topo ? "KP14" : "KP15", "Serviço", $"ELS-F ({CNome(cb)}): tração no {FibNm(topo)} ≤ α·fctk,inf", a[iT] * 10, fctf * 10, lF.Atende(a[iT] * 10), "MPa", iT, "≤",
                         "NBR 6118, 13.4.2 e Tabela 13.4", SolEls(cb, iT), "Aumente a protensão (ou a altura da viga).");
+                }
                 else if (tp == "D")
-                    Add(topo ? "KP16" : "KP17", "Serviço", $"ELS-D ({CNome(cb)}): sem tração no {FibNm(topo)}", a[iT] * 10, 0, a[iT] <= 0.0005, "MPa", iT, "≤",
+                {
+                    // descompressão: limite 0 com a tolerância de 0,005 MPa (0,0005 kN/cm²) de sempre
+                    var lD = Limite(topo ? "KP16" : "KP17", $"ELS-D ({CNome(cb)}): sem tração", "NBR 6118, 13.4.2 e Tabela 13.4", Fib(topo), true, 0, 0.005,
+                        cb, CombinacaoProtensao.Permanente);
+                    var q = Add(topo ? "KP16" : "KP17", "Serviço", $"ELS-D ({CNome(cb)}): sem tração no {FibNm(topo)}", a[iT] * 10, 0, lD.Atende(a[iT] * 10), "MPa", iT, "≤",
                         "NBR 6118, 13.4.2 e Tabela 13.4", SolEls(cb, iT), "Aumente a protensão.");
+                    q.UsoExibido = lD.Uso(a[iT] * 10);
+                }
             }
         if (c.Nivel >= 2)
         {
@@ -132,7 +165,9 @@ internal sealed partial class CalculoModeloProtensao
                 {
                     var a = EnvC(cb, t => fib == 0 ? t.Topo : fib == 1 ? t.Base : t.TopoCapa);
                     int iC = Ext(a, false); double l = fib == 2 ? lvL : lv;
-                    Add("KP18", "Serviço", $"Compressão ({CNome(cb)}), {(fib == 0 ? "topo da viga" : fib == 1 ? "base da viga" : "topo da capa")}", a[iC] * 10, l, a[iC] * 10 >= l - 1e-6,
+                    var lc = Limite("KP18", $"Compressão ({CNome(cb)}): {(cb == CombinacaoProtensao.QuasePermanente ? "0,45" : "0,6")}·fck{(fib == 2 ? " da capa" : "")}",
+                        "NBR 6118, 17.2.4.4.1", fib == 0 ? FibraTensao.Topo : fib == 1 ? FibraTensao.Base : FibraTensao.TopoCapa, false, l, 1e-6, cb, CombinacaoProtensao.Permanente);
+                    Add("KP18", "Serviço", $"Compressão ({CNome(cb)}), {(fib == 0 ? "topo da viga" : fib == 1 ? "base da viga" : "topo da capa")}", a[iC] * 10, l, lc.Atende(a[iC] * 10),
                         "MPa", iC, "≥", "NBR 6118, 17.2.4.4.1", SolEls(cb, iC), "Reveja a protensão ou a seção.");
                 }
         }

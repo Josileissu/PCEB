@@ -8,6 +8,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- os testes conferem os detalhes internos das contas (linhas de conta, limites das tensões; D71) sem entrar na referência da regressão -->
+    <InternalsVisibleTo Include="DEB.Core.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- receitas de fábrica do motor (Motor/Receitas/ReceitasFabrica.cs) -->
     <EmbeddedResource Include="Motor\Receitas\Fabrica\*.json" LogicalName="DEB.Receitas.%(Filename).json" />
     <!-- página da tela de configuração do projeto (D45), a mesma no Revit e no CAD -->

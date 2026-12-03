@@ -45,7 +45,7 @@ public static class CalculoProtensao
         k ??= new CoeficientesViga();
         passiva ??= new PassivaProtensao();
         catalogo ??= TemplateVigaPreMoldada.CatalogoDentes;
-        var r = new ResultadoProtensao { Passiva = passiva };
+        var r = new ResultadoProtensao { Passiva = passiva, Entrada = ep };
         var av = new List<string>();
         double b = v.Numero("B"), h = v.Numero("H"), L = v.Numero("L");
         var e = TemplateVigaPreMoldada.LerExtremidade(v, true, catalogo, av);
@@ -113,7 +113,9 @@ public static class CalculoProtensao
             // perdas imediatas que não dependem de x: acomodação na pista e relaxação até a liberação (8.4.8)
             gp.PerdaAncoragem = ep.AcomodacaoMm * Ep / (ep.ComprimentoPistaM * 1000);
             double s1 = gp.SigmaPi - gp.PerdaAncoragem;
-            gp.PsiTj = TabelasProtensao.Psi1000(s1 / fptk, ep.RelaxacaoBaixa) / 100 * Math.Pow(Math.Max(1, ep.IdadeProtensaoDias) / 41.67, 0.15);
+            double psi1000Ini = TabelasProtensao.Psi1000(s1 / fptk, ep.RelaxacaoBaixa) / 100, fatorIdade = Math.Pow(Math.Max(1, ep.IdadeProtensaoDias) / 41.67, 0.15);
+            gp.PsiTj = psi1000Ini * fatorIdade;
+            gp.SigmaAposAcomodacao = s1; gp.Psi1000Inicial = psi1000Ini; gp.FatorIdade = fatorIdade;
             gp.PerdaRelaxacaoInicial = gp.PsiTj * s1;
             gp.Sigma1 = s1 - gp.PerdaRelaxacaoInicial;
             r.Grupos.Add(gp);
@@ -187,7 +189,7 @@ public static class CalculoProtensao
             Valor = (double.IsNaN(i.Valor) ? "—" : N(i.Valor, i.Formato) + u) + onde,
             Limite = double.IsNaN(i.Limite) ? i.Sentido : $"{i.Sentido} {N(i.Limite, i.Formato)}{u}".Trim(),
             Situacao = i.Ok == true ? SituacaoVerificacao.Ok : i.Ok == false ? SituacaoVerificacao.NaoAtende : SituacaoVerificacao.Conferir,
-            Referencia = i.Referencia, Solicitacao = i.Solicitacao, Dica = i.Ok == true ? "" : i.Dica,
+            Referencia = i.Referencia, Solicitacao = i.Solicitacao, Dica = i.Ok == true ? "" : i.Dica, Uso = i.Uso,
         };
     }
 
