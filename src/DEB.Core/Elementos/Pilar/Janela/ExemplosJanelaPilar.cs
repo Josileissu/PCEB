@@ -40,6 +40,9 @@ public static class ExemplosJanelaPilar
         Estribos(d);
         // zona no nível do 1º piso (viga apoiada): 30 cm abaixo e acima, mais densa
         d.Zonas.Add(new ZonaEstriboJanela { Nome = "1º piso", Ref = "1º piso", De = -30, Ate = 30, PhiT = 8, S = 10, Suplementar = d.SupCorrente });
+        // consolo de topo da viga V8 (excentricidade 27 cm na face +x de 30 cm: a = 12 cm), trapezoidal do catálogo
+        if (ConsolosPilarJanela.Catalogo.Count > 2)
+            d.Consolos.Add(new ConsoloJanela { Tipo = ConsolosPilarJanela.Catalogo[2].Nome, Faces = "3", Cota = 960, Desl = 0 });
         return d;
     }
 

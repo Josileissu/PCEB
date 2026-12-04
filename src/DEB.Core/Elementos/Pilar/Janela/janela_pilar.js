@@ -154,6 +154,17 @@
         `<td class="x" data-delc="${i}" title="Tirar a carga">✕</td></tr>`).join('') + `</table><button class="tb mais" id="btMaisCarga">＋ carga</button>` +
       `<div class="nota">Valores característicos: N e H em ${uF()}, excentricidades ex/ey em cm (a reação da viga no consolo vira N·e). O vento é dado no sentido +; a janela combina também o sentido −. Peso próprio entra sozinho.</div>`;
     const refs = [['pe', 'pé do pilar'], ['topo', 'topo (para baixo)'], ...p.niveis.map(n => [n.nome, 'nível ' + n.nome])];
+    // consolos: tipo do catálogo (ARMCONSOLOS), faces, topo a partir do pé, deslocamento; a carga vem das cargas no nível
+    const cat = (est.host && est.host.consolos) || [], tipos = cat.map(c => [c.nome, c.nome + (c.duplo ? ' (duplo)' : '')]);
+    const facesDe = nome => (cat.find(c => c.nome === nome) || {}).duplo ? [['1 e 3', '1 e 3 (x)'], ['2 e 4', '2 e 4 (y)']] : [['1', '1 (−x)'], ['2', '2 (−y)'], ['3', '3 (+x)'], ['4', '4 (+y)']];
+    const con = `<table class="ed"><tr><th>Tipo</th><th>Faces</th><th>Topo (do pé)</th><th>Desloc.</th><th>Carga reconhecida</th><th></th></tr>` +
+      (p.consolos || []).map((c, i) => `<tr><td>${sel(tipos.some(q => q[0] === c.tipo) ? tipos : [...tipos, [c.tipo, c.tipo + ' (fora do catálogo)']], c.tipo, `data-o="${i}" data-k="tipo"`)}</td>` +
+        `<td>${sel(facesDe(c.tipo).some(q => q[0] === c.faces) ? facesDe(c.tipo) : [...facesDe(c.tipo), [c.faces, c.faces]], c.faces, `data-o="${i}" data-k="faces"`)}</td>` +
+        ['cota', 'desl'].map(k => `<td><input data-o="${i}" data-k="${k}" data-t="n" value="${fmtS(c[k])}"></td>`).join('') +
+        `<td class="nota" id="cres${i}">${cargaConsolo(i)}</td>` +
+        `<td class="x" data-delo="${i}" title="Tirar o consolo">✕</td></tr>`).join('') +
+      `</table><button class="tb mais" id="btMaisConsolo"${cat.length ? '' : ' disabled'}>＋ consolo</button>` +
+      `<div class="nota">Tipos do catálogo do ARMCONSOLOS (geometria e armadura). Faces: 1 = −x, 2 = −y, 3 = +x, 4 = +y. A carga de cada face é a das cargas verticais (g e q) a até 30 cm do topo do consolo com excentricidade para fora daquela face; a = |e| − meia dimensão. Cálculo pela NBR 9062 7.3 (relatório em Verificações → Consolos); a folha PP-1 leva os consolos.</div>`;
     const zon = `<div class="grid"><label>Suplementar no trecho corrente</label>${sel(OPC.sup, p.supCorrente || 'Nenhum', 'data-k="supCorrente"')}</div>` +
       `<table class="ed"><tr><th>Zona</th><th>Medida a partir</th><th>De</th><th>Até</th><th>φt</th><th>s</th><th>Suplementar</th><th></th></tr>` +
       (p.zonas || []).map((z, i) => `<tr><td><input data-z="${i}" data-k="nome" data-t="t" value="${esc(z.nome)}"></td>` +
@@ -165,6 +176,7 @@
     const ab = (t, a) => abertos[t] ?? a;
     f.innerHTML = GRUPOS.map(g => g[0] === 'Armadura' ? grupo(p, g, `<button class="tb mais" id="btSugerir" title="A armadura mais leve que atende: bitola, barras por face e estribos (método geral conferido no fim)">Sugerir armadura pelo cálculo</button>`) : grupo(p, g)).join('') +
       `<details data-g="Estribos"${ab('Estribos', true) ? ' open' : ''}><summary>Estribos <small>zonas e suplementares</small></summary>${zon}</details>` +
+      `<details data-g="Consolos"${ab('Consolos', (p.consolos || []).length > 0) ? ' open' : ''}><summary>Consolos <small>catálogo e carga do nível</small></summary>${con}</details>` +
       `<details data-g="Níveis"${ab('Níveis', true) ? ' open' : ''}><summary>Níveis e travamentos <small>por direção</small></summary>${niv}</details>` +
       `<details data-g="Cargas"${ab('Cargas', true) ? ' open' : ''}><summary>Cargas <small>características, por nível</small></summary>${car}</details>` +
       grupo(p, GRUPO_ANALISE, `<div class="nota">2ª ordem local pelo método geral (NBR 6118 15.8.3.2) em todas as combinações: relação momento-curvatura da seção armada (1,10·fcd e fyd), P-Δ, imperfeição local θ1 por trecho, fluência por 15.8.4 quando λ &gt; 90. Resistência verificada com 0,85·fcd.</div>`);
@@ -172,6 +184,13 @@
     for (const el of f.querySelectorAll('input,select')) el.addEventListener('change', () => mudou(el));
     $('btMaisNivel').onclick = () => { const z = Math.max(p.embutimento + 10, ...p.niveis.map(n => n.cota)); p.niveis.push({ nome: 'nível', cota: Math.min(p.comprimento, z === p.embutimento + 10 ? p.comprimento : z), travX: 'Livre', travY: 'Livre', kx: 0, ky: 0 }); desenharForm(); alterado(); };
     $('btSugerir').onclick = sugerir;
+    $('btMaisConsolo').onclick = () => {
+      const c0 = cat[0]; if (!c0) return;
+      const nv = [...p.niveis].sort((a, b) => b.cota - a.cota)[0];
+      (p.consolos = p.consolos || []).push({ tipo: c0.nome, faces: c0.duplo ? '1 e 3' : '3', cota: nv ? nv.cota : p.comprimento, desl: 0 });
+      abertos['Consolos'] = true; desenharForm(); alterado();
+    };
+    for (const el of f.querySelectorAll('[data-delo]')) el.onclick = () => { p.consolos.splice(+el.dataset.delo, 1); desenharForm(); alterado(); };
     $('btMaisZona').onclick = () => { (p.zonas = p.zonas || []).push({ nome: 'zona', ref: p.niveis.length ? p.niveis[0].nome : 'pe', de: -30, ate: 30, phiT: Math.max(8, p.phiT), s: 10, sup: p.supCorrente || 'Nenhum' }); desenharForm(); alterado(); };
     $('btZonasPadrao').onclick = () => {
       const phi = Math.max(8, p.phiT), sup = p.supCorrente && p.supCorrente !== 'GrampoCentral' ? p.supCorrente : 'Nenhum';
@@ -189,6 +208,11 @@
     if (el.dataset.n !== undefined) alvo = p.niveis[+el.dataset.n];
     if (el.dataset.c !== undefined) alvo = p.cargas[+el.dataset.c];
     if (el.dataset.z !== undefined) alvo = p.zonas[+el.dataset.z];
+    if (el.dataset.o !== undefined) {
+      alvo = p.consolos[+el.dataset.o];
+      // tipo trocado: as faces seguem o tipo (duplo = par oposto)
+      if (k === 'tipo') { const c = ((est.host && est.host.consolos) || []).find(q => q.nome === el.value); if (c) alvo.faces = c.duplo ? (['2', '4', '2 e 4'].includes(alvo.faces) ? '2 e 4' : '1 e 3') : (alvo.faces.startsWith('2') ? '2' : alvo.faces.startsWith('1') ? '1' : alvo.faces.startsWith('4') ? '4' : '3'); alvo.tipo = el.value; desenharForm(); alterado(); return; }
+    }
     // nível renomeado: as zonas medidas a partir dele acompanham
     if (el.dataset.n !== undefined && k === 'nome') for (const z of p.zonas || []) if (z.ref === alvo.nome) z.ref = el.value;
     let v;
@@ -254,6 +278,13 @@
   }
 
   // ================================================================== cabeçalho e seleção de combinação
+  // carga reconhecida e situação de cada face do consolo i (do último cálculo)
+  function cargaConsolo(i) {
+    const r = resAtual(), cs = ((r && r.consolos) || []).filter(q => q.indice === i + 1);
+    if (!r) return '—';
+    return cs.map(q => q.vg + q.vq > 0 ? `face ${q.face}: ${fmt((q.vg + q.vq) / F(), 2)} ${uF()}, a = ${fmtS(q.a, 1)} cm (${esc(q.cargas)}) — <span class="${q.situacao === 'Ok' ? 'ok' : q.situacao === 'Conferir' ? 'conf' : 'nao'}">${q.situacao === 'Ok' ? 'atende' : q.situacao === 'Conferir' ? 'conferir' : 'não atende'}</span>`
+      : `face ${q.face}: sem carga no nível`).join('<br>') || '—';
+  }
   function mostrar() {
     const p = atual(), r = resAtual();
     $('hdrPilar').textContent = p ? `${p.nome} — ${fmtS(p.b)} × ${fmtS(p.h)} · L = ${fmtS(p.comprimento)} cm · ${p.quantidade} peça${p.quantidade > 1 ? 's' : ''}` : '—';
@@ -264,6 +295,7 @@
     sc.innerHTML = '<option value="-1">— combinação —</option>' + (r ? r.combinacoes.map((c, i) => `<option value="${i}"${i === est.comb ? ' selected' : ''}>${c.els ? '' : 'ELU · '}${esc(c.nome)}${c.convergiu ? '' : ' ✕'}</option>`).join('') : '');
     $('btEnv').classList.toggle('on', est.comb < 0);
     desenharFolha(); desenharEsforcos(); desenharSecoes(); desenharRelatorio();
+    if (p) (p.consolos || []).forEach((c, i) => { const el = $('cres' + i); if (el) el.innerHTML = cargaConsolo(i); });
   }
   $('selComb').onchange = e => { est.comb = +e.target.value; mostrar(); };
   $('btEnv').onclick = () => { est.comb = -1; mostrar(); };
@@ -318,6 +350,21 @@
         const ye = Yd(larg / 2 + e), rot = c.caso === 'G' ? 'g' : c.caso === 'Q' ? 'q' : 'v';
         if (Math.abs(c.n) > 1e-9) { const xa = Math.min(xz + 70, L + 90); s += `<path d="M${xa} ${ye} H${xz} m8 -4 l-8 4 l8 4" stroke="${cor}" fill="none" stroke-width="1.5"/>` + T(xa + 3, ye + fs * 0.35, `${rot} ${fmtS(c.n / F(), 2)}`, { a: 'start', fs: fs * 0.85, cor }); }
         if (Math.abs(hh) > 1e-9) { const sg = Math.sign(hh), ya = sg > 0 ? y0 + larg + 45 : y0 - 45, yb = sg > 0 ? y0 + larg : y0; s += `<path d="M${xz} ${ya} V${yb} m-4 ${sg * 8} l4 ${-sg * 8} l4 ${sg * 8}" stroke="var(--f-cd)" fill="none" stroke-width="1.5"/>` + T(xz + 5, ya + (sg > 0 ? -3 : fs * 0.8), `${rot} ${fmtS(hh / F(), 2)}`, { a: 'start', fs: fs * 0.85, cor: 'var(--f-cd)' }); }
+      }
+      // consolos: perfil nas faces deste plano (1/3 em x, 2/4 em y); de frente (tracejado) nas do outro plano
+      const cat = (est.host && est.host.consolos) || [];
+      for (const co of p.consolos || []) {
+        const tp = cat.find(q => q.nome === co.tipo); if (!tp) continue;
+        for (const f of String(co.faces).split(/[^1-4]+/).filter(Boolean).map(Number)) {
+          const noPlano = dir === 'x' ? (f === 1 || f === 3) : (f === 2 || f === 4), zt = co.cota, zb = co.cota - tp.h, zp = co.cota - tp.h1;
+          if (noPlano) {
+            const sup = f === 3 || f === 4, yf = sup ? y0 : y0 + larg, sg = sup ? -1 : 1, ya = yf + sg * tp.a;
+            s += `<path d="M${X(zt)} ${yf} L${X(zt)} ${ya} L${X(zp)} ${ya} L${X(zb)} ${yf} Z" fill="var(--f-oc)" fill-opacity=".25" stroke="var(--f-cc)" stroke-width="1.3"/>`;
+          } else {
+            const c0 = larg / 2 + (co.desl || 0) - tp.b / 2, c1 = c0 + tp.b;
+            s += `<rect x="${X(zb)}" y="${Yd(Math.min(larg, c1))}" width="${X(zt) - X(zb)}" height="${(Math.min(larg, c1) - Math.max(0, c0))}" fill="none" stroke="var(--f-cc)" stroke-dasharray="4 3"/>`;
+          }
+        }
       }
       s += T(X(L / 2), y0 - 30, tit, { fs: fs * 1.1 });
       s += T(X(L) + 8, y0 + larg / 2 + fs * 0.35, `${fmtS(larg)}`, { a: 'start', fs: fs * 0.9, cor: 'var(--f-ct)' });

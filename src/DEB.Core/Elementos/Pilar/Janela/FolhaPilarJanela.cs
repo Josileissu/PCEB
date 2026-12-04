@@ -10,7 +10,8 @@ namespace DEB.Core.Elementos.Pilar.Janela;
 /// <summary>
 /// D75, etapa 3: os dados da janela viram os valores do template do pilar pré-moldado (PP-1), para a folha mostrada na janela e para o
 /// "Colocar no CAD" (o mesmo modelo nas duas, D26). O que a janela não tem (interface do cálice, zonas de estribos, grampos U, emendas,
-/// furo de montagem, alças) fica com o padrão do template e é ajustado depois no próprio detalhamento; consolos e insertos saem vazios.
+/// furo de montagem, alças) fica com o padrão do template e é ajustado depois no próprio detalhamento; os consolos vêm da janela e os
+/// insertos saem vazios.
 /// As zonas de estribos e os suplementares vêm da janela (a lista dela substitui a do template).
 /// </summary>
 public static class FolhaPilarJanela
@@ -51,7 +52,8 @@ public static class FolhaPilarJanela
                                  Fmt.N(q.z.PhiT, "0.##"), Fmt.N(q.z.S, "0.##"), SuplementaresPilar.Texto(q.z.Suplementar) }));
         // a janela ainda não tem consolos nem insertos: a folha sai sem eles (os exemplos do template ficam de fora); furo de montagem,
         // alças, grampos U e zonas de estribos seguem o padrão do escritório que o template já traz
-        v["Consolos"] = "";
+        // consolos da janela (D75): tipo, faces, base → topo e deslocamento; apoio sem informação
+        v["Consolos"] = ValoresTemplate.JuntarTabela(ConsolosPilarJanela.LinhasTemplate(d));
         v["Insertos"] = "";
         return v;
     }

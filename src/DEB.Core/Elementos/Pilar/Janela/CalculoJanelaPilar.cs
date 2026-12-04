@@ -336,6 +336,23 @@ public sealed class CalculoJanelaPilar
         V("Dimensões", "Menor dimensão da seção", F(bMin, 0) + " cm", "≥ 19 cm (14 a 19 com γn)", bMin >= 19 ? "ok" : bMin >= 14 ? "conf" : "nao", "NBR 6118 13.2.3");
         // cisalhamento nas duas direções
         Cisalhamento('x'); Cisalhamento('y');
+        // consolos (NBR 9062 7.3): cada face com a carga reconhecida no nível dele
+        Consolos = ConsolosPilarJanela.Calcular(d);
+        foreach (var k in Consolos)
+        {
+            string nome = $"Consolo {k.Indice} ({k.Tipo.Nome}), face {k.Carga.Face}";
+            if (k.Resultado == null)
+            {
+                V("Consolos", nome + ": carga", "nenhuma carga reconhecida", $"vertical a até {F(ConsolosPilarJanela.ToleranciaCota, 0)} cm do topo, fora da face", "conf",
+                  "dados da janela", $"topo a {F(k.Consolo.Cota, 0)} cm");
+                continue;
+            }
+            string solic = $"Vg {F(k.Carga.Vg, 1)} + Vq {F(k.Carga.Vq, 1)} kN, a = {F(k.Carga.A, 1)} cm ({string.Join(", ", k.Carga.Nomes)})";
+            foreach (var x in k.Resultado.Verificacoes)
+                V("Consolos", $"{nome}: {x.Descricao}", x.Valor, x.Limite,
+                  x.Situacao == DEB.Core.Normas.Verificacao.SituacaoVerificacao.Ok ? "ok" : x.Situacao == DEB.Core.Normas.Verificacao.SituacaoVerificacao.Conferir ? "conf" : "nao",
+                  x.Referencia, solic);
+        }
         // deslocamento do topo (ELS frequente)
         if (Els.Count == 0)
             V("ELS", "Deslocamento do topo", "sem vento", "—", "ok", "NBR 6118 13.3");
@@ -351,6 +368,9 @@ public sealed class CalculoJanelaPilar
                 V("ELS", $"Deslocamento do topo δ{dir}", F(dd * 10, 1) + " mm", F(LimiteDesl * 10, 1) + " mm = " + crit, S(dd <= LimiteDesl), "NBR 6118 13.3", pior.Comb.Nome);
             }
     }
+
+    /// <summary>Consolos calculados (uma linha por face).</summary>
+    public List<ConsolosPilarJanela.Calculado> Consolos { get; private set; } = new List<ConsolosPilarJanela.Calculado>();
 
     /// <summary>Trechos de estribos (zonas e corrente) com os suplementares.</summary>
     public List<TrechoEstriboPilar> Trechos { get; private set; } = new List<TrechoEstriboPilar>();

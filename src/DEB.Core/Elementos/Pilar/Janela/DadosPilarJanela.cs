@@ -104,6 +104,8 @@ public sealed class DadosPilarJanela
     public PreMoldado.TipoSuplementar SupCorrente { get; set; }
     /// <summary>Zonas de estribos (base, topo, níveis…); o resto do pilar recebe o trecho corrente.</summary>
     public List<ZonaEstriboJanela> Zonas { get; } = new List<ZonaEstriboJanela>();
+    /// <summary>Consolos (catálogo do ARMCONSOLOS); a carga de cada face vem das cargas no nível dele.</summary>
+    public List<ConsoloJanela> Consolos { get; } = new List<ConsoloJanela>();
     // análise
     public double GamaG { get; set; } = 1.4;
     public double GamaQ { get; set; } = 1.4;
@@ -143,6 +145,7 @@ public sealed class DadosPilarJanela
             if (c.Cota < Embutimento - 1e-6 || c.Cota > Comprimento + 1e-6) e.Add($"Carga \"{c.Nome}\" a {c.Cota:0.#} cm fora do trecho acima do cálice ({Embutimento:0.#} a {Comprimento:0.#}).");
         foreach (var n in Niveis)
             if (n.Cota <= Embutimento + 1e-6 || n.Cota > Comprimento + 1e-6) e.Add($"Nível \"{n.Nome}\" a {n.Cota:0.#} cm fora do trecho acima do cálice.");
+        e.AddRange(ConsolosPilarJanela.Validar(this));
         foreach (var z in Zonas)
             if (z.PhiT <= 0 || z.S <= 0) e.Add($"Zona de estribos \"{z.Nome}\": bitola e espaçamento devem ser positivos.");
         return e;
@@ -211,6 +214,10 @@ public static class ContratoJanelaPilar
             zs.Adicionar(ValorJson.NovoObjeto().Definir("nome", z.Nome).Definir("ref", z.Ref).Definir("de", z.De).Definir("ate", z.Ate)
                 .Definir("phiT", z.PhiT).Definir("s", z.S).Definir("sup", z.Suplementar.ToString()));
         o.Definir("zonas", zs);
+        var co = ValorJson.NovaLista();
+        foreach (var c in d.Consolos)
+            co.Adicionar(ValorJson.NovoObjeto().Definir("tipo", c.Tipo).Definir("faces", c.Faces).Definir("cota", c.Cota).Definir("desl", c.Desl));
+        o.Definir("consolos", co);
         return o;
     }
 
@@ -256,6 +263,9 @@ public static class ContratoJanelaPilar
                     Nome = v["nome"]?.Texto ?? "", Ref = v["ref"]?.Texto ?? "pe", De = N(v, "de", 0), Ate = N(v, "ate", 0),
                     PhiT = N(v, "phiT", 8), S = N(v, "s", 10), Suplementar = Enum(v, "sup", PreMoldado.TipoSuplementar.Nenhum),
                 });
+        if (o["consolos"] != null && o["consolos"].EhLista)
+            foreach (var v in o["consolos"].Itens)
+                d.Consolos.Add(new ConsoloJanela { Tipo = v["tipo"]?.Texto ?? "", Faces = v["faces"]?.Texto ?? "1", Cota = N(v, "cota", 0), Desl = N(v, "desl", 0) });
         return d;
     }
 }

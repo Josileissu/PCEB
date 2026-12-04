@@ -192,4 +192,31 @@ public class JanelaPilarTests
         Assert.Equal(TipoSuplementar.Grampos, d2.Zonas[2].Suplementar);
         Assert.Equal(-30, d2.Zonas[2].De, 6);
     }
+
+    [Fact]
+    public void ConsoloRecebeACargaDoNivelECalculaPelaNbr9062()
+    {
+        var d = ExemplosJanelaPilar.Pavimentos();    // consolo trapezoidal na face 3 (+x), topo a 960; viga V8 com ex = 27 cm
+        Assert.Single(d.Consolos);
+        var q = ConsolosPilarJanela.Carga(d, d.Consolos[0], 3);
+        Assert.Equal(220, q.Vg, 6); Assert.Equal(60, q.Vq, 6);
+        Assert.Equal(27 - 15, q.A, 6);              // a = |e| − b/2
+        Assert.Equal(0, ConsolosPilarJanela.Carga(d, d.Consolos[0], 1).Vg, 6);   // a face oposta não recebe
+        var c = CalculoJanelaPilar.Rodar(d);
+        Assert.Single(c.Consolos);
+        Assert.NotNull(c.Consolos[0].Resultado);
+        Assert.Contains(c.Verificacoes, v => v.Grupo == "Consolos" && v.Item.Contains("tirante"));
+        // folha: a linha da tabela "Consolos" do PP-1, e a verificação C16 do template acha as barras da face (consolo de topo)
+        var f = FolhaPilarJanela.Valores(d);
+        var linha = f.Tabela("Consolos").Single();
+        Assert.Equal(new[] { d.Consolos[0].Tipo, "3", "960", "0" }, linha.Take(4).ToArray());
+        var folha = FolhaPilarJanela.Gerar(d);
+        Assert.DoesNotContain(folha.Avisos, a => a.Contains("C16"));
+        // contrato e validação
+        var d2 = ContratoJanelaPilar.DeJson(ContratoJanelaPilar.ParaJson(d));
+        Assert.Equal("3", d2.Consolos[0].Faces);
+        Assert.Equal(960, d2.Consolos[0].Cota, 6);
+        d2.Consolos.Add(new ConsoloJanela { Tipo = "não existe", Faces = "1", Cota = 500 });
+        Assert.Contains(d2.Validar(), e => e.Contains("não existe"));
+    }
 }

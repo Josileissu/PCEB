@@ -70,6 +70,12 @@ public sealed class ServicoJanelaPilar
                         .Definir("podeAplicar", _h.PodeAplicar).Definir("rotuloAplicar", _h.RotuloAplicar).Definir("motivoSemAplicar", _h.MotivoSemAplicar ?? "");
                     var avs = ValorJson.NovaLista(); foreach (var a in av) avs.Adicionar(ValorJson.De(a));
                     resp.Definir("avisos", avs);
+                    // catálogo de consolos (ARMCONSOLOS): nome, duplo e geometria, para a lista e o esquema
+                    var cat = ValorJson.NovaLista();
+                    foreach (var t in ConsolosPilarJanela.Catalogo)
+                        cat.Adicionar(ValorJson.NovoObjeto().Definir("nome", t.Nome).Definir("duplo", t.Duplo).Definir("b", t.B).Definir("a", t.A)
+                            .Definir("h", t.H).Definir("h1", Math.Min(t.H1, t.H)).Definir("descricao", t.Descricao ?? ""));
+                    resp.Definir("consolos", cat);
                     break;
                 }
                 case "padrao": resp.Definir("pilar", ContratoJanelaPilar.ParaJson(Padrao())); break;
@@ -226,6 +232,14 @@ public static class RespostaJanelaPilar
                 .Definir("sup", PreMoldado.SuplementaresPilar.Texto(t.Suplementar)).Definir("amarras", am).Definir("desprotegidas", dp));
         }
         o.Definir("estribos", ts);
+        // consolos: a carga reconhecida por face e o resumo do cálculo
+        var cons = ValorJson.NovaLista();
+        foreach (var k in c.Consolos)
+            cons.Adicionar(ValorJson.NovoObjeto().Definir("indice", k.Indice).Definir("face", k.Carga.Face).Definir("vg", k.Carga.Vg).Definir("vq", k.Carga.Vq)
+                .Definir("a", k.Carga.A).Definir("cargas", string.Join(", ", k.Carga.Nomes))
+                .Definir("situacao", k.Resultado == null ? "sem carga" : k.Resultado.Verificacoes.Geral.ToString())
+                .Definir("classe", k.Resultado?.Classe ?? "").Definir("vd", k.Resultado?.Vd ?? 0));
+        o.Definir("consolos", cons);
         // seção para desenho
         var bs = ValorJson.NovaLista();
         foreach (var (y, z) in SecaoArmadaPilar.Barras(d)) bs.Adicionar(ValorJson.NovaLista().Adicionar(ValorJson.De(y)).Adicionar(ValorJson.De(z)));

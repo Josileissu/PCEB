@@ -128,7 +128,9 @@ public sealed class PilarPreMoldadoModelo
                     Nome = co.Tipo, B = co.B, A = co.A, H = co.H, H1 = co.H1, Cob = Cobrimentos.Take(4).Min(),
                     TirN = co.TirN, TirPhi = co.TirPhi, TirAlca = co.Laco, FckMPa = v.Numero("Fck"), FykMPa = TabelasNbr.Fyk(aco),
                 };
-                var barras = Linhas.Where(l => l.Ini <= co.ZTopo - co.H + 1e-6 && l.Fim >= co.ZTopo - 1e-6)
+                // consolo de topo (rente ao topo do pilar): as barras param um cobrimento abaixo; valem as que chegam a 10 cm do topo
+                double zSup = co.ZTopo >= L - 10 ? Math.Min(co.ZTopo, L - 10) : co.ZTopo;
+                var barras = Linhas.Where(l => l.Ini <= co.ZTopo - co.H + 1e-6 && l.Fim >= zSup - 1e-6)
                                    .SelectMany(l => posicoes.TryGetValue(l.Linha, out var p) ? p : new List<BarraNaSecao>()).ToList();
                 double asFace = 0;
                 if (barras.Count > 0)

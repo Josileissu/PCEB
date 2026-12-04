@@ -112,7 +112,10 @@ public static class SugestaoArmaduraPilar
                          $"({Fmt.Virgula(cand.Secao().As, "0.00")} cm², {Fmt.Virgula(cand.Secao().As / (cand.B * cand.H) * 100, "0.00")} %) e estribos " +
                          $"φ{Fmt.Virgula(cand.PhiT, "0.#")} c/{Fmt.Virgula(cand.St, "0.#")}; Md/MRd máx. " +
                          $"{Fmt.Virgula(c.SecoesCriticas.Select(s => s.Aproveitamento).DefaultIfEmpty(0).Max(), "0.00")}." +
-                         (resto.Count > 0 ? " Ainda não atende, e a armadura não resolve: " + string.Join("; ", resto.Select(v => v.Item)) + " (mude a seção)." : "");
+                         (resto.Any(v => v.Grupo != "Consolos") ? " Ainda não atende, e a armadura não resolve: " +
+                             string.Join("; ", resto.Where(v => v.Grupo != "Consolos").Select(v => v.Item)) + " (mude a seção)." : "") +
+                         (resto.Any(v => v.Grupo == "Consolos") ? " Consolo que não atende (troque o tipo no catálogo): " +
+                             string.Join("; ", resto.Where(v => v.Grupo == "Consolos").Select(v => v.Item)) + "." : "");
         }
         if (r.Dados == null)
             r.Mensagem = r.CalculosCompletos >= MaxCompletos
