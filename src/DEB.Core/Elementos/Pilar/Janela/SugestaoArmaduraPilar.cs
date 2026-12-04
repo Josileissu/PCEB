@@ -38,7 +38,8 @@ public static class SugestaoArmaduraPilar
     /// <summary>Grupos de verificação que a armadura resolve (λ, deslocamento e biela dependem da seção, não da armadura).</summary>
     private static bool DaArmadura(VerificacaoPilar v) =>
         v.Grupo == "Flexo-compressão oblíqua" || v.Grupo == "Armadura longitudinal" || v.Grupo == "Estribos" ||
-        (v.Grupo == "Cisalhamento (modelo I)" && !v.Item.Contains("VRd2")) || v.Item == "Equilíbrio na combinação";
+        (v.Grupo == "Cisalhamento (modelo I)" && !v.Item.Contains("VRd2")) || v.Item == "Equilíbrio na combinação" ||
+        (v.Grupo == "Incêndio" && !v.Valor.StartsWith("nula"));
 
     public static ResultadoSugestaoPilar Sugerir(DadosPilarJanela dados, CalculoJanelaPilar atual = null)
     {

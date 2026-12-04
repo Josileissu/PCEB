@@ -97,6 +97,9 @@
     caso: [['G', 'g'], ['Q', 'q'], ['VentoX', 'vento x'], ['VentoY', 'vento y']],
     montagem: [['Furo', 'furo'], ['Alça de topo', 'alça de topo'], ['Nenhuma', 'nenhuma (alça de cima)']],
     furoDir: [['1-3', 'faces 1 e 3 (eixo em x)'], ['2-4', 'faces 2 e 4 (eixo em y)']],
+    trrf: [[0, 'sem verificação'], [30, '30 min'], [60, '60 min'], [90, '90 min'], [120, '120 min'], [180, '180 min'], [240, '240 min']],
+    facesFogo: [['1234', 'as quatro'], ['123', '1, 2 e 3 (face 4 protegida)'], ['134', '1, 3 e 4 (face 2 protegida)'], ['124', '1, 2 e 4 (face 3 protegida)'], ['234', '2, 3 e 4 (face 1 protegida)'],
+      ['13', '1 e 3'], ['24', '2 e 4'], ['1', 'só a 1'], ['2', 'só a 2'], ['3', 'só a 3'], ['4', 'só a 4']],
     ponte: [['Nenhuma', 'nenhuma'], ['Calculada', 'calculada (NBR 8800 anexo B)'], ['Fabricante', 'reações do fabricante']],
     sup: [['Nenhum', 'nenhum'], ['Grampos', 'grampos nas barras'], ['GrampoS', 'grampos em S (caranguejo)'], ['EstriboInterno', 'estribo interno'], ['Losango', 'losango (45°)'], ['GrampoCentral', 'grampo central (antigo)']],
   };
@@ -122,6 +125,8 @@
     ['ponteHT', 'Frenagem transversal no pilar (§)', 'f', 'F'], ['ponteHL', 'Frenagem longitudinal no pilar (§)', 'f', 'F'],
     ['ponteImpacto', 'Impacto vertical (0,25 cabine/remoto; 0,10 botoeira)', 'n'], ['ponteLongitudinal', 'O pilar recebe a frenagem longitudinal', 'b'],
     ['psi0P', 'ψ0 da ponte', 'n'], ['psi1P', 'ψ1 da ponte (ELS)', 'n'], ['psi2P', 'ψ2 da ponte (fluência)', 'n']]];
+  const GRUPO_FOGO = ['Incêndio', 'NBR 15200', false, [['trrf', 'TRRF (NBR 14432)', 's', OPC.trrf], ['facesFogo', 'Faces expostas ao fogo', 's', OPC.facesFogo],
+    ['gamaGFogo', 'γg da combinação excepcional', 'n'], ['gamaQFogo', 'γq da combinação excepcional', 'n']]];
   const GRUPO_ANALISE = ['Análise e combinações', 'método geral sempre', false, [['gamaG', 'γg', 'n'], ['gamaQ', 'γq (q e vento)', 'n'], ['psi0Q', 'ψ0 de q', 'n'], ['psi2Q', 'ψ2 de q', 'n'],
     ['psi0V', 'ψ0 do vento', 'n'], ['psi1V', 'ψ1 do vento (ELS)', 'n'], ['fi', 'Fluência φ (0 = sem)', 'n'], ['theta1', 'θ1 imperfeição (1/x; vazio = norma)', 'r'],
     ['usarGamaF3', 'Formulação com γf3 = 1,1 (15.3.1)', 'b'], ['pesoProprio', 'Peso próprio automático', 'b'], ['pesoEspecifico', 'Peso específico (kN/m³)', 'n']]];
@@ -143,6 +148,7 @@
   const abertos = {};
   function campo(p, [k, rot, tipo, opc]) {
     if (k === 'kBase' && p.base !== 'Mola') return '';
+    if ((k === 'facesFogo' || k === 'gamaGFogo' || k === 'gamaQFogo') && !(p.trrf > 0)) return '';
     // ponte rolante: só o que vale no modo escolhido
     if (k.startsWith('ponte') && k !== 'ponte' || /^psi.P$/.test(k)) {
       if (!p.ponte || p.ponte === 'Nenhuma') return '';
@@ -150,7 +156,7 @@
       if (opc === 'F' && p.ponte !== 'Fabricante') return '';
     }
     const r = rot.replace('§', uF());
-    if (tipo === 's') return `<label>${esc(r)}</label><select data-k="${k}">${opc.map(([v, t]) => `<option value="${v}"${p[k] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+    if (tipo === 's') return `<label>${esc(r)}</label><select data-k="${k}"${typeof opc[0][0] === 'number' ? ' data-t="sn"' : ''}>${opc.map(([v, t]) => `<option value="${v}"${p[k] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
     if (tipo === 'b') return `<label>${esc(r)}</label><input type="checkbox" data-k="${k}" data-t="b"${p[k] ? ' checked' : ''}>`;
     if (tipo === 't') return `<label>${esc(r)}</label><input data-k="${k}" data-t="t" value="${esc(p[k])}">`;
     return `<label>${esc(r)}</label><input data-k="${k}" data-t="${tipo}" value="${esc(paraTela(p[k], tipo))}">`;
@@ -203,6 +209,7 @@
       `<details data-g="Níveis"${ab('Níveis', true) ? ' open' : ''}><summary>Níveis e travamentos <small>por direção</small></summary>${niv}</details>` +
       `<details data-g="Cargas"${ab('Cargas', true) ? ' open' : ''}><summary>Cargas <small>características, por nível</small></summary>${car}</details>` +
       grupo(p, GRUPO_PONTE, p.ponte && p.ponte !== 'Nenhuma' ? `<div class="nota">Faces: 1 = −x, 2 = −y, 3 = +x, 4 = +y (a viga de rolamento; a frenagem transversal anda nessa direção, a longitudinal na outra). Calculada: rodas com o carro na aproximação mínima, viga de rolamento biapoiada entre pilares (linha de influência), transversal = maior de 10 % (Q + carro), 5 % (Q + ponte + carro) e 15 % Q, metade por trilho; longitudinal = 10 % das rodas de um trilho. Combinações com a ponte principal e com o vento na direção da frenagem; deslocamento no trilho ≤ mín(H/400; 50 mm) (critério adotado). Um consolo no nível do trilho, na mesma face, recebe a reação e a frenagem. Resultado em Verificações → Ponte rolante.</div>` : '') +
+      grupo(p, GRUPO_FOGO, p.trrf > 0 ? `<div class="nota">Método simplificado (NBR 15200 8.4) com a seção reduzida: temperaturas da seção pelo incêndio-padrão (anexos C e F), concreto acima de 500 °C desprezado (isoterma de 500 °C), barras com ks,θ da Tabela 2; método geral com 2ª ordem na combinação excepcional γg·g + γq·0,7·ψ2·q, sem vento, γm = 1,0. O método analítico (8.3) entra quando os limites dele valem. Resultado em Verificações → Incêndio e na aba “Incêndio”.</div>` : '') +
       grupo(p, GRUPO_FASES, `<div class="nota">Alças simétricas ao CG (regra do template PP-1); transporte sobre calços sob as alças; giro com o pé no chão. Limites: σct ≤ fctk,inf,j (sem fissurar) e σc ≤ 0,7·fcj na desforma, no transporte e no giro; ELU com γf × coef. e a armadura no fcj. Montagem: em pé no cálice, sem as vigas, pelo método geral. Resultados na aba “Fases transitórias”. A folha PP-1 leva fcj, alças e furo.</div>`) +
       grupo(p, GRUPO_ANALISE, `<div class="nota">2ª ordem local pelo método geral (NBR 6118 15.8.3.2) em todas as combinações: relação momento-curvatura da seção armada (1,10·fcd e fyd), P-Δ, imperfeição local θ1 por trecho, fluência por 15.8.4 quando λ &gt; 90. Resistência verificada com 0,85·fcd.</div>`);
     for (const d of f.querySelectorAll('details')) d.addEventListener('toggle', () => { abertos[d.dataset.g] = d.open; });
@@ -241,14 +248,14 @@
     // nível renomeado: as zonas medidas a partir dele acompanham
     if (el.dataset.n !== undefined && k === 'nome') for (const z of p.zonas || []) if (z.ref === alvo.nome) z.ref = el.value;
     let v;
-    if (el.tagName === 'SELECT') v = el.value;
+    if (el.tagName === 'SELECT') v = t === 'sn' ? +el.value : el.value;
     else if (t === 'b') v = el.checked;
     else if (t === 't') v = el.value;
     else { v = deTela(el.value, t); if (!isFinite(v)) { el.classList.add('erro'); return; } }
     el.classList.remove('erro');
     if (k === 'quantidade' || k === 'nx' || k === 'ny' || k === 'alcaFace' || k === 'ponteFace' || k === 'ponteRodas') v = Math.round(v);
     alvo[k] = v;
-    if (k === 'travX' || k === 'travY' || k === 'base' || k === 'ponte' || (k === 'nome' && el.dataset.z === undefined)) { desenharForm(); desenharLista(); }
+    if (k === 'travX' || k === 'travY' || k === 'base' || k === 'ponte' || k === 'trrf' || (k === 'nome' && el.dataset.z === undefined)) { desenharForm(); desenharLista(); }
     alterado();
   }
   let tCalc = 0, tGuardar = 0;
@@ -317,7 +324,7 @@
     if (!r) { pill.className = 'pill'; pill.textContent = est.sit[p && p.id] === 'erro' ? 'erro no cálculo' : 'não calculado'; }
     else { pill.className = 'pill ' + (r.situacao === 'OK' ? 'ok' : r.situacao === 'NÃO ATENDE' ? 'nao' : 'conf'); pill.textContent = r.situacao === 'OK' ? 'atende' : r.situacao === 'NÃO ATENDE' ? `${r.naoAtendidas} não atende${r.naoAtendidas > 1 ? 'm' : ''}` : 'atenção'; }
     const sc = $('selComb');
-    sc.innerHTML = '<option value="-1">— combinação —</option>' + (r ? r.combinacoes.map((c, i) => `<option value="${i}"${i === est.comb ? ' selected' : ''}>${c.els ? '' : 'ELU · '}${esc(c.nome)}${c.convergiu ? '' : ' ✕'}</option>`).join('') : '');
+    sc.innerHTML = '<option value="-1">— combinação —</option>' + (r ? r.combinacoes.map((c, i) => `<option value="${i}"${i === est.comb ? ' selected' : ''}>${c.els || c.fogo ? '' : 'ELU · '}${esc(c.nome)}${c.convergiu ? '' : ' ✕'}</option>`).join('') : '');
     $('btEnv').classList.toggle('on', est.comb < 0);
     desenharFolha(); desenharEsforcos(); desenharSecoes(); desenharRelatorio();
     if (p) (p.consolos || []).forEach((c, i) => { const el = $('cres' + i); if (el) el.innerHTML = cargaConsolo(i); });
@@ -469,7 +476,7 @@
   // séries de uma combinação, ou da envoltória (máximo e mínimo das ELU em equilíbrio)
   function serie(r, k, i) { const c = r.combinacoes[i]; return c && c[k] ? c[k] : null; }
   function envoltoria(r, k) {
-    const cs = r.combinacoes.filter(c => !c.els && c.convergiu);
+    const cs = r.combinacoes.filter(c => !c.els && !c.fogo && c.convergiu);
     if (!cs.length) return null;
     const n = r.x.length, mx = new Array(n).fill(-Infinity), mn = new Array(n).fill(Infinity);
     for (const c of cs) for (let j = 0; j < n; j++) { const v = c[k][j]; if (v == null) continue; if (v > mx[j]) mx[j] = v; if (v < mn[j]) mn[j] = v; }
@@ -612,7 +619,7 @@
       s += `<path d="M${q.xe} ${q.y - 26} V${q.y} m-4 -7 l4 7 l4 -7" stroke="var(--f-tx)" fill="none" stroke-width="1.2"/><text x="${q.xe + 4}" y="${q.y - 18}" font-size="9" fill="var(--f-tx2)">${q.v.map(v => fmt(v, 1)).join(' + ')}</text>`;
     // deformada ampliada (combinação escolhida ou a de maior deslocamento no plano)
     let cmb = comb;
-    if (!cmb) { const kk = c.dir === 'x' ? 'dx' : 'dy'; let m = -1; for (const q of r.combinacoes) if (!q.els && q.convergiu) { const v = Math.abs(q[kk][q[kk].length - 1] || 0); if (v > m) { m = v; cmb = q; } } }
+    if (!cmb) { const kk = c.dir === 'x' ? 'dx' : 'dy'; let m = -1; for (const q of r.combinacoes) if (!q.els && !q.fogo && q.convergiu) { const v = Math.abs(q[kk][q[kk].length - 1] || 0); if (v > m) { m = v; cmb = q; } } }
     if (cmb && est.mostrarDef) {
       const ee = Math.max(0, num($('escDef').value) || 10), d = cmb[c.dir === 'x' ? 'dx' : 'dy'];
       const pts = [`${cx},${Y(0)}`, `${cx},${Y(p.embutimento)}`].concat(r.x.map((z, j) => `${(cx + (d[j] || 0) * ee * k).toFixed(1)},${Y(z).toFixed(1)}`));
@@ -654,7 +661,7 @@
     let def = null;
     if (r && r.x) {
       let c = comb;
-      if (!c) { let m = -1; for (const q of r.combinacoes) if (!q.els && q.convergiu) { const v = Math.hypot(q.dx[q.dx.length - 1] || 0, q.dy[q.dy.length - 1] || 0); if (v > m) { m = v; c = q; } } }
+      if (!c) { let m = -1; for (const q of r.combinacoes) if (!q.els && !q.fogo && q.convergiu) { const v = Math.hypot(q.dx[q.dx.length - 1] || 0, q.dy[q.dy.length - 1] || 0); if (v > m) { m = v; c = q; } } }
       if (c) def = { x: r.x, dx: c.dx, dy: c.dy, nome: c.nome };
     }
     const cargas = [];
@@ -723,7 +730,7 @@
   }
 
   // ================================================================== relatório
-  const ABAS = [['resumo', 'Resumo'], ['verif', 'Verificações'], ['comb', 'Combinações'], ['ordem2', '2ª ordem'], ['reacoes', 'Reações nos apoios'], ['secoes', 'Seções'], ['fases', 'Fases transitórias'], ['hip', 'Hipóteses e o que falta']];
+  const ABAS = [['resumo', 'Resumo'], ['verif', 'Verificações'], ['comb', 'Combinações'], ['ordem2', '2ª ordem'], ['reacoes', 'Reações nos apoios'], ['secoes', 'Seções'], ['fases', 'Fases transitórias'], ['fogo', 'Incêndio'], ['hip', 'Hipóteses e o que falta']];
   $('abas').innerHTML = ABAS.map(([k, t]) => `<button data-aba="${k}">${t}</button>`).join('');
   for (const b of document.querySelectorAll('[data-aba]')) b.onclick = () => { est.aba = b.dataset.aba; desenharRelatorio(); };
   const sitTxt = s => s === 'ok' ? '<span class="ok">ok</span>' : s === 'nao' ? '<span class="nao">não atende</span>' : '<span class="conf">atenção</span>';
@@ -749,6 +756,24 @@
     s += `<text x="${X(0)}" y="${H - 6}" font-size="10" fill="var(--f-tx2)">pé</text><text x="${X(L)}" y="${H - 6}" font-size="10" fill="var(--f-tx2)" text-anchor="end">topo</text>`;
     s += `<text x="${W / 2}" y="${H - 6}" font-size="10" fill="var(--f-tx2)" text-anchor="middle">momento característico × ${fmtS(f.coef, 2)} (${f.braco === 'y' ? 'Md,x' : 'Md,y'}; positivo traciona a face de baixo)</text>`;
     return s + '</svg>';
+  }
+  // seção no incêndio: mapa de temperaturas, isoterma de 500 °C e as barras com θ
+  function svgFogo(I, p) {
+    const W = 360, esc2 = W / Math.max(p.b, p.h), w = p.b * esc2, hh = p.h * esc2, m = 30;
+    const cor = t => { const u = Math.max(0, Math.min(1, (t - 20) / 980)); const h = 240 - 240 * Math.min(1, u * 1.15); const l = u > 0.85 ? 50 - (u - 0.85) * 120 : 50; return `hsl(${h.toFixed(0)},85%,${l.toFixed(0)}%)`; };
+    const X = y => m + y * esc2, Y = z => m + hh - z * esc2, cy = p.b / I.ny, cz = p.h / I.nz;
+    let g = '';
+    for (let j = 0; j < I.nz; j++) for (let i = 0; i < I.ny; i++) g += `<rect x="${X(i * cy).toFixed(1)}" y="${Y((j + 1) * cz).toFixed(1)}" width="${(cy * esc2 + 0.6).toFixed(1)}" height="${(cz * esc2 + 0.6).toFixed(1)}" fill="${cor(I.t[j][i])}"/>`;
+    if (I.reduzida.length > 2) g += `<polygon points="${I.reduzida.map(q => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1)).join(' ')}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 3"/>`;
+    for (const b of I.barras) g += `<circle cx="${X(b.y).toFixed(1)}" cy="${Y(b.z).toFixed(1)}" r="${Math.max(3, p.phiL / 20 * esc2).toFixed(1)}" fill="#222" stroke="#fff"/><text x="${(X(b.y) + 6).toFixed(1)}" y="${(Y(b.z) - 5).toFixed(1)}" font-size="10" fill="#fff">${fmt(b.theta, 0)}°</text>`;
+    g += `<rect x="${m}" y="${m}" width="${w.toFixed(1)}" height="${hh.toFixed(1)}" fill="none" stroke="var(--fg)"/>`;
+    // faces e escala
+    g += [[1, m - 14, m + hh / 2], [3, m + w + 6, m + hh / 2], [2, m + w / 2, m + hh + 16], [4, m + w / 2, m - 8]].map(([f, x, y]) => `<text x="${x}" y="${y}" font-size="11" fill="var(--fg)">${f}</text>`).join('');
+    const fx = { 1: [m, m, m, m + hh], 3: [m + w, m, m + w, m + hh], 2: [m, m + hh, m + w, m + hh], 4: [m, m, m + w, m] };
+    for (const f of [1, 2, 3, 4]) if ((p.facesFogo || '1234').includes(String(f))) { const [a1, b1, a2, b2] = fx[f]; g += `<line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}" stroke="#ff5a1f" stroke-width="4"/>`; }
+    const esc3 = [20, 200, 400, 500, 600, 800, 1000];
+    g += esc3.map((t, k) => `<rect x="${m + k * 44}" y="${m + hh + 26}" width="44" height="10" fill="${cor(t)}"/><text x="${m + k * 44}" y="${m + hh + 48}" font-size="10" fill="var(--fg)">${t}°</text>`).join('');
+    return `<svg width="${w + 2 * m + 20}" height="${hh + 2 * m + 40}" style="max-width:100%">${g}</svg>`;
   }
   function conteudo(aba, r, p) {
     if (!r) return '<p>Sem resultado.</p>';
@@ -778,7 +803,7 @@
         let h = `<table><tr><th>Combinação</th><th>Equilíbrio</th><th>Md/MRd máx.</th><th>δx topo (mm)</th><th>δy topo (mm)</th><th>Md,x base 1ª · total (${uM()})</th><th>Md,y base 1ª · total (${uM()})</th></tr>`;
         r.combinacoes.forEach((c, i) => {
           const u = c.dx.length - 1;
-          h += `<tr${i === est.comb ? ' style="background:var(--bg3)"' : ''}><td>${c.els ? '' : 'ELU · '}${esc(c.nome)}</td><td>${c.convergiu ? '<span class="ok">sim</span>' : `<span class="nao">${fmt(c.fator * 100, 0)} %</span>`}</td>` +
+          h += `<tr${i === est.comb ? ' style="background:var(--bg3)"' : ''}><td>${c.els || c.fogo ? '' : 'ELU · '}${esc(c.nome)}</td><td>${c.convergiu ? '<span class="ok">sim</span>' : `<span class="nao">${fmt(c.fator * 100, 0)} %</span>`}</td>` +
             `<td class="n">${c.els ? '—' : fmt(c.aprovMax, 2)}</td><td class="n">${fmt(c.dx[u] * 10, 1)}</td><td class="n">${fmt(c.dy[u] * 10, 1)}</td>` +
             `<td class="n">${fmt(c.mx1[0] / 100 / F(), 2)} · ${fmt(c.mx[0] / 100 / F(), 2)}</td><td class="n">${fmt(c.my1[0] / 100 / F(), 2)} · ${fmt(c.my[0] / 100 / F(), 2)}</td></tr>`;
         });
@@ -787,14 +812,14 @@
       case 'ordem2': {
         let h = `<p>Método geral (NBR 6118 15.8.3.2) em todas as combinações: barra em elementos com a rigidez tangente de cada seção (relação momento-curvatura com 1,10·fcd e fyd, 15.3), não linearidade geométrica P-Δ, cargas em incrementos com Newton. Imperfeição local θ1 = 1/${fmt(1 / R.theta1, 0)}: desaprumo no trecho acima do último travamento e falta de retilineidade (θ1·ℓ/2) entre travamentos, na direção e sentido mais desfavoráveis de cada combinação. ${R.fluencia ? `Fluência por 15.8.4 (φ = ${fmtS(p.fi)}, NSg = ${fF(R.nsg)}) como excentricidade inicial a mais.` : ''}</p>`;
         h += `<table><tr><th>Combinação</th><th>imperf.</th><th>ecc,x · ecc,y (cm)</th><th>Md,x base: 1ª → total</th><th>Md,y base: 1ª → total</th><th>acréscimo</th></tr>`;
-        for (const c of r.combinacoes.filter(c => !c.els)) {
+        for (const c of r.combinacoes.filter(c => !c.els && !c.fogo)) {
           const a1 = Math.hypot(c.mx1[0], c.my1[0]), a = Math.hypot(c.mx[0], c.my[0]);
           h += `<tr><td>${esc(c.nome)}</td><td>${c.imp}${c.impSinal > 0 ? '+' : '−'}</td><td class="n">${fmt(c.eccX, 2)} · ${fmt(c.eccY, 2)}</td><td class="n">${fM(c.mx1[0])} → ${fM(c.mx[0])}</td><td class="n">${fM(c.my1[0])} → ${fM(c.my[0])}</td><td class="n">${a1 > 1e-6 ? fmt((a / a1 - 1) * 100, 0) + ' %' : '—'}</td></tr>`;
         }
         return h + '</table>';
       }
       case 'reacoes': {
-        const cs = est.comb >= 0 ? [r.combinacoes[est.comb]] : r.combinacoes.filter(c => !c.els && c.convergiu);
+        const cs = est.comb >= 0 ? [r.combinacoes[est.comb]] : r.combinacoes.filter(c => !c.els && !c.fogo && c.convergiu);
         const nomes = cs.length ? cs[0].reacoes.map(a => a.nome + ' · ' + fmtS(a.cota)) : [];
         let h = `<p>Forças que cada apoio faz sobre o pilar, com a 2ª ordem (o travamento precisa resistir ao valor com o sinal trocado). ${est.comb >= 0 ? 'Combinação escolhida.' : 'Máximo em módulo entre as ELU em equilíbrio.'}</p>`;
         h += `<table><tr><th>Apoio</th><th>Rx (${uF()})</th><th>Ry (${uF()})</th><th>Mx (${uM()})</th><th>My (${uM()})</th><th>Combinação de Rx · Ry</th></tr>`;
@@ -819,6 +844,16 @@
             `<table style="max-width:900px"><tr><th>Verificação</th><th>Valor</th><th>Limite</th><th></th></tr>${v}</table>`;
         }).join('');
       }
+      case 'fogo': {
+        const I = r.incendio;
+        if (!I) return '<p>Sem verificação em situação de incêndio (TRRF = 0 no grupo “Incêndio” dos dados).</p>';
+        const vs = r.verificacoes.filter(v => v.grupo === 'Incêndio');
+        let h = `<h3>TRRF ${fmt(I.trrf, 0)} min — incêndio-padrão a ${fmt(I.thetaG, 0)} °C</h3><div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">${svgFogo(I, p)}<div style="flex:1;min-width:320px">`;
+        h += `<table><tr><th>Verificação</th><th>Valor</th><th>Limite</th><th></th></tr>` + vs.map(v => `<tr><td>${esc(v.item)}</td><td class="n">${esc(v.valor)}</td><td class="n">${esc(v.limite)}</td><td>${sitTxt(v.situacao)}</td></tr>`).join('') + '</table>';
+        h += '<ul>' + I.memoria.map(m => `<li>${esc(m)}</li>`).join('') + (I.trf === undefined ? `<li>Método analítico (8.3) fora dos limites: ${esc(I.analiticoFora)}.</li>` : '') + '</ul>';
+        h += `<table><tr><th>Barra (x · y, cm)</th><th>θ (°C)</th><th>ks,θ</th></tr>` + I.barras.map(b => `<tr><td class="n">${fmt(b.y, 1)} · ${fmt(b.z, 1)}</td><td class="n">${fmt(b.theta, 0)}</td><td class="n">${fmt(b.ks, 2)}</td></tr>`).join('') + '</table>';
+        return h + `<p class="nota">Temperaturas por diferenças finitas (NBR 15200 anexos C e F: condutividade C.3, calor específico com 1,5 % de umidade, ρ = 2 400 kg/m³, αc = 25 W/m²°C, εres = 0,7); faces não expostas trocam calor com 20 °C. A linha branca é a isoterma de 500 °C: o concreto de fora é desprezado e o de dentro fica com fck. Barras com ks,θ de compressão (Tabela 2). As combinações de incêndio aparecem na lista de combinações e não entram na envoltória da temperatura ambiente.</p></div></div>`;
+      }
       case 'hip': return `<h3>Hipóteses</h3><ul>
         <li>Pilar isolado: base no topo do cálice (engastada, rotulada ou semirrígida) e os travamentos por nível dados; as vigas articuladas que só apoiam são “livres”.</li>
         <li>x na direção de b e y na de h. Md,x = momento em torno do eixo x, Md,y = em torno do eixo y: no plano xz (o vento em x) ficam δx, Vd,x e Md,y; no plano yz, δy, Vd,y e Md,x.</li>
@@ -830,7 +865,7 @@
         <li>Fases transitórias: desforma (alças, coef. 1,3, fcj do saque), transporte (calços sob as alças, 1,3) e giro (pé no chão e furo ou alça de topo, 1,3) com σct ≤ fctk,inf,j, σc ≤ 0,7·fcj e ELU com γf das fases e a armadura no fcj; montagem sem as vigas pelo método geral (livre no topo, vento de montagem, combinação de construção, sem fluência). Valores de partida editáveis.</li></ul>
         <h3>Ainda não incluídos (vêm a seguir)</h3><ul>
         <li>Peso próprio do consolo no pilar na fase final, Hd pelas cargas horizontais, torção pela excentricidade horizontal, capacidade das alças.</li>
-        <li>Ponte rolante, incêndio (NBR 15200), emenda e protensão.</li>
+        <li>Incêndio: método tabular geral (anexo E), revestimento no c1, armadura protendida; fadiga da ponte rolante; emenda e protensão.</li>
         <li>Pórtico do modelo por objetos (D46) para as molas dos travamentos; métodos aproximados para comparação.</li></ul>`;
     }
     return '';

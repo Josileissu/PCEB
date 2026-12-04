@@ -145,7 +145,7 @@ public static class FasesPilarJanela
         var m = d.Copia();
         m.Fck = d.FcjMontagem; m.Fi = 0; m.PesoProprio = true;
         m.GamaG = d.GamaFases; m.GamaQ = d.GamaVentoMontagem;
-        m.Niveis.Clear(); m.Cargas.Clear(); m.Consolos.Clear(); m.Zonas.Clear(); m.Ponte = PonteRolanteJanela.Nenhuma;
+        m.Niveis.Clear(); m.Cargas.Clear(); m.Consolos.Clear(); m.Zonas.Clear(); m.Ponte = PonteRolanteJanela.Nenhuma; m.Trrf = 0;
         m.Niveis.Add(new NivelPilar { Nome = "topo (sem as vigas)", Cota = d.Comprimento });
         double lf = d.Comprimento - d.Embutimento;
         const int n = 10;

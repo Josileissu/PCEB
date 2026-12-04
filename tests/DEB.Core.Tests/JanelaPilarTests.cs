@@ -250,6 +250,68 @@ public class JanelaPilarTests
     }
 
     [Fact]
+    public void IncendioConfereComANormaEAContaAMao()
+    {
+        // tabelas da NBR 15200 e o incêndio-padrão
+        Assert.Equal(20 + 345 * Math.Log10(481), IncendioPilarJanela.Iso834(60), 9);
+        Assert.Equal(0.525, IncendioPilarJanela.Kc(550), 9);
+        Assert.Equal(0.215, IncendioPilarJanela.KsCompressao(650), 9);
+        Assert.Equal(1.36 - 0.136 * 5 + 0.0057 * 25, IncendioPilarJanela.Lambda(500), 9);
+        // laje (uma face exposta): isoterma de 500 °C perto da literatura (EN 1992-1-2 anexo A: ~2, 3 e 3,5 cm em R60, R90 e R120)
+        double A500(double t) { var c = IncendioPilarJanela.Temperaturas(100, 40, "2", t); for (double s = 0; s < 40; s += 0.05) if (c.Em(50, s) < 500) return s; return 40; }
+        Assert.InRange(A500(60), 1.8, 2.6);
+        Assert.InRange(A500(90), 2.6, 3.4);
+        Assert.InRange(A500(120), 3.2, 4.0);
+        // seção quadrada com as quatro faces: simétrica, centro frio, canto mais quente que o meio da face
+        var q = IncendioPilarJanela.Temperaturas(30, 30, "1234", 90);
+        Assert.Equal(q.Em(4, 15), q.Em(15, 4), 6);
+        Assert.Equal(q.Em(4, 15), q.Em(26, 15), 6);
+        Assert.True(q.Em(15, 15) < 150 && q.Em(4, 4) > q.Em(4, 15));
+
+        // P1 do galpão com TRRF 90: duas combinações (imperfeição em x e y), seção reduzida, analítico fora (balanço, ℓef > 6 m)
+        var d = ExemplosJanelaPilar.Galpao(); d.Trrf = 90;
+        var r = CalculoJanelaPilar.Rodar(d);
+        Assert.Equal(2, r.Fogo.Count);
+        Assert.All(r.Fogo, e => Assert.True(e.R.Convergiu));
+        Assert.All(r.Fogo, e => Assert.Equal(1.2, e.Comb.FG, 9));
+        Assert.All(r.Fogo, e => Assert.Equal(1.0 * 0.7 * d.Psi2Q, e.Comb.FQ, 9));
+        Assert.All(r.Fogo, e => Assert.Equal(0.7 * d.Psi2P, e.Comb.FP, 9));
+        var inc = r.Incendio;
+        Assert.InRange(inc.AreaReduzida, 0.6 * 2500, 0.85 * 2500);
+        Assert.Equal(0, inc.DCgY, 1); Assert.Equal(0, inc.DCgZ, 1);
+        Assert.Null(inc.TrfAnalitico);
+        Assert.Contains("6 m", inc.AnaliticoFora);
+        var v = r.Verificacoes.Single(x => x.Grupo == "Incêndio");
+        Assert.Equal("ok", v.Situacao);
+        // as barras de canto são as mais quentes e a área reduzida delas segue ks,θ
+        var canto = inc.Barras.OrderByDescending(b => b.Theta).First();
+        Assert.Equal(IncendioPilarJanela.KsCompressao(canto.Theta), canto.Ks, 9);
+        Assert.Equal(inc.Barras.Sum(b => b.Ks) * Math.PI * d.PhiL * d.PhiL / 400, inc.Secao.As, 6);
+        // as combinações de incêndio não entram na envoltória da temperatura ambiente
+        Assert.DoesNotContain(r.Elu, e => e.Comb.Fogo);
+
+        // uma face protegida: a isoterma não chega nela e o CG da seção reduzida anda para ela
+        var d2 = ExemplosJanelaPilar.Galpao(); d2.Trrf = 90; d2.FacesFogo = "123";
+        var i2 = IncendioPilarJanela.Calcular(d2);
+        Assert.Equal(0, i2.A500[4]);
+        Assert.True(i2.DCgZ > 0.5);
+
+        // método analítico (8.3) num pilar contraventado, centrado: TRF pela fórmula com o ℓef do cálculo
+        var b = new DadosPilarJanela { Nome = "PB", B = 30, H = 30, Comprimento = 360, Embutimento = 60, Cobrimento = 3, PhiL = 16, PhiT = 6.3, Nx = 3, Ny = 3, Trrf = 90, Fi = 0 };
+        b.Niveis.Add(new DEB.Core.Elementos.Pilar.Janela.NivelPilar { Nome = "teto", Cota = 360, TravX = TravamentoPilar.Fixo, TravY = TravamentoPilar.Fixo });
+        b.Cargas.Add(new CargaPilarJanela { Nome = "N", Cota = 360, Caso = CasoCargaPilar.G, N = 500 });
+        var rb = CalculoJanelaPilar.Rodar(b);
+        double lef = rb.LambdaX * 30 / Math.Sqrt(12) / 100, c1 = 30 + 6.3 + 8;
+        double soma = 83 * 0.3 + 1.6 * (c1 - 30) + 9.6 * (5 - Math.Max(2, lef)) + 0.09 * 300 + 12;
+        Assert.Equal(120 * Math.Pow(soma / 120, 1.8), rb.Incendio.TrfAnalitico.Value, 6);
+        Assert.Contains(rb.Verificacoes, x => x.Grupo == "Incêndio" && x.Item.StartsWith("Método analítico"));
+
+        // contrato: os campos vão e voltam
+        var j = ContratoJanelaPilar.DeJson(ContratoJanelaPilar.ParaJson(d2));
+        Assert.Equal(90, j.Trrf); Assert.Equal("123", j.FacesFogo); Assert.Equal(1.2, j.GamaGFogo); Assert.Equal(1.0, j.GamaQFogo);
+    }
+
+    [Fact]
     public void PonteRolanteConfereComAContaAMao()
     {
         // 10 t, ponte 60 kN, carro 15 kN, vão 18 m, aproximação 80 cm, 2 rodas a 3 m por lado, viga de rolamento de 6 m

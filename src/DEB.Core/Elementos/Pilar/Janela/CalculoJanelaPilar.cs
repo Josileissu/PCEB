@@ -21,6 +21,8 @@ public sealed class CombinacaoPilar
     /// <summary>Fator da ponte rolante e a situação dela (reação máxima/mínima e frenagens); null = sem a ponte.</summary>
     public double FP { get; set; }
     public SituacaoPonte Ponte { get; set; }
+    /// <summary>Combinação excepcional do incêndio: seção reduzida e barras aquecidas (NBR 15200), γ = 1,0.</summary>
+    public bool Fogo { get; set; }
     /// <summary>Direção da imperfeição local ('x' ou 'y') e o sinal.</summary>
     public char ImpDir { get; set; } = 'x';
     public int ImpSinal { get; set; } = 1;
@@ -71,6 +73,10 @@ public sealed class CalculoJanelaPilar
     public DadosPilarJanela Dados { get; private set; }
     public List<ResultadoCombinacaoPilar> Elu { get; } = new List<ResultadoCombinacaoPilar>();
     public List<ResultadoCombinacaoPilar> Els { get; } = new List<ResultadoCombinacaoPilar>();
+    /// <summary>Combinações em situação de incêndio (NBR 15200), fora da envoltória da temperatura ambiente.</summary>
+    public List<ResultadoCombinacaoPilar> Fogo { get; } = new List<ResultadoCombinacaoPilar>();
+    /// <summary>Campo térmico, seção reduzida e método analítico do incêndio; null sem TRRF.</summary>
+    public IncendioPilar Incendio { get; private set; }
     public List<VerificacaoPilar> Verificacoes { get; } = new List<VerificacaoPilar>();
     public List<SecaoCriticaPilar> SecoesCriticas { get; } = new List<SecaoCriticaPilar>();
     public List<string> Avisos { get; } = new List<string>();
@@ -215,11 +221,13 @@ public sealed class CalculoJanelaPilar
     public EntradaMetodoGeral Entrada(CombinacaoPilar k, bool fluencia)
     {
         var d = Dados;
-        var sec = k.Els ? SecaoArmadaPilar.Retangular(d, 1.0, 1.0) : d.Secao();
+        var sec = k.Fogo ? Incendio.Secao : k.Els ? SecaoArmadaPilar.Retangular(d, 1.0, 1.0) : d.Secao();
+        // no incêndio as cargas continuam no eixo original: a excentricidade passa a contar do CG da seção reduzida
+        double dy = k.Fogo ? Incendio.DCgY : 0, dz = k.Fogo ? Incendio.DCgZ : 0;
         var e = new EntradaMetodoGeral
         {
             Secao = sec, L = d.LAnalise, Vinculacao = Vinculacao.Personalizada, Segmentos = Segmentos, Faixas = Faixas, AlfaE = d.AlfaE,
-            UsarGamaF3 = !k.Els && d.UsarGamaF3, VerificarResistencia = !k.Els, DesistirCedo = DesistirCedo,
+            UsarGamaF3 = !k.Els && !k.Fogo && d.UsarGamaF3, VerificarResistencia = !k.Els, DesistirCedo = DesistirCedo,
         };
         Vinculo Giro = d.Base == BasePilar.Engaste ? Vinculo.Fixo : d.Base == BasePilar.Rotula ? Vinculo.Livre : Vinculo.Mola;
         e.Apoios.Add(new ApoioPilar { X = 0, Nome = "base", GiroMy = Giro, GiroMz = Giro, KGiroMy = d.KBase, KGiroMz = d.KBase });
@@ -234,7 +242,7 @@ public sealed class CalculoJanelaPilar
         }
         foreach (var (c, f) in CargasDaCombinacao(k))
         {
-            e.Cargas.Add(new CargaPilar { X = c.Cota - d.Embutimento, N = f * c.N, Ey = c.Ex, Ez = c.Ey, Hy = f * c.Hx, Hz = f * c.Hy, Nome = c.Nome });
+            e.Cargas.Add(new CargaPilar { X = c.Cota - d.Embutimento, N = f * c.N, Ey = c.Ex - dy, Ez = c.Ey - dz, Hy = f * c.Hx, Hz = f * c.Hy, Nome = c.Nome });
         }
         if (d.PesoProprio) e.PesoProprio = k.FG * d.PesoEspecifico * d.B * d.H / 1e6;
         if (!k.Els)
@@ -280,6 +288,28 @@ public sealed class CalculoJanelaPilar
         {
             (ks[i].Els ? Els : Elu).Add(new ResultadoCombinacaoPilar { Comb = ks[i], R = rs[i] });
             foreach (var a in rs[i].Avisos) if (!Avisos.Contains(a)) Avisos.Add(a);
+        }
+        // incêndio (NBR 15200): seção reduzida pela isoterma de 500 °C, combinação excepcional sem vento, imperfeição em x e em y
+        Incendio = IncendioPilarJanela.Calcular(d, LambdaX, LambdaY);
+        if (Incendio != null && Incendio.AreaReduzida > 0)
+        {
+            var (fg, fq, fp) = IncendioPilarJanela.Fatores(d);
+            bool q = Tem(CasoCargaPilar.Q);
+            var kf = new List<CombinacaoPilar>();
+            foreach (char dir in new[] { 'x', 'y' })
+            {
+                var k = new CombinacaoPilar
+                {
+                    Nome = $"incêndio {Vg(d.Trrf, 0)} min: {Vg(fg, 2)}·g{(q ? $" + {Vg(fq, 2)}·q" : "")}{(Ponte != null ? $" + {Vg(fp, 2)}·ponte (Rmáx)" : "")} (imperf. {dir})",
+                    Fogo = true, FG = fg, FQ = q ? fq : 0, ImpDir = dir,
+                };
+                if (Ponte != null) { k.FP = fp; k.Ponte = new SituacaoPonte { Max = true }; }
+                k.ImpSinal = SinalMomento(dir, k);
+                kf.Add(k);
+            }
+            var rf = new ResultadoMetodoGeral[kf.Count];
+            System.Threading.Tasks.Parallel.For(0, kf.Count, i => rf[i] = MetodoGeral.Calcular(Entrada(kf[i], ComFluencia)));
+            for (int i = 0; i < kf.Count; i++) Fogo.Add(new ResultadoCombinacaoPilar { Comb = kf[i], R = rf[i] });
         }
         Criticas();
         Verificar();
@@ -455,6 +485,26 @@ public sealed class CalculoJanelaPilar
                   $"≤ {F(lim * 10, 1)} mm = mín(H/400; 50 mm), H = {F(hTr, 0)} cm", S(dd <= lim + 1e-9), "critério adotado (ref. NBR 8800 anexo C)", onde);
             }
             V("Ponte rolante", "Fadiga do pilar e do consolo da ponte", "não verificada nesta versão", "NBR 6118 cap. 23", "conf", "NBR 6118 23");
+        }
+        // incêndio (NBR 15200): método simplificado com a seção reduzida e o método geral; o analítico quando cabe
+        if (Incendio != null)
+        {
+            var inc = Incendio;
+            string mem = string.Join("; ", inc.Memoria);
+            if (Fogo.Count == 0)
+                V("Incêndio", $"TRRF {F(d.Trrf, 0)} min: seção reduzida", "nula (o núcleo passa de 500 °C)", "> 0", "nao", "NBR 15200 8.4", mem);
+            else
+            {
+                var semEq = Fogo.FirstOrDefault(e => !e.R.Convergiu);
+                var pior = Fogo.OrderByDescending(e => e.R.Convergiu ? e.R.AproveitamentoMax : double.MaxValue).First();
+                double ap = pior.R.AproveitamentoMax;
+                V("Incêndio", $"TRRF {F(d.Trrf, 0)} min: Md/MRd com a seção reduzida (isoterma de 500 °C) e as barras aquecidas",
+                  semEq != null ? $"sem equilíbrio ({F(semEq.R.FatorCarga * 100, 0)} % da carga)" : F(ap, 2), "≤ 1,00",
+                  semEq == null && ap <= 1 + 1e-9 ? "ok" : "nao", "NBR 15200 8.1 e 8.4; isoterma de 500 °C [conferir]", pior.Comb.Nome + "; " + mem);
+            }
+            if (inc.TrfAnalitico.HasValue)
+                V("Incêndio", "Método analítico: TRF ≥ TRRF (μfi = 0,7)", F(inc.TrfAnalitico.Value, 0) + " min", "≥ " + F(d.Trrf, 0) + " min",
+                  S(inc.TrfAnalitico.Value >= d.Trrf - 1e-9), "NBR 15200 8.3");
         }
         // deslocamento do topo (ELS frequente)
         if (Els.Count == 0)

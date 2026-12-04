@@ -172,6 +172,14 @@ public sealed class DadosPilarJanela
     public double Psi0P { get; set; } = 1.0;
     public double Psi1P { get; set; } = 0.8;
     public double Psi2P { get; set; } = 0.5;
+    // ---- incêndio (D75, 04/12/2026; NBR 15200, ver IncendioPilarJanela) ----
+    /// <summary>TRRF (min, NBR 14432); 0 = sem verificação em situação de incêndio.</summary>
+    public double Trrf { get; set; }
+    /// <summary>Faces expostas ao fogo ("1234" = todas; 1 = −x, 2 = −y, 3 = +x, 4 = +y).</summary>
+    public string FacesFogo { get; set; } = "1234";
+    /// <summary>γg e γq da combinação excepcional (NBR 6118 Tab. 11.1).</summary>
+    public double GamaGFogo { get; set; } = 1.2;
+    public double GamaQFogo { get; set; } = 1.0;
     public List<NivelPilar> Niveis { get; } = new List<NivelPilar>();
     public List<CargaPilarJanela> Cargas { get; } = new List<CargaPilarJanela>();
 
@@ -199,6 +207,7 @@ public sealed class DadosPilarJanela
             if (n.Cota <= Embutimento + 1e-6 || n.Cota > Comprimento + 1e-6) e.Add($"Nível \"{n.Nome}\" a {n.Cota:0.#} cm fora do trecho acima do cálice.");
         e.AddRange(ConsolosPilarJanela.Validar(this));
         e.AddRange(PonteRolanteJanela.Validar(this));
+        e.AddRange(IncendioPilarJanela.Validar(this));
         if (FcjSaque <= 0 || FcjMontagem <= 0) e.Add("fcj do saque e da montagem devem ser positivos.");
         if (AlcaPct < 5 || AlcaPct > 45) e.Add("Alças: distância às pontas entre 5 % e 45 % do comprimento.");
         if (AlcaFace < 1 || AlcaFace > 4) e.Add("Alças: face de 1 a 4.");
@@ -265,6 +274,7 @@ public static class ContratoJanelaPilar
          .Definir("ponteAprox", d.PonteAprox).Definir("ponteRodas", d.PonteRodas).Definir("ponteDistRodas", d.PonteDistRodas).Definir("ponteVaoViga", d.PonteVaoViga)
          .Definir("ponteImpacto", d.PonteImpacto).Definir("ponteLongitudinal", d.PonteLongitudinal).Definir("ponteRMax", d.PonteRMax).Definir("ponteRMin", d.PonteRMin)
          .Definir("ponteHT", d.PonteHT).Definir("ponteHL", d.PonteHL).Definir("psi0P", d.Psi0P).Definir("psi1P", d.Psi1P).Definir("psi2P", d.Psi2P);
+        o.Definir("trrf", d.Trrf).Definir("facesFogo", d.FacesFogo).Definir("gamaGFogo", d.GamaGFogo).Definir("gamaQFogo", d.GamaQFogo);
         var nv = ValorJson.NovaLista();
         foreach (var n in d.Niveis)
             nv.Adicionar(ValorJson.NovoObjeto().Definir("nome", n.Nome).Definir("cota", n.Cota).Definir("travX", n.TravX.ToString()).Definir("travY", n.TravY.ToString())
@@ -323,6 +333,7 @@ public static class ContratoJanelaPilar
         d.PonteLongitudinal = B("ponteLongitudinal", d.PonteLongitudinal); d.PonteRMax = N(o, "ponteRMax", d.PonteRMax); d.PonteRMin = N(o, "ponteRMin", d.PonteRMin);
         d.PonteHT = N(o, "ponteHT", d.PonteHT); d.PonteHL = N(o, "ponteHL", d.PonteHL);
         d.Psi0P = N(o, "psi0P", d.Psi0P); d.Psi1P = N(o, "psi1P", d.Psi1P); d.Psi2P = N(o, "psi2P", d.Psi2P);
+        d.Trrf = N(o, "trrf", d.Trrf); d.FacesFogo = T("facesFogo", d.FacesFogo); d.GamaGFogo = N(o, "gamaGFogo", d.GamaGFogo); d.GamaQFogo = N(o, "gamaQFogo", d.GamaQFogo);
         if (o["niveis"] != null && o["niveis"].EhLista)
             foreach (var v in o["niveis"].Itens)
                 d.Niveis.Add(new NivelPilar

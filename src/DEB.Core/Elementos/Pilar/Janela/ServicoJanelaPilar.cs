@@ -260,7 +260,8 @@ public static class RespostaJanelaPilar
         var refer = c.Elu.Concat(c.Els).FirstOrDefault(e => e.R.Secoes.Count > 0);
         if (refer != null) o.Definir("x", Lista(refer.R.Secoes.Select(s => s.X + d.Embutimento)));
         var cs = ValorJson.NovaLista();
-        foreach (var e in c.Elu.Concat(c.Els)) cs.Adicionar(Combinacao(e, d, c.Ponte));
+        foreach (var e in c.Elu.Concat(c.Els).Concat(c.Fogo)) cs.Adicionar(Combinacao(e, d, c.Ponte));
+        if (c.Incendio != null) o.Definir("incendio", IncendioJson(c.Incendio, d));
         // ponte rolante: as cargas características (Rmáx com as duas frenagens, para o desenho) e os números
         if (c.Ponte != null)
         {
@@ -299,6 +300,32 @@ public static class RespostaJanelaPilar
         return o;
     }
 
+    /// <summary>O incêndio para a aba da janela: campo térmico reamostrado (até 40 × 40), isoterma de 500 °C, barras e o analítico.</summary>
+    private static ValorJson IncendioJson(IncendioPilar inc, DadosPilarJanela d)
+    {
+        var c = inc.Campo;
+        int ny = Math.Min(40, c.Ny), nz = Math.Min(40, c.Nz);
+        var t = ValorJson.NovaLista();
+        for (int j = 0; j < nz; j++)
+        {
+            var lin = ValorJson.NovaLista();
+            for (int i = 0; i < ny; i++) lin.Adicionar(ValorJson.De(Math.Round(c.Em((i + 0.5) * d.B / ny, (j + 0.5) * d.H / nz))));
+            t.Adicionar(lin);
+        }
+        var red = ValorJson.NovaLista();
+        foreach (var (y, z) in inc.Reduzida) red.Adicionar(ValorJson.NovaLista().Adicionar(ValorJson.De(Math.Round(y, 2))).Adicionar(ValorJson.De(Math.Round(z, 2))));
+        var bs = ValorJson.NovaLista();
+        foreach (var b in inc.Barras)
+            bs.Adicionar(ValorJson.NovoObjeto().Definir("y", b.Y).Definir("z", b.Z).Definir("theta", Math.Round(b.Theta)).Definir("ks", Math.Round(b.Ks, 3)));
+        var a5 = ValorJson.NovaLista(); for (int f = 1; f <= 4; f++) a5.Adicionar(ValorJson.De(inc.A500[f]));
+        var mem = ValorJson.NovaLista(); foreach (var m in inc.Memoria) mem.Adicionar(ValorJson.De(m));
+        var o = ValorJson.NovoObjeto().Definir("trrf", inc.Trrf).Definir("thetaG", IncendioPilarJanela.Iso834(inc.Trrf)).Definir("ny", ny).Definir("nz", nz)
+            .Definir("t", t).Definir("reduzida", red).Definir("area", inc.AreaReduzida).Definir("barras", bs).Definir("a500", a5)
+            .Definir("analiticoFora", inc.AnaliticoFora).Definir("memoria", mem);
+        if (inc.TrfAnalitico.HasValue) o.Definir("trf", inc.TrfAnalitico.Value);
+        return o;
+    }
+
     /// <summary>As cargas da ponte na combinação, já com o fator (lista vazia sem a ponte).</summary>
     private static ValorJson PonteJson(DadosPilarJanela d, CargasPonte ponte, CombinacaoPilar k)
     {
@@ -313,7 +340,7 @@ public static class RespostaJanelaPilar
     private static ValorJson Combinacao(ResultadoCombinacaoPilar e, DadosPilarJanela d, CargasPonte ponte)
     {
         var r = e.R; var s = r.Secoes;
-        var o = ValorJson.NovoObjeto().Definir("nome", e.Comb.Nome).Definir("els", e.Comb.Els).Definir("convergiu", r.Convergiu)
+        var o = ValorJson.NovoObjeto().Definir("nome", e.Comb.Nome).Definir("els", e.Comb.Els).Definir("fogo", e.Comb.Fogo).Definir("convergiu", r.Convergiu)
             .Definir("fator", r.FatorCarga).Definir("falha", r.Falha ?? "").Definir("aprovMax", r.AproveitamentoMax)
             .Definir("fG", e.Comb.FG).Definir("fQ", e.Comb.FQ).Definir("fVx", e.Comb.FVx).Definir("fVy", e.Comb.FVy)
             .Definir("imp", e.Comb.ImpDir.ToString()).Definir("impSinal", e.Comb.ImpSinal)
