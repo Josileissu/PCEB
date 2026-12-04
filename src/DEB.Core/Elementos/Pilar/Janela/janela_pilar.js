@@ -97,6 +97,7 @@
     caso: [['G', 'g'], ['Q', 'q'], ['VentoX', 'vento x'], ['VentoY', 'vento y']],
     montagem: [['Furo', 'furo'], ['Alça de topo', 'alça de topo'], ['Nenhuma', 'nenhuma (alça de cima)']],
     furoDir: [['1-3', 'faces 1 e 3 (eixo em x)'], ['2-4', 'faces 2 e 4 (eixo em y)']],
+    ponte: [['Nenhuma', 'nenhuma'], ['Calculada', 'calculada (NBR 8800 anexo B)'], ['Fabricante', 'reações do fabricante']],
     sup: [['Nenhum', 'nenhum'], ['Grampos', 'grampos nas barras'], ['GrampoS', 'grampos em S (caranguejo)'], ['EstriboInterno', 'estribo interno'], ['Losango', 'losango (45°)'], ['GrampoCentral', 'grampo central (antigo)']],
   };
   const GRUPOS = [
@@ -112,6 +113,15 @@
     ['furoPct', 'Furo: distância ao topo (% de L)', 'n'], ['furoDir', 'Furo: atravessa', 's', OPC.furoDir], ['coefDesforma', 'Coef. dinâmico na desforma', 'n'],
     ['coefTransporte', 'Coef. dinâmico no transporte', 'n'], ['coefGiro', 'Coef. dinâmico no giro', 'n'], ['gamaFases', 'γf das fases (construção)', 'n'],
     ['ventoMontagemQ', 'Vento de montagem q (kN/m²)', 'n'], ['ventoMontagemCa', 'Coef. de arrasto Ca', 'n'], ['gamaVentoMontagem', 'γ do vento na montagem', 'n']]];
+  const GRUPO_PONTE = ['Ponte rolante', 'cargas no pilar', false, [['ponte', 'Ponte rolante', 's', OPC.ponte], ['ponteCota', 'Topo do trilho (cm, do pé)', 'n'],
+    ['ponteFace', 'Face da viga de rolamento (1 a 4)', 'n'], ['ponteExc', 'Eixo do trilho ao eixo do pilar (cm)', 'n'],
+    ['ponteCapacidade', 'Capacidade — carga içada (§)', 'f', 'C'], ['pontePeso', 'Peso da ponte sem o carro (§)', 'f', 'C'], ['ponteCarro', 'Peso do carro e gancho (§)', 'f', 'C'],
+    ['ponteVao', 'Vão da ponte (cm)', 'n', 'C'], ['ponteAprox', 'Aproximação mínima do gancho (cm)', 'n', 'C'], ['ponteRodas', 'Rodas por lado', 'n', 'C'],
+    ['ponteDistRodas', 'Distância entre rodas (cm)', 'n', 'C'], ['ponteVaoViga', 'Vão da viga de rolamento (cm)', 'n', 'C'],
+    ['ponteRMax', 'Reação máxima no pilar, sem impacto (§)', 'f', 'F'], ['ponteRMin', 'Reação mínima concomitante (§)', 'f', 'F'],
+    ['ponteHT', 'Frenagem transversal no pilar (§)', 'f', 'F'], ['ponteHL', 'Frenagem longitudinal no pilar (§)', 'f', 'F'],
+    ['ponteImpacto', 'Impacto vertical (0,25 cabine/remoto; 0,10 botoeira)', 'n'], ['ponteLongitudinal', 'O pilar recebe a frenagem longitudinal', 'b'],
+    ['psi0P', 'ψ0 da ponte', 'n'], ['psi1P', 'ψ1 da ponte (ELS)', 'n'], ['psi2P', 'ψ2 da ponte (fluência)', 'n']]];
   const GRUPO_ANALISE = ['Análise e combinações', 'método geral sempre', false, [['gamaG', 'γg', 'n'], ['gamaQ', 'γq (q e vento)', 'n'], ['psi0Q', 'ψ0 de q', 'n'], ['psi2Q', 'ψ2 de q', 'n'],
     ['psi0V', 'ψ0 do vento', 'n'], ['psi1V', 'ψ1 do vento (ELS)', 'n'], ['fi', 'Fluência φ (0 = sem)', 'n'], ['theta1', 'θ1 imperfeição (1/x; vazio = norma)', 'r'],
     ['usarGamaF3', 'Formulação com γf3 = 1,1 (15.3.1)', 'b'], ['pesoProprio', 'Peso próprio automático', 'b'], ['pesoEspecifico', 'Peso específico (kN/m³)', 'n']]];
@@ -133,6 +143,12 @@
   const abertos = {};
   function campo(p, [k, rot, tipo, opc]) {
     if (k === 'kBase' && p.base !== 'Mola') return '';
+    // ponte rolante: só o que vale no modo escolhido
+    if (k.startsWith('ponte') && k !== 'ponte' || /^psi.P$/.test(k)) {
+      if (!p.ponte || p.ponte === 'Nenhuma') return '';
+      if (opc === 'C' && p.ponte !== 'Calculada') return '';
+      if (opc === 'F' && p.ponte !== 'Fabricante') return '';
+    }
     const r = rot.replace('§', uF());
     if (tipo === 's') return `<label>${esc(r)}</label><select data-k="${k}">${opc.map(([v, t]) => `<option value="${v}"${p[k] === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
     if (tipo === 'b') return `<label>${esc(r)}</label><input type="checkbox" data-k="${k}" data-t="b"${p[k] ? ' checked' : ''}>`;
@@ -186,6 +202,7 @@
       `<details data-g="Consolos"${ab('Consolos', (p.consolos || []).length > 0) ? ' open' : ''}><summary>Consolos <small>catálogo e carga do nível</small></summary>${con}</details>` +
       `<details data-g="Níveis"${ab('Níveis', true) ? ' open' : ''}><summary>Níveis e travamentos <small>por direção</small></summary>${niv}</details>` +
       `<details data-g="Cargas"${ab('Cargas', true) ? ' open' : ''}><summary>Cargas <small>características, por nível</small></summary>${car}</details>` +
+      grupo(p, GRUPO_PONTE, p.ponte && p.ponte !== 'Nenhuma' ? `<div class="nota">Faces: 1 = −x, 2 = −y, 3 = +x, 4 = +y (a viga de rolamento; a frenagem transversal anda nessa direção, a longitudinal na outra). Calculada: rodas com o carro na aproximação mínima, viga de rolamento biapoiada entre pilares (linha de influência), transversal = maior de 10 % (Q + carro), 5 % (Q + ponte + carro) e 15 % Q, metade por trilho; longitudinal = 10 % das rodas de um trilho. Combinações com a ponte principal e com o vento na direção da frenagem; deslocamento no trilho ≤ mín(H/400; 50 mm) (critério adotado). Um consolo no nível do trilho, na mesma face, recebe a reação e a frenagem. Resultado em Verificações → Ponte rolante.</div>` : '') +
       grupo(p, GRUPO_FASES, `<div class="nota">Alças simétricas ao CG (regra do template PP-1); transporte sobre calços sob as alças; giro com o pé no chão. Limites: σct ≤ fctk,inf,j (sem fissurar) e σc ≤ 0,7·fcj na desforma, no transporte e no giro; ELU com γf × coef. e a armadura no fcj. Montagem: em pé no cálice, sem as vigas, pelo método geral. Resultados na aba “Fases transitórias”. A folha PP-1 leva fcj, alças e furo.</div>`) +
       grupo(p, GRUPO_ANALISE, `<div class="nota">2ª ordem local pelo método geral (NBR 6118 15.8.3.2) em todas as combinações: relação momento-curvatura da seção armada (1,10·fcd e fyd), P-Δ, imperfeição local θ1 por trecho, fluência por 15.8.4 quando λ &gt; 90. Resistência verificada com 0,85·fcd.</div>`);
     for (const d of f.querySelectorAll('details')) d.addEventListener('toggle', () => { abertos[d.dataset.g] = d.open; });
@@ -229,9 +246,9 @@
     else if (t === 't') v = el.value;
     else { v = deTela(el.value, t); if (!isFinite(v)) { el.classList.add('erro'); return; } }
     el.classList.remove('erro');
-    if (k === 'quantidade' || k === 'nx' || k === 'ny' || k === 'alcaFace') v = Math.round(v);
+    if (k === 'quantidade' || k === 'nx' || k === 'ny' || k === 'alcaFace' || k === 'ponteFace' || k === 'ponteRodas') v = Math.round(v);
     alvo[k] = v;
-    if (k === 'travX' || k === 'travY' || k === 'base' || (k === 'nome' && el.dataset.z === undefined)) { desenharForm(); desenharLista(); }
+    if (k === 'travX' || k === 'travY' || k === 'base' || k === 'ponte' || (k === 'nome' && el.dataset.z === undefined)) { desenharForm(); desenharLista(); }
     alterado();
   }
   let tCalc = 0, tGuardar = 0;
@@ -353,9 +370,9 @@
             : `<path d="M${xz} ${y0} l-6 -3 l12 -4 l-12 -4 l12 -4 l-6 -3 M${xz - 10} ${y0 - 21} h20" stroke="${cor}" fill="none" stroke-width="1.8"/>`;
         }
       }
-      for (const c of p.cargas) {
-        const e = dir === 'x' ? c.ex : c.ey, hh = dir === 'x' ? c.hx : c.hy, xz = X(c.cota), cor = c.caso === 'Q' ? 'var(--f-d)' : c.caso === 'G' ? 'var(--f-tx)' : 'var(--f-cd)';
-        const ye = Yd(larg / 2 + e), rot = c.caso === 'G' ? 'g' : c.caso === 'Q' ? 'q' : 'v';
+      for (const c of [...p.cargas, ...cargasPonte(resAtual(), null)]) {
+        const e = dir === 'x' ? c.ex : c.ey, hh = dir === 'x' ? c.hx : c.hy, xz = X(c.cota), cor = c.caso === 'Q' || c.caso === 'P' ? 'var(--f-d)' : c.caso === 'G' ? 'var(--f-tx)' : 'var(--f-cd)';
+        const ye = Yd(larg / 2 + e), rot = c.caso === 'G' ? 'g' : c.caso === 'Q' ? 'q' : c.caso === 'P' ? 'ponte' : 'v';
         if (Math.abs(c.n) > 1e-9) { const xa = Math.min(xz + 70, L + 90); s += `<path d="M${xa} ${ye} H${xz} m8 -4 l-8 4 l8 4" stroke="${cor}" fill="none" stroke-width="1.5"/>` + T(xa + 3, ye + fs * 0.35, `${rot} ${fmtS(c.n / F(), 2)}`, { a: 'start', fs: fs * 0.85, cor }); }
         if (Math.abs(hh) > 1e-9) { const sg = Math.sign(hh), ya = sg > 0 ? y0 + larg + 45 : y0 - 45, yb = sg > 0 ? y0 + larg : y0; s += `<path d="M${xz} ${ya} V${yb} m-4 ${sg * 8} l4 ${-sg * 8} l4 ${sg * 8}" stroke="var(--f-cd)" fill="none" stroke-width="1.5"/>` + T(xz + 5, ya + (sg > 0 ? -3 : fs * 0.8), `${rot} ${fmtS(hh / F(), 2)}`, { a: 'start', fs: fs * 0.85, cor: 'var(--f-cd)' }); }
       }
@@ -558,6 +575,12 @@
     s += `<text x="${x0 + bw + 3}" y="${y0 + bh + 1}" font-size="8" fill="var(--f-tx2)">x</text><text x="${x0 - 1}" y="${y0 - 2}" font-size="8" fill="var(--f-tx2)" text-anchor="end">y</text>`;
     return s;
   }
+  // cargas da ponte rolante: as da combinação (já com o fator) ou as características (Rmáx e as duas frenagens)
+  function cargasPonte(r, comb) {
+    if (!r) return [];
+    const l = comb ? (comb.ponte || []) : r.ponte ? [r.ponte] : [];
+    return l.map(c => ({ ...c, caso: 'P', nome: 'ponte rolante' }));
+  }
   function modelo(c, x0, w, Y, comb, r) {
     const p = atual(), cx = x0 + w / 2, L = p.comprimento, k = (Y(0) - Y(L)) / L;
     let s = '';
@@ -578,8 +601,8 @@
     // cargas da combinação (ou características)
     const fat = cs => !comb ? 1 : cs === 'G' ? comb.fG : cs === 'Q' ? comb.fQ : cs === 'VentoX' ? comb.fVx : comb.fVy;
     const vert = {};
-    for (const ca of p.cargas) {
-      const f = fat(ca.caso), hh = (c.dir === 'x' ? ca.hx : ca.hy) * f, y = Y(ca.cota);
+    for (const ca of [...p.cargas, ...cargasPonte(r, comb)]) {
+      const f = ca.caso === 'P' ? 1 : fat(ca.caso), hh = (c.dir === 'x' ? ca.hx : ca.hy) * f, y = Y(ca.cota);
       if (Math.abs(hh) > 1e-9) { const sg = Math.sign(hh), xa = cx - sg * (larg / 2 + 34), xb = cx - sg * larg / 2; s += `<path d="M${xa} ${y} H${xb} m${-sg * 7} -4 l${sg * 7} 4 l${-sg * 7} 4" stroke="var(--f-cd)" fill="none" stroke-width="1.4"/><text x="${xa}" y="${y - 4}" font-size="9" fill="var(--f-cd)" text-anchor="${sg > 0 ? 'start' : 'end'}">${fmt(hh / F(), 2)}</text>`; }
       const nn = ca.n * f, e = c.dir === 'x' ? ca.ex : ca.ey;
       if (Math.abs(nn) > 1e-9) { const kk = ca.cota.toFixed(1) + '|' + e.toFixed(2); (vert[kk] = vert[kk] || { y, xe: cx + e * k, v: [] }).v.push(nn / F()); }
@@ -635,8 +658,8 @@
       if (c) def = { x: r.x, dx: c.dx, dy: c.dy, nome: c.nome };
     }
     const cargas = [];
-    for (const ca of p.cargas) {
-      const f = fat(ca.caso); if (f === 0) continue;
+    for (const ca of [...p.cargas, ...cargasPonte(r, comb)]) {
+      const f = ca.caso === 'P' ? 1 : fat(ca.caso); if (f === 0) continue;
       cargas.push({ cota: ca.cota, caso: ca.caso, n: ca.n * f, hx: ca.hx * f, hy: ca.hy * f, ex: ca.ex, ey: ca.ey });
     }
     const sc = r && r.secoes && r.secoes[est.secSel];
@@ -645,7 +668,7 @@
       b: p.b, h: p.h, comp: p.comprimento, emb: p.embutimento, niveis: p.niveis, cargas, barras: barrasLocais(p), def, mostrarDef: est.mostrarDef,
       esc: Math.max(0, num($('escDef').value) || 10), secCota: sc ? sc.cota : null,
       fmtF: v => fmt(v / F(), 2) + ' ' + uF(), fmtCota: z => fmtS(z) + ' cm',
-      legenda: (comb ? comb.nome : 'Cargas características (g cinza, q laranja, vento azul)') + (def ? ` · deformada: ${def.nome}` : '') + ' · arrastar = girar, Shift = mover, roda = zoom, duplo clique = enquadrar',
+      legenda: (comb ? comb.nome : 'Cargas características (g cinza, q laranja, ponte rolante coral, vento azul)') + (def ? ` · deformada: ${def.nome}` : '') + ' · arrastar = girar, Shift = mover, roda = zoom, duplo clique = enquadrar',
     });
   }
   for (const b of document.querySelectorAll('[data-modo]')) b.onclick = () => {

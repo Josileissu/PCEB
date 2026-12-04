@@ -31,7 +31,7 @@ public static class SugestaoArmaduraPilar
 {
     public static readonly double[] BitolasLong = { 10, 12.5, 16, 20, 25, 32 };
     public static readonly double[] BitolasEst = { 6.3, 8, 10, 12.5 };
-    private const int MaxCompletos = 10;
+    private const int MaxCompletos = 10, MaxPontosTriagem = 24;
     /// <summary>Folga da sugestão: Md/MRd ≤ 0,99, para a armadura sugerida não ficar no fio (um arredondamento a faria falhar).</summary>
     public const double AproveitamentoMax = 0.99;
 
@@ -50,6 +50,7 @@ public static class SugestaoArmaduraPilar
         var triagemFalha = new List<(double N, double My, double Mz)>();
         double ndMax = c0.Elu.SelectMany(e => e.R.Secoes).Select(s => s.N).DefaultIfEmpty(0).Max();
         var testados = new HashSet<string>();
+        var reprovadosBase = new HashSet<string>(); var aprovadosBase = new HashSet<string>();
         var lista = Candidatos(d0, ndMax).ToList();
         // maior As que já falhou (sem equilíbrio com a armadura atual: nada mais leve que ela resolve)
         double asFalha = c0.Elu.All(e => e.R.Convergiu) ? 0 : d0.Secao().As;
@@ -58,15 +59,27 @@ public static class SugestaoArmaduraPilar
         while (r.CalculosCompletos < MaxCompletos)
         {
             DadosPilarJanela cand = null; (double Phi, int Nx, int Ny, double As) k = default;
-            foreach (var q in lista)
+            // antes de achar uma que atende: a mais leve que passa na triagem; depois, a do meio do intervalo entre a maior que falhou e a
+            // melhor (bissecção: cada cálculo completo é caro, e sem equilíbrio mais ainda)
+            double asMelhor = melhor == null ? double.MaxValue : melhor.Secao().As, meio = melhor == null ? 0 : (asFalha + asMelhor) / 2;
+            var ordem = lista.Where(q => q.As >= asPiso && q.As < asMelhor - 1e-9 && !testados.Contains($"{q.Phi}|{q.Nx}|{q.Ny}"));
+            if (melhor != null) ordem = ordem.OrderBy(q => Math.Abs(q.As - meio));   // estável: empate fica na ordem da lista
+            foreach (var q in ordem)
             {
-                if (q.As < asPiso || (melhor != null && q.As >= melhor.Secao().As - 1e-9) || testados.Contains($"{q.Phi}|{q.Nx}|{q.Ny}")) continue;
+                string chave = $"{q.Phi}|{q.Nx}|{q.Ny}";
+                if (reprovadosBase.Contains(chave)) continue;
                 var x = d0.Copia(); x.PhiL = q.Phi; x.Nx = q.Nx; x.Ny = q.Ny;
+                // triagem rápida: interação nas seções mais solicitadas já conhecidas; o ponto que reprova vai para a frente (costuma
+                // reprovar o seguinte também), e quem os esforços de partida reprovam fica fora da busca toda
+                var sec = x.Secao();
+                if (!aprovadosBase.Contains(chave))
+                {
+                    if (Reprova(sec, triagemBase)) { reprovadosBase.Add(chave); continue; }
+                    aprovadosBase.Add(chave);
+                }
+                if (Reprova(sec, triagemFalha)) continue;
                 if (!Estribos(x, c0)) continue;
                 EstribosPilarJanela.AjustarSuplementares(x);
-                // triagem rápida: interação nas seções mais solicitadas já conhecidas
-                var sec = x.Secao();
-                if (triagemBase.Concat(triagemFalha).Any(t => FlexoCompressaoObliqua.Aproveitamento(sec, t.N, t.My, t.Mz) > AproveitamentoMax)) continue;
                 cand = x; k = q; break;
             }
             if (cand == null) break;
@@ -81,8 +94,9 @@ public static class SugestaoArmaduraPilar
                 falhas.Add(new VerificacaoPilar { Item = $"folga da sugestão (Md/MRd ≤ {Fmt.Virgula(AproveitamentoMax, "0.00")})" });
             string nome = $"{SecaoArmadaPilar.NumeroBarras(cand)} φ{Fmt.Virgula(cand.PhiL, "0.#")} ({Fmt.Virgula(k.As, "0.00")} cm²)";
             double apr = c.SecoesCriticas.Select(s => s.Aproveitamento).DefaultIfEmpty(double.NaN).Max();
-            r.Tentativas.Add(!equilibrio ? nome + ": sem equilíbrio em alguma combinação"
-                : nome + $": Md/MRd {Fmt.Virgula(apr, "0.00")}" + (falhas.Count == 0 ? " — atende" : string.Concat(falhas.Select(v => "; não atende " + v.Item))));
+            r.Tentativas.Add((!equilibrio ? nome + ": sem equilíbrio em alguma combinação"
+                : nome + $": Md/MRd {Fmt.Virgula(apr, "0.00")}" + (falhas.Count == 0 ? " — atende" : string.Concat(falhas.Select(v => "; não atende " + v.Item)))) +
+                $" [{c.Milissegundos} ms]");
             if (equilibrio && falhas.Count == 0)
             {
                 // atende: volta ao intervalo entre a maior falha e ele, à procura de um mais leve
@@ -185,6 +199,19 @@ public static class SugestaoArmaduraPilar
         return false;
     }
 
+    /// <summary>Algum ponto (N, My, Mz) passa da folga na seção; o que reprovou vai para o início da lista.</summary>
+    private static bool Reprova(SecaoArmada sec, List<(double N, double My, double Mz)> pts)
+    {
+        for (int i = 0; i < pts.Count; i++)
+        {
+            var t = pts[i];
+            if (FlexoCompressaoObliqua.Aproveitamento(sec, t.N, t.My, t.Mz) <= AproveitamentoMax) continue;
+            if (i > 0) { pts.RemoveAt(i); pts.Insert(0, t); }
+            return true;
+        }
+        return false;
+    }
+
     /// <summary>As seções mais solicitadas de cada combinação ELU (base, as 3 de maior momento e a de maior Nd).</summary>
     private static List<(double N, double My, double Mz)> Triagem(CalculoJanelaPilar c)
     {
@@ -196,6 +223,12 @@ public static class SugestaoArmaduraPilar
                 .Concat(new[] { s[0], s.OrderByDescending(q => q.N).First() });
             foreach (var q in esc.Distinct()) l.Add((q.N, q.MyTot, q.MzTot));
         }
-        return l;
+        // só os pontos que mais aproveitam a seção deste cálculo: cada interação oblíqua custa caro, e o candidato que passa na triagem
+        // é avaliado em todos os pontos (com muitas combinações — a ponte rolante — eram mais de 100); a triagem só filtra, quem decide
+        // é o cálculo completo
+        if (l.Count <= MaxPontosTriagem) return l;
+        var sec = c.Dados.Secao();
+        return l.Select(p => (P: p, A: FlexoCompressaoObliqua.Aproveitamento(sec, p.Item1, p.Item2, p.Item3)))
+                .OrderByDescending(x => double.IsNaN(x.A) ? double.MaxValue : x.A).Take(MaxPontosTriagem).Select(x => x.P).ToList();
     }
 }

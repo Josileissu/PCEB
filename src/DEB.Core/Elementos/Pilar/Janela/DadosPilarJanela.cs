@@ -141,6 +141,37 @@ public sealed class DadosPilarJanela
     public double VentoMontagemQ { get; set; } = 0.5;
     public double VentoMontagemCa { get; set; } = 2.0;
     public double GamaVentoMontagem { get; set; } = 1.2;
+    // ---- ponte rolante (D75, 04/12/2026; ver PonteRolanteJanela) ----
+    /// <summary>"Nenhuma", "Calculada" (NBR 8800 anexo B) ou "Fabricante" (reações digitadas).</summary>
+    public string Ponte { get; set; } = PonteRolanteJanela.Nenhuma;
+    /// <summary>Topo do trilho (cm a partir do pé), face da viga de rolamento (1 a 4) e distância do eixo do trilho ao eixo do pilar (cm).</summary>
+    public double PonteCota { get; set; } = 700;
+    public int PonteFace { get; set; } = 3;
+    public double PonteExc { get; set; } = 45;
+    /// <summary>Capacidade (carga içada), peso da ponte sem o carro e peso do carro com o gancho (kN).</summary>
+    public double PonteCapacidade { get; set; } = 100;
+    public double PontePeso { get; set; } = 60;
+    public double PonteCarro { get; set; } = 15;
+    /// <summary>Vão da ponte e aproximação mínima do gancho ao trilho (cm).</summary>
+    public double PonteVao { get; set; } = 1800;
+    public double PonteAprox { get; set; } = 80;
+    /// <summary>Rodas por lado, distância entre elas e vão da viga de rolamento (distância entre pilares), cm.</summary>
+    public int PonteRodas { get; set; } = 2;
+    public double PonteDistRodas { get; set; } = 300;
+    public double PonteVaoViga { get; set; } = 600;
+    /// <summary>Impacto vertical (fração): 0,25 cabine ou controle remoto, 0,10 botoeira pendente.</summary>
+    public double PonteImpacto { get; set; } = 0.25;
+    /// <summary>O pilar recebe a frenagem longitudinal (sem contraventamento longitudinal).</summary>
+    public bool PonteLongitudinal { get; set; } = true;
+    /// <summary>Reações do fabricante no pilar (kN, características, sem impacto) e frenagens.</summary>
+    public double PonteRMax { get; set; }
+    public double PonteRMin { get; set; }
+    public double PonteHT { get; set; }
+    public double PonteHL { get; set; }
+    /// <summary>ψ da ponte rolante (NBR 8800 Tab. 2: cargas móveis, pontes rolantes 1,0 / 0,8 / 0,5).</summary>
+    public double Psi0P { get; set; } = 1.0;
+    public double Psi1P { get; set; } = 0.8;
+    public double Psi2P { get; set; } = 0.5;
     public List<NivelPilar> Niveis { get; } = new List<NivelPilar>();
     public List<CargaPilarJanela> Cargas { get; } = new List<CargaPilarJanela>();
 
@@ -167,6 +198,7 @@ public sealed class DadosPilarJanela
         foreach (var n in Niveis)
             if (n.Cota <= Embutimento + 1e-6 || n.Cota > Comprimento + 1e-6) e.Add($"Nível \"{n.Nome}\" a {n.Cota:0.#} cm fora do trecho acima do cálice.");
         e.AddRange(ConsolosPilarJanela.Validar(this));
+        e.AddRange(PonteRolanteJanela.Validar(this));
         if (FcjSaque <= 0 || FcjMontagem <= 0) e.Add("fcj do saque e da montagem devem ser positivos.");
         if (AlcaPct < 5 || AlcaPct > 45) e.Add("Alças: distância às pontas entre 5 % e 45 % do comprimento.");
         if (AlcaFace < 1 || AlcaFace > 4) e.Add("Alças: face de 1 a 4.");
@@ -228,6 +260,11 @@ public static class ContratoJanelaPilar
          .Definir("montagem", d.Montagem).Definir("furoPct", d.FuroPct).Definir("furoDir", d.FuroDir).Definir("coefDesforma", d.CoefDesforma)
          .Definir("coefTransporte", d.CoefTransporte).Definir("coefGiro", d.CoefGiro).Definir("gamaFases", d.GamaFases)
          .Definir("ventoMontagemQ", d.VentoMontagemQ).Definir("ventoMontagemCa", d.VentoMontagemCa).Definir("gamaVentoMontagem", d.GamaVentoMontagem);
+        o.Definir("ponte", d.Ponte).Definir("ponteCota", d.PonteCota).Definir("ponteFace", d.PonteFace).Definir("ponteExc", d.PonteExc)
+         .Definir("ponteCapacidade", d.PonteCapacidade).Definir("pontePeso", d.PontePeso).Definir("ponteCarro", d.PonteCarro).Definir("ponteVao", d.PonteVao)
+         .Definir("ponteAprox", d.PonteAprox).Definir("ponteRodas", d.PonteRodas).Definir("ponteDistRodas", d.PonteDistRodas).Definir("ponteVaoViga", d.PonteVaoViga)
+         .Definir("ponteImpacto", d.PonteImpacto).Definir("ponteLongitudinal", d.PonteLongitudinal).Definir("ponteRMax", d.PonteRMax).Definir("ponteRMin", d.PonteRMin)
+         .Definir("ponteHT", d.PonteHT).Definir("ponteHL", d.PonteHL).Definir("psi0P", d.Psi0P).Definir("psi1P", d.Psi1P).Definir("psi2P", d.Psi2P);
         var nv = ValorJson.NovaLista();
         foreach (var n in d.Niveis)
             nv.Adicionar(ValorJson.NovoObjeto().Definir("nome", n.Nome).Definir("cota", n.Cota).Definir("travX", n.TravX.ToString()).Definir("travY", n.TravY.ToString())
@@ -278,6 +315,14 @@ public static class ContratoJanelaPilar
         d.CoefGiro = N(o, "coefGiro", d.CoefGiro); d.GamaFases = N(o, "gamaFases", d.GamaFases);
         d.VentoMontagemQ = N(o, "ventoMontagemQ", d.VentoMontagemQ); d.VentoMontagemCa = N(o, "ventoMontagemCa", d.VentoMontagemCa);
         d.GamaVentoMontagem = N(o, "gamaVentoMontagem", d.GamaVentoMontagem);
+        d.Ponte = T("ponte", d.Ponte); d.PonteCota = N(o, "ponteCota", d.PonteCota); d.PonteFace = (int)Math.Round(N(o, "ponteFace", d.PonteFace));
+        d.PonteExc = N(o, "ponteExc", d.PonteExc); d.PonteCapacidade = N(o, "ponteCapacidade", d.PonteCapacidade); d.PontePeso = N(o, "pontePeso", d.PontePeso);
+        d.PonteCarro = N(o, "ponteCarro", d.PonteCarro); d.PonteVao = N(o, "ponteVao", d.PonteVao); d.PonteAprox = N(o, "ponteAprox", d.PonteAprox);
+        d.PonteRodas = (int)Math.Round(N(o, "ponteRodas", d.PonteRodas)); d.PonteDistRodas = N(o, "ponteDistRodas", d.PonteDistRodas);
+        d.PonteVaoViga = N(o, "ponteVaoViga", d.PonteVaoViga); d.PonteImpacto = N(o, "ponteImpacto", d.PonteImpacto);
+        d.PonteLongitudinal = B("ponteLongitudinal", d.PonteLongitudinal); d.PonteRMax = N(o, "ponteRMax", d.PonteRMax); d.PonteRMin = N(o, "ponteRMin", d.PonteRMin);
+        d.PonteHT = N(o, "ponteHT", d.PonteHT); d.PonteHL = N(o, "ponteHL", d.PonteHL);
+        d.Psi0P = N(o, "psi0P", d.Psi0P); d.Psi1P = N(o, "psi1P", d.Psi1P); d.Psi2P = N(o, "psi2P", d.Psi2P);
         if (o["niveis"] != null && o["niveis"].EhLista)
             foreach (var v in o["niveis"].Itens)
                 d.Niveis.Add(new NivelPilar

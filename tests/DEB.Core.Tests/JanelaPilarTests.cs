@@ -248,4 +248,39 @@ public class JanelaPilarTests
         var v = FolhaPilarJanela.Valores(d);
         Assert.Equal("25", v["FcjSaque"]); Assert.Equal("25", v["AlcaPct"]);
     }
+
+    [Fact]
+    public void PonteRolanteConfereComAContaAMao()
+    {
+        // 10 t, ponte 60 kN, carro 15 kN, vão 18 m, aproximação 80 cm, 2 rodas a 3 m por lado, viga de rolamento de 6 m
+        var d = ExemplosJanelaPilar.Galpao();
+        var p = PonteRolanteJanela.Cargas(d);
+        Assert.Equal((30 + 115 * 1720.0 / 1800) / 2, p.PMaxRoda, 6);
+        Assert.Equal((30 + 115 * 80.0 / 1800) / 2, p.PMinRoda, 6);
+        Assert.Equal(1.5, p.K, 9);                                  // roda sobre o pilar + a outra a meio vão
+        Assert.Equal(p.PMaxRoda * 1.5 * 1.25, p.RMax, 6);
+        Assert.Equal(15.0 / 2 / 2 * 1.5, p.HT, 6);                  // 15 % de 100 kN governa
+        Assert.Equal(0.10 * 2 * p.PMaxRoda, p.HL, 6);
+        Assert.Equal(1.0, PonteRolanteJanela.FatorInfluencia(2, 600, 600), 9);
+        Assert.Equal(3.0, PonteRolanteJanela.FatorInfluencia(4, 150, 600), 9);   // roda 2 sobre o pilar: 1 + 0,75 + 0,75 + 0,5
+        // na janela: face 3 (+x) → vertical com ex = +45, transversal em x, longitudinal em y
+        var c = CalculoJanelaPilar.Rodar(d);
+        Assert.Contains(c.Elu, e => e.Comb.Ponte != null && e.Comb.Ponte.SinalL != 0);
+        var k = c.Elu.First(e => e.Comb.Ponte != null && e.Comb.Ponte.Max && e.Comb.Ponte.SinalT > 0 && e.Comb.FVx == 0);
+        Assert.Equal('x', k.Comb.ImpDir);
+        Assert.True(k.R.Convergiu);
+        Assert.Contains(c.Verificacoes, v => v.Grupo == "Ponte rolante" && v.Item.StartsWith("Deslocamento no nível do trilho δx"));
+        // contrato: ida e volta
+        var d2 = ContratoJanelaPilar.DeJson(ContratoJanelaPilar.ParaJson(d));
+        Assert.Equal(PonteRolanteJanela.Calculada, d2.Ponte); Assert.Equal(45, d2.PonteExc); Assert.Equal(3, d2.PonteFace);
+        // fabricante: as reações digitadas, com o impacto
+        d.Ponte = PonteRolanteJanela.Fabricante; d.PonteRMax = 100; d.PonteRMin = 20; d.PonteHT = 8; d.PonteHL = 10; d.PonteImpacto = 0.1;
+        p = PonteRolanteJanela.Cargas(d);
+        Assert.Equal(110, p.RMax, 6); Assert.Equal(22, p.RMin, 6); Assert.Equal(8, p.HT); Assert.Equal(10, p.HL);
+        // consolo no nível do trilho e na face da viga de rolamento recebe a reação e a frenagem
+        d.Consolos.Add(new ConsoloJanela { Tipo = ConsolosPilarJanela.Catalogo[0].Nome, Faces = "3", Cota = 700 });
+        var q = ConsolosPilarJanela.Carga(d, d.Consolos[0], 3);
+        Assert.Equal(110, q.Vq, 6); Assert.Equal(8, q.Hq, 6); Assert.Equal(20, q.A, 6);
+        Assert.Contains("ponte rolante", q.Nomes);
+    }
 }

@@ -24,6 +24,8 @@ public sealed class CargaFaceConsolo
     public int Face { get; set; }
     public double Vg { get; set; }
     public double Vq { get; set; }
+    /// <summary>Força horizontal variável característica (frenagem transversal da ponte rolante), kN.</summary>
+    public double Hq { get; set; }
     /// <summary>Distância da carga à face do pilar (cm), pela excentricidade.</summary>
     public double A { get; set; }
     public List<string> Nomes { get; } = new List<string>();
@@ -65,6 +67,14 @@ public static class ConsolosPilarJanela
             if (q.Caso == CasoCargaPilar.G) r.Vg += q.N; else r.Vq += q.N;
             soma += Math.Abs(q.N); momento += Math.Abs(q.N) * (Math.Abs(e) - meia);
             if (!r.Nomes.Contains(q.Nome)) r.Nomes.Add(q.Nome);
+        }
+        // ponte rolante: a reação máxima (com o impacto) e a frenagem transversal, se o trilho cai neste consolo e nesta face
+        var p = PonteRolanteJanela.Cargas(d);
+        if (p != null && d.PonteFace == face && Math.Abs(d.PonteCota - c.Cota) <= ToleranciaCota && p.RMax > 0)
+        {
+            r.Vq += p.RMax; r.Hq += p.HT;
+            soma += p.RMax; momento += p.RMax * Math.Max(0, d.PonteExc - meia);
+            r.Nomes.Add("ponte rolante");
         }
         r.A = soma > 0 ? momento / soma : 0;
         return r;
@@ -122,7 +132,7 @@ public static class ConsolosPilarJanela
                 var q = Carga(d, c, f);
                 var it = new Calculado { Indice = k, Consolo = c, Tipo = t, Carga = q };
                 if (q.Vg + q.Vq > 1e-9)
-                    it.Resultado = CalculoConsolo.Calcular(Dados(d, c, t, f), new CargaConsolo { Vg = q.Vg, Vq = q.Vq, A = q.A, Origem = string.Join(", ", q.Nomes) });
+                    it.Resultado = CalculoConsolo.Calcular(Dados(d, c, t, f), new CargaConsolo { Vg = q.Vg, Vq = q.Vq, Hq = q.Hq, A = q.A, Origem = string.Join(", ", q.Nomes) });
                 r.Add(it);
             }
         }

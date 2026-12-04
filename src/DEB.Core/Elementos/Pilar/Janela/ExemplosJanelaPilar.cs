@@ -7,7 +7,7 @@ public static class ExemplosJanelaPilar
 {
     public static List<DadosPilarJanela> Pilares() => new List<DadosPilarJanela> { Galpao(), Pavimentos() };
 
-    /// <summary>Pilar de galpão: 50 × 50, 10 m acima do cálice, vigas articuladas (balanço), reação excêntrica no consolo e vento em x e y.</summary>
+    /// <summary>Pilar de galpão: 50 × 50, 10 m acima do cálice, vigas articuladas (balanço), reação excêntrica no consolo, vento em x e y e ponte rolante.</summary>
     public static DadosPilarJanela Galpao()
     {
         var d = new DadosPilarJanela { Id = "P1", Nome = "P1", Quantidade = 4, Tipologia = TipologiaPilar.Galpao, B = 50, H = 50, Comprimento = 1080, Embutimento = 80,
@@ -21,6 +21,8 @@ public static class ExemplosJanelaPilar
         d.Cargas.Add(new CargaPilarJanela { Nome = "vento", Cota = 640, Caso = CasoCargaPilar.VentoX, Hx = 7 });
         d.Cargas.Add(new CargaPilarJanela { Nome = "vento", Cota = 1080, Caso = CasoCargaPilar.VentoY, Hy = 4 });
         d.Cargas.Add(new CargaPilarJanela { Nome = "vento", Cota = 640, Caso = CasoCargaPilar.VentoY, Hy = 5 });
+        // ponte rolante de 10 t (calculada pela NBR 8800 anexo B): trilho a 700 cm do pé, na face +x, a 45 cm do eixo do pilar
+        d.Ponte = PonteRolanteJanela.Calculada; d.PonteCota = 700; d.PonteFace = 3; d.PonteExc = 45;
         Estribos(d);
         return d;
     }

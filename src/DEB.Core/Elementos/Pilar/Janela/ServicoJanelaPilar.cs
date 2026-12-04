@@ -260,7 +260,16 @@ public static class RespostaJanelaPilar
         var refer = c.Elu.Concat(c.Els).FirstOrDefault(e => e.R.Secoes.Count > 0);
         if (refer != null) o.Definir("x", Lista(refer.R.Secoes.Select(s => s.X + d.Embutimento)));
         var cs = ValorJson.NovaLista();
-        foreach (var e in c.Elu.Concat(c.Els)) cs.Adicionar(Combinacao(e, d));
+        foreach (var e in c.Elu.Concat(c.Els)) cs.Adicionar(Combinacao(e, d, c.Ponte));
+        // ponte rolante: as cargas características (Rmáx com as duas frenagens, para o desenho) e os números
+        if (c.Ponte != null)
+        {
+            var pc = c.Ponte;
+            var car = PonteRolanteJanela.CargasDaSituacao(d, pc, new SituacaoPonte { Max = true, SinalT = 1, SinalL = 1 })[0];
+            o.Definir("ponte", ValorJson.NovoObjeto().Definir("cota", car.Cota).Definir("n", car.N).Definir("ex", car.Ex).Definir("ey", car.Ey)
+                .Definir("hx", car.Hx).Definir("hy", car.Hy).Definir("rMax", pc.RMax).Definir("rMin", pc.RMin).Definir("ht", pc.HT).Definir("hl", pc.HL)
+                .Definir("dirT", pc.DirT.ToString()));
+        }
         o.Definir("combinacoes", cs);
         var sc = ValorJson.NovaLista();
         foreach (var s in c.SecoesCriticas)
@@ -290,13 +299,25 @@ public static class RespostaJanelaPilar
         return o;
     }
 
-    private static ValorJson Combinacao(ResultadoCombinacaoPilar e, DadosPilarJanela d)
+    /// <summary>As cargas da ponte na combinação, já com o fator (lista vazia sem a ponte).</summary>
+    private static ValorJson PonteJson(DadosPilarJanela d, CargasPonte ponte, CombinacaoPilar k)
+    {
+        var l = ValorJson.NovaLista();
+        if (ponte == null || k.Ponte == null || k.FP == 0) return l;
+        foreach (var c in PonteRolanteJanela.CargasDaSituacao(d, ponte, k.Ponte))
+            l.Adicionar(ValorJson.NovoObjeto().Definir("cota", c.Cota).Definir("n", c.N * k.FP).Definir("ex", c.Ex).Definir("ey", c.Ey)
+                .Definir("hx", c.Hx * k.FP).Definir("hy", c.Hy * k.FP));
+        return l;
+    }
+
+    private static ValorJson Combinacao(ResultadoCombinacaoPilar e, DadosPilarJanela d, CargasPonte ponte)
     {
         var r = e.R; var s = r.Secoes;
         var o = ValorJson.NovoObjeto().Definir("nome", e.Comb.Nome).Definir("els", e.Comb.Els).Definir("convergiu", r.Convergiu)
             .Definir("fator", r.FatorCarga).Definir("falha", r.Falha ?? "").Definir("aprovMax", r.AproveitamentoMax)
             .Definir("fG", e.Comb.FG).Definir("fQ", e.Comb.FQ).Definir("fVx", e.Comb.FVx).Definir("fVy", e.Comb.FVy)
             .Definir("imp", e.Comb.ImpDir.ToString()).Definir("impSinal", e.Comb.ImpSinal)
+            .Definir("ponte", PonteJson(d, ponte, e.Comb))
             .Definir("eccX", r.EccY).Definir("eccY", r.EccZ);
         // janela: x ↔ y da seção (V, Vy), y ↔ z da seção (W, Vz); Md,x (em torno de x) = My da seção, Md,y (em torno de y) = Mz da seção
         o.Definir("n", Lista(s.Select(q => q.N)));

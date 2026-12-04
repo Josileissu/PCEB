@@ -55,7 +55,7 @@
     const claro = document.documentElement.dataset.tema === 'claro';
     const cConc = claro ? hex('#8c96a3') : hex('#b9c2cc'), cCal = hex('#6b6f76'), cBarra = hex('#ff5a4f');
     const cTrav = hex('#3aa0ff'), cMola = hex('#2ecc40'), cDef = hex('#ff9f1a');
-    const corCaso = { G: hex('#c9ced6'), Q: hex('#ffb020'), VentoX: hex('#4ea1ff'), VentoY: hex('#4ea1ff'), C: hex('#ff5af0') };
+    const corCaso = { G: hex('#c9ced6'), Q: hex('#ffb020'), P: hex('#ff7a45'), VentoX: hex('#4ea1ff'), VentoY: hex('#4ea1ff'), C: hex('#ff5af0') };
     rotulos = [];
     // cálice (bloco com o furo) e terreno
     const f = 18, ex = b / 2 + f, ey = h / 2 + f;

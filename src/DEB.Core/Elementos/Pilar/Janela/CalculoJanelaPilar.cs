@@ -18,6 +18,9 @@ public sealed class CombinacaoPilar
     public double FQ { get; set; }
     public double FVx { get; set; }
     public double FVy { get; set; }
+    /// <summary>Fator da ponte rolante e a situação dela (reação máxima/mínima e frenagens); null = sem a ponte.</summary>
+    public double FP { get; set; }
+    public SituacaoPonte Ponte { get; set; }
     /// <summary>Direção da imperfeição local ('x' ou 'y') e o sinal.</summary>
     public char ImpDir { get; set; } = 'x';
     public int ImpSinal { get; set; } = 1;
@@ -108,6 +111,10 @@ public sealed class CalculoJanelaPilar
         return c;
     }
 
+    private CargasPonte _ponte; private bool _ponteLida;
+    /// <summary>As cargas da ponte rolante neste pilar (null sem ponte).</summary>
+    public CargasPonte Ponte { get { if (!_ponteLida) { _ponte = PonteRolanteJanela.Cargas(Dados); _ponteLida = true; } return _ponte; } }
+
     private bool Tem(CasoCargaPilar k) => Dados.Cargas.Any(x => x.Caso == k && (x.N != 0 || x.Hx != 0 || x.Hy != 0));
 
     /// <summary>As combinações da NBR 8681 com os casos presentes; vento nos dois sentidos de cada direção.</summary>
@@ -138,7 +145,53 @@ public sealed class CalculoJanelaPilar
                 });
             }
         }
+        // ponte rolante (ψ da NBR 8800 Tab. 2): principal; com o vento na direção da frenagem e no mesmo sentido, nas duas ordens; ELS frequente
+        foreach (var s in PonteRolanteJanela.Situacoes(Ponte))
+        {
+            char dir = s.SinalT != 0 ? Ponte.DirT : s.SinalL != 0 ? Ponte.DirL : Ponte.DirT;
+            int sh = s.SinalT != 0 ? s.SinalT : s.SinalL;
+            bool vento = dir == 'x' ? vx : vy;
+            string p = $"ponte ({s.Nome})";
+            CombinacaoPilar K(string nome, double g, double fq, double fp, double fv, bool els = false)
+            {
+                var k = new CombinacaoPilar { Nome = nome, Els = els, FG = g, FQ = fq, FP = fp, Ponte = s, ImpDir = dir,
+                                              FVx = dir == 'x' ? fv : 0, FVy = dir == 'y' ? fv : 0 };
+                k.ImpSinal = sh != 0 ? sh : SinalMomento(dir, k);
+                return k;
+            }
+            l.Add(K($"{G(d.GamaG)} + {Vg(d.GamaQ, 2)}·{p}{(q ? " + " + Q(d.GamaQ * d.Psi0Q) : "")}", d.GamaG, q ? d.GamaQ * d.Psi0Q : 0, d.GamaQ, 0));
+            if (vento && sh != 0)
+            {
+                string v = $"v{(sh > 0 ? "+" : "−")}{dir}";
+                // com ψ0 da ponte ≥ 1 a ponte principal com ψ0·vento fica coberta pelo vento principal com ψ0·ponte (mesmo sentido)
+                if (d.Psi0P < 1 - 1e-9)
+                l.Add(K($"{G(d.GamaG)} + {Vg(d.GamaQ, 2)}·{p} + {Vg(d.GamaQ * d.Psi0V, 2)}·{v}{(q ? " + " + Q(d.GamaQ * d.Psi0Q) : "")}",
+                        d.GamaG, q ? d.GamaQ * d.Psi0Q : 0, d.GamaQ, sh * d.GamaQ * d.Psi0V));
+                l.Add(K($"{G(d.GamaG)} + {Vg(d.GamaQ, 2)}·{v} + {Vg(d.GamaQ * d.Psi0P, 2)}·{p}{(q ? " + " + Q(d.GamaQ * d.Psi0Q) : "")}",
+                        d.GamaG, q ? d.GamaQ * d.Psi0Q : 0, d.GamaQ * d.Psi0P, sh * d.GamaQ));
+            }
+            l.Add(K($"ELS: g + {Vg(d.Psi1P, 2)}·{p}{(q ? " + " + Q(d.Psi2Q) : "")}", 1, q ? d.Psi2Q : 0, d.Psi1P, 0, true));
+        }
         return l;
+    }
+
+    /// <summary>Sinal do momento de 1ª ordem na base, na direção dada, com os fatores da combinação (a ponte incluída).</summary>
+    private int SinalMomento(char dir, CombinacaoPilar k)
+    {
+        double m = 0;
+        foreach (var c in CargasDaCombinacao(k))
+            m += c.F * (dir == 'x' ? c.C.N * c.C.Ex + c.C.Hx * (c.C.Cota - Dados.Embutimento) : c.C.N * c.C.Ey + c.C.Hy * (c.C.Cota - Dados.Embutimento));
+        return m < 0 ? -1 : 1;
+    }
+
+    /// <summary>As cargas da combinação com o fator de cada uma (as da janela e as da ponte, estas sempre presentes para os nós serem os mesmos).</summary>
+    private IEnumerable<(CargaPilarJanela C, double F)> CargasDaCombinacao(CombinacaoPilar k)
+    {
+        foreach (var c in Dados.Cargas)
+            yield return (c, c.Caso == CasoCargaPilar.G ? k.FG : c.Caso == CasoCargaPilar.Q ? k.FQ : c.Caso == CasoCargaPilar.VentoX ? k.FVx : k.FVy);
+        if (Ponte != null)
+            foreach (var c in PonteRolanteJanela.CargasDaSituacao(Dados, Ponte, k.Ponte))
+                yield return (c, k.Ponte == null ? 0 : k.FP);
     }
 
     private static CombinacaoPilar Vento(string nome, double g, double q, double v, char dir, int s) => new CombinacaoPilar
@@ -179,9 +232,8 @@ public sealed class CalculoJanelaPilar
                 DeslY = V(n.TravX), KY = n.KX, DeslZ = V(n.TravY), KZ = n.KY,
             });
         }
-        foreach (var c in d.Cargas)
+        foreach (var (c, f) in CargasDaCombinacao(k))
         {
-            double f = c.Caso == CasoCargaPilar.G ? k.FG : c.Caso == CasoCargaPilar.Q ? k.FQ : c.Caso == CasoCargaPilar.VentoX ? k.FVx : k.FVy;
             e.Cargas.Add(new CargaPilar { X = c.Cota - d.Embutimento, N = f * c.N, Ey = c.Ex, Ez = c.Ey, Hy = f * c.Hx, Hz = f * c.Hy, Nome = c.Nome });
         }
         if (d.PesoProprio) e.PesoProprio = k.FG * d.PesoEspecifico * d.B * d.H / 1e6;
@@ -205,6 +257,7 @@ public sealed class CalculoJanelaPilar
         LimiteDesl = d.LAnalise / (d.Tipologia == TipologiaPilar.Edificio ? 1700.0 : 300.0);
         // combinação quase permanente (g + ψ2·q, sem imperfeição): esbeltez e esforços para a fluência (15.8.4)
         var qp = new CombinacaoPilar { Nome = "quase permanente", FG = 1, FQ = d.Psi2Q };
+        if (Ponte != null) { qp.FP = d.Psi2P; qp.Ponte = new SituacaoPonte { Max = true }; }
         var eqp = Entrada(qp, false); eqp.Theta1Y = eqp.Theta1Z = 0; eqp.VerificarResistencia = false;
         var rqp = MetodoGeral.Calcular(eqp);
         LambdaX = rqp.LambdaY; LambdaY = rqp.LambdaZ;
@@ -378,9 +431,34 @@ public sealed class CalculoJanelaPilar
                   x.Situacao == DEB.Core.Normas.Verificacao.SituacaoVerificacao.Ok ? "ok" : x.Situacao == DEB.Core.Normas.Verificacao.SituacaoVerificacao.Conferir ? "conf" : "nao",
                   x.Referencia, solic);
         }
+        // ponte rolante: as cargas que chegam ao pilar, o deslocamento no nível do trilho e a fadiga (ainda não)
+        if (Ponte != null)
+        {
+            var pc = Ponte;
+            V("Ponte rolante", d.Ponte == PonteRolanteJanela.Fabricante ? "Cargas no pilar (fabricante, com o impacto)" : "Cargas no pilar (calculadas, com o impacto)",
+              $"Rmáx {F(pc.RMax, 1)} · Rmín {F(pc.RMin, 1)} · HT {F(pc.HT, 1)} · HL {F(pc.HL, 1)} kN", $"trilho a {F(d.PonteCota, 0)} cm, face {d.PonteFace}, e = {F(d.PonteExc, 1)} cm",
+              "ok", d.Ponte == PonteRolanteJanela.Fabricante ? "dados do fabricante" : "NBR 8800 anexo B [conferir]", string.Join("; ", pc.Memoria));
+            double hTr = d.PonteCota - d.Embutimento, lim = Math.Min(hTr / 400, 5.0);
+            foreach (char dir in new[] { pc.DirT, pc.DirL })
+            {
+                if (Els.Count == 0) break;
+                if (Els.Any(e => !e.R.Convergiu)) { V("Ponte rolante", $"Deslocamento no nível do trilho δ{dir}", "sem equilíbrio", F(lim * 10, 1) + " mm", "nao", "critério adotado"); break; }
+                double dd = 0; string onde = "";
+                foreach (var e in Els)
+                {
+                    var s = e.R.Secoes.OrderBy(x => Math.Abs(x.X - hTr)).FirstOrDefault();
+                    if (s == null) continue;
+                    double v = Math.Abs(dir == 'x' ? s.V : s.W);
+                    if (v > dd) { dd = v; onde = e.Comb.Nome; }
+                }
+                V("Ponte rolante", $"Deslocamento no nível do trilho δ{dir} ({(dir == pc.DirT ? "transversal" : "longitudinal")})", F(dd * 10, 1) + " mm",
+                  $"≤ {F(lim * 10, 1)} mm = mín(H/400; 50 mm), H = {F(hTr, 0)} cm", S(dd <= lim + 1e-9), "critério adotado (ref. NBR 8800 anexo C)", onde);
+            }
+            V("Ponte rolante", "Fadiga do pilar e do consolo da ponte", "não verificada nesta versão", "NBR 6118 cap. 23", "conf", "NBR 6118 23");
+        }
         // deslocamento do topo (ELS frequente)
         if (Els.Count == 0)
-            V("ELS", "Deslocamento do topo", "sem vento", "—", "ok", "NBR 6118 13.3");
+            V("ELS", "Deslocamento do topo", "sem vento nem ponte", "—", "ok", "NBR 6118 13.3");
         else
             foreach (char dir in new[] { 'x', 'y' })
             {
