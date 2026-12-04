@@ -2895,7 +2895,19 @@ public sealed class AutoTeste
             // ---- edição pela paleta "Viga" numa análise: H de 150 para 160 → tudo recalculado no lugar
             var vEd = ComandosAnaliseViga.LerRegistro(db, id).Value.Valores;
             vEd["H"] = "160";
+            // antes, a viga é movida inteira (relato do usuário, 03/12/2026: ao atualizar ela voltava ao ponto da 1ª inserção)
+            var mov = new Vector3d(500, -300, 0);
+            using (var tr = db.TransactionManager.StartTransaction())
+            {
+                foreach (var oid in ComandosAnaliseViga.Entidades(db, id)) ((Entity)tr.GetObject(oid, OpenMode.ForWrite)).TransformBy(Matrix3d.Displacement(mov));
+                tr.Commit();
+            }
             ComandosAnaliseViga.AtualizarViga(ed, db, cfg, id, ObjectId.Null, vEd);
+            var origemMovida = origem + mov;
+            var regMov = ComandosAnaliseViga.LerRegistro(db, id);
+            var atual = ComandosAnaliseViga.OrigemAtual(db, ComandosAnaliseViga.Entidades(db, id));
+            Checar(regMov != null && regMov.Value.Origem.DistanceTo(origemMovida) < 1e-6 && atual != null && atual.Value.DistanceTo(origemMovida) < 1e-6,
+                $"paleta Viga: viga movida é refeita onde está (origem {regMov?.Origem}, bloco {atual}; esperado {origemMovida})");
             Checar(ComandosAnaliseViga.LerRegistro(db, id)?.Valores["H"] == "160", "paleta Viga: H = 160 gravado na análise");
             Checar(BlocosV101() == 1, "paleta Viga: viga armada refeita no lugar, sem bloco duplicado");
             Checar(Relacoes("V101") == 1, "paleta Viga: uma única relação do aço associada a \"V101\" após o recálculo");

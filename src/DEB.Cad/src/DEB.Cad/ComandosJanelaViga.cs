@@ -84,8 +84,10 @@ public sealed class ComandosJanelaViga
                 ComandosAnaliseViga.GravarRegistro(db, tr, id, d.Valores, reg.Origem, reg.Escala);
                 tr.Commit();
             }
-            ComandosAnaliseViga.Apagar(db, ComandosAnaliseViga.Entidades(db, id));
-            ComandosAnaliseViga.Desenhar(ed, db, cfg, id, d.Valores, d.Entrada, reg.Origem, reg.Escala);
+            var ids = ComandosAnaliseViga.Entidades(db, id);
+            var origem = ComandosAnaliseViga.OrigemAtual(db, ids) ?? reg.Origem;   // a viga pode ter sido movida (03/12/2026)
+            ComandosAnaliseViga.Apagar(db, ids);
+            ComandosAnaliseViga.Desenhar(ed, db, cfg, id, d.Valores, d.Entrada, origem, reg.Escala);
             return $"Viga {d.Nome}: análise, viga armada e memória refeitas no desenho com os valores e as cargas da janela." + Juntar(avisos);
         }
         GravarDentes(ed, c);

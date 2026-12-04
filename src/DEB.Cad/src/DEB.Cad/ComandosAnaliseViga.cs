@@ -72,8 +72,30 @@ public sealed class ComandosAnaliseViga
         var erros = new List<string>();
         var ent = EntradaDaAnalise(db, cfg, id, erros);
         foreach (var e in erros) ed?.WriteMessage("\nTabela: " + e);
-        Apagar(db, Entidades(db, id));
-        Desenhar(ed, db, cfg, id, dados.Value.Valores, ent, dados.Value.Origem, dados.Value.Escala);
+        var ids = Entidades(db, id);
+        // a viga pode ter sido movida depois de desenhada (relato do usuário, 03/12/2026: no "Atualizar viga" ela voltava para o ponto
+        // da 1ª inserção): a origem vem do bloco da viga armada como está agora; o ponto gravado só vale se o bloco não existir
+        var origem = OrigemAtual(db, ids) ?? dados.Value.Origem;
+        Apagar(db, ids);
+        Desenhar(ed, db, cfg, id, dados.Value.Valores, ent, origem, dados.Value.Escala);
+    }
+
+    /// <summary>
+    /// Origem atual da análise: a posição do bloco da viga armada (entre <paramref name="ids"/>) menos o deslocamento gravado nele
+    /// (<see cref="ValoresNoBloco"/>); null se a análise não tem viga armada (o cálculo falhou) ou o bloco não traz os valores.
+    /// </summary>
+    internal static Point3d? OrigemAtual(Database db, IEnumerable<ObjectId> ids)
+    {
+        using var tr = db.TransactionManager.StartTransaction();
+        try
+        {
+            foreach (var oid in ids)
+                if (tr.GetObject(oid, OpenMode.ForRead) is BlockReference br &&
+                    ValoresNoBloco.Ler(tr, (BlockTableRecord)tr.GetObject(br.BlockTableRecord, OpenMode.ForRead)) is { } g)
+                    return br.Position - g.Deslocamento;
+            return null;
+        }
+        finally { tr.Commit(); }   // leitura: sempre Commit (armadilha do GstarCAD)
     }
 
     /// <summary>A entrada da análise <paramref name="id"/> lida das tabelas dela no desenho (o que o engenheiro digitou).</summary>
