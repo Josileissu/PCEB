@@ -48,7 +48,7 @@ public sealed class SecaoCriticaPilar
     public double Cota { get; set; }
     public string Comb { get; set; }
     public double Nd { get; set; }
-    /// <summary>Momentos no plano xz (fletindo em x) e no plano yz (kN·cm).</summary>
+    /// <summary>Md,x = momento em torno do eixo x (flete no plano yz, com δy); Md,y = em torno do eixo y (plano xz, com δx). kN·cm.</summary>
     public double Mx { get; set; }
     public double My { get; set; }
     public double Aproveitamento { get; set; }
@@ -59,8 +59,9 @@ public sealed class SecaoCriticaPilar
 /// <summary>
 /// O pilar calculado pela janela (D75): combinações ELU e ELS geradas dos casos, método geral (15.8.3.2) em cada uma — sempre —, a
 /// envoltória, as seções críticas com o diagrama de interação, cisalhamento, detalhamento (18.4) e deslocamento do topo.
-/// Convenção da janela: x na direção de b, y na de h; Md,x e δx no plano xz (o que o vento em x provoca), Md,y e δy no plano yz.
-/// Na seção do <see cref="MetodoGeral"/>: y = x da janela, z = y da janela (Mz ↔ Md,x, My ↔ Md,y, V ↔ δx, W ↔ δy).
+/// Convenção da janela (do engenheiro, 04/12/2026): x na direção de b, y na de h; Md,x = momento em torno do eixo x e Md,y em torno do
+/// eixo y, então δx (plano xz, o vento em x) anda com Md,y e δy (plano yz) com Md,x. Na seção do <see cref="MetodoGeral"/>: y = x da
+/// janela, z = y da janela (My da seção ↔ Md,x, Mz da seção ↔ Md,y, V ↔ δx, W ↔ δy).
 /// </summary>
 public sealed class CalculoJanelaPilar
 {
@@ -253,10 +254,10 @@ public sealed class CalculoJanelaPilar
                 if (a > ap) { ap = a; pior = e; }
             }
             var sp = pior.R.Secoes[i];
-            var sc = new SecaoCriticaPilar { Nome = nome, Cota = sp.X + d.Embutimento, Comb = pior.Comb.Nome, Nd = sp.N, Mx = sp.MzTot, My = sp.MyTot, Aproveitamento = ap };
+            var sc = new SecaoCriticaPilar { Nome = nome, Cota = sp.X + d.Embutimento, Comb = pior.Comb.Nome, Nd = sp.N, Mx = sp.MyTot, My = sp.MzTot, Aproveitamento = ap };
             long ch = (long)Math.Round(sp.N);
             if (!cache.TryGetValue(ch, out var curva)) cache[ch] = curva = FlexoCompressaoObliqua.Curva(sec, sp.N, 72);
-            foreach (var (my, mz) in curva) sc.Curva.Add((mz, my));
+            foreach (var (my, mz) in curva) sc.Curva.Add((my, mz));
             SecoesCriticas.Add(sc);
         }
     }

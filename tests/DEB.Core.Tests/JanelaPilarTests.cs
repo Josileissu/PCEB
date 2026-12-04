@@ -44,6 +44,12 @@ public class JanelaPilarTests
         Assert.True(e.R.Topo.V > 0.1);
         Assert.True(Math.Abs(e.R.Base.MzTot) > 1.4 * 10 * 600);
         Assert.True(Math.Abs(e.R.Topo.W) < 1e-6);
+        // convenção do engenheiro: Md,y = momento em torno de y, o que anda com δx (vento em x)
+        var j = RespostaJanelaPilar.Montar(c);
+        var cj = j["combinacoes"].Itens.First(k => k["nome"].Texto == e.Comb.Nome);
+        Assert.True(Math.Abs(cj["my"][0].Numero) > 1.4 * 10 * 600);
+        Assert.True(Math.Abs(cj["mx"][0].Numero) < 1e-6);
+        Assert.True(cj["dx"][cj["dx"].Quantidade - 1].Numero > 0.1);
         // λ em x usa a inércia na direção de b (40): λx = 2·600·√12/40
         Assert.InRange(c.LambdaX / (2 * 600 * Math.Sqrt(12) / 40), 0.98, 1.02);
         Assert.InRange(c.LambdaY / (2 * 600 * Math.Sqrt(12) / 60), 0.98, 1.02);

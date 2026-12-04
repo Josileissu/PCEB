@@ -228,10 +228,10 @@ public static class RespostaJanelaPilar
             .Definir("fG", e.Comb.FG).Definir("fQ", e.Comb.FQ).Definir("fVx", e.Comb.FVx).Definir("fVy", e.Comb.FVy)
             .Definir("imp", e.Comb.ImpDir.ToString()).Definir("impSinal", e.Comb.ImpSinal)
             .Definir("eccX", r.EccY).Definir("eccY", r.EccZ);
-        // janela: x ↔ y da seção (Mz, V, Vy), y ↔ z da seção (My, W, Vz)
+        // janela: x ↔ y da seção (V, Vy), y ↔ z da seção (W, Vz); Md,x (em torno de x) = My da seção, Md,y (em torno de y) = Mz da seção
         o.Definir("n", Lista(s.Select(q => q.N)));
-        o.Definir("mx1", Lista(s.Select(q => q.Mz1))).Definir("mx", Lista(s.Select(q => q.MzTot)));
-        o.Definir("my1", Lista(s.Select(q => q.My1))).Definir("my", Lista(s.Select(q => q.MyTot)));
+        o.Definir("mx1", Lista(s.Select(q => q.My1))).Definir("mx", Lista(s.Select(q => q.MyTot)));
+        o.Definir("my1", Lista(s.Select(q => q.Mz1))).Definir("my", Lista(s.Select(q => q.MzTot)));
         o.Definir("vx", Lista(s.Select(q => q.Vy))).Definir("vy", Lista(s.Select(q => q.Vz)));
         o.Definir("dx", Lista(s.Select(q => q.V))).Definir("dy", Lista(s.Select(q => q.W)));
         o.Definir("aprov", Lista(s.Select(q => q.Aproveitamento)));
@@ -239,7 +239,7 @@ public static class RespostaJanelaPilar
         var rs = ValorJson.NovaLista();
         foreach (var a in r.Reacoes)
             rs.Adicionar(ValorJson.NovoObjeto().Definir("nome", a.Nome ?? "").Definir("cota", a.X + d.Embutimento)
-                .Definir("rx", a.Ry).Definir("ry", a.Rz).Definir("mx", a.Mz).Definir("my", a.My));
+                .Definir("rx", a.Ry).Definir("ry", a.Rz).Definir("mx", a.My).Definir("my", a.Mz));
         o.Definir("reacoes", rs);
         return o;
     }

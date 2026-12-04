@@ -344,11 +344,11 @@
       { t: 'Modelo xz', tipo: 'modelo', dir: 'x', w: 1.1 },
       { t: `Nd (${uF()})`, k: 'n', esc: v => v / F(), cor: 'var(--f-tx)', w: 1 },
       { t: `Vd,x (${uF()})`, k: 'vx', esc: v => v / F(), cor: 'var(--f-v)', w: 1 },
-      { t: `Md,x (${uM()})`, k: 'mx', k1: 'mx1', esc: v => v / 100 / F(), cor: 'var(--f-m)', w: 1.3 },
+      { t: `Md,y (${uM()})`, k: 'my', k1: 'my1', esc: v => v / 100 / F(), cor: 'var(--f-m)', w: 1.3 },
       { t: 'δx (mm)', k: 'dx', esc: v => v * 10, cor: 'var(--f-d)', w: 1 },
       { t: 'Modelo yz', tipo: 'modelo', dir: 'y', w: 1.1, sep: true },
       { t: `Vd,y (${uF()})`, k: 'vy', esc: v => v / F(), cor: 'var(--f-v)', w: 1 },
-      { t: `Md,y (${uM()})`, k: 'my', k1: 'my1', esc: v => v / 100 / F(), cor: 'var(--f-m)', w: 1.3 },
+      { t: `Md,x (${uM()})`, k: 'mx', k1: 'mx1', esc: v => v / 100 / F(), cor: 'var(--f-m)', w: 1.3 },
       { t: 'δy (mm)', k: 'dy', esc: v => v * 10, cor: 'var(--f-d)', w: 1 },
     ];
     const tw = cols.reduce((a, c) => a + c.w, 0), larg = (W - 60) / tw;
@@ -604,7 +604,7 @@
       }
       case 'hip': return `<h3>Hipóteses</h3><ul>
         <li>Pilar isolado: base no topo do cálice (engastada, rotulada ou semirrígida) e os travamentos por nível dados; as vigas articuladas que só apoiam são “livres”.</li>
-        <li>x na direção de b e y na de h. Md,x e δx no plano xz (o vento em x); Md,y e δy no plano yz.</li>
+        <li>x na direção de b e y na de h. Md,x = momento em torno do eixo x, Md,y = em torno do eixo y: no plano xz (o vento em x) ficam δx, Vd,x e Md,y; no plano yz, δy, Vd,y e Md,x.</li>
         <li>2ª ordem local sempre pelo método geral (15.8.3.2); ver a aba “2ª ordem”. Esbeltez λ por trecho: 2ℓ no balanço acima do último travamento, ℓ entre travamentos — usada só para λ e para a fluência.</li>
         <li>Cisalhamento pelo modelo I (17.4.2.2), estribos de 2 ramos, sem o acréscimo de Vc pela compressão (a favor da segurança).</li>
         <li>Deslocamento do topo: ELS frequente; limite H/1700 em edifício (NBR 6118 Tab. 13.3) ou H/300 em galpão (critério adotado), H = altura acima do cálice.</li>
