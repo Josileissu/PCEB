@@ -33,6 +33,9 @@ public sealed class AmarraSuplementar
     {
         get
         {
+            // grampo: só o comprimento (o da direção x e o da y com a mesma medida são a mesma barra)
+            if (!Fechada && Pontos.Count == 2)
+                return (Tipo == TipoSuplementar.GrampoS ? "S" : "G") + Math.Round(Math.Sqrt(Math.Pow(Pontos[1].X - Pontos[0].X, 2) + Math.Pow(Pontos[1].Y - Pontos[0].Y, 2)), 1);
             var x0 = Pontos.Min(p => p.X); var y0 = Pontos.Min(p => p.Y);
             return (Fechada ? "P" : Tipo == TipoSuplementar.GrampoS ? "S" : "G") + string.Join(";", Pontos.Select(p => $"{Math.Round(p.X - x0, 1)},{Math.Round(p.Y - y0, 1)}"));
         }
