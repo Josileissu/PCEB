@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using DEB.Cad.Infra;
+using DEB.Core.Configuracao;
+using DEB.Core.Elementos.Pilar.PreMoldado;
 using DEB.Core.Elementos.Pilar.Janela;
 using DEB.Core.Persistencia;
 
@@ -15,7 +17,8 @@ namespace DEB.Cad;
 /// <summary>
 /// ARMPILARJANELA (D75): a janela de análise de pilar — a mesma página do núcleo, num WebView2 — com os pilares guardados no desenho
 /// (dicionário PCEB_JANELA_PILAR). O cálculo é todo do núcleo (<see cref="ServicoJanelaPilar"/>); o CAD só guarda a lista e abre os
-/// diálogos de arquivo. O detalhamento e o "Colocar no CAD" do pilar vêm na etapa seguinte.
+/// diálogos de arquivo. "Colocar no CAD" (etapa 3) guarda o pedido e roda o ARMPILARJANELAAPLICAR (comando de verdade: lock do documento,
+/// transações com commit), que desenha no ponto indicado a folha do template PP-1 com os dados da janela — a mesma da página.
 /// </summary>
 public sealed class ComandosJanelaPilar
 {
@@ -32,6 +35,51 @@ public sealed class ComandosJanelaPilar
     }, suspender: false);
 
     private static void AbrirJanela() => Janela.JanelaPilar.Abrir();
+
+    /// <summary>O que a janela mandou aplicar (lido pelo ARMPILARJANELAAPLICAR).</summary>
+    internal static DadosPilarJanela Pendente { get; set; }
+
+    [Rt.CommandMethod("ARMPILARJANELAAPLICAR")]
+    public void ArmPilarJanelaAplicar() => Comandos.Executar("ARMPILARJANELAAPLICAR", (doc, ed, db, cfg) =>
+    {
+        var p = Pendente;
+        Pendente = null;
+        if (p == null) { ed.WriteMessage("\nNada para aplicar: use \"COLOCAR NO CAD\" na janela de análise de pilar (ARMPILARJANELA)."); return; }
+        string msg;
+        bool ruim = false;
+        try
+        {
+            var pt = ed.GetPoint("\nPonto de inserção do detalhamento do pilar (canto superior esquerdo da folha):");
+            msg = pt.Status != PromptStatus.OK ? "Aplicação cancelada."
+                : AplicarNoDesenho(ed, db, cfg, p, pt.Value.TransformBy(ed.CurrentUserCoordinateSystem));
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("ARMPILARJANELAAPLICAR", ex);
+            msg = "Não foi possível aplicar no desenho: " + ex.Message;
+            ruim = true;
+        }
+        ed.WriteMessage("\n" + msg);
+        try { Janela.JanelaPilar.Avisar(msg, ruim, recarregar: false); } catch (Exception ex) { Log.Erro("ARMPILARJANELAAPLICAR aviso", ex); }
+    });
+
+    /// <summary>Desenha a folha do PP-1 com os dados da janela (<see cref="FolhaPilarJanela"/>) no ponto dado (WCS).</summary>
+    internal static string AplicarNoDesenho(Editor ed, Database db, ConfiguracaoArmadura cfg, DadosPilarJanela d, Point3d origem)
+    {
+        var t = new TemplatePilarPreMoldado();
+        var v = FolhaPilarJanela.Valores(d);
+        var res = t.Gerar(v, cfg);
+        var todas = new List<ObjectId>();
+        using (var tr = db.TransactionManager.StartTransaction())
+        {
+            ComandosTemplate.Desenhar(tr, db, cfg, res, origem, atualizarRA: true, entidades: todas, template: t, valores: v);
+            tr.Commit();
+        }
+        ComandosAnaliseViga.ArrumarRelacaoENotas(db, cfg, res, todas);
+        foreach (var a in res.Avisos) ed?.WriteMessage("\nAviso: " + a);
+        return $"Pilar {d.Nome}: detalhamento \"{res.Detalhamento}\" inserido com a seção, a armadura e os níveis da janela " +
+               "(consolos, insertos, zonas de estribos e grampos U: ajuste no próprio detalhamento).";
+    }
 }
 
 /// <summary>Hospedeiro da janela do pilar no CAD: a lista fica num Xrecord do desenho, em JSON (pedaços de 250 caracteres).</summary>
@@ -126,10 +174,19 @@ internal sealed class HospedeiroCadPilar : IHospedeiroJanelaPilar
         finally { tr.Commit(); }
     }
 
-    public bool PodeAplicar => false;
+    public bool PodeAplicar => true;
     public string RotuloAplicar => "COLOCAR NO CAD";
-    public string MotivoSemAplicar => "O detalhamento e o “Colocar no CAD” do pilar vêm na próxima etapa.";
-    public string Aplicar(DadosPilarJanela dados, CalculoJanelaPilar calculo) => throw new InvalidOperationException(MotivoSemAplicar);
+    public string MotivoSemAplicar => "";
+
+    public string Aplicar(DadosPilarJanela dados, CalculoJanelaPilar calculo)
+    {
+        var doc = CadApp.DocumentManager.MdiActiveDocument ?? throw new InvalidOperationException("Nenhum desenho aberto no CAD.");
+        ComandosJanelaPilar.Pendente = dados.Copia();
+        // comando de verdade (lock do documento e transações dele); com outro comando ativo, ESC antes
+        string prefixo = string.IsNullOrEmpty(doc.CommandInProgress) ? "" : "\x1B\x1B";
+        doc.SendStringToExecute(prefixo + "_ARMPILARJANELAAPLICAR ", true, false, true);
+        return $"Pilar {dados.Nome}: indique no desenho o ponto de inserção do detalhamento.";
+    }
 
     public string SalvarArquivo(string nomeSugerido, string extensao, string conteudo)
     {

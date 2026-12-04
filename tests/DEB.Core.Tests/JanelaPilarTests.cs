@@ -73,6 +73,30 @@ public class JanelaPilarTests
     }
 
     [Fact]
+    public void FolhaDoTemplateSaiDosDadosDaJanela()
+    {
+        foreach (var p in ExemplosJanelaPilar.Pilares())
+        {
+            var v = FolhaPilarJanela.Valores(p);
+            Assert.Equal(p.Nome, v["Nome"]);
+            Assert.Equal(p.Comprimento, v.Numero("L"), 6);
+            Assert.Equal(-p.Embutimento / 100.0, v.Numero("CotaBase"), 6);
+            var res = FolhaPilarJanela.Gerar(p);
+            foreach (var a in res.Avisos) _saida.WriteLine($"{p.Nome}: {a}");
+            Assert.NotEmpty(res.Barras);
+            // a quantidade de longitudinais da folha é a da janela (as peças de uma emenda não contam duas vezes)
+            var linhas = DEB.Core.Elementos.Pilar.PreMoldado.ArmaduraPorLinha.DaArmaduraSimples(p.PhiL, p.Nx, p.Ny);
+            int n = linhas.Sum(l => l.Arranjo == DEB.Core.Elementos.Pilar.PreMoldado.ArmaduraPorLinha.Cantos ? 4 : 2 * l.PorFace);
+            Assert.Equal(SecaoArmadaPilar.NumeroBarras(p), n);
+            string svg = DEB.Core.Persistencia.Json.Ler(new ServicoJanelaPilar(new HospedeiroDemonstracaoPilar(new System.Collections.Generic.List<DadosPilarJanela> { p }))
+                .Receber("{\"id\":1,\"pedido\":\"calcular\",\"pilar\":" + ContratoJanelaPilar.ParaJson(p) + "}"))["resultado"]["folha"]["svg"].Texto;
+            Assert.StartsWith("<svg", svg);
+            string saida = Environment.GetEnvironmentVariable("ARM_DEMO_PILAR");
+            if (!string.IsNullOrEmpty(saida)) System.IO.File.WriteAllText(System.IO.Path.ChangeExtension(saida, null) + "_folha_" + p.Nome + ".svg", svg);
+        }
+    }
+
+    [Fact]
     public void ContratoIdaEVolta()
     {
         var p = ExemplosJanelaPilar.Pavimentos();

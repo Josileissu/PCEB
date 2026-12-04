@@ -216,6 +216,15 @@ public static class RespostaJanelaPilar
                 .Definir("valor", v.Valor).Definir("limite", v.Limite).Definir("situacao", v.Situacao).Definir("ref", v.Referencia));
         o.Definir("verificacoes", vs);
         var av = ValorJson.NovaLista(); foreach (var a in c.Avisos) av.Adicionar(ValorJson.De(a));
+        // folha do PP-1 com os dados da janela (etapa 3): a mesma que o "Colocar no CAD" desenha
+        try
+        {
+            var res = FolhaPilarJanela.Gerar(d);
+            var (svg, yFim, x0, x1) = DEB.Core.Documentacao.DesenhoSvg.DocumentoEmpilhado(new[] { DEB.Core.Documentacao.DesenhoSvg.De(res) }, 80);
+            o.Definir("folha", ValorJson.NovoObjeto().Definir("svg", svg).Definir("yFim", yFim).Definir("x0", x0).Definir("x1", x1));
+            foreach (var a in res.Avisos) av.Adicionar(ValorJson.De("Folha: " + a));
+        }
+        catch (Exception ex) { av.Adicionar(ValorJson.De("Folha do template não gerada: " + ex.Message)); }
         o.Definir("avisos", av);
         return o;
     }

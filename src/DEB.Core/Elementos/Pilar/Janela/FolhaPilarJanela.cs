@@ -1,0 +1,56 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DEB.Core.Elementos.Pilar.PreMoldado;
+using DEB.Core.Configuracao;
+using DEB.Core.Motor;
+
+namespace DEB.Core.Elementos.Pilar.Janela;
+
+/// <summary>
+/// D75, etapa 3: os dados da janela viram os valores do template do pilar pré-moldado (PP-1), para a folha mostrada na janela e para o
+/// "Colocar no CAD" (o mesmo modelo nas duas, D26). O que a janela não tem (interface do cálice, zonas de estribos, grampos U, emendas,
+/// furo de montagem, alças) fica com o padrão do template e é ajustado depois no próprio detalhamento; consolos e insertos saem vazios.
+/// </summary>
+public static class FolhaPilarJanela
+{
+    /// <summary>
+    /// Valores do PP-1. Cotas: a cota 0,00 fica no topo do cálice (base do pilar = −embutimento); os níveis da janela, medidos do pé do
+    /// pilar, viram cotas em metros (o topo o template marca sozinho). Armadura: cantos + faces pela mesma regra da especificação simples
+    /// (<see cref="ArmaduraPorLinha.DaArmaduraSimples"/>: barras por face paralela a x = faces 2 e 4, paralela a y = faces 1 e 3).
+    /// </summary>
+    public static ValoresTemplate Valores(DadosPilarJanela d)
+    {
+        var t = new TemplatePilarPreMoldado();
+        var v = new ValoresTemplate(t.Parametros);
+        v["Nome"] = string.IsNullOrWhiteSpace(d.Nome) ? "P1" : d.Nome.Trim();
+        v["Quantidade"] = Fmt.N(Math.Max(1, d.Quantidade));
+        v["B"] = Fmt.N(d.B, "0.##");
+        v["H"] = Fmt.N(d.H, "0.##");
+        v["L"] = Fmt.N(d.Comprimento, "0.##");
+        v["Lemb"] = Fmt.N(d.Embutimento, "0.##");
+        v["CotaBase"] = Fmt.N(-d.Embutimento / 100.0, "0.00#");
+        var niveis = d.Niveis
+            .Where(n => n.Cota > d.Embutimento + 1 && n.Cota < d.Comprimento - 1)
+            .OrderBy(n => n.Cota)
+            .Select(n => new[] { (n.Nome ?? "").Trim(), "", Fmt.N((n.Cota - d.Embutimento) / 100.0, "0.00#") });
+        v["Niveis"] = ValoresTemplate.JuntarTabela(niveis);
+        foreach (var f in new[] { "CobFace1", "CobFace2", "CobFace3", "CobFace4", "CobTopo", "CobBase" })
+            v[f] = Fmt.N(d.Cobrimento, "0.##");
+        v["Fck"] = Fmt.N(d.Fck, "0.##");
+        v["PesoEspecifico"] = Fmt.N(d.PesoEspecifico * 1000 / 9.80665, "0");
+        v["Longitudinais"] = ValoresTemplate.JuntarTabela(
+            ArmaduraPorLinha.DaArmaduraSimples(d.PhiL, d.Nx, d.Ny).Select(l => l.Celulas()));
+        v["EstBitola"] = Fmt.N(d.PhiT, "0.##");
+        v["EstEsp"] = Fmt.N(d.St, "0.##");
+        // a janela ainda não tem consolos nem insertos: a folha sai sem eles (os exemplos do template ficam de fora); furo de montagem,
+        // alças, grampos U e zonas de estribos seguem o padrão do escritório que o template já traz
+        v["Consolos"] = "";
+        v["Insertos"] = "";
+        return v;
+    }
+
+    /// <summary>A folha do PP-1 gerada com os valores da janela.</summary>
+    public static ResultadoTemplate Gerar(DadosPilarJanela d, ConfiguracaoArmadura cfg = null) =>
+        new TemplatePilarPreMoldado().Gerar(Valores(d), cfg ?? new ConfiguracaoArmadura());
+}

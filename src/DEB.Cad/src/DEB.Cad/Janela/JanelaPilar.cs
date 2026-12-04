@@ -165,6 +165,7 @@ internal sealed class JanelaPilar : Form
             }
             else if (p.StartsWith("aba=", StringComparison.Ordinal)) { await Script($"(document.querySelector('[data-aba=\"{p.Substring(4)}\"]') || {{click(){{}}}}).click()"); await Task.Delay(500); }
             else if (p.StartsWith("comb=", StringComparison.Ordinal)) { await Script($"(function(){{var s=document.getElementById('selComb');s.value='{int.Parse(p.Substring(5))}';s.onchange({{target:s}});}})()"); await Task.Delay(800); }
+            else if (p == "folha") { await Script("document.getElementById('btPP1').click()"); await Task.Delay(1500); }
             else if (p == "3d") { await Script("document.querySelector('[data-modo=\"3d\"]').click()"); await Task.Delay(2000); }
             else if (p == "2d") { await Script("document.querySelector('[data-modo=\"planos\"]').click()"); await Task.Delay(800); }
             else if (p.StartsWith("cap=", StringComparison.Ordinal))

@@ -227,9 +227,17 @@
 
   // ================================================================== folha (esquema de fôrma e armadura)
   const vbFolha = { x: 0, y: 0, w: 0, h: 0, base: null };
+  let modoFolha = lerPref('folha') || 'esquema';
   function desenharFolha() {
     const p = atual(), svg = $('svgFolha');
+    $('btEsq').classList.toggle('on', modoFolha !== 'pp1'); $('btPP1').classList.toggle('on', modoFolha === 'pp1');
+    svg.classList.remove('fx');
     if (!p) { svg.innerHTML = ''; return; }
+    const rf = resAtual();
+    if (modoFolha === 'pp1') {
+      if (rf && rf.folha && rf.folha.svg) { folhaPP1(svg, rf.folha); return; }
+      $('subFolha').textContent = '(a folha PP-1 sai com o cálculo)';
+    } else $('subFolha').textContent = '(esquema)';
     // pilar deitado, como na prancha: cota ao longo de x (pé à esquerda), a vista 1 mostra b (x da seção para cima), a vista 2 mostra h
     const L = p.comprimento, emb = p.embutimento, b = p.b, h = p.h, cob = p.cobrimento + p.phiT / 10 + p.phiL / 20;
     const fs = Math.max(10, Math.min(28, L / 50)), gap = Math.max(110, 7 * fs + 40);
@@ -293,6 +301,20 @@
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   }
   // posição das barras como no núcleo (SecaoArmadaPilar.Barras), só para o desenho antes do primeiro cálculo
+  // folha do template (SVG do núcleo, classes .fx): a mesma que o "Colocar no CAD" desenha
+  function folhaPP1(svg, f) {
+    const doc = new DOMParser().parseFromString(f.svg, 'image/svg+xml'), src = doc.documentElement;
+    const vb = (src.getAttribute('viewBox') || '0 0 100 100').split(/[\s,]+/).map(Number);
+    svg.classList.add('fx');
+    svg.innerHTML = src.innerHTML;
+    $('subFolha').textContent = '(folha PP-1)';
+    const base = { x: vb[0], y: vb[1], w: vb[2], h: vb[3], pp1: true };
+    if (!vbFolha.base || !vbFolha.base.pp1 || vbFolha.base.w !== base.w || vbFolha.base.h !== base.h) Object.assign(vbFolha, base, { base });
+    svg.setAttribute('viewBox', `${vbFolha.x} ${vbFolha.y} ${vbFolha.w} ${vbFolha.h}`);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  }
+  $('btEsq').onclick = () => { modoFolha = 'esquema'; gravarPref('folha', modoFolha); vbFolha.base = null; desenharFolha(); };
+  $('btPP1').onclick = () => { modoFolha = 'pp1'; gravarPref('folha', modoFolha); vbFolha.base = null; desenharFolha(); };
   function barrasLocais(p) {
     const r = resAtual(); if (r && r.barras) return r.barras;
     const a = p.cobrimento + p.phiT / 10 + p.phiL / 20, l = [];
@@ -687,9 +709,10 @@
       if (!est.pilares.length) { const p = JSON.parse(JSON.stringify(r.padrao)); p.id = novoId(); est.pilares.push(p); }
       for (const a of r.avisos || []) toast(a);
       est.res = {}; est.sit = {};
-      // parâmetros da página (autoteste e capturas): ?pilar=1&modo=3d&aba=verif&comb=2&vista=xz
+      // parâmetros da página (autoteste e capturas): ?pilar=1&modo=3d&aba=verif&comb=2&vista=xz&folha=pp1
       const Q = new URLSearchParams(location.search);
       if (Q.get('aba')) est.aba = Q.get('aba');
+      if (Q.get('folha')) modoFolha = Q.get('folha');
       if (Q.get('modo') === '3d') { est.modo = '3d'; for (const o of document.querySelectorAll('[data-modo]')) o.classList.toggle('on', o.dataset.modo === '3d'); $('bt3d').style.display = 'inline-flex'; }
       selecionar(+(Q.get('pilar') || 0));
       if (Q.get('comb')) { est.comb = +Q.get('comb'); }

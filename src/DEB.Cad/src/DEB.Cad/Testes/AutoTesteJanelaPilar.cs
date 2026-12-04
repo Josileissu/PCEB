@@ -52,6 +52,16 @@ public sealed class AutoTesteJanelaPilar
         Checar(r["ok"]?.Booleano == true && r["pilares"].Quantidade == 2, "serviço: início com os 2 pilares do desenho");
         var c = CalculoJanelaPilar.Rodar(lidos[0]);
         Checar(c.Elu.Count > 0 && c.Elu.All(e => e.R.Convergiu), $"cálculo do P1 no CAD: {c.Elu.Count} ELU em equilíbrio, {c.Milissegundos} ms, {c.Situacao}");
+        // "Colocar no CAD" sem o prompt do ponto: a folha do PP-1 com os dados do P1 entra longe da origem
+        try
+        {
+            int antes = Contar(db);
+            string m = ComandosJanelaPilar.AplicarNoDesenho(ed, db, cfg, lidos[0], new Point3d(100000, 0, 0));
+            int depois = Contar(db);
+            Checar(depois > antes + 50, $"Colocar no CAD: {depois - antes} entidades/blocos novos — {m}");
+        }
+        catch (Exception ex) { Checar(false, "Colocar no CAD: " + ex.Message); }
+        Checar(host.PodeAplicar, "botão COLOCAR NO CAD habilitado");
         Gravar("antes da janela");
         try { DEB.Cad.Janela.JanelaPilar.Abrir(); Checar(true, "janela aberta"); }
         catch (Exception ex) { Checar(false, "janela: " + ex.Message); }
@@ -59,6 +69,21 @@ public sealed class AutoTesteJanelaPilar
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ARM_JANELA_PILAR_ACOES")))
             doc.SendStringToExecute("_ARMTESTEJANELAPILARFIM ", true, false, true);
     }, suspender: false);
+
+    private static int Contar(Database db)
+    {
+        using var tr = db.TransactionManager.StartTransaction();
+        var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
+        int n = 0;
+        foreach (ObjectId id in ms)
+        {
+            n++;
+            if (tr.GetObject(id, OpenMode.ForRead) is BlockReference br)
+                n += ((BlockTableRecord)tr.GetObject(br.BlockTableRecord, OpenMode.ForRead)).Cast<ObjectId>().Count();
+        }
+        tr.Commit();
+        return n;
+    }
 
     [Rt.CommandMethod("ARMTESTEJANELAPILARFIM")]
     public void Fim() => Comandos.Executar("ARMTESTEJANELAPILARFIM", (doc, ed, db, cfg) =>
