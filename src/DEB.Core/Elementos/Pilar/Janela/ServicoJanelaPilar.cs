@@ -240,6 +240,18 @@ public static class RespostaJanelaPilar
                 .Definir("situacao", k.Resultado == null ? "sem carga" : k.Resultado.Verificacoes.Geral.ToString())
                 .Definir("classe", k.Resultado?.Classe ?? "").Definir("vd", k.Resultado?.Vd ?? 0));
         o.Definir("consolos", cons);
+        // fases transitórias: esquema, diagrama de momento e as verificações de cada uma
+        var fs = ValorJson.NovaLista();
+        foreach (var f in c.Fases)
+        {
+            var fv = ValorJson.NovaLista();
+            foreach (var v in c.Verificacoes.Where(q => q.Grupo == "Fases transitórias" && q.Item.StartsWith(f.Nome + ":")))
+                fv.Adicionar(ValorJson.NovoObjeto().Definir("item", v.Item.Substring(f.Nome.Length + 1).Trim()).Definir("valor", v.Valor).Definir("limite", v.Limite).Definir("sit", v.Situacao));
+            fs.Adicionar(ValorJson.NovoObjeto().Definir("nome", f.Nome).Definir("esquema", f.Esquema).Definir("onde", f.Onde).Definir("coef", f.Coef)
+                .Definir("braco", f.Braco.ToString()).Definir("apoios", Lista(f.Apoios)).Definir("reacoes", Lista(f.Reacoes))
+                .Definir("x", Lista(f.X)).Definir("m", Lista(f.M)).Definir("verif", fv));
+        }
+        o.Definir("fases", fs);
         // seção para desenho
         var bs = ValorJson.NovaLista();
         foreach (var (y, z) in SecaoArmadaPilar.Barras(d)) bs.Adicionar(ValorJson.NovaLista().Adicionar(ValorJson.De(y)).Adicionar(ValorJson.De(z)));

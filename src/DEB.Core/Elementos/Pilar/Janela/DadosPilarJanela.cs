@@ -120,6 +120,27 @@ public sealed class DadosPilarJanela
     public bool UsarGamaF3 { get; set; }
     public bool PesoProprio { get; set; } = true;
     public double PesoEspecifico { get; set; } = 25;   // kN/m³
+
+    // ---- fases transitórias (D75, 04/12/2026): valores de partida combinados no requisito (seção 12.1), editáveis ----
+    /// <summary>fcj no saque (desforma) e na montagem (transporte, giro e montagem), MPa — os mesmos do template PP-1.</summary>
+    public double FcjSaque { get; set; } = 30;
+    public double FcjMontagem { get; set; } = 35;
+    /// <summary>Face das alças (1 a 4, a de cima com o pilar deitado) e distância delas às pontas (% do comprimento, simétricas ao CG).</summary>
+    public int AlcaFace { get; set; } = 2;
+    public double AlcaPct { get; set; } = 20;
+    /// <summary>Montagem por "Furo" (a FuroPct % do comprimento a partir do topo, atravessando as faces FuroDir), "Alça de topo" ou "Nenhuma".</summary>
+    public string Montagem { get; set; } = "Furo";
+    public double FuroPct { get; set; } = 30;
+    public string FuroDir { get; set; } = "1-3";
+    /// <summary>Coeficientes dinâmicos sobre o peso próprio (NBR 9062 5.3.2.2) e γf das fases (combinação de construção, NBR 8681).</summary>
+    public double CoefDesforma { get; set; } = 1.3;
+    public double CoefTransporte { get; set; } = 1.3;
+    public double CoefGiro { get; set; } = 1.3;
+    public double GamaFases { get; set; } = 1.3;
+    /// <summary>Montagem sem as vigas: pressão de vento (kN/m²), coeficiente de arrasto e γ do vento na combinação de construção.</summary>
+    public double VentoMontagemQ { get; set; } = 0.5;
+    public double VentoMontagemCa { get; set; } = 2.0;
+    public double GamaVentoMontagem { get; set; } = 1.2;
     public List<NivelPilar> Niveis { get; } = new List<NivelPilar>();
     public List<CargaPilarJanela> Cargas { get; } = new List<CargaPilarJanela>();
 
@@ -146,6 +167,10 @@ public sealed class DadosPilarJanela
         foreach (var n in Niveis)
             if (n.Cota <= Embutimento + 1e-6 || n.Cota > Comprimento + 1e-6) e.Add($"Nível \"{n.Nome}\" a {n.Cota:0.#} cm fora do trecho acima do cálice.");
         e.AddRange(ConsolosPilarJanela.Validar(this));
+        if (FcjSaque <= 0 || FcjMontagem <= 0) e.Add("fcj do saque e da montagem devem ser positivos.");
+        if (AlcaPct < 5 || AlcaPct > 45) e.Add("Alças: distância às pontas entre 5 % e 45 % do comprimento.");
+        if (AlcaFace < 1 || AlcaFace > 4) e.Add("Alças: face de 1 a 4.");
+        if (FuroPct < 5 || FuroPct > 50) e.Add("Furo de montagem: distância ao topo entre 5 % e 50 % do comprimento.");
         foreach (var z in Zonas)
             if (z.PhiT <= 0 || z.S <= 0) e.Add($"Zona de estribos \"{z.Nome}\": bitola e espaçamento devem ser positivos.");
         return e;
@@ -199,6 +224,10 @@ public static class ContratoJanelaPilar
          .Definir("supCorrente", d.SupCorrente.ToString())
          .Definir("gamaG", d.GamaG).Definir("gamaQ", d.GamaQ).Definir("psi0Q", d.Psi0Q).Definir("psi2Q", d.Psi2Q).Definir("psi0V", d.Psi0V).Definir("psi1V", d.Psi1V)
          .Definir("fi", d.Fi).Definir("theta1", d.Theta1).Definir("usarGamaF3", d.UsarGamaF3).Definir("pesoProprio", d.PesoProprio).Definir("pesoEspecifico", d.PesoEspecifico);
+        o.Definir("fcjSaque", d.FcjSaque).Definir("fcjMontagem", d.FcjMontagem).Definir("alcaFace", d.AlcaFace).Definir("alcaPct", d.AlcaPct)
+         .Definir("montagem", d.Montagem).Definir("furoPct", d.FuroPct).Definir("furoDir", d.FuroDir).Definir("coefDesforma", d.CoefDesforma)
+         .Definir("coefTransporte", d.CoefTransporte).Definir("coefGiro", d.CoefGiro).Definir("gamaFases", d.GamaFases)
+         .Definir("ventoMontagemQ", d.VentoMontagemQ).Definir("ventoMontagemCa", d.VentoMontagemCa).Definir("gamaVentoMontagem", d.GamaVentoMontagem);
         var nv = ValorJson.NovaLista();
         foreach (var n in d.Niveis)
             nv.Adicionar(ValorJson.NovoObjeto().Definir("nome", n.Nome).Definir("cota", n.Cota).Definir("travX", n.TravX.ToString()).Definir("travY", n.TravY.ToString())
@@ -242,6 +271,13 @@ public static class ContratoJanelaPilar
         d.Psi0V = N(o, "psi0V", d.Psi0V); d.Psi1V = N(o, "psi1V", d.Psi1V);
         d.Fi = N(o, "fi", d.Fi); d.Theta1 = N(o, "theta1", d.Theta1); d.UsarGamaF3 = B("usarGamaF3", d.UsarGamaF3);
         d.PesoProprio = B("pesoProprio", d.PesoProprio); d.PesoEspecifico = N(o, "pesoEspecifico", d.PesoEspecifico);
+        d.FcjSaque = N(o, "fcjSaque", d.FcjSaque); d.FcjMontagem = N(o, "fcjMontagem", d.FcjMontagem);
+        d.AlcaFace = (int)Math.Round(N(o, "alcaFace", d.AlcaFace)); d.AlcaPct = N(o, "alcaPct", d.AlcaPct);
+        d.Montagem = o["montagem"]?.Texto ?? d.Montagem; d.FuroPct = N(o, "furoPct", d.FuroPct); d.FuroDir = o["furoDir"]?.Texto ?? d.FuroDir;
+        d.CoefDesforma = N(o, "coefDesforma", d.CoefDesforma); d.CoefTransporte = N(o, "coefTransporte", d.CoefTransporte);
+        d.CoefGiro = N(o, "coefGiro", d.CoefGiro); d.GamaFases = N(o, "gamaFases", d.GamaFases);
+        d.VentoMontagemQ = N(o, "ventoMontagemQ", d.VentoMontagemQ); d.VentoMontagemCa = N(o, "ventoMontagemCa", d.VentoMontagemCa);
+        d.GamaVentoMontagem = N(o, "gamaVentoMontagem", d.GamaVentoMontagem);
         if (o["niveis"] != null && o["niveis"].EhLista)
             foreach (var v in o["niveis"].Itens)
                 d.Niveis.Add(new NivelPilar

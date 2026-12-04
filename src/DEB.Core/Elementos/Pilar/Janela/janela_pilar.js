@@ -95,6 +95,8 @@
     base: [['Engaste', 'Engastada (cálice)'], ['Rotula', 'Rotulada'], ['Mola', 'Semirrígida (mola de giro)']],
     trav: [['Livre', 'livre'], ['Fixo', 'fixo'], ['Mola', 'mola']],
     caso: [['G', 'g'], ['Q', 'q'], ['VentoX', 'vento x'], ['VentoY', 'vento y']],
+    montagem: [['Furo', 'furo'], ['Alça de topo', 'alça de topo'], ['Nenhuma', 'nenhuma (alça de cima)']],
+    furoDir: [['1-3', 'faces 1 e 3 (eixo em x)'], ['2-4', 'faces 2 e 4 (eixo em y)']],
     sup: [['Nenhum', 'nenhum'], ['Grampos', 'grampos nas barras'], ['GrampoS', 'grampos em S (caranguejo)'], ['EstriboInterno', 'estribo interno'], ['Losango', 'losango (45°)'], ['GrampoCentral', 'grampo central (antigo)']],
   };
   const GRUPOS = [
@@ -105,6 +107,11 @@
     ['Armadura', 'longitudinal e estribos', true, [['phiL', 'φℓ (mm)', 'n'], ['nx', 'Barras por face em x (com os cantos)', 'n'], ['ny', 'Barras por face em y (com os cantos)', 'n'],
       ['phiT', 'φ estribo corrente (mm)', 'n'], ['st', 'Espaçamento corrente (cm)', 'n']]],
   ];
+  const GRUPO_FASES = ['Fases transitórias', 'desforma, transporte, giro e montagem', false, [['fcjSaque', 'fcj no saque (MPa)', 'n'], ['fcjMontagem', 'fcj na montagem (MPa)', 'n'],
+    ['alcaFace', 'Face das alças (1 a 4, para cima)', 'n'], ['alcaPct', 'Alças: distância às pontas (% de L)', 'n'], ['montagem', 'Montagem (giro) por', 's', OPC.montagem],
+    ['furoPct', 'Furo: distância ao topo (% de L)', 'n'], ['furoDir', 'Furo: atravessa', 's', OPC.furoDir], ['coefDesforma', 'Coef. dinâmico na desforma', 'n'],
+    ['coefTransporte', 'Coef. dinâmico no transporte', 'n'], ['coefGiro', 'Coef. dinâmico no giro', 'n'], ['gamaFases', 'γf das fases (construção)', 'n'],
+    ['ventoMontagemQ', 'Vento de montagem q (kN/m²)', 'n'], ['ventoMontagemCa', 'Coef. de arrasto Ca', 'n'], ['gamaVentoMontagem', 'γ do vento na montagem', 'n']]];
   const GRUPO_ANALISE = ['Análise e combinações', 'método geral sempre', false, [['gamaG', 'γg', 'n'], ['gamaQ', 'γq (q e vento)', 'n'], ['psi0Q', 'ψ0 de q', 'n'], ['psi2Q', 'ψ2 de q', 'n'],
     ['psi0V', 'ψ0 do vento', 'n'], ['psi1V', 'ψ1 do vento (ELS)', 'n'], ['fi', 'Fluência φ (0 = sem)', 'n'], ['theta1', 'θ1 imperfeição (1/x; vazio = norma)', 'r'],
     ['usarGamaF3', 'Formulação com γf3 = 1,1 (15.3.1)', 'b'], ['pesoProprio', 'Peso próprio automático', 'b'], ['pesoEspecifico', 'Peso específico (kN/m³)', 'n']]];
@@ -179,6 +186,7 @@
       `<details data-g="Consolos"${ab('Consolos', (p.consolos || []).length > 0) ? ' open' : ''}><summary>Consolos <small>catálogo e carga do nível</small></summary>${con}</details>` +
       `<details data-g="Níveis"${ab('Níveis', true) ? ' open' : ''}><summary>Níveis e travamentos <small>por direção</small></summary>${niv}</details>` +
       `<details data-g="Cargas"${ab('Cargas', true) ? ' open' : ''}><summary>Cargas <small>características, por nível</small></summary>${car}</details>` +
+      grupo(p, GRUPO_FASES, `<div class="nota">Alças simétricas ao CG (regra do template PP-1); transporte sobre calços sob as alças; giro com o pé no chão. Limites: σct ≤ fctk,inf,j (sem fissurar) e σc ≤ 0,7·fcj na desforma, no transporte e no giro; ELU com γf × coef. e a armadura no fcj. Montagem: em pé no cálice, sem as vigas, pelo método geral. Resultados na aba “Fases transitórias”. A folha PP-1 leva fcj, alças e furo.</div>`) +
       grupo(p, GRUPO_ANALISE, `<div class="nota">2ª ordem local pelo método geral (NBR 6118 15.8.3.2) em todas as combinações: relação momento-curvatura da seção armada (1,10·fcd e fyd), P-Δ, imperfeição local θ1 por trecho, fluência por 15.8.4 quando λ &gt; 90. Resistência verificada com 0,85·fcd.</div>`);
     for (const d of f.querySelectorAll('details')) d.addEventListener('toggle', () => { abertos[d.dataset.g] = d.open; });
     for (const el of f.querySelectorAll('input,select')) el.addEventListener('change', () => mudou(el));
@@ -221,7 +229,7 @@
     else if (t === 't') v = el.value;
     else { v = deTela(el.value, t); if (!isFinite(v)) { el.classList.add('erro'); return; } }
     el.classList.remove('erro');
-    if (k === 'quantidade' || k === 'nx' || k === 'ny') v = Math.round(v);
+    if (k === 'quantidade' || k === 'nx' || k === 'ny' || k === 'alcaFace') v = Math.round(v);
     alvo[k] = v;
     if (k === 'travX' || k === 'travY' || k === 'base' || (k === 'nome' && el.dataset.z === undefined)) { desenharForm(); desenharLista(); }
     alterado();
@@ -692,10 +700,33 @@
   }
 
   // ================================================================== relatório
-  const ABAS = [['resumo', 'Resumo'], ['verif', 'Verificações'], ['comb', 'Combinações'], ['ordem2', '2ª ordem'], ['reacoes', 'Reações nos apoios'], ['secoes', 'Seções'], ['hip', 'Hipóteses e o que falta']];
+  const ABAS = [['resumo', 'Resumo'], ['verif', 'Verificações'], ['comb', 'Combinações'], ['ordem2', '2ª ordem'], ['reacoes', 'Reações nos apoios'], ['secoes', 'Seções'], ['fases', 'Fases transitórias'], ['hip', 'Hipóteses e o que falta']];
   $('abas').innerHTML = ABAS.map(([k, t]) => `<button data-aba="${k}">${t}</button>`).join('');
   for (const b of document.querySelectorAll('[data-aba]')) b.onclick = () => { est.aba = b.dataset.aba; desenharRelatorio(); };
   const sitTxt = s => s === 'ok' ? '<span class="ok">ok</span>' : s === 'nao' ? '<span class="nao">não atende</span>' : '<span class="conf">atenção</span>';
+  // esquema da fase: o pilar deitado (pé à esquerda), apoios/suspensões e o diagrama de momento característico (com o coeficiente)
+  function svgFase(f, p) {
+    if (!f.x || !f.x.length) return '';
+    const W = 900, H = 215, L = p.comprimento, k = (W - 80) / L, X = z => 40 + z * k, y0 = 50, hh = 14;
+    let s = `<svg viewBox="0 0 ${W} ${H}" style="max-width:${W}px;width:100%;background:var(--bg2,transparent)">`;
+    s += `<rect x="${X(0)}" y="${y0 - hh / 2}" width="${L * k}" height="${hh}" fill="var(--f-oc)" fill-opacity=".25" stroke="var(--f-cc)"/>`;
+    const susp = f.nome.startsWith('Desforma') || f.nome.startsWith('Giro');
+    f.apoios.forEach((z, i) => {
+      const xz = X(z), giroBase = f.nome.startsWith('Giro') && i === 0;
+      s += susp && !giroBase ? `<path d="M${xz} ${y0 - hh / 2} V${y0 - 40} m-5 9 l5 -9 l5 9" stroke="var(--f-cd)" fill="none" stroke-width="1.6"/>`
+        : `<path d="M${xz} ${y0 + hh / 2} l-8 12 h16 z" stroke="var(--f-cd)" fill="none" stroke-width="1.5"/>`;
+      if (f.reacoes && f.reacoes[i] != null) s += `<text x="${xz + 6}" y="${susp && !giroBase ? y0 - 30 : y0 + 26}" font-size="10" fill="var(--f-cd)">${fmt(f.reacoes[i] / F(), 2)} ${uF()}</text>`;
+    });
+    const m = Math.max(1e-9, ...f.m.map(Math.abs)), km = 50 / m, yb = y0 + 85;
+    s += `<line x1="${X(0)}" x2="${X(L)}" y1="${yb}" y2="${yb}" stroke="var(--f-tx2)" stroke-width=".7"/>`;
+    // positivo (tração embaixo) para baixo, como no desenho de vigas
+    s += `<polygon points="${X(f.x[0])},${yb} ${f.x.map((z, j) => `${X(z).toFixed(1)},${(yb + f.m[j] * km).toFixed(1)}`).join(' ')} ${X(f.x[f.x.length - 1])},${yb}" fill="var(--f-m)" fill-opacity=".15" stroke="var(--f-m)" stroke-width="1.4"/>`;
+    let jmx = 0, jmn = 0; f.m.forEach((v, j) => { if (v > f.m[jmx]) jmx = j; if (v < f.m[jmn]) jmn = j; });
+    for (const j of [...new Set([jmx, jmn])]) if (Math.abs(f.m[j]) > 1e-6) s += `<text x="${X(f.x[j])}" y="${yb + f.m[j] * km + (f.m[j] > 0 ? 12 : -4)}" font-size="10" fill="var(--f-m)" text-anchor="middle">${fmt(f.m[j] / 100 / F(), 2)} ${uM()}</text>`;
+    s += `<text x="${X(0)}" y="${H - 6}" font-size="10" fill="var(--f-tx2)">pé</text><text x="${X(L)}" y="${H - 6}" font-size="10" fill="var(--f-tx2)" text-anchor="end">topo</text>`;
+    s += `<text x="${W / 2}" y="${H - 6}" font-size="10" fill="var(--f-tx2)" text-anchor="middle">momento característico × ${fmtS(f.coef, 2)} (${f.braco === 'y' ? 'Md,x' : 'Md,y'}; positivo traciona a face de baixo)</text>`;
+    return s + '</svg>';
+  }
   function conteudo(aba, r, p) {
     if (!r) return '<p>Sem resultado.</p>';
     const R = r.resumo;
@@ -756,17 +787,27 @@
         r.secoes.forEach((s, i) => { h += `<tr${i === est.secSel ? ' style="background:var(--bg3)"' : ''}><td>${esc(s.nome)}</td><td class="n">${fmtS(s.cota, 1)}</td><td>${esc(s.comb)}</td><td class="n">${fF(s.nd)}</td><td class="n">${fM(s.mx)}</td><td class="n">${fM(s.my)}</td><td class="n ${s.aprov <= 1 ? 'ok' : 'nao'}">${fmt(s.aprov, 2)}</td></tr>`; });
         return h + '</table><p>Resistência à flexo-compressão oblíqua (17.2) com a parábola-retângulo de 0,85·fcd e o aço com fyd; MRd na direção do momento solicitante, no Nd da seção. Em cada seção, a combinação que mais a aproveita.</p>';
       }
+      case 'fases': {
+        const fs = r.fases || [];
+        if (!fs.length) return '<p>Sem fases.</p>';
+        return fs.map(f => {
+          const v = (f.verif || []).map(q => `<tr><td>${esc(q.item)}</td><td class="n">${esc(q.valor)}</td><td class="n">${esc(q.limite)}</td><td class="${q.sit}">${q.sit === 'ok' ? 'ok' : q.sit === 'nao' ? 'não atende' : 'conferir'}</td></tr>`).join('');
+          return `<h3>${esc(f.nome)}</h3><p class="nota">${esc(f.esquema)}${f.onde ? ' — ' + esc(f.onde) : ''}</p>` + svgFase(f, p) +
+            `<table style="max-width:900px"><tr><th>Verificação</th><th>Valor</th><th>Limite</th><th></th></tr>${v}</table>`;
+        }).join('');
+      }
       case 'hip': return `<h3>Hipóteses</h3><ul>
         <li>Pilar isolado: base no topo do cálice (engastada, rotulada ou semirrígida) e os travamentos por nível dados; as vigas articuladas que só apoiam são “livres”.</li>
         <li>x na direção de b e y na de h. Md,x = momento em torno do eixo x, Md,y = em torno do eixo y: no plano xz (o vento em x) ficam δx, Vd,x e Md,y; no plano yz, δy, Vd,y e Md,x.</li>
         <li>2ª ordem local sempre pelo método geral (15.8.3.2); ver a aba “2ª ordem”. Esbeltez λ por trecho: 2ℓ no balanço acima do último travamento, ℓ entre travamentos — usada só para λ e para a fluência.</li>
         <li>Cisalhamento pelo modelo I (17.4.2.2), estribos de 2 ramos, sem o acréscimo de Vc pela compressão (a favor da segurança).</li>
         <li>Deslocamento do topo: ELS frequente; limite H/1700 em edifício (NBR 6118 Tab. 13.3) ou H/300 em galpão (critério adotado), H = altura acima do cálice.</li>
-        <li>Detalhamento: As,mín e As,máx (8 % com as emendas), φℓ, espaçamentos e estribos pela 18.4.</li></ul>
-        <h3>Ainda não incluídos nesta etapa (vêm a seguir)</h3><ul>
-        <li>Consolos (cálculo e desenho), aparelho de apoio e pino, torção pela excentricidade horizontal.</li>
-        <li>Fases transitórias (desforma, transporte, içamento, montagem), ponte rolante, incêndio (NBR 15200), emenda e protensão.</li>
-        <li>Embutimento no cálice e a folha do template PP-1 com o detalhamento completo; “Colocar no CAD”.</li>
+        <li>Detalhamento: As,mín e As,máx (8 % com as emendas), φℓ, espaçamentos e estribos pela 18.4; zonas de estribos e suplementares contra a flambagem (18.2.4, leitura literal: até duas barras a 20φt de cada canto).</li>
+        <li>Consolos: tipos do catálogo do ARMCONSOLOS; carga da face = verticais g e q a até 30 cm do topo com excentricidade para fora dela (a = |e| − meia dimensão); NBR 9062 7.3 com Hd do aparelho padrão da configuração.</li>
+        <li>Fases transitórias: desforma (alças, coef. 1,3, fcj do saque), transporte (calços sob as alças, 1,3) e giro (pé no chão e furo ou alça de topo, 1,3) com σct ≤ fctk,inf,j, σc ≤ 0,7·fcj e ELU com γf das fases e a armadura no fcj; montagem sem as vigas pelo método geral (livre no topo, vento de montagem, combinação de construção, sem fluência). Valores de partida editáveis.</li></ul>
+        <h3>Ainda não incluídos (vêm a seguir)</h3><ul>
+        <li>Peso próprio do consolo no pilar na fase final, Hd pelas cargas horizontais, torção pela excentricidade horizontal, capacidade das alças.</li>
+        <li>Ponte rolante, incêndio (NBR 15200), emenda e protensão.</li>
         <li>Pórtico do modelo por objetos (D46) para as molas dos travamentos; métodos aproximados para comparação.</li></ul>`;
     }
     return '';

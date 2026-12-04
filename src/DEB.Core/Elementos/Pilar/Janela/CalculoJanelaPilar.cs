@@ -94,12 +94,15 @@ public sealed class CalculoJanelaPilar
 
     public static CalculoJanelaPilar Rodar(DadosPilarJanela dados) => Rodar(dados, false);
 
-    public static CalculoJanelaPilar Rodar(DadosPilarJanela dados, bool desistirCedo)
+    public static CalculoJanelaPilar Rodar(DadosPilarJanela dados, bool desistirCedo) => Rodar(dados, desistirCedo, false);
+
+    /// <summary><paramref name="semFases"/>: sem as fases transitórias (o cálculo da montagem, que é ele mesmo uma fase).</summary>
+    public static CalculoJanelaPilar Rodar(DadosPilarJanela dados, bool desistirCedo, bool semFases)
     {
         var sw = Stopwatch.StartNew();
         var erros = dados.Validar();
         if (erros.Count > 0) throw new ArgumentException(string.Join(" ", erros));
-        var c = new CalculoJanelaPilar { Dados = dados.Copia(), DesistirCedo = desistirCedo };
+        var c = new CalculoJanelaPilar { Dados = dados.Copia(), DesistirCedo = desistirCedo, SemFases = semFases };
         c.Calcular();
         c.Milissegundos = sw.ElapsedMilliseconds;
         return c;
@@ -336,6 +339,28 @@ public sealed class CalculoJanelaPilar
         V("Dimensões", "Menor dimensão da seção", F(bMin, 0) + " cm", "≥ 19 cm (14 a 19 com γn)", bMin >= 19 ? "ok" : bMin >= 14 ? "conf" : "nao", "NBR 6118 13.2.3");
         // cisalhamento nas duas direções
         Cisalhamento('x'); Cisalhamento('y');
+        // fases transitórias: desforma, transporte, giro e montagem sem as vigas
+        Fases = SemFases ? new List<FasePilar>() : FasesPilarJanela.Calcular(d);
+        foreach (var f in Fases)
+        {
+            if (f.Montagem != null || f.Nome.StartsWith("Montagem"))
+            {
+                // montagem: ELU pelo método geral (2ª ordem); a fissuração com o vento não é limite (só na desforma e no içamento)
+                V("Fases transitórias", $"{f.Nome}: Md/MRd (método geral, fcj = {F(f.Fcj, 0)})",
+                  double.IsInfinity(f.Aproveitamento) ? "sem equilíbrio" : $"{F(f.Aproveitamento, 2)} (λ = {F(f.Lambda, 0)})", "≤ 1,00",
+                  S(f.Aproveitamento <= 1 + 1e-9), "NBR 6118 15.8.3.2 e 17.2; NBR 8681 (construção)", f.Esquema + (f.Onde.Length > 0 ? "; " + f.Onde : ""));
+                continue;
+            }
+            string onde = f.Esquema + (f.Reacoes.Count == 2 ? $"; reações {F(f.Reacoes[0], 1)} e {F(f.Reacoes[1], 1)} kN (× {F(f.Coef, 2)})" : "") +
+                          (f.Nk > 0 ? $"; N = {F(f.Nk, 1)} kN" : "");
+            string pl = f.Braco == 'y' ? "Md,x" : "Md,y";
+            V("Fases transitórias", $"{f.Nome}: σct ≤ fctk,inf,j (sem fissurar)", F(f.SigmaT, 2) + " MPa", $"≤ {F(f.FctkInf, 2)} MPa (fcj = {F(f.Fcj, 0)})",
+              S(f.SigmaT <= f.FctkInf + 1e-9), "critério adotado (requisito 12.1); NBR 6118 8.2.5", onde);
+            V("Fases transitórias", $"{f.Nome}: σc ≤ 0,7·fcj", F(f.SigmaC, 2) + " MPa", $"≤ {F(0.7 * f.Fcj, 1)} MPa", S(f.SigmaC <= 0.7 * f.Fcj + 1e-9),
+              "critério adotado (requisito 12.1)", onde);
+            V("Fases transitórias", $"{f.Nome}: {pl} ≤ MRd com a armadura (fcj)", $"{pl} = {F(f.Md / 100, 2)} kN·m; Md/MRd = {F(f.Aproveitamento, 2)}", "≤ 1,00",
+              S(f.Aproveitamento <= 1 + 1e-9), "NBR 6118 17.2; NBR 9062 5.3", onde);
+        }
         // consolos (NBR 9062 7.3): cada face com a carga reconhecida no nível dele
         Consolos = ConsolosPilarJanela.Calcular(d);
         foreach (var k in Consolos)
@@ -368,6 +393,12 @@ public sealed class CalculoJanelaPilar
                 V("ELS", $"Deslocamento do topo δ{dir}", F(dd * 10, 1) + " mm", F(LimiteDesl * 10, 1) + " mm = " + crit, S(dd <= LimiteDesl), "NBR 6118 13.3", pior.Comb.Nome);
             }
     }
+
+    /// <summary>Sem as fases transitórias (cálculo interno da montagem).</summary>
+    public bool SemFases { get; private set; }
+
+    /// <summary>Fases transitórias calculadas.</summary>
+    public List<FasePilar> Fases { get; private set; } = new List<FasePilar>();
 
     /// <summary>Consolos calculados (uma linha por face).</summary>
     public List<ConsolosPilarJanela.Calculado> Consolos { get; private set; } = new List<ConsolosPilarJanela.Calculado>();

@@ -55,6 +55,10 @@ public static class FolhaPilarJanela
         // consolos da janela (D75): tipo, faces, base → topo e deslocamento; apoio sem informação
         v["Consolos"] = ValoresTemplate.JuntarTabela(ConsolosPilarJanela.LinhasTemplate(d));
         v["Insertos"] = "";
+        // fases transitórias (D75): fcj, alças e montagem da janela
+        v["FcjSaque"] = Fmt.N(d.FcjSaque, "0.#"); v["FcjMontagem"] = Fmt.N(d.FcjMontagem, "0.#");
+        v["AlcaFace"] = Fmt.N(d.AlcaFace, "0"); v["AlcaPct"] = Fmt.N(d.AlcaPct, "0.#");
+        v["Montagem"] = d.Montagem; v["FuroPct"] = Fmt.N(d.FuroPct, "0.#"); v["FuroDir"] = d.FuroDir;
         return v;
     }
 

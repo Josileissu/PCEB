@@ -71,7 +71,8 @@ public static class SugestaoArmaduraPilar
             }
             if (cand == null) break;
             testados.Add($"{k.Phi}|{k.Nx}|{k.Ny}");
-            var c = CalculoJanelaPilar.Rodar(cand, desistirCedo: true);
+            // candidatos sem as fases transitórias (a montagem roda outro método geral); a sugestão final é conferida com elas
+            var c = CalculoJanelaPilar.Rodar(cand, true, semFases: true);
             r.CalculosCompletos++;
             bool equilibrio = c.Elu.All(e => e.R.Convergiu);
             var falhas = c.Verificacoes.Where(v => v.Situacao == "nao" && DaArmadura(v)).ToList();
@@ -105,15 +106,18 @@ public static class SugestaoArmaduraPilar
         }
         if (melhor != null)
         {
-            var cand = melhor; var c = melhorC;
+            var cand = melhor; var c = CalculoJanelaPilar.Rodar(melhor);
+            r.CalculosCompletos++;
             r.Dados = c.Dados; r.Calculo = c;
             var resto = c.Verificacoes.Where(v => v.Situacao == "nao").ToList();
             r.Mensagem = $"Sugestão: {SecaoArmadaPilar.NumeroBarras(cand)} φ{Fmt.Virgula(cand.PhiL, "0.#")} " +
                          $"({Fmt.Virgula(cand.Secao().As, "0.00")} cm², {Fmt.Virgula(cand.Secao().As / (cand.B * cand.H) * 100, "0.00")} %) e estribos " +
                          $"φ{Fmt.Virgula(cand.PhiT, "0.#")} c/{Fmt.Virgula(cand.St, "0.#")}; Md/MRd máx. " +
                          $"{Fmt.Virgula(c.SecoesCriticas.Select(s => s.Aproveitamento).DefaultIfEmpty(0).Max(), "0.00")}." +
-                         (resto.Any(v => v.Grupo != "Consolos") ? " Ainda não atende, e a armadura não resolve: " +
-                             string.Join("; ", resto.Where(v => v.Grupo != "Consolos").Select(v => v.Item)) + " (mude a seção)." : "") +
+                         (resto.Any(v => v.Grupo != "Consolos" && v.Grupo != "Fases transitórias") ? " Ainda não atende, e a armadura não resolve: " +
+                             string.Join("; ", resto.Where(v => v.Grupo != "Consolos" && v.Grupo != "Fases transitórias").Select(v => v.Item)) + " (mude a seção)." : "") +
+                         (resto.Any(v => v.Grupo == "Fases transitórias") ? " Fase transitória que não atende (reveja alças, furo, fcj ou o vento de montagem): " +
+                             string.Join("; ", resto.Where(v => v.Grupo == "Fases transitórias").Select(v => v.Item)) + "." : "") +
                          (resto.Any(v => v.Grupo == "Consolos") ? " Consolo que não atende (troque o tipo no catálogo): " +
                              string.Join("; ", resto.Where(v => v.Grupo == "Consolos").Select(v => v.Item)) + "." : "");
         }

@@ -219,4 +219,33 @@ public class JanelaPilarTests
         d2.Consolos.Add(new ConsoloJanela { Tipo = "não existe", Faces = "1", Cota = 500 });
         Assert.Contains(d2.Validar(), e => e.Contains("não existe"));
     }
+
+    [Fact]
+    public void FasesTransitoriasConferemComAContaAMao()
+    {
+        var d = ExemplosJanelaPilar.Galpao();   // 50 × 50, L = 1080, sem consolos: alças a 20 % (216 e 864)
+        var (z1, z2) = FasesPilarJanela.Alcas(d);
+        Assert.Equal(216, z1, 3); Assert.Equal(864, z2, 3);
+        var fs = FasesPilarJanela.Calcular(d);
+        var des = fs.Single(f => f.Nome == "Desforma");
+        // q = 25 · 0,5 · 0,5 · 1,3 = 8,125 kN/m; balanço 2,16 m: M− = q a²/2 = 18,95 kN·m; vão 6,48 m: M+ = q l²/8 − M− = 23,70 kN·m
+        Assert.Equal(-1895.4, des.M.Min(), 2);
+        Assert.Equal(2369.25, des.M.Max(), 2);
+        Assert.Equal(2369.25 / (50.0 * 50 * 50 / 6) * 10, des.SigmaT, 3);
+        Assert.Equal(0.7 * 0.3 * Math.Pow(30, 2.0 / 3), des.FctkInf, 6);
+        Assert.Equal(8.125 * 10.8 / 2, des.Reacoes[0] / 1, 3);   // kN
+        // giro pelo furo a 30 % do topo: apoios no pé e a 756 cm
+        var giro = fs.Single(f => f.Nome.StartsWith("Giro"));
+        Assert.Equal(new[] { 0.0, 756.0 }, giro.Apoios.Select(a => Math.Round(a, 6)).ToArray());
+        // montagem pelo método geral: em equilíbrio e com folga neste pilar
+        var mont = fs.Single(f => f.Nome.StartsWith("Montagem"));
+        Assert.NotNull(mont.Montagem);
+        Assert.InRange(mont.Aproveitamento, 0.01, 1);
+        // as verificações entram no cálculo e a folha leva fcj e alças
+        var c = CalculoJanelaPilar.Rodar(d);
+        Assert.Equal(10, c.Verificacoes.Count(v => v.Grupo == "Fases transitórias"));
+        d.FcjSaque = 25; d.AlcaPct = 25;
+        var v = FolhaPilarJanela.Valores(d);
+        Assert.Equal("25", v["FcjSaque"]); Assert.Equal("25", v["AlcaPct"]);
+    }
 }
