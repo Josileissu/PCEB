@@ -415,13 +415,14 @@
     const L = p.comprimento, top = 82, bot = H - 22, Y = z => bot - (z / L) * (bot - top);
     const comb = est.comb >= 0 ? r.combinacoes[est.comb] : null;
     const cols = [
-      { t: 'Modelo xz', tipo: 'modelo', dir: 'x', w: 1.1 },
-      { t: `Nd (${uF()})`, k: 'n', esc: v => v / F(), cor: 'var(--f-tx)', w: 1 },
+      // os dois modelos lado a lado (com as visadas) e depois os esforços, x e depois y (pedido do engenheiro, 04/12)
+      { t: 'Modelo xz', tipo: 'modelo', dir: 'x', w: 1.5 },
+      { t: 'Modelo yz', tipo: 'modelo', dir: 'y', w: 1.5 },
+      { t: `Nd (${uF()})`, k: 'n', esc: v => v / F(), cor: 'var(--f-tx)', w: 1, sep: true },
       { t: `Vd,x (${uF()})`, k: 'vx', esc: v => v / F(), cor: 'var(--f-v)', w: 1 },
       { t: `Md,y (${uM()})`, k: 'my', k1: 'my1', esc: v => v / 100 / F(), cor: 'var(--f-m)', w: 1.3 },
       { t: 'δx (mm)', k: 'dx', esc: v => v * 10, cor: 'var(--f-d)', w: 1 },
-      { t: 'Modelo yz', tipo: 'modelo', dir: 'y', w: 1.1, sep: true },
-      { t: `Vd,y (${uF()})`, k: 'vy', esc: v => v / F(), cor: 'var(--f-v)', w: 1 },
+      { t: `Vd,y (${uF()})`, k: 'vy', esc: v => v / F(), cor: 'var(--f-v)', w: 1, sep: true },
       { t: `Md,x (${uM()})`, k: 'mx', k1: 'mx1', esc: v => v / 100 / F(), cor: 'var(--f-m)', w: 1.3 },
       { t: 'δy (mm)', k: 'dy', esc: v => v * 10, cor: 'var(--f-d)', w: 1 },
     ];
