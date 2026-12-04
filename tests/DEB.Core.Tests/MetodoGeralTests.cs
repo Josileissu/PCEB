@@ -50,6 +50,97 @@ public class MetodoGeralTests
         Assert.Equal(h * l, r.Base.My1, 6);
     }
 
+    /// <summary>Vinculações conferidas com o OpenSees (função pilar do gabarito): P no topo, H no meio ou no topo.</summary>
+    [Theory]
+    [InlineData("biapoiado", 1000, 1500, 500, 10, 0.42331, 3134.97, 0, 0)]
+    [InlineData("engaste-apoio", 1200, 1500, 600, 10, 0.29077, 2142.95, 2586.42, 0)]
+    [InlineData("balanço travado", 1000, 500, 1000, 6, 0.69536, 3347.68, 1688.78, -16.0729)]
+    public void VinculacoesIguaisAoOpenSees(string caso, double l, double p, double xh, double h, double uRef, double mMeioRef, double mBaseRef, double rTravRef)
+    {
+        var e = new EntradaMetodoGeral { Secao = Pilar40(), L = l, Segmentos = 80 };
+        e.Cargas.Add(new CargaPilar { X = l, N = p });
+        e.Cargas.Add(new CargaPilar { X = xh, Hz = h });
+        if (caso == "biapoiado") e.Vinculacao = Vinculacao.Biapoiado;
+        else if (caso == "engaste-apoio") e.Vinculacao = Vinculacao.EngasteApoio;
+        else e.Apoios.Add(new ApoioPilar { X = l / 2, DeslZ = Vinculo.Fixo, Nome = "travamento" });
+        var r = MetodoGeral.Calcular(e);
+        Assert.True(r.Convergiu, r.Falha);
+        double u = caso == "balanço travado" ? r.Topo.W : r.Em(l / 2).W;
+        double mMeio = Math.Abs(r.Em(l / 2).MyTot), mBase = Math.Abs(r.Base.MyTot);
+        _saida.WriteLine($"{caso}: u {u:0.00000} (OpenSees {uRef}, {(u / uRef - 1) * 100:+0.00;-0.00} %), M meio {mMeio:0.00} ({mMeioRef}, " +
+                         $"{(mMeio / mMeioRef - 1) * 100:+0.00;-0.00} %), M base {mBase:0.00} ({mBaseRef}), {r.Iteracoes} iterações, λ = {r.LambdaZ:0}");
+        Assert.True(Math.Abs(u - uRef) < 0.015 * uRef, $"u {u:0.00000} × {uRef}");
+        Assert.True(Math.Abs(mMeio - mMeioRef) < 0.01 * mMeioRef, $"M meio {mMeio:0.00} × {mMeioRef}");
+        Assert.True(Math.Abs(mBase - mBaseRef) < 0.01 * Math.Max(mBaseRef, mMeioRef), $"M base {mBase:0.00} × {mBaseRef}");
+        if (rTravRef != 0)
+        {
+            var rt = r.Reacoes.Single(a => a.Nome == "travamento");
+            Assert.True(Math.Abs(rt.Rz - rTravRef) < 0.01 * Math.Abs(rTravRef), $"reação no travamento {rt.Rz:0.000} × {rTravRef}");
+        }
+        // equilíbrio das forças horizontais: soma das reações + H = 0
+        Assert.True(Math.Abs(r.Reacoes.Sum(a => a.Rz) + h) < 1e-3 * h, "Σ Rz + H");
+    }
+
+    [Fact]
+    public void MolaRigidaIgualAoTravamentoEMolaNulaIgualAoBalanco()
+    {
+        EntradaMetodoGeral Caso(ApoioPilar a)
+        {
+            var e = Balanco(Pilar40(), 1000, 300, 6);
+            if (a != null) e.Apoios.Add(a);
+            return e;
+        }
+        var fixo = MetodoGeral.Calcular(Caso(new ApoioPilar { X = 500, DeslZ = Vinculo.Fixo }));
+        var rigida = MetodoGeral.Calcular(Caso(new ApoioPilar { X = 500, DeslZ = Vinculo.Mola, KZ = 1e7 }));
+        var nula = MetodoGeral.Calcular(Caso(new ApoioPilar { X = 500, DeslZ = Vinculo.Mola, KZ = 0 }));
+        var bal = MetodoGeral.Calcular(Balanco(Pilar40(), 1000, 300, 6));
+        Assert.True(fixo.Convergiu && rigida.Convergiu && nula.Convergiu && bal.Convergiu, $"fixo: {fixo.Falha} | rígida: {rigida.Falha} | nula: {nula.Falha} | balanço: {bal.Falha}");
+        Assert.True(Math.Abs(rigida.Topo.W - fixo.Topo.W) < 0.005 * fixo.Topo.W);
+        Assert.True(Math.Abs(nula.Topo.W - bal.Topo.W) < 1e-6 * bal.Topo.W);
+        // uma mola intermediária fica entre os dois
+        var media = MetodoGeral.Calcular(Caso(new ApoioPilar { X = 500, DeslZ = Vinculo.Mola, KZ = 2 }));
+        Assert.True(media.Topo.W < bal.Topo.W && media.Topo.W > fixo.Topo.W);
+    }
+
+    [Fact]
+    public void BaseRotuladaSemTravamentoEMecanismo()
+    {
+        var e = Balanco(Pilar40(), 600, 800, 10);
+        e.Vinculacao = Vinculacao.Personalizada;
+        e.Apoios.Add(new ApoioPilar { X = 0, GiroMy = Vinculo.Livre, GiroMz = Vinculo.Livre });
+        var r = MetodoGeral.Calcular(e);
+        Assert.False(r.Convergiu);
+        Assert.Contains("mecanismo", r.Falha);
+    }
+
+    [Fact]
+    public void BaseSemirrigidaDeslocaMaisQueOEngaste()
+    {
+        var eng = MetodoGeral.Calcular(Balanco(Pilar40(), 600, 800, 10));
+        var e = Balanco(Pilar40(), 600, 800, 10);
+        e.Vinculacao = Vinculacao.Personalizada;
+        e.Apoios.Add(new ApoioPilar { X = 0, GiroMy = Vinculo.Mola, KGiroMy = 5e7, GiroMz = Vinculo.Fixo });
+        var semi = MetodoGeral.Calcular(e);
+        Assert.True(eng.Convergiu && semi.Convergiu, semi.Falha);
+        // giro da base = M/k: o topo anda pelo menos giro·L a mais
+        double giro = semi.Base.MyTot / 5e7;
+        Assert.True(semi.Topo.W > eng.Topo.W + 0.9 * giro * 600, $"{semi.Topo.W} × {eng.Topo.W} + {giro * 600}");
+    }
+
+    [Fact]
+    public void ImperfeicaoEntreTravamentosEhCurvaENaoDesaprumo()
+    {
+        // biapoiado só com P: a imperfeição senoidal θ1·ℓ/2 gera momento no meio, nenhum nas pontas
+        var e = new EntradaMetodoGeral { Secao = Pilar40(), L = 600, Vinculacao = Vinculacao.Biapoiado, Theta1Z = 1.0 / 300 };
+        e.Cargas.Add(new CargaPilar { X = 600, N = 1500 });
+        var r = MetodoGeral.Calcular(e);
+        Assert.True(r.Convergiu, r.Falha);
+        double mMin = 1500 * 600 / 300.0 / 2;                                   // N·ea com ea = θ1·ℓ/2
+        Assert.True(Math.Abs(r.Em(300).MyTot) > mMin, $"{r.Em(300).MyTot:0} > {mMin:0}");
+        Assert.True(Math.Abs(r.Base.MyTot) < 1 && Math.Abs(r.Topo.MyTot) < 1);
+        Assert.Equal(600 / Math.Sqrt(40.0 * 40 * 40 * 40 / 12 / (40 * 40)), r.LambdaZ, 1);   // le = ℓ entre travamentos
+    }
+
     [Fact]
     public void PerdeEstabilidadeComoNoOpenSees()
     {
@@ -119,8 +210,8 @@ public class MetodoGeralTests
         e.PesoProprio = 1.4 * 0.4 * 0.4 * 25 / 100;                           // kN/cm
         var r = MetodoGeral.Calcular(e);
         Assert.True(r.Convergiu, r.Falha);
-        // o nó da base recebe só o peso acima dele: menos a metade do primeiro trecho, que vai direto ao engaste
-        double esperado = 800 + e.PesoProprio * (600 - 0.5 * 600 / 80);
+        // a seção da base leva todo o peso acima dela
+        double esperado = 800 + e.PesoProprio * 600;
         Assert.InRange(r.Base.N, esperado - 1e-6, esperado + 1e-6);
         double topo = 800 + e.PesoProprio * 0.5 * 600 / 80;                 // meio trecho no nó do topo
         Assert.InRange(r.Topo.N, topo - 1e-6, topo + 1e-6);

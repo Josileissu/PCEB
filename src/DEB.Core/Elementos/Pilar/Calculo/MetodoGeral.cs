@@ -11,7 +11,7 @@ namespace DEB.Core.Elementos.Pilar.Calculo;
 /// </summary>
 public sealed class CargaPilar
 {
-    /// <summary>Altura do ponto de aplicação a partir do engaste (cm).</summary>
+    /// <summary>Altura do ponto de aplicação a partir da base (cm).</summary>
     public double X { get; set; }
     public double N { get; set; }
     public double Hy { get; set; }
@@ -23,34 +23,70 @@ public sealed class CargaPilar
     public string Nome { get; set; }
 }
 
-/// <summary>Entrada do método geral para o pilar em balanço (engastado na base, livre no topo).</summary>
+/// <summary>Como um apoio prende o pilar numa direção: solto, preso (indeslocável) ou por uma mola (rigidez dada).</summary>
+public enum Vinculo { Livre, Fixo, Mola }
+
+/// <summary>Vinculações prontas; <see cref="Vinculacao.Personalizada"/> usa a lista de apoios da entrada.</summary>
+public enum Vinculacao { Balanco, Biapoiado, EngasteApoio, BiEngastado, Personalizada }
+
+/// <summary>
+/// Apoio do pilar numa altura X (cm), por direção: deslocamento lateral em y e em z (travamento por viga, laje ou contraventamento)
+/// e giro (My: giro que acompanha o deslocamento em z; Mz: em y). Mola: kN/cm no deslocamento, kN·cm/rad no giro. Na base
+/// (X = 0) o deslocamento lateral é sempre preso; o giro define engaste, rótula ou ligação semirrígida (mola).
+/// </summary>
+public sealed class ApoioPilar
+{
+    public double X { get; set; }
+    public Vinculo DeslY { get; set; } = Vinculo.Livre;
+    public Vinculo DeslZ { get; set; } = Vinculo.Livre;
+    public Vinculo GiroMy { get; set; } = Vinculo.Livre;
+    public Vinculo GiroMz { get; set; } = Vinculo.Livre;
+    public double KY { get; set; }
+    public double KZ { get; set; }
+    public double KGiroMy { get; set; }
+    public double KGiroMz { get; set; }
+    public string Nome { get; set; }
+
+    /// <summary>Travamento lateral nas duas direções (viga/laje indeslocável); com k &gt; 0, mola nas duas direções.</summary>
+    public static ApoioPilar Travamento(double x, double k = 0, string nome = null) => new ApoioPilar
+    {
+        X = x, Nome = nome, KY = k, KZ = k,
+        DeslY = k > 0 ? Vinculo.Mola : Vinculo.Fixo, DeslZ = k > 0 ? Vinculo.Mola : Vinculo.Fixo,
+    };
+}
+
+/// <summary>Entrada do método geral: pilar com a vinculação escolhida (balanço por padrão) e as cargas de cálculo.</summary>
 public sealed class EntradaMetodoGeral
 {
     /// <summary>Seção armada (contorno, barras e materiais; γc e γs do ELU).</summary>
     public SecaoArmada Secao { get; set; }
-    /// <summary>Comprimento do balanço, do engaste ao topo (cm).</summary>
+    /// <summary>Comprimento do pilar, da base (engaste, rótula ou mola) ao topo (cm).</summary>
     public double L { get; set; }
+    /// <summary>Vinculação pronta; com <see cref="Vinculacao.Personalizada"/> valem só os <see cref="Apoios"/>.</summary>
+    public Vinculacao Vinculacao { get; set; } = Vinculacao.Balanco;
+    /// <summary>Apoios a mais (travamentos intermediários, molas do pórtico) ou todos, na vinculação personalizada.</summary>
+    public List<ApoioPilar> Apoios { get; } = new List<ApoioPilar>();
     /// <summary>Cargas de cálculo (ELU) da combinação.</summary>
     public List<CargaPilar> Cargas { get; } = new List<CargaPilar>();
     /// <summary>Peso próprio de cálculo, distribuído (kN/cm); entra nos nós.</summary>
     public double PesoProprio { get; set; }
-    /// <summary>Forças horizontais distribuídas de cálculo (kN/cm), ex. vento como carga por metro.</summary>
+    /// <summary>Forças horizontais distribuídas de cálculo (kN/cm).</summary>
     public double QyDistribuida { get; set; }
     public double QzDistribuida { get; set; }
-    /// <summary>Número de trechos da discretização da barra.</summary>
+    /// <summary>Número de elementos da barra.</summary>
     public int Segmentos { get; set; } = 60;
-    /// <summary>Desaprumo inicial θ1 (rad) em cada direção: deslocamento inicial θ1·x (NBR 6118 11.3.3.4.2).</summary>
+    /// <summary>
+    /// θ1 (rad) da imperfeição local em cada direção (NBR 6118 11.3.3.4.2): no trecho em balanço acima do último travamento,
+    /// desaprumo θ1·(x − x0); em cada trecho entre travamentos, falta de retilineidade senoidal com flecha θ1·ℓ/2 no meio.
+    /// </summary>
     public double Theta1Y { get; set; }
     public double Theta1Z { get; set; }
-    /// <summary>Rigidez à rotação da base (kN·cm/rad) para My e para Mz; infinito = engaste perfeito.</summary>
-    public double RigidezBaseMy { get; set; } = double.PositiveInfinity;
-    public double RigidezBaseMz { get; set; } = double.PositiveInfinity;
     /// <summary>Formulação com γf3 (15.3.1): 2ª ordem com as cargas divididas por γf3, efeitos multiplicados por γf3.</summary>
     public bool UsarGamaF3 { get; set; }
     public double GamaF3 { get; set; } = 1.1;
     /// <summary>Coeficiente de fluência φ; 0 = sem fluência. Com φ &gt; 0, informar os esforços da combinação quase permanente.</summary>
     public double Fi { get; set; }
-    /// <summary>Força normal (kN) e momentos (kN·cm) da combinação quase permanente na base (15.8.4).</summary>
+    /// <summary>Força normal (kN) e momentos (kN·cm) da combinação quase permanente (15.8.4).</summary>
     public double NSg { get; set; }
     public double MSgY { get; set; }
     public double MSgZ { get; set; }
@@ -58,6 +94,26 @@ public sealed class EntradaMetodoGeral
     public double AlfaE { get; set; } = 1.0;
     /// <summary>Verificar a resistência (17.2, 0,85·fcd) nas seções críticas.</summary>
     public bool VerificarResistencia { get; set; } = true;
+
+    /// <summary>Apoios efetivos: os da vinculação pronta mais os da lista (na personalizada, só a lista; sem base, base engastada).</summary>
+    public List<ApoioPilar> ApoiosEfetivos()
+    {
+        var l = new List<ApoioPilar>();
+        ApoioPilar Base(Vinculo giro) => new ApoioPilar { X = 0, DeslY = Vinculo.Fixo, DeslZ = Vinculo.Fixo, GiroMy = giro, GiroMz = giro, Nome = "base" };
+        ApoioPilar Topo(Vinculo giro) => new ApoioPilar { X = L, DeslY = Vinculo.Fixo, DeslZ = Vinculo.Fixo, GiroMy = giro, GiroMz = giro, Nome = "topo" };
+        switch (Vinculacao)
+        {
+            case Vinculacao.Balanco: l.Add(Base(Vinculo.Fixo)); break;
+            case Vinculacao.Biapoiado: l.Add(Base(Vinculo.Livre)); l.Add(Topo(Vinculo.Livre)); break;
+            case Vinculacao.EngasteApoio: l.Add(Base(Vinculo.Fixo)); l.Add(Topo(Vinculo.Livre)); break;
+            case Vinculacao.BiEngastado: l.Add(Base(Vinculo.Fixo)); l.Add(Topo(Vinculo.Fixo)); break;
+        }
+        l.AddRange(Apoios);
+        if (!l.Any(a => a.X <= 1e-9)) l.Insert(0, Base(Vinculo.Fixo));
+        // a base nunca desloca lateralmente
+        foreach (var a in l.Where(a => a.X <= 1e-9)) { a.DeslY = Vinculo.Fixo; a.DeslZ = Vinculo.Fixo; }
+        return l.OrderBy(a => a.X).ToList();
+    }
 }
 
 /// <summary>Resultado numa seção (nó) da barra. Unidades: kN, kN·cm, cm, 1/cm.</summary>
@@ -65,12 +121,13 @@ public sealed class SecaoMetodoGeral
 {
     public double X { get; set; }
     public double N { get; set; }
-    /// <summary>Momentos de 1ª ordem (sem deslocamentos nem imperfeições).</summary>
+    /// <summary>Momentos de 1ª ordem (mesmos apoios e materiais, sem P-Δ nem imperfeições).</summary>
     public double My1 { get; set; }
     public double Mz1 { get; set; }
     /// <summary>Momentos totais (1ª + 2ª ordem, com imperfeição e fluência), já multiplicados por γf3 quando for o caso.</summary>
     public double MyTot { get; set; }
     public double MzTot { get; set; }
+    /// <summary>Cortantes totais (derivada dos momentos totais).</summary>
     public double Vy { get; set; }
     public double Vz { get; set; }
     /// <summary>Curvaturas (1/cm): κy liga-se a My (deslocamento w, em z), κz a Mz (deslocamento v, em y).</summary>
@@ -86,35 +143,52 @@ public sealed class SecaoMetodoGeral
     public double Aproveitamento { get; set; } = double.NaN;
 }
 
+/// <summary>Reação de um apoio (kN, kN·cm), com os efeitos de 2ª ordem: é a força que o travamento precisa resistir.</summary>
+public sealed class ReacaoApoio
+{
+    public double X { get; set; }
+    public string Nome { get; set; }
+    public double Ry { get; set; }
+    public double Rz { get; set; }
+    public double My { get; set; }
+    public double Mz { get; set; }
+}
+
 public sealed class ResultadoMetodoGeral
 {
     /// <summary>Equilíbrio encontrado (sem perda de estabilidade nem esgotamento das seções na deformabilidade).</summary>
     public bool Convergiu { get; set; }
     public string Falha { get; set; }
+    /// <summary>Fração das cargas de cálculo em que houve equilíbrio (1 quando convergiu).</summary>
+    public double FatorCarga { get; set; }
     public int Iteracoes { get; set; }
     public List<SecaoMetodoGeral> Secoes { get; } = new List<SecaoMetodoGeral>();
-    /// <summary>Esbeltez com le = 2L (balanço): λ = le/i, i do concreto bruto.</summary>
+    public List<ReacaoApoio> Reacoes { get; } = new List<ReacaoApoio>();
+    /// <summary>Maior esbeltez por direção, com o le de cada trecho (balanço acima do último travamento: 2ℓ; entre travamentos: ℓ).</summary>
     public double LambdaY { get; set; }
     public double LambdaZ { get; set; }
-    /// <summary>Excentricidades de fluência (15.8.4), cm: ecc,z (desloca em z, acompanha My) e ecc,y.</summary>
+    /// <summary>Maior excentricidade de fluência (15.8.4) por direção, cm.</summary>
     public double EccZ { get; set; }
     public double EccY { get; set; }
     public double AproveitamentoMax => Secoes.Where(s => !double.IsNaN(s.Aproveitamento)).Select(s => s.Aproveitamento).DefaultIfEmpty(double.NaN).Max();
     public SecaoMetodoGeral Base => Secoes.FirstOrDefault();
     public SecaoMetodoGeral Topo => Secoes.LastOrDefault();
+    /// <summary>Seção mais próxima da altura x.</summary>
+    public SecaoMetodoGeral Em(double x) => Secoes.OrderBy(s => Math.Abs(s.X - x)).FirstOrDefault();
     public List<string> Avisos { get; } = new List<string>();
 }
 
 /// <summary>
-/// Método geral da 2ª ordem local (NBR 6118:2023, 15.8.3.2) para o pilar em balanço, em flexão composta oblíqua:
-/// barra discretizada em nós; em cada nó a curvatura sai do equilíbrio da seção real (fibras de concreto com o diagrama
-/// parábola-retângulo de pico 1,10·fcd, que já inclui o efeito Rüsch, e aço elastoplástico com fyd — 15.3); a não linearidade
-/// geométrica entra pelos momentos das cargas com a configuração deformada (P-Δ exato para pequenas rotações), com a
-/// imperfeição inicial (desaprumo) e, com φ &gt; 0, a excentricidade de fluência de 15.8.4 como deslocamento inicial na forma
-/// do 1º modo do balanço. As curvaturas são integradas duas vezes a partir do engaste (ou da mola da base) e o processo se
-/// repete até os deslocamentos pararem de mudar. Sem equilíbrio (deslocamentos crescendo sem parar ou seção sem solução,
-/// além de εcu ou de 10 ‰ no aço) = perda de estabilidade ou esgotamento. A resistência (17.2) é verificada depois, com
-/// 0,85·fcd, nas seções críticas. Opção da formulação com γf3 (15.3.1).
+/// Método geral da 2ª ordem local (NBR 6118:2023, 15.8.3.2) para o pilar com qualquer vinculação — balanço, biapoiado,
+/// engaste-apoio, biengastado ou apoios dados (travamentos por nível, fixos ou por mola, giro da base engastado, rotulado ou
+/// semirrígido) —, em flexão composta oblíqua. Barra em elementos de Hermite (deslocamento cúbico) com 3 pontos de Gauss; em cada
+/// ponto, momentos e rigidez tangente saem da seção real (fibras de concreto com a parábola-retângulo de pico 1,10·fcd, que já
+/// inclui o efeito Rüsch, e aço elastoplástico com fyd — 15.3) para a força normal do ponto; a não linearidade geométrica entra
+/// pela matriz geométrica de cada elemento (P-Δ). As cargas sobem em incrementos, com Newton em cada um; a imperfeição local e a
+/// fluência de 15.8.4 entram como deformada inicial sem tensão. Sem equilíbrio (Newton sem convergir no menor incremento, matriz
+/// tangente que deixa de ser positiva definida ou seção além de εcu ou de 10 ‰ no aço) = perda de estabilidade ou esgotamento,
+/// com a fração da carga alcançada. A resistência (17.2) é verificada depois, com 0,85·fcd, nas seções críticas. Opção da
+/// formulação com γf3 (15.3.1). As reações dos apoios saem com a 2ª ordem (forças nos travamentos).
 /// </summary>
 public static class MetodoGeral
 {
@@ -273,193 +347,481 @@ public static class MetodoGeral
         return l;
     }
 
+    // ------------------------------------------------------------------ seção dada a curvatura
+
+    /// <summary>
+    /// Para N e as curvaturas (κy, κz) dados: acha ε0 (Newton com salvaguarda por bisseção — N interno não decresce com ε0) e
+    /// devolve os momentos e a rigidez tangente à flexão condensada (2×2) na força normal constante. Falso se a seção não
+    /// equilibra N com essas curvaturas.
+    /// </summary>
+    private static bool PorCurvatura(SecaoDeformavel sec, double n, double ky, double kz, ref double e0,
+        out double my, out double mz, out double kyy, out double kyz, out double kzz)
+    {
+        my = mz = kyy = kyz = kzz = 0;
+        var k = new double[3, 3];
+        double lo = -0.05, hi = 0.05;
+        if (sec.Esforcos(new Deformacao { E0 = hi, Ky = ky, Kz = kz }).N < n) return false;
+        if (sec.Esforcos(new Deformacao { E0 = lo, Ky = ky, Kz = kz }).N > n) return false;
+        double x = e0 > lo && e0 < hi ? e0 : 0, tol = 1e-9 * Math.Max(1, Math.Abs(n));
+        (double N, double My, double Mz) r = default;
+        for (int it = 0; it < 100; it++)
+        {
+            r = sec.Esforcos(new Deformacao { E0 = x, Ky = ky, Kz = kz }, k);
+            double res = r.N - n;
+            if (Math.Abs(res) < tol) break;
+            if (res > 0) hi = x; else lo = x;
+            double nx = k[0, 0] > 1e-12 ? x - res / k[0, 0] : double.NaN;
+            if (double.IsNaN(nx) || nx <= lo || nx >= hi) nx = 0.5 * (lo + hi);
+            x = nx;
+            if (hi - lo < 1e-14) { r = sec.Esforcos(new Deformacao { E0 = x, Ky = ky, Kz = kz }, k); break; }
+        }
+        e0 = x; my = r.My; mz = r.Mz;
+        if (k[0, 0] > 1e-12)
+        {
+            kyy = k[1, 1] - k[0, 1] * k[0, 1] / k[0, 0];
+            kyz = k[1, 2] - k[0, 1] * k[0, 2] / k[0, 0];
+            kzz = k[2, 2] - k[0, 2] * k[0, 2] / k[0, 0];
+        }
+        else { kyy = k[1, 1]; kyz = k[1, 2]; kzz = k[2, 2]; }
+        return true;
+    }
+
     // ------------------------------------------------------------------ barra
+
+    private static readonly double[] GaussXi = { 0.5 - 0.5 * Math.Sqrt(0.6), 0.5, 0.5 + 0.5 * Math.Sqrt(0.6) };
+    private static readonly double[] GaussW = { 5.0 / 18, 8.0 / 18, 5.0 / 18 };
+
+    /// <summary>Derivadas segundas das funções de Hermite (deslocamento, giro, deslocamento, giro) em ξ, para o comprimento h.</summary>
+    private static void B(double xi, double h, double[] b)
+    {
+        b[0] = (-6 + 12 * xi) / (h * h); b[1] = (-4 + 6 * xi) / h; b[2] = (6 - 12 * xi) / (h * h); b[3] = (-2 + 6 * xi) / h;
+    }
+
+    /// <summary>Modelo montado: nós, elementos, cargas nodais, normais, graus de liberdade presos e molas.</summary>
+    private sealed class Modelo
+    {
+        public double[] X;               // nós
+        public double[] NElem;           // normal de cada elemento (cargas no topo do elemento e acima), compressão +
+        public double[] NNo;             // normal logo abaixo de cada nó
+        public double[] F;               // cargas nodais (gl: 4j = w, 4j+1 = θ (My), 4j+2 = v, 4j+3 = ψ (Mz))
+        public double[] U0;              // deformada inicial (imperfeição + fluência), mesmos gl
+        public bool[] Preso;
+        public double[] Mola;
+        public List<(ApoioPilar Apoio, int No)> Apoios = new List<(ApoioPilar, int)>();
+        public List<int> NosDeCarga = new List<int>();
+        public int Nos => X.Length;
+        public int Gl => 4 * X.Length;
+    }
+
+    private static Modelo Montar(EntradaMetodoGeral e, List<ApoioPilar> apoios, List<CargaPilar> cargas, double ppD, double qyD, double qzD)
+    {
+        var m = new Modelo();
+        int alvo = Math.Max(4, e.Segmentos);
+        var xs = Enumerable.Range(0, alvo + 1).Select(j => e.L * j / alvo).ToList();
+        xs.AddRange(cargas.Select(c => Math.Max(0, Math.Min(e.L, c.X))));
+        xs.AddRange(apoios.Select(a => Math.Max(0, Math.Min(e.L, a.X))));
+        xs.Sort();
+        var nos = new List<double>();
+        foreach (var x in xs) if (nos.Count == 0 || x - nos[nos.Count - 1] > 1e-6 * e.L) nos.Add(x);
+        m.X = nos.ToArray();
+        int nn = m.Nos, ne = nn - 1;
+        int No(double x) { int b = 0; double d = double.MaxValue; for (int j = 0; j < nn; j++) { double dd = Math.Abs(m.X[j] - x); if (dd < d) { d = dd; b = j; } } return b; }
+        m.F = new double[m.Gl]; m.U0 = new double[m.Gl]; m.Preso = new bool[m.Gl]; m.Mola = new double[m.Gl];
+        var nVert = new double[nn];
+        foreach (var c in cargas)
+        {
+            int j = No(c.X);
+            nVert[j] += c.N;
+            m.F[4 * j] += c.Hz; m.F[4 * j + 1] += c.My + c.N * c.Ez; m.F[4 * j + 2] += c.Hy; m.F[4 * j + 3] += c.Mz + c.N * c.Ey;
+            if (!m.NosDeCarga.Contains(j)) m.NosDeCarga.Add(j);
+        }
+        // distribuídas: metade de cada elemento em cada nó (a metade de baixo do primeiro vai direto à base)
+        for (int i = 0; i < ne; i++)
+        {
+            double h = m.X[i + 1] - m.X[i];
+            foreach (int j in new[] { i, i + 1 })
+            {
+                nVert[j] += ppD * h / 2;
+                m.F[4 * j] += qzD * h / 2; m.F[4 * j + 2] += qyD * h / 2;
+            }
+        }
+        m.NElem = new double[ne]; m.NNo = new double[nn];
+        for (int j = nn - 1; j >= 0; j--) m.NNo[j] = nVert[j] + (j < nn - 1 ? m.NNo[j + 1] : 0);
+        for (int i = 0; i < ne; i++) m.NElem[i] = m.NNo[i + 1];
+        foreach (var a in apoios)
+        {
+            int j = No(a.X);
+            m.Apoios.Add((a, j));
+            void Aplicar(Vinculo v, double k, int g) { if (v == Vinculo.Fixo) m.Preso[g] = true; else if (v == Vinculo.Mola && k > 0) m.Mola[g] += k; }
+            Aplicar(a.DeslZ, a.KZ, 4 * j); Aplicar(a.GiroMy, a.KGiroMy, 4 * j + 1);
+            Aplicar(a.DeslY, a.KY, 4 * j + 2); Aplicar(a.GiroMz, a.KGiroMz, 4 * j + 3);
+        }
+        return m;
+    }
+
+    /// <summary>
+    /// Trechos de uma direção para a imperfeição, a fluência e a esbeltez: entre travamentos fixos (ℓ, contraventado) e o trecho
+    /// em balanço acima do último travamento, quando o topo não é travado (2ℓ).
+    /// </summary>
+    private static List<(double X0, double X1, bool Balanco)> Trechos(List<ApoioPilar> apoios, double l, bool direcaoZ)
+    {
+        var trav = apoios.Where(a => (direcaoZ ? a.DeslZ : a.DeslY) == Vinculo.Fixo).Select(a => a.X).Distinct().OrderBy(x => x).ToList();
+        var t = new List<(double, double, bool)>();
+        for (int i = 0; i + 1 < trav.Count; i++) if (trav[i + 1] - trav[i] > 1e-6) t.Add((trav[i], trav[i + 1], false));
+        double ult = trav.Count > 0 ? trav[trav.Count - 1] : 0;
+        if (l - ult > 1e-6) t.Add((ult, l, true));
+        return t;
+    }
+
+    /// <summary>Soma à deformada inicial a forma de cada trecho: desaprumo no balanço, senoide entre travamentos (amplitude no meio).</summary>
+    private static void SomarForma(Modelo m, List<(double X0, double X1, bool Balanco)> trechos, Func<(double X0, double X1, bool Balanco), double> amplitude, int gl)
+    {
+        foreach (var t in trechos)
+        {
+            double a = amplitude(t), l = t.X1 - t.X0;
+            if (a == 0) continue;
+            for (int j = 0; j < m.Nos; j++)
+            {
+                double x = m.X[j];
+                if (x < t.X0 - 1e-9 || x > t.X1 + 1e-9) continue;
+                double s = (x - t.X0) / l;
+                if (t.Balanco) { m.U0[4 * j + gl] += a * s; m.U0[4 * j + gl + 1] += a / l; }
+                else
+                {
+                    // nos nós comuns a dois trechos a senoide vale zero; o giro fica com o trecho em que o nó é interno ou o de baixo
+                    m.U0[4 * j + gl] += a * Math.Sin(Math.PI * s);
+                    if (x < t.X1 - 1e-9) m.U0[4 * j + gl + 1] += a * Math.PI / l * Math.Cos(Math.PI * s);
+                }
+            }
+        }
+    }
+
+    /// <summary>Estado montado num deslocamento: resíduo, tangente e forças internas dos elementos (para reações e momentos).</summary>
+    private sealed class Estado
+    {
+        public double[] R, Fint;
+        public double[,] K;
+        public double[][] E0;     // ε0 em cada ponto de Gauss (partida do próximo Newton)
+        public bool SecaoFalhou;
+    }
+
+    private static Estado Avaliar(Modelo m, SecaoDeformavel sec, double[] u, double lam, bool geometria, Estado ant)
+    {
+        int gl = m.Gl, ne = m.Nos - 1;
+        var st = new Estado { R = new double[gl], Fint = new double[gl], K = new double[gl, gl], E0 = new double[ne][] };
+        var b = new double[4];
+        int[] iw = new int[4], iv = new int[4];
+        for (int el = 0; el < ne; el++)
+        {
+            double h = m.X[el + 1] - m.X[el], n = lam * m.NElem[el];
+            int j = el;
+            iw[0] = 4 * j; iw[1] = 4 * j + 1; iw[2] = 4 * j + 4; iw[3] = 4 * j + 5;
+            iv[0] = 4 * j + 2; iv[1] = 4 * j + 3; iv[2] = 4 * j + 6; iv[3] = 4 * j + 7;
+            st.E0[el] = new double[3];
+            for (int g = 0; g < 3; g++)
+            {
+                B(GaussXi[g], h, b);
+                double ky = 0, kz = 0;
+                for (int a = 0; a < 4; a++) { ky += b[a] * u[iw[a]]; kz += b[a] * u[iv[a]]; }
+                double e0 = ant?.E0[el][g] ?? 0;
+                if (!PorCurvatura(sec, n, ky, kz, ref e0, out var my, out var mz, out var kyy, out var kyz, out var kzz))
+                {
+                    st.SecaoFalhou = true; return st;
+                }
+                st.E0[el][g] = e0;
+                double w = GaussW[g] * h;
+                for (int a = 0; a < 4; a++)
+                {
+                    st.Fint[iw[a]] += w * b[a] * my; st.Fint[iv[a]] += w * b[a] * mz;
+                    for (int c = 0; c < 4; c++)
+                    {
+                        st.K[iw[a], iw[c]] += w * b[a] * kyy * b[c];
+                        st.K[iv[a], iv[c]] += w * b[a] * kzz * b[c];
+                        st.K[iw[a], iv[c]] += w * b[a] * kyz * b[c];
+                        st.K[iv[a], iw[c]] += w * b[a] * kyz * b[c];
+                    }
+                }
+            }
+            if (!geometria || n == 0) continue;
+            // matriz geométrica (compressão n > 0 tira rigidez): −n/(30h)·G, nos dois planos, sobre u + u0
+            double f = -n / (30 * h);
+            double[,] G = { { 36, 3 * h, -36, 3 * h }, { 3 * h, 4 * h * h, -3 * h, -h * h }, { -36, -3 * h, 36, -3 * h }, { 3 * h, -h * h, -3 * h, 4 * h * h } };
+            foreach (var idx in new[] { iw, iv })
+                for (int a = 0; a < 4; a++)
+                    for (int c = 0; c < 4; c++)
+                    {
+                        double kg = f * G[a, c];
+                        st.K[idx[a], idx[c]] += kg;
+                        st.Fint[idx[a]] += kg * (u[idx[c]] + m.U0[idx[c]]);
+                    }
+        }
+        for (int i = 0; i < gl; i++)
+        {
+            st.Fint[i] += m.Mola[i] * u[i];
+            st.K[i, i] += m.Mola[i];
+            st.R[i] = lam * m.F[i] - st.Fint[i];
+        }
+        for (int i = 0; i < gl; i++)
+            if (m.Preso[i])
+            {
+                st.R[i] = 0;
+                for (int c = 0; c < gl; c++) { st.K[i, c] = 0; st.K[c, i] = 0; }
+                st.K[i, i] = 1;
+            }
+        return st;
+    }
+
+    /// <summary>LDLᵀ em banda (meia largura 7); devolve falso se algum pivô não for positivo (perda de estabilidade).</summary>
+    private static bool ResolverBanda(double[,] k, double[] r, out double[] x)
+    {
+        int n = r.Length, bw = 7;
+        var l = new double[n, n];
+        var d = new double[n];
+        x = null;
+        for (int j = 0; j < n; j++)
+        {
+            double s = k[j, j];
+            for (int q = Math.Max(0, j - bw); q < j; q++) s -= l[j, q] * l[j, q] * d[q];
+            if (!(s > 1e-12 * Math.Max(1, Math.Abs(k[j, j])))) return false;
+            d[j] = s;
+            for (int i = j + 1; i <= Math.Min(n - 1, j + bw); i++)
+            {
+                double t = k[i, j];
+                for (int q = Math.Max(0, i - bw); q < j; q++) t -= l[i, q] * l[j, q] * d[q];
+                l[i, j] = t / s;
+            }
+        }
+        var y = new double[n];
+        for (int i = 0; i < n; i++) { double t = r[i]; for (int q = Math.Max(0, i - bw); q < i; q++) t -= l[i, q] * y[q]; y[i] = t; }
+        x = new double[n];
+        for (int i = n - 1; i >= 0; i--) { double t = y[i] / d[i]; for (int q = i + 1; q <= Math.Min(n - 1, i + bw); q++) t -= l[q, i] * x[q]; x[i] = t; }
+        return true;
+    }
+
+    /// <summary>Incrementos de carga com Newton; devolve a fração alcançada (1 = toda a carga) e o deslocamento.</summary>
+    private static (double Lam, double[] U, Estado St, int Iter, string Falha) Resolver(Modelo m, SecaoDeformavel sec, bool geometria, double l)
+    {
+        var u = new double[m.Gl];
+        double lam = 0, dlam = 0.25;
+        Estado ult = null;
+        int total = 0;
+        string falha = null;
+        while (lam < 1 - 1e-12)
+        {
+            double alvo = Math.Min(1, lam + dlam);
+            var ut = (double[])u.Clone();
+            Estado st = ult;
+            bool ok = false;
+            for (int it = 0; it < 60; it++)
+            {
+                total++;
+                st = Avaliar(m, sec, ut, alvo, geometria, st);
+                if (st.SecaoFalhou) { falha = "seção sem equilíbrio da força normal"; break; }
+                if (!ResolverBanda(st.K, st.R, out var du)) { falha = "matriz tangente não positiva (instabilidade)"; break; }
+                double maxDu = 0;
+                for (int i = 0; i < du.Length; i++) { ut[i] += du[i]; maxDu = Math.Max(maxDu, Math.Abs(du[i]) * (i % 2 == 1 ? l : 1)); }
+                if (maxDu > l) { falha = "deslocamentos crescendo sem limite"; break; }
+                if (maxDu < 1e-9 * l) { ok = true; break; }
+            }
+            if (ok)
+            {
+                // confere o estado final (resíduo e pivôs positivos)
+                st = Avaliar(m, sec, ut, alvo, geometria, st);
+                if (!st.SecaoFalhou && ResolverBanda(st.K, st.R, out _))
+                {
+                    u = ut; lam = alvo; ult = st; falha = null;
+                    dlam = Math.Min(0.5, dlam * 1.5);
+                    continue;
+                }
+                falha = "equilíbrio instável";
+            }
+            dlam /= 2;
+            if (dlam < 2e-3) break;
+        }
+        return (lam, u, ult, total, lam >= 1 - 1e-12 ? null : falha ?? "sem convergência");
+    }
 
     public static ResultadoMetodoGeral Calcular(EntradaMetodoGeral e)
     {
         if (e?.Secao?.Concreto == null) throw new ArgumentException("Seção não informada.");
-        if (e.L <= 0) throw new ArgumentException("Comprimento do balanço deve ser positivo.");
-        int n = Math.Max(4, e.Segmentos);
+        if (e.L <= 0) throw new ArgumentException("Comprimento do pilar deve ser positivo.");
         double gf3 = e.UsarGamaF3 ? e.GamaF3 : 1.0;
         var r = new ResultadoMetodoGeral();
         var sec = new SecaoDeformavel(e.Secao, 1.10);
         var (ac, iy, iz) = sec.Bruto();
-        double le = 2 * e.L;
-        r.LambdaZ = le / Math.Sqrt(iy / ac);   // flexão por My (deslocamento em z): inércia Σ A·z²
-        r.LambdaY = le / Math.Sqrt(iz / ac);
-        if (r.LambdaY > 200 || r.LambdaZ > 200)
+        var apoios = e.ApoiosEfetivos();
+        var cargas = e.Cargas.Where(c => c.X >= -1e-9 && c.X <= e.L + 1e-6)
+            .Select(c => new CargaPilar { X = c.X, N = c.N / gf3, Hy = c.Hy / gf3, Hz = c.Hz / gf3, My = c.My / gf3, Mz = c.Mz / gf3, Ey = c.Ey, Ez = c.Ez, Nome = c.Nome })
+            .ToList();
+        var m = Montar(e, apoios, cargas, e.PesoProprio / gf3, e.QyDistribuida / gf3, e.QzDistribuida / gf3);
+
+        // sem nenhuma restrição lateral ou de giro numa direção, a barra é um mecanismo
+        bool Mecanismo(int gd, int gg) => !Enumerable.Range(0, m.Nos).Any(j => m.Preso[4 * j + gg] || m.Mola[4 * j + gg] > 0)
+            && Enumerable.Range(0, m.Nos).Count(j => m.Preso[4 * j + gd] || m.Mola[4 * j + gd] > 0) < 2;
+        if (Mecanismo(0, 1) || Mecanismo(2, 3)) { r.Falha = "Vinculação insuficiente: o pilar é um mecanismo (precisa de engaste ou de dois apoios por direção)."; return r; }
+
+        // esbeltez por trecho e direção
+        var trZ = Trechos(apoios, e.L, true); var trY = Trechos(apoios, e.L, false);
+        double Le((double X0, double X1, bool Balanco) t) => (t.Balanco ? 2 : 1) * (t.X1 - t.X0);
+        r.LambdaZ = trZ.Select(t => Le(t) / Math.Sqrt(iy / ac)).DefaultIfEmpty(0).Max();
+        r.LambdaY = trY.Select(t => Le(t) / Math.Sqrt(iz / ac)).DefaultIfEmpty(0).Max();
+        if (Math.Max(r.LambdaY, r.LambdaZ) > 200)
             r.Avisos.Add($"λ = {Math.Max(r.LambdaY, r.LambdaZ):0} > 200 (NBR 6118 15.8.1): fora do limite da norma para pilares.");
 
-        // nós e cargas (cargas nodais equivalentes do peso próprio e das distribuídas)
-        var x = Enumerable.Range(0, n + 1).Select(j => e.L * j / n).ToArray();
-        var cargas = e.Cargas.Where(c => c.X >= -1e-9 && c.X <= e.L + 1e-6)
-            .Select(c => new CargaPilar { X = c.X, N = c.N / gf3, Hy = c.Hy / gf3, Hz = c.Hz / gf3, My = (c.My + c.N * c.Ez) / gf3, Mz = (c.Mz + c.N * c.Ey) / gf3, Nome = c.Nome })
-            .ToList();
-        if (e.PesoProprio != 0 || e.QyDistribuida != 0 || e.QzDistribuida != 0)
-            for (int j = 1; j <= n; j++)
-            {
-                // cada trecho é dividido entre os seus dois nós: o nó j recebe metade do trecho abaixo e metade do de cima
-                // (a metade de baixo do primeiro trecho vai direto ao engaste e não gera momento)
-                double t = 0.5 * (x[j] - x[j - 1]) + (j < n ? 0.5 * (x[j + 1] - x[j]) : 0);
-                cargas.Add(new CargaPilar { X = x[j], N = e.PesoProprio * t / gf3, Hy = e.QyDistribuida * t / gf3, Hz = e.QzDistribuida * t / gf3, Nome = "distribuída" });
-            }
-
-        // imperfeição (desaprumo) e fluência como deslocamentos iniciais
-        var v0 = x.Select(xx => e.Theta1Y * xx).ToArray();
-        var w0 = x.Select(xx => e.Theta1Z * xx).ToArray();
+        // imperfeição local: desaprumo no balanço (θ1·ℓ no topo do trecho), falta de retilineidade entre travamentos (θ1·ℓ/2)
+        SomarForma(m, trZ, t => e.Theta1Z * (t.Balanco ? 1 : 0.5) * (t.X1 - t.X0), 0);
+        SomarForma(m, trY, t => e.Theta1Y * (t.Balanco ? 1 : 0.5) * (t.X1 - t.X0), 2);
+        // fluência (15.8.4) como deformada inicial a mais, por trecho
         if (e.Fi > 0)
         {
-            double eci = e.AlfaE * 5600 * Math.Sqrt(e.Secao.FckMPa) / 10; // kN/cm²
-            double nsg = e.NSg;
-            if (nsg <= 0) r.Avisos.Add("Fluência pedida sem NSg (combinação quase permanente): não considerada.");
+            if (e.NSg <= 0) r.Avisos.Add("Fluência pedida sem NSg (combinação quase permanente): não considerada.");
             else
             {
-                double Ecc(double msg, double ic, double theta)
+                double eci = e.AlfaE * 5600 * Math.Sqrt(e.Secao.FckMPa) / 10, nsg = e.NSg;
+                bool estavel = true;
+                double Ecc((double X0, double X1, bool Balanco) t, double msg, double ic, double theta)
                 {
-                    double ne = 10 * eci * ic / (le * le);
-                    if (nsg >= ne) return double.PositiveInfinity;
-                    double ea = theta * e.L;
-                    return (Math.Abs(msg) / nsg + ea) * (Math.Exp(e.Fi * nsg / (ne - nsg)) - 1) * Math.Sign(msg == 0 ? 1 : msg);
+                    double le = Le(t), ne = 10 * eci * ic / (le * le);
+                    if (nsg >= ne) { estavel = false; return 0; }
+                    double ea = theta * (t.Balanco ? 1 : 0.5) * (t.X1 - t.X0);
+                    return (Math.Abs(msg) / nsg + Math.Abs(ea)) * (Math.Exp(e.Fi * nsg / (ne - nsg)) - 1) * (msg < 0 ? -1 : 1);
                 }
-                r.EccZ = Ecc(e.MSgY, iy, e.Theta1Z);
-                r.EccY = Ecc(e.MSgZ, iz, e.Theta1Y);
-                if (double.IsInfinity(r.EccZ) || double.IsInfinity(r.EccY))
-                {
-                    r.Falha = "NSg ≥ Ne: perda de estabilidade pela fluência (15.8.4).";
-                    return r;
-                }
-                for (int j = 0; j <= n; j++)
-                {
-                    double forma = 1 - Math.Cos(Math.PI * x[j] / (2 * e.L));
-                    w0[j] += r.EccZ * forma; v0[j] += r.EccY * forma;
-                }
+                SomarForma(m, trZ, t => { double v = Ecc(t, e.MSgY, iy, e.Theta1Z); r.EccZ = Math.Max(r.EccZ, Math.Abs(v)); return v; }, 0);
+                SomarForma(m, trY, t => { double v = Ecc(t, e.MSgZ, iz, e.Theta1Y); r.EccY = Math.Max(r.EccY, Math.Abs(v)); return v; }, 2);
+                if (!estavel) { r.Falha = "NSg ≥ Ne num trecho: perda de estabilidade pela fluência (15.8.4)."; return r; }
             }
         }
 
-        // esforços de 1ª ordem e acumulados por nó
-        double[] nN = new double[n + 1], my1 = new double[n + 1], mz1 = new double[n + 1], vy = new double[n + 1], vz = new double[n + 1];
-        for (int j = 0; j <= n; j++)
-            foreach (var c in cargas)
-            {
-                if (c.X < x[j] - 1e-9) continue;
-                double braco = c.X - x[j];
-                nN[j] += c.N; my1[j] += c.My + c.Hz * braco; mz1[j] += c.Mz + c.Hy * braco;
-                vy[j] += c.Hy; vz[j] += c.Hz;
-            }
-
-        // processo iterativo
-        var v = new double[n + 1]; var w = new double[n + 1];
-        var my = new double[n + 1]; var mz = new double[n + 1];
-        var def = new Deformacao[n + 1];
-        double Interp(double[] a, double xx)
+        // 1ª ordem: mesmos apoios e materiais, sem P-Δ e sem deformada inicial
+        var mPrim = CopiaSemU0(m);
+        var prim = Resolver(mPrim, sec, false, e.L);
+        var seg = Resolver(m, sec, true, e.L);
+        r.Iteracoes = seg.Iter;
+        r.FatorCarga = seg.Lam;
+        if (seg.Falha != null)
         {
-            if (xx <= 0) return a[0];
-            if (xx >= e.L) return a[n];
-            double p = xx / e.L * n; int i = Math.Min(n - 1, (int)p); double t = p - i;
-            return a[i] * (1 - t) + a[i + 1] * t;
-        }
-        double alfa = 1.0, mudancaAnt = double.MaxValue;
-        bool ok = false;
-        int iter;
-        for (iter = 1; iter <= 500; iter++)
-        {
-            var vt = v.Select((vv, j) => vv + v0[j]).ToArray();
-            var wt = w.Select((ww, j) => ww + w0[j]).ToArray();
-            for (int j = 0; j <= n; j++)
-            {
-                double ay = 0, az = 0;
-                foreach (var c in cargas)
-                {
-                    if (c.X < x[j] - 1e-9) continue;
-                    az += c.N * (Interp(wt, c.X) - wt[j]);
-                    ay += c.N * (Interp(vt, c.X) - vt[j]);
-                }
-                my[j] = my1[j] + az; mz[j] = mz1[j] + ay;
-            }
-            var ky = new double[n + 1]; var kz = new double[n + 1];
-            for (int j = 0; j <= n; j++)
-            {
-                var d = def[j];
-                if (!sec.Resolver(nN[j], my[j], mz[j], ref d))
-                {
-                    r.Falha = $"Seção a {x[j]:0.#} cm sem equilíbrio na deformabilidade (esgotamento: εcu ou 10 ‰ no aço) — N = {nN[j] * gf3:0.#} kN.";
-                    r.Iteracoes = iter;
-                    Preencher(r, e, sec, x, nN, my1, mz1, my, mz, vy, vz, v, w, def, gf3, false);
-                    return r;
-                }
-                def[j] = d; ky[j] = d.Ky; kz[j] = d.Kz;
-            }
-            // integração: rotação e deslocamento a partir da base
-            var nv = new double[n + 1]; var nw = new double[n + 1];
-            double rotZ = double.IsInfinity(e.RigidezBaseMy) ? 0 : my[0] / e.RigidezBaseMy;   // w'(0)
-            double rotY = double.IsInfinity(e.RigidezBaseMz) ? 0 : mz[0] / e.RigidezBaseMz;   // v'(0)
-            for (int j = 1; j <= n; j++)
-            {
-                double dx = x[j] - x[j - 1];
-                double rz1 = rotZ + 0.5 * (ky[j - 1] + ky[j]) * dx, ry1 = rotY + 0.5 * (kz[j - 1] + kz[j]) * dx;
-                nw[j] = nw[j - 1] + 0.5 * (rotZ + rz1) * dx; nv[j] = nv[j - 1] + 0.5 * (rotY + ry1) * dx;
-                rotZ = rz1; rotY = ry1;
-            }
-            double mudanca = 0, escala = 1e-3;
-            for (int j = 0; j <= n; j++)
-            {
-                mudanca = Math.Max(mudanca, Math.Max(Math.Abs(nw[j] - w[j]), Math.Abs(nv[j] - v[j])));
-                escala = Math.Max(escala, Math.Max(Math.Abs(nw[j]), Math.Abs(nv[j])));
-            }
-            if (mudanca > mudancaAnt * 1.02 && iter > 3) alfa = Math.Max(0.2, alfa * 0.7);   // oscila: relaxa
-            mudancaAnt = mudanca;
-            for (int j = 0; j <= n; j++) { w[j] += alfa * (nw[j] - w[j]); v[j] += alfa * (nv[j] - v[j]); }
-            if (escala > e.L / 5)
-            {
-                r.Falha = $"Deslocamento no topo passou de L/5 ({escala:0.#} cm): perda de estabilidade.";
-                r.Iteracoes = iter;
-                Preencher(r, e, sec, x, nN, my1, mz1, my, mz, vy, vz, v, w, def, gf3, false);
-                return r;
-            }
-            if (mudanca < 1e-5 * escala + 1e-6) { ok = true; break; }
-        }
-        r.Iteracoes = Math.Min(iter, 500);
-        if (!ok)
-        {
-            r.Falha = "Sem convergência em 500 iterações: equilíbrio no limite da estabilidade.";
-            Preencher(r, e, sec, x, nN, my1, mz1, my, mz, vy, vz, v, w, def, gf3, false);
+            r.Falha = $"Sem equilíbrio com {seg.Lam * 100:0} % das cargas de cálculo ({seg.Falha}): perda de estabilidade ou esgotamento.";
+            if (seg.St != null) Preencher(r, e, m, sec, seg.U, seg.St, seg.Lam, mPrim, prim, gf3, false);
             return r;
         }
-        r.Convergiu = true;
-        Preencher(r, e, sec, x, nN, my1, mz1, my, mz, vy, vz, v, w, def, gf3, e.VerificarResistencia);
+        Preencher(r, e, m, sec, seg.U, seg.St, 1, mPrim, prim, gf3, e.VerificarResistencia);
+        r.Convergiu = string.IsNullOrEmpty(r.Falha);
         return r;
     }
 
-    private static void Preencher(ResultadoMetodoGeral r, EntradaMetodoGeral e, SecaoDeformavel sec, double[] x, double[] nN,
-        double[] my1, double[] mz1, double[] my, double[] mz, double[] vy, double[] vz, double[] v, double[] w,
-        Deformacao[] def, double gf3, bool verificar)
+    /// <summary>Momentos de extremidade de cada elemento a partir das forças internas (material + geometria) do elemento.</summary>
+    private static (double[] MyI, double[] MyJ, double[] MzI, double[] MzJ) MomentosElementos(Modelo m, SecaoDeformavel sec, double[] u, Estado st, double lam, bool geometria)
     {
-        r.Secoes.Clear();
-        for (int j = 0; j < x.Length; j++)
+        int ne = m.Nos - 1;
+        var myI = new double[ne]; var myJ = new double[ne]; var mzI = new double[ne]; var mzJ = new double[ne];
+        var b = new double[4];
+        for (int el = 0; el < ne; el++)
         {
-            var ex = sec.Extremos(def[j]);
+            double h = m.X[el + 1] - m.X[el], n = lam * m.NElem[el];
+            int j = el;
+            int[] iw = { 4 * j, 4 * j + 1, 4 * j + 4, 4 * j + 5 }, iv = { 4 * j + 2, 4 * j + 3, 4 * j + 6, 4 * j + 7 };
+            var fw = new double[4]; var fv = new double[4];
+            for (int g = 0; g < 3; g++)
+            {
+                B(GaussXi[g], h, b);
+                double ky = 0, kz = 0;
+                for (int a = 0; a < 4; a++) { ky += b[a] * u[iw[a]]; kz += b[a] * u[iv[a]]; }
+                double e0 = st?.E0[el][g] ?? 0;
+                PorCurvatura(sec, n, ky, kz, ref e0, out var my, out var mz, out _, out _, out _);
+                double w = GaussW[g] * h;
+                for (int a = 0; a < 4; a++) { fw[a] += w * b[a] * my; fv[a] += w * b[a] * mz; }
+            }
+            if (geometria && n != 0)
+            {
+                double f = -n / (30 * h);
+                double[,] G = { { 36, 3 * h, -36, 3 * h }, { 3 * h, 4 * h * h, -3 * h, -h * h }, { -36, -3 * h, 36, -3 * h }, { 3 * h, -h * h, -3 * h, 4 * h * h } };
+                for (int a = 0; a < 4; a++)
+                    for (int c = 0; c < 4; c++)
+                    {
+                        fw[a] += f * G[a, c] * (u[iw[c]] + m.U0[iw[c]]);
+                        fv[a] += f * G[a, c] * (u[iv[c]] + m.U0[iv[c]]);
+                    }
+            }
+            // momento interno: −f(giro do nó i) no início, +f(giro do nó j) no fim
+            myI[el] = -fw[1]; myJ[el] = fw[3]; mzI[el] = -fv[1]; mzJ[el] = fv[3];
+        }
+        return (myI, myJ, mzI, mzJ);
+    }
+
+    private static void Preencher(ResultadoMetodoGeral r, EntradaMetodoGeral e, Modelo m, SecaoDeformavel sec, double[] u, Estado st,
+        double lam, Modelo mPrim, (double Lam, double[] U, Estado St, int Iter, string Falha) prim, double gf3, bool verificar)
+    {
+        r.Secoes.Clear(); r.Reacoes.Clear();
+        int nn = m.Nos, ne = nn - 1;
+        var tot = MomentosElementos(m, sec, u, st, lam, true);
+        (double[] MyI, double[] MyJ, double[] MzI, double[] MzJ) pri = default;
+        if (prim.St != null) pri = MomentosElementos(mPrim, sec, prim.U, prim.St, prim.Lam, false);
+        double Escolher(double[] mi, double[] mj, int j)
+        {
+            // no nó: o maior em módulo entre o fim do elemento de baixo e o início do de cima (salto de momento aplicado)
+            double a = j > 0 ? mj[j - 1] : double.NaN, b = j < ne ? mi[j] : double.NaN;
+            if (double.IsNaN(a)) return b; if (double.IsNaN(b)) return a;
+            return Math.Abs(a) >= Math.Abs(b) ? a : b;
+        }
+        var b4 = new double[4];
+        for (int j = 0; j < nn; j++)
+        {
+            // curvatura no nó: média das extremidades dos elementos vizinhos
+            double ky = 0, kz = 0; int c = 0;
+            foreach (var (el, xi) in new[] { (j - 1, 1.0), (j, 0.0) })
+            {
+                if (el < 0 || el >= ne) continue;
+                double h = m.X[el + 1] - m.X[el];
+                B(xi, h, b4);
+                int k0 = 4 * el;
+                ky += b4[0] * u[k0] + b4[1] * u[k0 + 1] + b4[2] * u[k0 + 4] + b4[3] * u[k0 + 5];
+                kz += b4[0] * u[k0 + 2] + b4[1] * u[k0 + 3] + b4[2] * u[k0 + 6] + b4[3] * u[k0 + 7];
+                c++;
+            }
+            ky /= c; kz /= c;
+            double e0 = 0, nNo = lam * m.NNo[j];
+            PorCurvatura(sec, nNo, ky, kz, ref e0, out _, out _, out _, out _, out _);
+            var ex = sec.Extremos(new Deformacao { E0 = e0, Ky = ky, Kz = kz });
+            double vy = 0, vz = 0;
+            int elV = Math.Min(j, ne - 1);
+            { double h = m.X[elV + 1] - m.X[elV]; vz = (tot.MyJ[elV] - tot.MyI[elV]) / h; vy = (tot.MzJ[elV] - tot.MzI[elV]) / h; }
             r.Secoes.Add(new SecaoMetodoGeral
             {
-                X = x[j], N = nN[j] * gf3, My1 = my1[j] * gf3, Mz1 = mz1[j] * gf3, MyTot = my[j] * gf3, MzTot = mz[j] * gf3,
-                Vy = vy[j] * gf3, Vz = vz[j] * gf3, Ky = def[j].Ky, Kz = def[j].Kz, V = v[j], W = w[j], EpsConcreto = ex.Ec, EpsAco = ex.Es,
+                X = m.X[j], N = nNo * gf3,
+                MyTot = Escolher(tot.MyI, tot.MyJ, j) * gf3, MzTot = Escolher(tot.MzI, tot.MzJ, j) * gf3,
+                My1 = pri.MyI == null ? double.NaN : Escolher(pri.MyI, pri.MyJ, j) * gf3,
+                Mz1 = pri.MzI == null ? double.NaN : Escolher(pri.MzI, pri.MzJ, j) * gf3,
+                Vy = -vy * gf3, Vz = -vz * gf3, Ky = ky, Kz = kz, W = u[4 * j], V = u[4 * j + 2], EpsConcreto = ex.Ec, EpsAco = ex.Es,
             });
+            if (ex.Ec > sec.EpsCu * 1.0001 || ex.Es > EpsSuLimite * 1.0001)
+                r.Falha ??= $"Seção a {m.X[j]:0.#} cm além do limite de deformação (εc = {ex.Ec * 1000:0.00} ‰, εs = {ex.Es * 1000:0.00} ‰): esgotamento.";
+        }
+        // reações do apoio sobre o pilar: força interna menos carga externa nos graus presos; na mola, −k·u
+        foreach (var (a, j) in m.Apoios)
+        {
+            double R(int g) => (m.Preso[g] ? st.Fint[g] - lam * m.F[g] : -m.Mola[g] * u[g]) * gf3;
+            r.Reacoes.Add(new ReacaoApoio { X = m.X[j], Nome = a.Nome, Rz = R(4 * j), My = R(4 * j + 1), Ry = R(4 * j + 2), Mz = R(4 * j + 3) });
         }
         if (!verificar) return;
-        // seções verificadas: base, logo abaixo de cada nível de carga concentrada, maior momento total e a cada ~10 % da altura
-        int n = x.Length - 1;
-        var idx = new SortedSet<int> { 0 };
-        foreach (var c in e.Cargas) { int j = (int)Math.Floor(c.X / e.L * n - 1e-9); if (j >= 0 && j < n) idx.Add(j); }
+        var idx = new SortedSet<int> { 0, nn - 1 };
+        foreach (int j in m.NosDeCarga) { idx.Add(j); if (j > 0) idx.Add(j - 1); }
+        foreach (var (_, j) in m.Apoios) idx.Add(j);
         int jm = 0; double mm = -1;
-        for (int j = 0; j <= n; j++) { double m = Math.Sqrt(my[j] * my[j] + mz[j] * mz[j]); if (m > mm) { mm = m; jm = j; } }
+        for (int j = 0; j < nn; j++) { var s = r.Secoes[j]; double v = Math.Sqrt(s.MyTot * s.MyTot + s.MzTot * s.MzTot); if (v > mm) { mm = v; jm = j; } }
         idx.Add(jm);
-        for (int k = 1; k < 10; k++) idx.Add((int)Math.Round(n * k / 10.0));
+        for (int k = 1; k < 10; k++) idx.Add(r.Secoes.Select((s, i) => (Math.Abs(s.X - e.L * k / 10), i)).Min().i);
         var cache = new Dictionary<long, List<(double My, double Mz)>>();
         foreach (int j in idx)
         {
             var s = r.Secoes[j];
-            long chave = (long)Math.Round(s.N * 10);   // curvas por N com 0,1 kN de resolução
+            long chave = (long)Math.Round(s.N * 10);
             if (!cache.TryGetValue(chave, out var curva)) cache[chave] = curva = FlexoCompressaoObliqua.Curva(e.Secao, s.N, 72);
             s.Aproveitamento = FlexoCompressaoObliqua.Aproveitamento(curva, s.N, s.MyTot, s.MzTot, e.Secao);
         }
     }
+
+    private static Modelo CopiaSemU0(Modelo m) => new Modelo
+    {
+        X = m.X, NElem = m.NElem, NNo = m.NNo, F = m.F, U0 = new double[m.Gl], Preso = m.Preso, Mola = m.Mola, Apoios = m.Apoios, NosDeCarga = m.NosDeCarga,
+    };
 }
