@@ -31,7 +31,7 @@ public static class FlexoCompressaoObliqua
 {
     private const double Esu = 0.010;
 
-    private sealed class Fibras
+    internal sealed class Fibras
     {
         public double[] Y, Z, A;          // concreto, coordenadas em relação ao CG
         public double[] By, Bz, Bas;      // barras
@@ -39,13 +39,15 @@ public static class FlexoCompressaoObliqua
         public double Fcd, Fyd, Es, Ec2, Ecu, N;
     }
 
-    private static Fibras Montar(SecaoArmada s, int faixas = 50)
+    /// <summary>Malha de fibras da seção; <paramref name="fatorPico"/> × fck/γc é a tensão de pico do concreto (0,85 no ELU, 17.2;
+    /// 1,10 na deformabilidade da 2ª ordem, 15.3).</summary>
+    internal static Fibras Montar(SecaoArmada s, int faixas = 50, double fatorPico = 0.85)
     {
         var (yg, zg) = s.Concreto.CG;
         double fck = s.FckMPa;
         var f = new Fibras
         {
-            Fcd = 0.85 * fck / s.GamaC / 10, Fyd = s.FykMPa / s.GamaS / 10, Es = s.Es,
+            Fcd = fatorPico * fck / s.GamaC / 10, Fyd = s.FykMPa / s.GamaS / 10, Es = s.Es,
             Ec2 = fck <= 50 ? 0.002 : (2.0 + 0.085 * Math.Pow(fck - 50, 0.53)) / 1000,
             Ecu = fck <= 50 ? 0.0035 : (2.6 + 35 * Math.Pow((90 - fck) / 100, 4)) / 1000,
             N = fck <= 50 ? 2 : 1.4 + 23.4 * Math.Pow((90 - fck) / 100, 4),
@@ -70,7 +72,7 @@ public static class FlexoCompressaoObliqua
         return f;
     }
 
-    private static double Sc(Fibras f, double e) => e <= 0 ? 0 : e < f.Ec2 ? f.Fcd * (1 - Math.Pow(1 - e / f.Ec2, f.N)) : f.Fcd;
+    internal static double Sc(Fibras f, double e) => e <= 0 ? 0 : e < f.Ec2 ? f.Fcd * (1 - Math.Pow(1 - e / f.Ec2, f.N)) : f.Fcd;
 
     /// <summary>Esforços resistentes para a linha neutra de ângulo α (compressão do lado da normal (−sen α, cos α)) e profundidade x.</summary>
     private static (double N, double My, double Mz) Esforcos(Fibras f, double alfa, double x)
