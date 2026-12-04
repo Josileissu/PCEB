@@ -95,7 +95,7 @@
     base: [['Engaste', 'Engastada (cálice)'], ['Rotula', 'Rotulada'], ['Mola', 'Semirrígida (mola de giro)']],
     trav: [['Livre', 'livre'], ['Fixo', 'fixo'], ['Mola', 'mola']],
     caso: [['G', 'g'], ['Q', 'q'], ['VentoX', 'vento x'], ['VentoY', 'vento y']],
-    sup: [['Nenhum', 'nenhum'], ['Grampos', 'grampos nas barras'], ['EstriboInterno', 'estribo interno'], ['Losango', 'losango (45°)'], ['GrampoCentral', 'grampo central (antigo)']],
+    sup: [['Nenhum', 'nenhum'], ['Grampos', 'grampos nas barras'], ['GrampoS', 'grampos em S (caranguejo)'], ['EstriboInterno', 'estribo interno'], ['Losango', 'losango (45°)'], ['GrampoCentral', 'grampo central (antigo)']],
   };
   const GRUPOS = [
     ['Identificação', '', true, [['nome', 'Nome', 't'], ['quantidade', 'Quantidade', 'n'], ['tipologia', 'Tipologia', 's', OPC.tipologia]]],
@@ -411,7 +411,8 @@
     if (est.modo === '3d') { svg.style.display = 'none'; mostrar3D(); return; }
     svg.style.display = 'block'; if (window.PCEB3D) window.PCEB3D.ativar(false);
     if (!p || !r || !r.x) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" fill="var(--tx3)" text-anchor="middle">${p ? (est.sit[p.id] === 'erro' ? 'Sem resultado: veja a mensagem de erro.' : 'calculando…') : ''}</text>`; geoEsf = null; return; }
-    const L = p.comprimento, top = 50, bot = H - 22, Y = z => bot - (z / L) * (bot - top);
+    // topo mais baixo: em cima de cada modelo vai o corte com as duas visadas, e as cargas do topo não encostam no título
+    const L = p.comprimento, top = 82, bot = H - 22, Y = z => bot - (z / L) * (bot - top);
     const comb = est.comb >= 0 ? r.combinacoes[est.comb] : null;
     const cols = [
       { t: 'Modelo xz', tipo: 'modelo', dir: 'x', w: 1.1 },
@@ -433,8 +434,9 @@
     const geo = { Y, cols: [], xs, top, bot, L };
     for (const c of cols) {
       const w = c.w * larg, x0 = x, cx = x0 + w / 2;
-      if (c.sep) s += `<line x1="${x0 - 3}" y1="${top - 26}" x2="${x0 - 3}" y2="${bot + 12}" stroke="var(--line2)" stroke-width="2"/>`;
-      s += `<text x="${cx}" y="${top - 16}" font-size="11" font-weight="700" fill="var(--f-tx)" text-anchor="middle">${esc(c.t)}</text>`;
+      if (c.sep) s += `<line x1="${x0 - 3}" y1="${top - 72}" x2="${x0 - 3}" y2="${bot + 12}" stroke="var(--line2)" stroke-width="2"/>`;
+      s += `<text x="${cx}" y="${c.tipo === 'modelo' ? top - 70 : top - 16}" font-size="11" font-weight="700" fill="var(--f-tx)" text-anchor="middle">${esc(c.t)}</text>`;
+      if (c.tipo === 'modelo') s += visadas(c.dir, cx, top - 52, p);
       for (const nv of p.niveis) s += `<line x1="${x0 + 2}" x2="${x0 + w - 2}" y1="${Y(nv.cota)}" y2="${Y(nv.cota)}" stroke="var(--f-tx2)" stroke-opacity=".35" stroke-dasharray="4 3"/>`;
       s += `<line x1="${x0 + 2}" x2="${x0 + w - 2}" y1="${Y(p.embutimento)}" y2="${Y(p.embutimento)}" stroke="var(--f-oc)" stroke-opacity=".5"/>`;
       if (c.tipo === 'modelo') s += modelo(c, x0, w, Y, comb, r);
@@ -484,6 +486,22 @@
     }
     return s;
   }
+  // corte do pilar com as duas visadas (de onde se olha cada plano): a do plano da coluna destacada, a outra apagada
+  function visadas(dir, cx, cy, p) {
+    const k = 22 / Math.max(p.b, p.h), bw = p.b * k, bh = p.h * k, x0 = cx - bw / 2, y0 = cy - bh / 2;
+    let s = `<rect x="${x0}" y="${y0}" width="${bw}" height="${bh}" fill="var(--f-oc)" fill-opacity=".25" stroke="var(--f-cc)"/>`;
+    const seta = (ativo, x1, y1, x2, y2, rot, xt, yt, a) => {
+      const cor = ativo ? 'var(--f-cd)' : 'var(--f-tx2)', op = ativo ? 1 : .45, ang = Math.atan2(y2 - y1, x2 - x1), q = 5;
+      const ha = `M${x2} ${y2} l${(-q * Math.cos(ang - .45)).toFixed(1)} ${(-q * Math.sin(ang - .45)).toFixed(1)} M${x2} ${y2} l${(-q * Math.cos(ang + .45)).toFixed(1)} ${(-q * Math.sin(ang + .45)).toFixed(1)}`;
+      return `<g opacity="${op}"><path d="M${x1} ${y1} L${x2} ${y2} ${ha}" stroke="${cor}" fill="none" stroke-width="${ativo ? 1.8 : 1.2}"/>` +
+        `<text x="${xt}" y="${yt}" font-size="9" fill="${cor}" text-anchor="${a}"${ativo ? ' font-weight="700"' : ''}>${rot}</text></g>`;
+    };
+    // plano xz: olha-se ao longo de y (seta de baixo para cima); plano yz: ao longo de x (da esquerda para a direita)
+    s += seta(dir === 'x', cx, y0 + bh + 13, cx, y0 + bh + 3, 'xz', cx + 5, y0 + bh + 13, 'start');
+    s += seta(dir === 'y', x0 - 15, cy, x0 - 4, cy, 'yz', x0 - 16, cy - 4, 'end');
+    s += `<text x="${x0 + bw + 3}" y="${y0 + bh + 1}" font-size="8" fill="var(--f-tx2)">x</text><text x="${x0 - 1}" y="${y0 - 2}" font-size="8" fill="var(--f-tx2)" text-anchor="end">y</text>`;
+    return s;
+  }
   function modelo(c, x0, w, Y, comb, r) {
     const p = atual(), cx = x0 + w / 2, L = p.comprimento, k = (Y(0) - Y(L)) / L;
     let s = '';
@@ -503,12 +521,16 @@
     }
     // cargas da combinação (ou características)
     const fat = cs => !comb ? 1 : cs === 'G' ? comb.fG : cs === 'Q' ? comb.fQ : cs === 'VentoX' ? comb.fVx : comb.fVy;
+    const vert = {};
     for (const ca of p.cargas) {
       const f = fat(ca.caso), hh = (c.dir === 'x' ? ca.hx : ca.hy) * f, y = Y(ca.cota);
       if (Math.abs(hh) > 1e-9) { const sg = Math.sign(hh), xa = cx - sg * (larg / 2 + 34), xb = cx - sg * larg / 2; s += `<path d="M${xa} ${y} H${xb} m${-sg * 7} -4 l${sg * 7} 4 l${-sg * 7} 4" stroke="var(--f-cd)" fill="none" stroke-width="1.4"/><text x="${xa}" y="${y - 4}" font-size="9" fill="var(--f-cd)" text-anchor="${sg > 0 ? 'start' : 'end'}">${fmt(hh / F(), 2)}</text>`; }
       const nn = ca.n * f, e = c.dir === 'x' ? ca.ex : ca.ey;
-      if (Math.abs(nn) > 1e-9) { const xe = cx + e * k; s += `<path d="M${xe} ${y - 26} V${y} m-4 -7 l4 7 l4 -7" stroke="var(--f-tx)" fill="none" stroke-width="1.2"/><text x="${xe + 4}" y="${y - 18}" font-size="9" fill="var(--f-tx2)">${fmt(nn / F(), 1)}</text>`; }
+      if (Math.abs(nn) > 1e-9) { const kk = ca.cota.toFixed(1) + '|' + e.toFixed(2); (vert[kk] = vert[kk] || { y, xe: cx + e * k, v: [] }).v.push(nn / F()); }
     }
+    // verticais no mesmo ponto (g e q da mesma viga): uma seta só, com os valores juntos
+    for (const q of Object.values(vert))
+      s += `<path d="M${q.xe} ${q.y - 26} V${q.y} m-4 -7 l4 7 l4 -7" stroke="var(--f-tx)" fill="none" stroke-width="1.2"/><text x="${q.xe + 4}" y="${q.y - 18}" font-size="9" fill="var(--f-tx2)">${q.v.map(v => fmt(v, 1)).join(' + ')}</text>`;
     // deformada ampliada (combinação escolhida ou a de maior deslocamento no plano)
     let cmb = comb;
     if (!cmb) { const kk = c.dir === 'x' ? 'dx' : 'dy'; let m = -1; for (const q of r.combinacoes) if (!q.els && q.convergiu) { const v = Math.abs(q[kk][q[kk].length - 1] || 0); if (v > m) { m = v; cmb = q; } } }

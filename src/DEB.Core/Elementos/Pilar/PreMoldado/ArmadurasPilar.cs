@@ -284,11 +284,11 @@ public sealed partial class TemplatePilarPreMoldado
                     nome = $"suplementar{supFormas.Count}";
                     supFormas[g.Key] = nome;
                     var eixo = SuplementaresPilar.Eixo(g.First(), phiLz, phiZ);
-                    string nm = nome; bool fechada = g.First().Fechada;
+                    string nm = nome; bool fechada = g.First().Fechada, emS = g.First().Tipo == TipoSuplementar.GrampoS;
                     double ox = eixo.Min(p => p.X), oy = eixo.Min(p => p.Y);
                     var rel = eixo.Select(p => (p.X - ox, p.Y - oy)).ToList();
                     formas.Add((fx, fy) => r.Barras.Add(fechada ? SuplementarFechado(cfg, nm, fx, fy, rel, phiZ, acoEst, c.escC)
-                        : Grampo(cfg, nm, fx, fy, Math.Sqrt(Math.Pow(rel[1].Item1 - rel[0].Item1, 2) + Math.Pow(rel[1].Item2 - rel[0].Item2, 2)), phiZ, acoEst, c.escC)));
+                        : Grampo(cfg, nm, fx, fy, Math.Sqrt(Math.Pow(rel[1].Item1 - rel[0].Item1, 2) + Math.Pow(rel[1].Item2 - rel[0].Item2, 2)), phiZ, acoEst, c.escC, emS)));
                 }
                 l.Add((nome, g.Count()));
             }
@@ -467,12 +467,14 @@ public sealed partial class TemplatePilarPreMoldado
     }
 
     /// <summary>Grampo suplementar: reto (medida externa do estribo) com ganchos de 135° (45°) para dentro.</summary>
-    private static BarraTemplate Grampo(ConfiguracaoArmadura cfg, string nome, double x, double y, double comp, double phi, string aco, double escala)
+    private static BarraTemplate Grampo(ConfiguracaoArmadura cfg, string nome, double x, double y, double comp, double phi, string aco, double escala,
+        bool emS = false)
     {
         double lg = cfg.Dobramento.ComprimentoGancho(FormatoSegmento.Gancho45, phi, aco, estribo: true);
         double d = lg * Math.Sqrt(0.5);
         var bt = new BarraTemplate { Nome = nome, Bitola = phi, Aco = aco, Estribo = true, Escala = escala, Quantidade = 1 };
-        bt.Vertices.AddRange(new[] { (x + d, y - d), (x, y), (x + comp, y), (x + comp - d, y - d) });
+        // em S ("caranguejo"): o gancho da segunda ponta vira para o outro lado
+        bt.Vertices.AddRange(new[] { (x + d, y - d), (x, y), (x + comp, y), (x + comp - d, emS ? y + d : y - d) });
         bt.Formatos.AddRange(new[] { FormatoSegmento.Gancho45, FormatoSegmento.Linha, FormatoSegmento.Gancho45 });
         return bt;
     }

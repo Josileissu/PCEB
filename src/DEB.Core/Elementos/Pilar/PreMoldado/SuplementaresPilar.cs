@@ -17,6 +17,8 @@ public enum TipoSuplementar
     EstriboInterno,
     /// <summary>Estribo em losango (girado 45°) pelas barras do meio das quatro faces.</summary>
     Losango,
+    /// <summary>Grampo em S ("caranguejo"): como os grampos nas barras, com os ganchos das pontas virados para lados opostos.</summary>
+    GrampoS,
 }
 
 /// <summary>Um suplementar na seção, pelos centros das barras que ele abraça (cm, coordenadas da seção).</summary>
@@ -32,7 +34,7 @@ public sealed class AmarraSuplementar
         get
         {
             var x0 = Pontos.Min(p => p.X); var y0 = Pontos.Min(p => p.Y);
-            return (Fechada ? "P" : "G") + string.Join(";", Pontos.Select(p => $"{Math.Round(p.X - x0, 1)},{Math.Round(p.Y - y0, 1)}"));
+            return (Fechada ? "P" : Tipo == TipoSuplementar.GrampoS ? "S" : "G") + string.Join(";", Pontos.Select(p => $"{Math.Round(p.X - x0, 1)},{Math.Round(p.Y - y0, 1)}"));
         }
     }
 }
@@ -60,13 +62,16 @@ public sealed class ArranjoSuplementar
 public static class SuplementaresPilar
 {
     /// <summary>Opções da coluna "Suplementar" das zonas ("Sim" e "Não" são os valores antigos da coluna "Grampos").</summary>
-    public static readonly string[] Opcoes = { "Não", "Sim", "Grampos nas barras", "Estribo interno", "Losango" };
+    public static readonly string[] Opcoes = { "Não", "Sim", "Grampos nas barras", "Grampos em S", "Estribo interno", "Losango" };
 
     public static TipoSuplementar Ler(string s)
     {
         s = (s ?? "").Trim();
         if (s.Equals("Sim", StringComparison.OrdinalIgnoreCase)) return TipoSuplementar.GrampoCentral;
-        if (s.StartsWith("Grampo", StringComparison.OrdinalIgnoreCase)) return TipoSuplementar.Grampos;
+        if (s.StartsWith("Grampo", StringComparison.OrdinalIgnoreCase))
+            return s.EndsWith(" S", StringComparison.OrdinalIgnoreCase) || s.IndexOf("caranguejo", StringComparison.OrdinalIgnoreCase) >= 0
+                ? TipoSuplementar.GrampoS : TipoSuplementar.Grampos;
+        if (s.StartsWith("Caranguejo", StringComparison.OrdinalIgnoreCase)) return TipoSuplementar.GrampoS;
         if (s.StartsWith("Estribo", StringComparison.OrdinalIgnoreCase)) return TipoSuplementar.EstriboInterno;
         if (s.StartsWith("Losango", StringComparison.OrdinalIgnoreCase)) return TipoSuplementar.Losango;
         return TipoSuplementar.Nenhum;
@@ -76,6 +81,7 @@ public static class SuplementaresPilar
     {
         TipoSuplementar.GrampoCentral => "Sim",
         TipoSuplementar.Grampos => "Grampos nas barras",
+        TipoSuplementar.GrampoS => "Grampos em S",
         TipoSuplementar.EstriboInterno => "Estribo interno",
         TipoSuplementar.Losango => "Losango",
         _ => "Não",
@@ -144,14 +150,14 @@ public static class SuplementaresPilar
             if (r.Amarras.Any(o => !o.Fechada && o.Pontos.Zip(g.Pontos, Dist).All(d => d < Tol))) return;
             r.Amarras.Add(g);
         }
-        void GramposNas(IEnumerable<int> ids)
+        void GramposNas(IEnumerable<int> ids, TipoSuplementar tg = TipoSuplementar.Grampos)
         {
             foreach (int i in ids)
             {
                 var b = barras[i];
                 bool horiz = Math.Abs(b.Y - y0) < Tol || Math.Abs(b.Y - y1) < Tol;
-                if (horiz && Tem(b.X, y0) && Tem(b.X, y1)) Grampo(b.X, y0, b.X, y1, TipoSuplementar.Grampos);
-                else if (Tem(x0, b.Y) && Tem(x1, b.Y)) Grampo(x0, b.Y, x1, b.Y, TipoSuplementar.Grampos);
+                if (horiz && Tem(b.X, y0) && Tem(b.X, y1)) Grampo(b.X, y0, b.X, y1, tg);
+                else if (Tem(x0, b.Y) && Tem(x1, b.Y)) Grampo(x0, b.Y, x1, b.Y, tg);
             }
         }
         switch (tipo)
@@ -163,6 +169,9 @@ public static class SuplementaresPilar
                 break;
             case TipoSuplementar.Grampos:
                 GramposNas(desp);
+                break;
+            case TipoSuplementar.GrampoS:
+                GramposNas(desp, TipoSuplementar.GrampoS);
                 break;
             case TipoSuplementar.EstriboInterno:
             {

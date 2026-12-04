@@ -83,5 +83,14 @@ public class SuplementaresPilarTests
         Assert.Equal(-1.315 * Math.Sqrt(2), el.Min(p => p.Y), 6);
         Assert.Equal("Sim", SuplementaresPilar.Texto(SuplementaresPilar.Ler("sim")));
         Assert.Equal(TipoSuplementar.Nenhum, SuplementaresPilar.Ler("Não"));
+        // grampo em S ("caranguejo"): mesmo arranjo dos grampos, forma própria na relação
+        Assert.Equal(TipoSuplementar.GrampoS, SuplementaresPilar.Ler(SuplementaresPilar.Texto(TipoSuplementar.GrampoS)));
+        Assert.Equal(TipoSuplementar.GrampoS, SuplementaresPilar.Ler("caranguejo"));
+        Assert.Equal(TipoSuplementar.Grampos, SuplementaresPilar.Ler("Grampos nas barras"));
+        var b = Quadrado(41.7, 4);
+        var s = SuplementaresPilar.Montar(TipoSuplementar.GrampoS, b, 6.3);
+        Assert.Equal(4, s.Amarras.Count);
+        Assert.Empty(s.Desprotegidas);
+        Assert.All(s.Amarras, q => Assert.StartsWith("S", q.Forma));
     }
 }
