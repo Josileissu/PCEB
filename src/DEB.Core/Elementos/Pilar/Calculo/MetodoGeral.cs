@@ -78,6 +78,11 @@ public sealed class EntradaMetodoGeral
     /// <summary>Faixas da seção em fibras na deformabilidade (50 = referência; menos faixas, mais rápido).</summary>
     public int Faixas { get; set; } = 50;
     /// <summary>
+    /// Desistência rápida quando não há equilíbrio (busca de armadura): o incremento de carga não é dividido abaixo de 5 % e o Newton
+    /// para em 25 iterações. Quando converge, o resultado é o mesmo do modo normal.
+    /// </summary>
+    public bool DesistirCedo { get; set; }
+    /// <summary>
     /// θ1 (rad) da imperfeição local em cada direção (NBR 6118 11.3.3.4.2): no trecho em balanço acima do último travamento,
     /// desaprumo θ1·(x − x0); em cada trecho entre travamentos, falta de retilineidade senoidal com flecha θ1·ℓ/2 no meio.
     /// </summary>
@@ -601,7 +606,7 @@ public static class MetodoGeral
     }
 
     /// <summary>Incrementos de carga com Newton; devolve a fração alcançada (1 = toda a carga) e o deslocamento.</summary>
-    private static (double Lam, double[] U, Estado St, int Iter, string Falha) Resolver(Modelo m, SecaoDeformavel sec, bool geometria, double l)
+    private static (double Lam, double[] U, Estado St, int Iter, string Falha) Resolver(Modelo m, SecaoDeformavel sec, bool geometria, double l, bool cedo = false)
     {
         var u = new double[m.Gl];
         double lam = 0, dlam = 0.25;
@@ -614,7 +619,7 @@ public static class MetodoGeral
             var ut = (double[])u.Clone();
             Estado st = ult;
             bool ok = false;
-            for (int it = 0; it < 60; it++)
+            for (int it = 0; it < (cedo ? 25 : 60); it++)
             {
                 total++;
                 st = Avaliar(m, sec, ut, alvo, geometria, st);
@@ -638,7 +643,7 @@ public static class MetodoGeral
                 falha = "equilíbrio instável";
             }
             dlam /= 2;
-            if (dlam < 2e-3) break;
+            if (dlam < (cedo ? 0.05 : 2e-3)) break;
         }
         return (lam, u, ult, total, lam >= 1 - 1e-12 ? null : falha ?? "sem convergência");
     }
@@ -697,7 +702,7 @@ public static class MetodoGeral
         // 1ª ordem: mesmos apoios e materiais, sem P-Δ e sem deformada inicial
         var mPrim = CopiaSemU0(m);
         var prim = Resolver(mPrim, sec, false, e.L);
-        var seg = Resolver(m, sec, true, e.L);
+        var seg = Resolver(m, sec, true, e.L, e.DesistirCedo);
         r.Iteracoes = seg.Iter;
         r.FatorCarga = seg.Lam;
         if (seg.Falha != null)

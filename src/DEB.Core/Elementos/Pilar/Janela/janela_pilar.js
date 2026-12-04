@@ -68,7 +68,7 @@
   let tToast = 0;
   function toast(t, ruim) {
     const e = $('toast'); e.textContent = t; e.className = 'on' + (ruim ? ' ruim' : '');
-    clearTimeout(tToast); tToast = setTimeout(() => { e.className = ''; }, ruim ? 6000 : 3500);
+    clearTimeout(tToast); tToast = setTimeout(() => { e.className = ''; }, Math.max(ruim ? 6000 : 3500, String(t).length * 55));
   }
 
   // ================================================================== lista
@@ -153,13 +153,14 @@
         `<td class="x" data-delc="${i}" title="Tirar a carga">✕</td></tr>`).join('') + `</table><button class="tb mais" id="btMaisCarga">＋ carga</button>` +
       `<div class="nota">Valores característicos: N e H em ${uF()}, excentricidades ex/ey em cm (a reação da viga no consolo vira N·e). O vento é dado no sentido +; a janela combina também o sentido −. Peso próprio entra sozinho.</div>`;
     const ab = (t, a) => abertos[t] ?? a;
-    f.innerHTML = GRUPOS.map(g => grupo(p, g)).join('') +
+    f.innerHTML = GRUPOS.map(g => g[0] === 'Armadura' ? grupo(p, g, `<button class="tb mais" id="btSugerir" title="A armadura mais leve que atende: bitola, barras por face e estribos (método geral conferido no fim)">Sugerir armadura pelo cálculo</button>`) : grupo(p, g)).join('') +
       `<details data-g="Níveis"${ab('Níveis', true) ? ' open' : ''}><summary>Níveis e travamentos <small>por direção</small></summary>${niv}</details>` +
       `<details data-g="Cargas"${ab('Cargas', true) ? ' open' : ''}><summary>Cargas <small>características, por nível</small></summary>${car}</details>` +
       grupo(p, GRUPO_ANALISE, `<div class="nota">2ª ordem local pelo método geral (NBR 6118 15.8.3.2) em todas as combinações: relação momento-curvatura da seção armada (1,10·fcd e fyd), P-Δ, imperfeição local θ1 por trecho, fluência por 15.8.4 quando λ &gt; 90. Resistência verificada com 0,85·fcd.</div>`);
     for (const d of f.querySelectorAll('details')) d.addEventListener('toggle', () => { abertos[d.dataset.g] = d.open; });
     for (const el of f.querySelectorAll('input,select')) el.addEventListener('change', () => mudou(el));
     $('btMaisNivel').onclick = () => { const z = Math.max(p.embutimento + 10, ...p.niveis.map(n => n.cota)); p.niveis.push({ nome: 'nível', cota: Math.min(p.comprimento, z === p.embutimento + 10 ? p.comprimento : z), travX: 'Livre', travY: 'Livre', kx: 0, ky: 0 }); desenharForm(); alterado(); };
+    $('btSugerir').onclick = sugerir;
     $('btMaisCarga').onclick = () => { p.cargas.push({ nome: '', cota: p.comprimento, caso: 'G', n: 0, ex: 0, ey: 0, hx: 0, hy: 0 }); desenharForm(); alterado(); };
     for (const el of f.querySelectorAll('[data-deln]')) el.onclick = () => { p.niveis.splice(+el.dataset.deln, 1); desenharForm(); alterado(); };
     for (const el of f.querySelectorAll('[data-delc]')) el.onclick = () => { p.cargas.splice(+el.dataset.delc, 1); desenharForm(); alterado(); };
@@ -208,6 +209,27 @@
     }
     if (atual() && atual().id === id) { if (est.secSel < 0) est.secSel = 0; mostrar(); }
     desenharLista();
+  }
+
+  // armadura sugerida pelo cálculo: o núcleo devolve o pilar com φℓ, barras por face, φt e s novos e o cálculo dele
+  async function sugerir() {
+    const p = atual(); if (!p) return;
+    const antes = `${p.phiL}|${p.nx}|${p.ny}|${p.phiT}|${p.st}`, texto = `antes: φ${fmtS(p.phiL, 1)}, ${p.nx} × ${p.ny} por face, estribos φ${fmtS(p.phiT, 1)} c/${fmtS(p.st)}`;
+    $('ocupado').classList.add('on'); const b = $('btSugerir'); if (b) b.disabled = true;
+    try {
+      const r = await pedir('sugerir', { pilar: JSON.parse(JSON.stringify(p)) });
+      if (!r.pilar) { toast(r.mensagem, true); return; }
+      if (atual() !== p) return;
+      for (const k of ['phiL', 'nx', 'ny', 'phiT', 'st']) p[k] = r.pilar[k];
+      est.res[p.id] = r.resultado; const s = r.resultado.situacao;
+      est.sit[p.id] = s === 'OK' ? 'ok' : s === 'NÃO ATENDE' ? 'nao' : 'conf';
+      desenharForm(); desenharLista(); mostrar();
+      if (`${p.phiL}|${p.nx}|${p.ny}|${p.phiT}|${p.st}` !== antes) {
+        clearTimeout(tGuardar); tGuardar = setTimeout(() => pedir('guardar', { pilares: est.pilares }).catch(() => { }), 300);
+        toast(`${r.mensagem} (${texto})`);
+      } else toast(r.mensagem + ' É a armadura que já está.');
+    } catch (e) { toast(e.message, true); }
+    finally { $('ocupado').classList.remove('on'); if ($('btSugerir')) $('btSugerir').disabled = false; }
   }
 
   // ================================================================== cabeçalho e seleção de combinação

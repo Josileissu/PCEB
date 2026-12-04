@@ -65,12 +65,12 @@ Remove-Item Env:ARM_ATUALIZAR_REFERENCIAS
   `DadosPilarJanela` + `ContratoJanelaPilar`, `CalculoJanelaPilar` (combinações, método geral por combinação, seções críticas,
   verificações), `ServicoJanelaPilar` + `RespostaJanelaPilar`, `PaginaJanelaPilar`, `ExemplosJanelaPilar`); motor em
   `src/DEB.Core/Elementos/Pilar/Calculo/MetodoGeral.cs`.
-- Mensagens: `inicio` (hospedeiro, pilares, padrão), `padrao`, `calcular` (`pilar` → `resultado`: resumo, barras, x, combinacoes com
+- Mensagens: `inicio` (hospedeiro, pilares, padrão), `padrao`, `sugerir` (`pilar` → `pilar` com a armadura sugerida, `resultado`, `mensagem`), `calcular` (`pilar` → `resultado`: resumo, barras, x, combinacoes com
   as séries n/mx/my/mx1/my1/vx/vy/dx/dy/aprov e as reações, secoes com a curva de interação, verificacoes, avisos), `guardar`
   (`pilares`), `exportar` (`nome`, `formato`, `conteudo`), `aplicar`, `salvarProjeto` (`pilares`), `abrirProjeto`. Unidades no JSON:
   kN, kN·cm, cm.
 - Testes: `dotnet test tests\DEB.Core.Tests -c Release --filter "FullyQualifiedName~JanelaPilar|FullyQualifiedName~MetodoGeral"`.
   Demonstração: `$env:ARM_DEMO_PILAR = "<arquivo.html>"` com o mesmo filtro; parâmetros da página `?pilar=1&modo=3d&aba=verif&comb=2&vista=xz`.
 - Autoteste no AutoCAD (instância nova): `$env:ARM_JANELA_CAPTURA = "<pasta>"`,
-  `$env:ARM_JANELA_PILAR_ACOES = "cap=inicio;folha;cap=folha;aba=verif;cap=verif;pilar=2;3d;cap=3d;fim"` e
+  `$env:ARM_JANELA_PILAR_ACOES = "cap=inicio;sugerir;cap=sugerida;folha;cap=folha;aba=verif;cap=verif;pilar=2;3d;cap=3d;fim"` e
   `src/DEB.Cad/tools/autoteste_autocad.ps1 -Comando ARMTESTEJANELAPILAR -SemBuild -Saida <pasta>` (relatório no `autoteste.txt`).

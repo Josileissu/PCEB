@@ -97,6 +97,47 @@ public class JanelaPilarTests
     }
 
     [Fact]
+    public void SugestaoDeArmaduraAtendeEMaisLeveQueAUsual()
+    {
+        foreach (var p in ExemplosJanelaPilar.Pilares())
+        {
+            // parte de uma armadura fraca (cantos φ10) e de uma pesada: as duas buscas chegam numa armadura que atende
+            foreach (var (phi, n) in new[] { (10.0, 2), (25.0, 5) })
+            {
+                var d = p.Copia(); d.PhiL = phi; d.Nx = n; d.Ny = n;
+                var s = SugestaoArmaduraPilar.Sugerir(d);
+                _saida.WriteLine($"{p.Nome} de φ{phi} {n}×{n}: {s.Mensagem} [{s.CalculosCompletos} cálculos, {s.Milissegundos} ms]");
+                foreach (var x in s.Tentativas) _saida.WriteLine("    " + x);
+                Assert.NotNull(s.Dados);
+                Assert.DoesNotContain(s.Calculo.Verificacoes, v => v.Situacao == "nao" &&
+                    (v.Grupo == "Flexo-compressão oblíqua" || v.Grupo == "Armadura longitudinal" || v.Grupo == "Estribos"));
+                Assert.All(s.Calculo.Elu, e => Assert.True(e.R.Convergiu));
+                Assert.True(s.Milissegundos < 60000);
+            }
+            // seção quadrada: arranjo simétrico entre os de mesmo As
+            var q = SugestaoArmaduraPilar.Candidatos(new DadosPilarJanela { B = 50, H = 50 }, 0).First(k => 2 * k.Nx + 2 * (k.Ny - 2) == 20 && k.Phi == 10);
+            Assert.Equal(q.Nx, q.Ny);
+            // a sugestão não é mais pesada que a armadura do exemplo, que atende
+            var c = CalculoJanelaPilar.Rodar(p);
+            var s2 = SugestaoArmaduraPilar.Sugerir(p, c);
+            Assert.True(s2.Dados.Secao().As <= p.Secao().As + 1e-6, $"{s2.Dados.Secao().As} > {p.Secao().As}");
+        }
+    }
+
+    [Fact]
+    public void EstribosDaSugestaoSeguemA18_4_3()
+    {
+        var d = ExemplosJanelaPilar.Pilares()[0].Copia(); d.PhiL = 25;
+        var c = CalculoJanelaPilar.Rodar(ExemplosJanelaPilar.Pilares()[0]);
+        Assert.True(SugestaoArmaduraPilar.Estribos(d, c));
+        Assert.True(d.PhiT >= 25 / 4.0);
+        Assert.True(d.St <= Math.Min(20, 12 * 2.5) + 1e-9);
+        Assert.Equal(6.3, SugestaoArmaduraPilar.BitolaEstribo(25));
+        Assert.Equal(8, SugestaoArmaduraPilar.BitolaEstribo(32));
+        Assert.Equal(6.3, SugestaoArmaduraPilar.BitolaEstribo(20));
+    }
+
+    [Fact]
     public void ContratoIdaEVolta()
     {
         var p = ExemplosJanelaPilar.Pavimentos();

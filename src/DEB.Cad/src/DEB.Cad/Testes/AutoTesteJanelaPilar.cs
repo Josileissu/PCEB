@@ -62,6 +62,9 @@ public sealed class AutoTesteJanelaPilar
         }
         catch (Exception ex) { Checar(false, "Colocar no CAD: " + ex.Message); }
         Checar(host.PodeAplicar, "botão COLOCAR NO CAD habilitado");
+        // armadura sugerida pelo cálculo, pelo serviço (o mesmo caminho do botão)
+        var sg = DEB.Core.Persistencia.Json.Ler(srv.Receber("{\"id\":2,\"pedido\":\"sugerir\",\"pilar\":" + ContratoJanelaPilar.ParaJson(lidos[1]) + "}"));
+        Checar(sg["ok"]?.Booleano == true && sg["pilar"] != null && sg["resultado"] != null, "sugerir armadura do P2: " + (sg["mensagem"]?.Texto ?? sg["erro"]?.Texto));
         Gravar("antes da janela");
         try { DEB.Cad.Janela.JanelaPilar.Abrir(); Checar(true, "janela aberta"); }
         catch (Exception ex) { Checar(false, "janela: " + ex.Message); }

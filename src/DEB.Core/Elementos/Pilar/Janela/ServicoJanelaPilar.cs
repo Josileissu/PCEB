@@ -27,7 +27,7 @@ public interface IHospedeiroJanelaPilar
 
 /// <summary>
 /// O serviço da janela do pilar (D75): recebe as mensagens JSON da página e responde. Formato igual ao da viga: pedido
-/// {"id", "pedido", ...}; resposta {"id", "pedido", "ok", "erro"?, ...}. Pedidos: inicio, padrao, calcular, guardar, exportar,
+/// {"id", "pedido", ...}; resposta {"id", "pedido", "ok", "erro"?, ...}. Pedidos: inicio, padrao, calcular, sugerir, guardar, exportar,
 /// aplicar, salvarProjeto, abrirProjeto.
 /// </summary>
 public sealed class ServicoJanelaPilar
@@ -75,6 +75,20 @@ public sealed class ServicoJanelaPilar
                 {
                     var c = Calcular(m["pilar"]);
                     resp.Definir("resultado", RespostaJanelaPilar.Montar(c));
+                    break;
+                }
+                case "sugerir":
+                {
+                    // armadura sugerida pelo cálculo (etapa 3): parte do cálculo atual (cache) e devolve o pilar com a armadura nova
+                    var c0 = Calcular(m["pilar"]);
+                    var s = SugestaoArmaduraPilar.Sugerir(c0.Dados, c0);
+                    resp.Definir("mensagem", s.Mensagem).Definir("calculos", s.CalculosCompletos).Definir("ms", s.Milissegundos);
+                    if (s.Dados != null)
+                    {
+                        var pj = ContratoJanelaPilar.ParaJson(s.Dados);
+                        _ultimos[s.Dados.Id ?? s.Dados.Nome ?? ""] = (pj.ToString(), s.Calculo);
+                        resp.Definir("pilar", pj).Definir("resultado", RespostaJanelaPilar.Montar(s.Calculo));
+                    }
                     break;
                 }
                 case "guardar":

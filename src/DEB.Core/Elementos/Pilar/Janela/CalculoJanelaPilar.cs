@@ -89,12 +89,17 @@ public sealed class CalculoJanelaPilar
     public int NaoAtendidas => Verificacoes.Count(v => v.Situacao == "nao");
     public string Situacao => NaoAtendidas > 0 ? "NÃO ATENDE" : Verificacoes.Any(v => v.Situacao == "conf") ? "ATENÇÃO" : "OK";
 
-    public static CalculoJanelaPilar Rodar(DadosPilarJanela dados)
+    /// <summary>Busca de armadura: as combinações sem equilíbrio desistem cedo (<see cref="EntradaMetodoGeral.DesistirCedo"/>).</summary>
+    public bool DesistirCedo { get; private set; }
+
+    public static CalculoJanelaPilar Rodar(DadosPilarJanela dados) => Rodar(dados, false);
+
+    public static CalculoJanelaPilar Rodar(DadosPilarJanela dados, bool desistirCedo)
     {
         var sw = Stopwatch.StartNew();
         var erros = dados.Validar();
         if (erros.Count > 0) throw new ArgumentException(string.Join(" ", erros));
-        var c = new CalculoJanelaPilar { Dados = dados.Copia() };
+        var c = new CalculoJanelaPilar { Dados = dados.Copia(), DesistirCedo = desistirCedo };
         c.Calcular();
         c.Milissegundos = sw.ElapsedMilliseconds;
         return c;
@@ -158,7 +163,7 @@ public sealed class CalculoJanelaPilar
         var e = new EntradaMetodoGeral
         {
             Secao = sec, L = d.LAnalise, Vinculacao = Vinculacao.Personalizada, Segmentos = Segmentos, Faixas = Faixas, AlfaE = d.AlfaE,
-            UsarGamaF3 = !k.Els && d.UsarGamaF3, VerificarResistencia = !k.Els,
+            UsarGamaF3 = !k.Els && d.UsarGamaF3, VerificarResistencia = !k.Els, DesistirCedo = DesistirCedo,
         };
         Vinculo Giro = d.Base == BasePilar.Engaste ? Vinculo.Fixo : d.Base == BasePilar.Rotula ? Vinculo.Livre : Vinculo.Mola;
         e.Apoios.Add(new ApoioPilar { X = 0, Nome = "base", GiroMy = Giro, GiroMz = Giro, KGiroMy = d.KBase, KGiroMz = d.KBase });
