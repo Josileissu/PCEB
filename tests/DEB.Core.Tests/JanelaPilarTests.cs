@@ -1,0 +1,91 @@
+using System;
+using System.Diagnostics;
+using System.Linq;
+using DEB.Core.Elementos.Pilar.Calculo;
+using DEB.Core.Elementos.Pilar.Janela;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace DEB.Core.Tests;
+
+public class JanelaPilarTests
+{
+    private readonly ITestOutputHelper _saida;
+    public JanelaPilarTests(ITestOutputHelper saida) { _saida = saida; }
+
+    [Fact]
+    public void ExemplosCalculamEmTempoDeJanela()
+    {
+        foreach (var p in ExemplosJanelaPilar.Pilares())
+        {
+            var sw = Stopwatch.StartNew();
+            var c = CalculoJanelaPilar.Rodar(p);
+            _saida.WriteLine($"{p.Nome}: {c.Elu.Count} ELU + {c.Els.Count} ELS em {sw.ElapsedMilliseconds} ms; λ {c.LambdaX:0}/{c.LambdaY:0}; θ1 1/{1 / c.Theta1:0}; " +
+                             $"fluência {c.ComFluencia}; {c.Situacao}");
+            foreach (var e in c.Elu) _saida.WriteLine($"  {e.Comb.Nome}: {(e.R.Convergiu ? "ok" : e.R.Falha)} aprov {e.R.AproveitamentoMax:0.00} topo δx {e.R.Topo?.V * 10:0.0} δy {e.R.Topo?.W * 10:0.0} mm");
+            foreach (var v in c.Verificacoes) _saida.WriteLine($"  [{v.Situacao}] {v.Grupo} · {v.Item}: {v.Valor} × {v.Limite} {v.Solicitacao}");
+            foreach (var s in c.SecoesCriticas) _saida.WriteLine($"  seção {s.Nome} {s.Cota:0}: Nd {s.Nd:0} Mx {s.Mx:0} My {s.My:0} aprov {s.Aproveitamento:0.00} ({s.Comb})");
+            Assert.True(c.Elu.Count >= 2);
+            Assert.NotEmpty(c.SecoesCriticas);
+            Assert.True(sw.ElapsedMilliseconds < 20000);
+        }
+    }
+
+    [Fact]
+    public void ConvencaoDaJanelaXEhBDaSecao()
+    {
+        // só vento em x num pilar em balanço: desloca em x (δx = V), momento no plano xz (Mz da seção), nada em y
+        var d = new DadosPilarJanela { B = 40, H = 60, Comprimento = 700, Embutimento = 100, Fi = 0 };
+        d.Cargas.Add(new CargaPilarJanela { Cota = 700, Caso = CasoCargaPilar.G, N = 300 });
+        d.Cargas.Add(new CargaPilarJanela { Cota = 700, Caso = CasoCargaPilar.VentoX, Hx = 10 });
+        var c = CalculoJanelaPilar.Rodar(d);
+        var e = c.Elu.First(k => k.Comb.FVx > 0 && k.Comb.FG == 1.0);
+        Assert.True(e.R.Convergiu, e.R.Falha);
+        Assert.True(e.R.Topo.V > 0.1);
+        Assert.True(Math.Abs(e.R.Base.MzTot) > 1.4 * 10 * 600);
+        Assert.True(Math.Abs(e.R.Topo.W) < 1e-6);
+        // λ em x usa a inércia na direção de b (40): λx = 2·600·√12/40
+        Assert.InRange(c.LambdaX / (2 * 600 * Math.Sqrt(12) / 40), 0.98, 1.02);
+        Assert.InRange(c.LambdaY / (2 * 600 * Math.Sqrt(12) / 60), 0.98, 1.02);
+    }
+
+    [Fact]
+    public void ServicoCalculaEDemonstracaoMontaAPagina()
+    {
+        var srv = new ServicoJanelaPilar(new HospedeiroDemonstracaoPilar(ExemplosJanelaPilar.Pilares()));
+        var ini = DEB.Core.Persistencia.Json.Ler(srv.Receber("{\"id\":1,\"pedido\":\"inicio\"}"));
+        Assert.True(ini["ok"].Booleano);
+        Assert.Equal(2, ini["pilares"].Quantidade);
+        var ruim = DEB.Core.Persistencia.Json.Ler(srv.Receber("{\"id\":2,\"pedido\":\"calcular\",\"pilar\":{\"b\":5}}"));
+        Assert.False(ruim["ok"].Booleano);
+        Assert.Contains("10 cm", ruim["erro"].Texto);
+        string html = PaginaJanelaPilar.Demonstracao();
+        Assert.Contains("window.PCEB_DEMO", html);
+        Assert.DoesNotContain("/*__UI__*/", html);
+        string saida = Environment.GetEnvironmentVariable("ARM_DEMO_PILAR");
+        if (!string.IsNullOrEmpty(saida)) System.IO.File.WriteAllText(saida, html, new System.Text.UTF8Encoding(false));
+    }
+
+    [Fact]
+    public void ContratoIdaEVolta()
+    {
+        var p = ExemplosJanelaPilar.Pavimentos();
+        var j = ContratoJanelaPilar.ParaJson(p).ToString();
+        var q = ContratoJanelaPilar.DeJson(DEB.Core.Persistencia.Json.Ler(j));
+        Assert.Equal(j, ContratoJanelaPilar.ParaJson(q).ToString());
+        Assert.Equal(TravamentoPilar.Mola, q.Niveis[0].TravX);
+        Assert.Equal(30, q.Niveis[0].KX);
+    }
+
+    [Fact]
+    public void TravamentoFixoRecebeOVento()
+    {
+        var d = ExemplosJanelaPilar.Pavimentos();
+        var c = CalculoJanelaPilar.Rodar(d);
+        var e = c.Elu.First(k => k.Comb.FVx > 0 && k.Comb.FG == 1.0);
+        Assert.True(e.R.Convergiu, e.R.Falha);
+        // as reações horizontais em x equilibram o vento (1,4·12) e o efeito da imperfeição
+        double soma = e.R.Reacoes.Sum(r => r.Ry);
+        Assert.True(Math.Abs(soma + 1.4 * 12) < 0.05 * 1.4 * 12 + 2, $"Σ Ry = {soma:0.00}");
+    }
+}

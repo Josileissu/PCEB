@@ -28,6 +28,9 @@
     <EmbeddedResource Include="Elementos\Viga\PreMoldada\Janela\TelaJanelaViga.html" LogicalName="DEB.Core.JanelaViga.html" />
     <EmbeddedResource Include="Elementos\Viga\PreMoldada\Janela\janela_viga.js" LogicalName="DEB.Core.JanelaViga.js" />
     <EmbeddedResource Include="Elementos\Viga\PreMoldada\Janela\janela_viga_3d.js" LogicalName="DEB.Core.JanelaViga3D.js" />
+    <EmbeddedResource Include="Elementos\Pilar\Janela\TelaJanelaPilar.html" LogicalName="DEB.Core.JanelaPilar.html" />
+    <EmbeddedResource Include="Elementos\Pilar\Janela\janela_pilar.js" LogicalName="DEB.Core.JanelaPilar.js" />
+    <EmbeddedResource Include="Elementos\Pilar\Janela\janela_pilar_3d.js" LogicalName="DEB.Core.JanelaPilar3D.js" />
   </ItemGroup>
 
 </Project>

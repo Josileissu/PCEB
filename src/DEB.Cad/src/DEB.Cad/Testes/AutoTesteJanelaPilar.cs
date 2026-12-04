@@ -1,0 +1,79 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using DEB.Cad.Infra;
+using DEB.Core.Elementos.Pilar.Janela;
+
+[assembly: Rt.CommandClass(typeof(DEB.Cad.Testes.AutoTesteJanelaPilar))]
+
+namespace DEB.Cad.Testes;
+
+/// <summary>
+/// Autoteste da janela de análise de pilar (D75), numa instância NOVA do CAD: o hospedeiro guarda e relê a lista de pilares no desenho
+/// (dicionário PCEB_JANELA_PILAR), o serviço calcula os exemplos e a janela WebView2 abre — as capturas ficam com
+/// ARM_JANELA_PILAR_ACOES (ex.: cap=inicio;pilar=2;cap=p2;3d;cap=3d;fim). Relatório: %AppData%\PCEB\DEB.Cad\logs\autoteste.txt.
+/// </summary>
+public sealed class AutoTesteJanelaPilar
+{
+    private static readonly StringBuilder Rel = new StringBuilder();
+    private static int _ok, _falhas;
+
+    private static void Checar(bool cond, string descricao)
+    {
+        if (cond) _ok++; else _falhas++;
+        Rel.AppendLine((cond ? "[OK]    " : "[FALHA] ") + descricao);
+    }
+
+    private static void Gravar(string fase)
+    {
+        Directory.CreateDirectory(Log.PastaLogs);
+        File.WriteAllText(Path.Combine(Log.PastaLogs, "autoteste.txt"),
+            $"Autoteste da janela de pilar {DateTime.Now:yyyy-MM-dd HH:mm:ss} ({fase}) — {_ok} ok, {_falhas} falha(s)\r\n" + Rel, Encoding.UTF8);
+    }
+
+    [Rt.CommandMethod("ARMTESTEJANELAPILAR")]
+    public void Janela() => Comandos.Executar("ARMTESTEJANELAPILAR", (doc, ed, db, cfg) =>
+    {
+        if (AppDomain.CurrentDomain.GetData("PCEB.ARMTESTEJANELAPILAR") != null) return;
+        AppDomain.CurrentDomain.SetData("PCEB.ARMTESTEJANELAPILAR", true);
+        Rel.Clear(); _ok = _falhas = 0;
+        var host = new HospedeiroCadPilar(null);
+        var av = new List<string>();
+        Checar(host.Listar(av).Count == 0, "desenho novo sem pilares guardados");
+        string msg = host.Guardar(ExemplosJanelaPilar.Pilares());
+        Checar(msg == null, "guardar a lista no desenho" + (msg == null ? "" : ": " + msg));
+        var lidos = host.Listar(av);
+        Checar(lidos.Count == 2 && lidos[0].Nome == "P1" && lidos[1].Niveis.Count == 2 && lidos[1].Niveis[0].KX == 30,
+            $"lista relida do desenho: {string.Join(", ", lidos.Select(p => p.Nome))}");
+        var srv = new ServicoJanelaPilar(host);
+        var r = DEB.Core.Persistencia.Json.Ler(srv.Receber("{\"id\":1,\"pedido\":\"inicio\"}"));
+        Checar(r["ok"]?.Booleano == true && r["pilares"].Quantidade == 2, "serviço: início com os 2 pilares do desenho");
+        var c = CalculoJanelaPilar.Rodar(lidos[0]);
+        Checar(c.Elu.Count > 0 && c.Elu.All(e => e.R.Convergiu), $"cálculo do P1 no CAD: {c.Elu.Count} ELU em equilíbrio, {c.Milissegundos} ms, {c.Situacao}");
+        Gravar("antes da janela");
+        try { DEB.Cad.Janela.JanelaPilar.Abrir(); Checar(true, "janela aberta"); }
+        catch (Exception ex) { Checar(false, "janela: " + ex.Message); }
+        Gravar("janela aberta");
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ARM_JANELA_PILAR_ACOES")))
+            doc.SendStringToExecute("_ARMTESTEJANELAPILARFIM ", true, false, true);
+    }, suspender: false);
+
+    [Rt.CommandMethod("ARMTESTEJANELAPILARFIM")]
+    public void Fim() => Comandos.Executar("ARMTESTEJANELAPILARFIM", (doc, ed, db, cfg) =>
+    {
+        if (AppDomain.CurrentDomain.GetData("PCEB.ARMTESTEJANELAPILARFIM") != null) return;
+        AppDomain.CurrentDomain.SetData("PCEB.ARMTESTEJANELAPILARFIM", true);
+        string pasta = Environment.GetEnvironmentVariable("ARM_JANELA_CAPTURA") ?? Log.PastaLogs;
+        string acoes = Environment.GetEnvironmentVariable("ARM_JANELA_PILAR_ACOES") ?? "";
+        foreach (var passo in acoes.Split(';').Select(p => p.Trim()).Where(p => p.StartsWith("cap=", StringComparison.Ordinal)))
+        {
+            string arq = Path.Combine(pasta, "janela_pilar_" + passo.Substring(4) + ".png");
+            Checar(File.Exists(arq) && new FileInfo(arq).Length > 20000, "captura da janela: " + Path.GetFileName(arq));
+        }
+        Gravar("fim");
+        Log.Info($"autoteste: ARMTESTEJANELAPILAR fim ({_ok} ok, {_falhas} falha(s))");
+        doc.SendStringToExecute("ARMTESTEFIM\n", true, false, true);
+    }, suspender: false);
+}

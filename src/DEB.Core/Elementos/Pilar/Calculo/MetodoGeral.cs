@@ -75,6 +75,8 @@ public sealed class EntradaMetodoGeral
     public double QzDistribuida { get; set; }
     /// <summary>Número de elementos da barra.</summary>
     public int Segmentos { get; set; } = 60;
+    /// <summary>Faixas da seção em fibras na deformabilidade (50 = referência; menos faixas, mais rápido).</summary>
+    public int Faixas { get; set; } = 50;
     /// <summary>
     /// θ1 (rad) da imperfeição local em cada direção (NBR 6118 11.3.3.4.2): no trecho em balanço acima do último travamento,
     /// desaprumo θ1·(x − x0); em cada trecho entre travamentos, falta de retilineidade senoidal com flecha θ1·ℓ/2 no meio.
@@ -206,9 +208,9 @@ public static class MetodoGeral
     {
         public readonly FlexoCompressaoObliqua.Fibras F;
         public readonly double EpsCu;
-        public SecaoDeformavel(SecaoArmada s, double fatorPico = 1.10)
+        public SecaoDeformavel(SecaoArmada s, double fatorPico = 1.10, int faixas = 50)
         {
-            F = FlexoCompressaoObliqua.Montar(s, 50, fatorPico);
+            F = FlexoCompressaoObliqua.Montar(s, Math.Max(8, faixas), fatorPico);
             double fck = s.FckMPa;
             EpsCu = fck <= 50 ? 0.0035 : (2.6 + 35 * Math.Pow((90 - fck) / 100, 4)) / 1000;
         }
@@ -647,7 +649,7 @@ public static class MetodoGeral
         if (e.L <= 0) throw new ArgumentException("Comprimento do pilar deve ser positivo.");
         double gf3 = e.UsarGamaF3 ? e.GamaF3 : 1.0;
         var r = new ResultadoMetodoGeral();
-        var sec = new SecaoDeformavel(e.Secao, 1.10);
+        var sec = new SecaoDeformavel(e.Secao, 1.10, e.Faixas);
         var (ac, iy, iz) = sec.Bruto();
         var apoios = e.ApoiosEfetivos();
         var cargas = e.Cargas.Where(c => c.X >= -1e-9 && c.X <= e.L + 1e-6)

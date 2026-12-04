@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using DEB.Core.Persistencia;
+
+namespace DEB.Core.Elementos.Pilar.Janela;
+
+/// <summary>Tipo de uso do pilar: muda o limite do deslocamento do topo (D75, 2ª rodada, item 4).</summary>
+public enum TipologiaPilar { Galpao, Edificio }
+
+/// <summary>Caso de carga de uma linha da tabela de cargas.</summary>
+public enum CasoCargaPilar { G, Q, VentoX, VentoY }
+
+/// <summary>Travamento lateral numa direção, num nível: solto, preso ou por mola (kN/cm).</summary>
+public enum TravamentoPilar { Livre, Fixo, Mola }
+
+/// <summary>Ligação da base no topo do cálice/fundação.</summary>
+public enum BasePilar { Engaste, Rotula, Mola }
+
+/// <summary>
+/// Nível do pilar (piso, viga, cobertura) com o travamento em cada direção. Cota a partir do pé do pilar (cm), como no desenho;
+/// x é a direção da largura b e y a da altura h da seção.
+/// </summary>
+public sealed class NivelPilar
+{
+    public string Nome { get; set; } = "";
+    public double Cota { get; set; }
+    public TravamentoPilar TravX { get; set; } = TravamentoPilar.Livre;
+    public TravamentoPilar TravY { get; set; } = TravamentoPilar.Livre;
+    /// <summary>Rigidez da mola (kN/cm) em cada direção, quando o travamento é por mola.</summary>
+    public double KX { get; set; }
+    public double KY { get; set; }
+}
+
+/// <summary>
+/// Carga característica num ponto do pilar (kN, cm): força vertical N (compressão +) com excentricidades ex, ey (o momento N·e de
+/// uma viga apoiada no consolo) e forças horizontais Hx, Hy. No vento, as forças são as do sentido +; a janela gera também o sentido −.
+/// </summary>
+public sealed class CargaPilarJanela
+{
+    public double Cota { get; set; }
+    public CasoCargaPilar Caso { get; set; }
+    public double N { get; set; }
+    public double Ex { get; set; }
+    public double Ey { get; set; }
+    public double Hx { get; set; }
+    public double Hy { get; set; }
+    public string Nome { get; set; } = "";
+}
+
+/// <summary>
+/// Os dados de um pilar na janela de análise (D75): o mesmo conjunto que o CAD/Revit lê e que o projeto da janela grava.
+/// Unidades internas: cm, kN, MPa. Seção retangular b (em x) × h (em y), armadura simétrica: nx barras em cada face paralela a x
+/// (contando os cantos) e ny em cada face paralela a y.
+/// </summary>
+public sealed class DadosPilarJanela
+{
+    public string Id { get; set; } = "";
+    public string Nome { get; set; } = "P1";
+    public int Quantidade { get; set; } = 1;
+    public TipologiaPilar Tipologia { get; set; } = TipologiaPilar.Galpao;
+    // geometria
+    public double B { get; set; } = 40;
+    public double H { get; set; } = 40;
+    /// <summary>Comprimento total da peça (cm), do pé ao topo.</summary>
+    public double Comprimento { get; set; } = 1000;
+    /// <summary>Embutimento no cálice (cm): a análise começa no topo do cálice.</summary>
+    public double Embutimento { get; set; } = 80;
+    public BasePilar Base { get; set; } = BasePilar.Engaste;
+    /// <summary>Mola de giro da base (kN·cm/rad), nas duas direções, quando a base é semirrígida.</summary>
+    public double KBase { get; set; } = 1e7;
+    // materiais
+    public double Fck { get; set; } = 40;
+    public double Fyk { get; set; } = 500;
+    public double Cobrimento { get; set; } = 2.5;
+    public double GamaC { get; set; } = 1.4;
+    public double GamaS { get; set; } = 1.15;
+    /// <summary>αE do módulo (8.2.8): 1,0 granito/gnaisse.</summary>
+    public double AlfaE { get; set; } = 1.0;
+    // armadura
+    public double PhiL { get; set; } = 16;
+    public int Nx { get; set; } = 3;
+    public int Ny { get; set; } = 3;
+    public double PhiT { get; set; } = 6.3;
+    public double St { get; set; } = 15;
+    // análise
+    public double GamaG { get; set; } = 1.4;
+    public double GamaQ { get; set; } = 1.4;
+    public double Psi0Q { get; set; } = 0.7;
+    public double Psi2Q { get; set; } = 0.4;
+    public double Psi0V { get; set; } = 0.6;
+    public double Psi1V { get; set; } = 0.3;
+    /// <summary>Coeficiente de fluência φ (0 = sem fluência; a NBR exige para λ &gt; 90).</summary>
+    public double Fi { get; set; } = 2.0;
+    /// <summary>Imperfeição local θ1 (rad); 0 = pela norma, 1/(100√H) entre 1/300 e 1/200 com H em metros.</summary>
+    public double Theta1 { get; set; }
+    public bool UsarGamaF3 { get; set; }
+    public bool PesoProprio { get; set; } = true;
+    public double PesoEspecifico { get; set; } = 25;   // kN/m³
+    public List<NivelPilar> Niveis { get; } = new List<NivelPilar>();
+    public List<CargaPilarJanela> Cargas { get; } = new List<CargaPilarJanela>();
+
+    /// <summary>Altura analisada: do topo do cálice ao topo (cm).</summary>
+    public double LAnalise => Comprimento - Embutimento;
+
+    public DadosPilarJanela Copia() => ContratoJanelaPilar.DeJson(ContratoJanelaPilar.ParaJson(this));
+
+    /// <summary>Erros de entrada (lista vazia = ok).</summary>
+    public List<string> Validar()
+    {
+        var e = new List<string>();
+        if (B < 10 || H < 10) e.Add("Seção: b e h devem ter pelo menos 10 cm.");
+        if (Comprimento <= 0) e.Add("Comprimento deve ser positivo.");
+        if (Embutimento < 0 || Embutimento >= Comprimento) e.Add("Embutimento deve ficar entre 0 e o comprimento.");
+        if (Fck < 20 || Fck > 90) e.Add("fck entre 20 e 90 MPa.");
+        if (Fyk <= 0) e.Add("fyk deve ser positivo.");
+        if (Nx < 2 || Ny < 2) e.Add("Pelo menos 2 barras por face.");
+        if (PhiL <= 0 || PhiT <= 0 || St <= 0) e.Add("Bitolas e espaçamento devem ser positivos.");
+        if (2 * (Cobrimento + PhiT / 10) + PhiL / 10 >= Math.Min(B, H)) e.Add("Cobrimento e bitolas não cabem na seção.");
+        if (GamaC < 1 || GamaS < 1) e.Add("γc e γs devem ser ≥ 1.");
+        foreach (var c in Cargas)
+            if (c.Cota < Embutimento - 1e-6 || c.Cota > Comprimento + 1e-6) e.Add($"Carga \"{c.Nome}\" a {c.Cota:0.#} cm fora do trecho acima do cálice ({Embutimento:0.#} a {Comprimento:0.#}).");
+        foreach (var n in Niveis)
+            if (n.Cota <= Embutimento + 1e-6 || n.Cota > Comprimento + 1e-6) e.Add($"Nível \"{n.Nome}\" a {n.Cota:0.#} cm fora do trecho acima do cálice.");
+        return e;
+    }
+
+    /// <summary>Seção armada da janela (coordenadas da seção: y = x da janela, z = y da janela; origem no canto).</summary>
+    public Calculo.SecaoArmada Secao() => SecaoArmadaPilar.Retangular(this);
+}
+
+/// <summary>A seção armada montada dos dados, com a posição das barras.</summary>
+public static class SecaoArmadaPilar
+{
+    public static Calculo.SecaoArmada Retangular(DadosPilarJanela d, double gamaC = double.NaN, double gamaS = double.NaN)
+    {
+        var s = new Calculo.SecaoArmada
+        {
+            Concreto = Pecas.SecaoPoligonal.Retangulo(d.B, d.H), FckMPa = d.Fck, FykMPa = d.Fyk,
+            GamaC = double.IsNaN(gamaC) ? d.GamaC : gamaC, GamaS = double.IsNaN(gamaS) ? d.GamaS : gamaS,
+        };
+        foreach (var (y, z) in Barras(d)) s.Barras.Add((y, z, d.PhiL));
+        return s;
+    }
+
+    /// <summary>Centros das barras longitudinais (cm, origem no canto da seção): nx em cada face paralela a x, ny em cada face paralela a y.</summary>
+    public static List<(double Y, double Z)> Barras(DadosPilarJanela d)
+    {
+        double a = d.Cobrimento + d.PhiT / 10 + d.PhiL / 20;
+        double y0 = a, y1 = d.B - a, z0 = a, z1 = d.H - a;
+        var l = new List<(double, double)>();
+        for (int i = 0; i < d.Nx; i++) { double y = y0 + (y1 - y0) * i / (d.Nx - 1); l.Add((y, z0)); l.Add((y, z1)); }
+        for (int j = 1; j < d.Ny - 1; j++) { double z = z0 + (z1 - z0) * j / (d.Ny - 1); l.Add((y0, z)); l.Add((y1, z)); }
+        return l;
+    }
+
+    public static int NumeroBarras(DadosPilarJanela d) => 2 * d.Nx + 2 * (d.Ny - 2);
+}
+
+/// <summary>Contrato JSON dos dados do pilar (página ⇄ núcleo ⇄ projeto salvo). Campos ausentes ficam com o padrão.</summary>
+public static class ContratoJanelaPilar
+{
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+    public static ValorJson ParaJson(DadosPilarJanela d)
+    {
+        var o = ValorJson.NovoObjeto();
+        o.Definir("id", d.Id).Definir("nome", d.Nome).Definir("quantidade", d.Quantidade).Definir("tipologia", d.Tipologia.ToString())
+         .Definir("b", d.B).Definir("h", d.H).Definir("comprimento", d.Comprimento).Definir("embutimento", d.Embutimento)
+         .Definir("base", d.Base.ToString()).Definir("kBase", d.KBase)
+         .Definir("fck", d.Fck).Definir("fyk", d.Fyk).Definir("cobrimento", d.Cobrimento).Definir("gamaC", d.GamaC).Definir("gamaS", d.GamaS).Definir("alfaE", d.AlfaE)
+         .Definir("phiL", d.PhiL).Definir("nx", d.Nx).Definir("ny", d.Ny).Definir("phiT", d.PhiT).Definir("st", d.St)
+         .Definir("gamaG", d.GamaG).Definir("gamaQ", d.GamaQ).Definir("psi0Q", d.Psi0Q).Definir("psi2Q", d.Psi2Q).Definir("psi0V", d.Psi0V).Definir("psi1V", d.Psi1V)
+         .Definir("fi", d.Fi).Definir("theta1", d.Theta1).Definir("usarGamaF3", d.UsarGamaF3).Definir("pesoProprio", d.PesoProprio).Definir("pesoEspecifico", d.PesoEspecifico);
+        var nv = ValorJson.NovaLista();
+        foreach (var n in d.Niveis)
+            nv.Adicionar(ValorJson.NovoObjeto().Definir("nome", n.Nome).Definir("cota", n.Cota).Definir("travX", n.TravX.ToString()).Definir("travY", n.TravY.ToString())
+                .Definir("kx", n.KX).Definir("ky", n.KY));
+        o.Definir("niveis", nv);
+        var cs = ValorJson.NovaLista();
+        foreach (var c in d.Cargas)
+            cs.Adicionar(ValorJson.NovoObjeto().Definir("nome", c.Nome).Definir("cota", c.Cota).Definir("caso", c.Caso.ToString()).Definir("n", c.N)
+                .Definir("ex", c.Ex).Definir("ey", c.Ey).Definir("hx", c.Hx).Definir("hy", c.Hy));
+        o.Definir("cargas", cs);
+        return o;
+    }
+
+    public static DadosPilarJanela DeJson(ValorJson o)
+    {
+        var d = new DadosPilarJanela();
+        if (o == null || !o.EhObjeto) return d;
+        string T(string k, string p) => o[k] != null && o[k].Tipo == TipoJson.Texto ? o[k].Texto : p;
+        double N(ValorJson v, string k, double p) => v[k] == null ? p : v[k].Tipo == TipoJson.Numero ? v[k].Numero
+            : v[k].Tipo == TipoJson.Texto && double.TryParse(v[k].Texto.Replace(',', '.'), NumberStyles.Float, Inv, out var x) ? x : p;
+        bool B(string k, bool p) => o[k] != null && o[k].Tipo == TipoJson.Booleano ? o[k].Booleano : p;
+        E Enum<E>(ValorJson v, string k, E p) where E : struct => v[k] != null && v[k].Tipo == TipoJson.Texto && System.Enum.TryParse<E>(v[k].Texto, true, out var r) ? r : p;
+        d.Id = T("id", ""); d.Nome = T("nome", d.Nome); d.Quantidade = Math.Max(1, (int)Math.Round(N(o, "quantidade", 1)));
+        d.Tipologia = Enum(o, "tipologia", d.Tipologia);
+        d.B = N(o, "b", d.B); d.H = N(o, "h", d.H); d.Comprimento = N(o, "comprimento", d.Comprimento); d.Embutimento = N(o, "embutimento", d.Embutimento);
+        d.Base = Enum(o, "base", d.Base); d.KBase = N(o, "kBase", d.KBase);
+        d.Fck = N(o, "fck", d.Fck); d.Fyk = N(o, "fyk", d.Fyk); d.Cobrimento = N(o, "cobrimento", d.Cobrimento);
+        d.GamaC = N(o, "gamaC", d.GamaC); d.GamaS = N(o, "gamaS", d.GamaS); d.AlfaE = N(o, "alfaE", d.AlfaE);
+        d.PhiL = N(o, "phiL", d.PhiL); d.Nx = (int)Math.Round(N(o, "nx", d.Nx)); d.Ny = (int)Math.Round(N(o, "ny", d.Ny));
+        d.PhiT = N(o, "phiT", d.PhiT); d.St = N(o, "st", d.St);
+        d.GamaG = N(o, "gamaG", d.GamaG); d.GamaQ = N(o, "gamaQ", d.GamaQ); d.Psi0Q = N(o, "psi0Q", d.Psi0Q); d.Psi2Q = N(o, "psi2Q", d.Psi2Q);
+        d.Psi0V = N(o, "psi0V", d.Psi0V); d.Psi1V = N(o, "psi1V", d.Psi1V);
+        d.Fi = N(o, "fi", d.Fi); d.Theta1 = N(o, "theta1", d.Theta1); d.UsarGamaF3 = B("usarGamaF3", d.UsarGamaF3);
+        d.PesoProprio = B("pesoProprio", d.PesoProprio); d.PesoEspecifico = N(o, "pesoEspecifico", d.PesoEspecifico);
+        if (o["niveis"] != null && o["niveis"].EhLista)
+            foreach (var v in o["niveis"].Itens)
+                d.Niveis.Add(new NivelPilar
+                {
+                    Nome = v["nome"]?.Texto ?? "", Cota = N(v, "cota", 0), TravX = Enum(v, "travX", TravamentoPilar.Livre), TravY = Enum(v, "travY", TravamentoPilar.Livre),
+                    KX = N(v, "kx", 0), KY = N(v, "ky", 0),
+                });
+        if (o["cargas"] != null && o["cargas"].EhLista)
+            foreach (var v in o["cargas"].Itens)
+                d.Cargas.Add(new CargaPilarJanela
+                {
+                    Nome = v["nome"]?.Texto ?? "", Cota = N(v, "cota", 0), Caso = Enum(v, "caso", CasoCargaPilar.G), N = N(v, "n", 0),
+                    Ex = N(v, "ex", 0), Ey = N(v, "ey", 0), Hx = N(v, "hx", 0), Hy = N(v, "hy", 0),
+                });
+        return d;
+    }
+}

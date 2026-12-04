@@ -1,0 +1,246 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DEB.Core.Elementos.Pilar.Calculo;
+using DEB.Core.Persistencia;
+
+namespace DEB.Core.Elementos.Pilar.Janela;
+
+/// <summary>
+/// O que a janela do pilar pede ao programa hospedeiro (CAD, Revit ou a demonstração): os pilares guardados, a aplicação do resultado e
+/// os diálogos de arquivo. O hospedeiro só lê, chama o núcleo e escreve (D26).
+/// </summary>
+public interface IHospedeiroJanelaPilar
+{
+    string Nome { get; }
+    /// <summary>Os pilares que o hospedeiro tem (do desenho/modelo ou guardados com a janela).</summary>
+    List<DadosPilarJanela> Listar(List<string> avisos);
+    /// <summary>Guarda a lista da janela no hospedeiro (desenho/modelo); devolve a mensagem para a página ou null se não guarda.</summary>
+    string Guardar(List<DadosPilarJanela> pilares);
+    bool PodeAplicar { get; }
+    string RotuloAplicar { get; }
+    string MotivoSemAplicar { get; }
+    string Aplicar(DadosPilarJanela dados, CalculoJanelaPilar calculo);
+    string SalvarArquivo(string nomeSugerido, string extensao, string conteudo);
+    string AbrirArquivo(string extensao);
+}
+
+/// <summary>
+/// O serviço da janela do pilar (D75): recebe as mensagens JSON da página e responde. Formato igual ao da viga: pedido
+/// {"id", "pedido", ...}; resposta {"id", "pedido", "ok", "erro"?, ...}. Pedidos: inicio, padrao, calcular, guardar, exportar,
+/// aplicar, salvarProjeto, abrirProjeto.
+/// </summary>
+public sealed class ServicoJanelaPilar
+{
+    private readonly IHospedeiroJanelaPilar _h;
+    private readonly Dictionary<string, (string Json, CalculoJanelaPilar C)> _ultimos = new Dictionary<string, (string, CalculoJanelaPilar)>();
+
+    public ServicoJanelaPilar(IHospedeiroJanelaPilar hospedeiro) { _h = hospedeiro ?? throw new ArgumentNullException(nameof(hospedeiro)); }
+
+    public static DadosPilarJanela Padrao()
+    {
+        var d = new DadosPilarJanela { Id = "", Nome = "P1" };
+        d.Niveis.Add(new NivelPilar { Nome = "topo", Cota = d.Comprimento });
+        d.Cargas.Add(new CargaPilarJanela { Nome = "viga", Cota = d.Comprimento, Caso = CasoCargaPilar.G, N = 100 });
+        return d;
+    }
+
+    public string Receber(string mensagem)
+    {
+        var resp = ValorJson.NovoObjeto();
+        string pedido = "?";
+        try
+        {
+            var m = Json.Ler(mensagem);
+            pedido = m["pedido"]?.Texto ?? "?";
+            if (m["id"] != null && m["id"].Tipo == TipoJson.Numero) resp.Definir("id", m["id"].Numero);
+            resp.Definir("pedido", pedido);
+            resp.Definir("ok", true);
+            switch (pedido)
+            {
+                case "inicio":
+                {
+                    var av = new List<string>();
+                    var l = _h.Listar(av);
+                    var ps = ValorJson.NovaLista();
+                    foreach (var p in l) ps.Adicionar(ContratoJanelaPilar.ParaJson(p));
+                    resp.Definir("hospedeiro", _h.Nome).Definir("pilares", ps).Definir("padrao", ContratoJanelaPilar.ParaJson(Padrao()))
+                        .Definir("podeAplicar", _h.PodeAplicar).Definir("rotuloAplicar", _h.RotuloAplicar).Definir("motivoSemAplicar", _h.MotivoSemAplicar ?? "");
+                    var avs = ValorJson.NovaLista(); foreach (var a in av) avs.Adicionar(ValorJson.De(a));
+                    resp.Definir("avisos", avs);
+                    break;
+                }
+                case "padrao": resp.Definir("pilar", ContratoJanelaPilar.ParaJson(Padrao())); break;
+                case "calcular":
+                {
+                    var c = Calcular(m["pilar"]);
+                    resp.Definir("resultado", RespostaJanelaPilar.Montar(c));
+                    break;
+                }
+                case "guardar":
+                {
+                    var l = Lista(m["pilares"]);
+                    string msg = _h.Guardar(l);
+                    resp.Definir("mensagem", msg ?? "");
+                    break;
+                }
+                case "aplicar":
+                {
+                    if (!_h.PodeAplicar) throw new InvalidOperationException(_h.MotivoSemAplicar);
+                    var c = Calcular(m["pilar"]);
+                    resp.Definir("mensagem", _h.Aplicar(c.Dados, c));
+                    break;
+                }
+                case "exportar":
+                {
+                    string nome = m["nome"]?.Texto ?? "pilar";
+                    string ext = m["formato"]?.Texto == "pdf" ? "pdf" : "html";
+                    string cam = _h.SalvarArquivo(nome + "." + ext, ext, m["conteudo"]?.Texto ?? "");
+                    resp.Definir("caminho", cam);
+                    if (cam == null) resp.Definir("cancelado", true);
+                    break;
+                }
+                case "salvarProjeto":
+                {
+                    var proj = ValorJson.NovoObjeto().Definir("app", "PCEB").Definir("tipo", "projeto-pilares-janela").Definir("versao", 1);
+                    var ps = ValorJson.NovaLista();
+                    foreach (var p in Lista(m["pilares"])) ps.Adicionar(ContratoJanelaPilar.ParaJson(p));
+                    proj.Definir("pilares", ps);
+                    string cam = _h.SalvarArquivo("projeto_pilares_pceb.json", "json", Json.Gravar(proj));
+                    resp.Definir("caminho", cam);
+                    if (cam == null) resp.Definir("cancelado", true);
+                    break;
+                }
+                case "abrirProjeto":
+                {
+                    string txt = _h.AbrirArquivo("json");
+                    if (txt == null) { resp.Definir("cancelado", true); break; }
+                    var o = Json.Ler(txt);
+                    if (o["tipo"]?.Texto != "projeto-pilares-janela") throw new ArgumentException("O arquivo não é um projeto de pilares da janela do PCEB.");
+                    var ps = ValorJson.NovaLista();
+                    foreach (var p in Lista(o["pilares"])) ps.Adicionar(ContratoJanelaPilar.ParaJson(p));
+                    resp.Definir("pilares", ps);
+                    break;
+                }
+                default: throw new ArgumentException("Pedido desconhecido: " + pedido);
+            }
+        }
+        catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is ErroJson || ex is FormatException)
+        {
+            Falha(resp, pedido, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Falha(resp, pedido, "Falha inesperada: " + ex.Message);
+        }
+        return Json.Gravar(resp, indentado: false);
+    }
+
+    private static void Falha(ValorJson resp, string pedido, string erro)
+    {
+        resp.Definir("pedido", pedido).Definir("ok", false).Definir("erro", erro);
+    }
+
+    private static List<DadosPilarJanela> Lista(ValorJson v)
+    {
+        var l = new List<DadosPilarJanela>();
+        if (v != null && v.EhLista) foreach (var p in v.Itens) l.Add(ContratoJanelaPilar.DeJson(p));
+        return l;
+    }
+
+    /// <summary>Calcula (ou reaproveita o último cálculo do mesmo pilar sem mudança).</summary>
+    private CalculoJanelaPilar Calcular(ValorJson pilar)
+    {
+        if (pilar == null || !pilar.EhObjeto) throw new ArgumentException("Pedido sem o pilar.");
+        var d = ContratoJanelaPilar.DeJson(pilar);
+        string json = ContratoJanelaPilar.ParaJson(d).ToString(), chave = d.Id ?? d.Nome ?? "";
+        if (_ultimos.TryGetValue(chave, out var u) && u.Json == json) return u.C;
+        var c = CalculoJanelaPilar.Rodar(d);
+        _ultimos[chave] = (json, c);
+        return c;
+    }
+}
+
+/// <summary>A resposta do cálculo para a página: resumo, séries ao longo da altura por combinação, envoltória, seções e verificações.</summary>
+public static class RespostaJanelaPilar
+{
+    private static ValorJson Lista(IEnumerable<double> v)
+    {
+        var l = ValorJson.NovaLista();
+        foreach (var x in v) l.Adicionar(double.IsNaN(x) || double.IsInfinity(x) ? ValorJson.Nulo : ValorJson.De(Math.Round(x, 4)));
+        return l;
+    }
+
+    public static ValorJson Montar(CalculoJanelaPilar c)
+    {
+        var d = c.Dados;
+        var o = ValorJson.NovoObjeto();
+        o.Definir("situacao", c.Situacao).Definir("naoAtendidas", c.NaoAtendidas).Definir("ms", c.Milissegundos);
+        double asl = d.Secao().As, ac = d.B * d.H;
+        int nb = SecaoArmadaPilar.NumeroBarras(d);
+        double volume = ac * d.Comprimento / 1e6;
+        double kgL = nb * d.PhiL * d.PhiL * 0.00617 * d.Comprimento / 100;
+        double perim = 2 * (d.B + d.H - 4 * d.Cobrimento) + 10 * 2 * d.PhiT / 10;
+        double kgT = Math.Ceiling(d.Comprimento / d.St) * d.PhiT * d.PhiT * 0.00617 * perim / 100;
+        var conv = c.Elu.Where(e => e.R.Convergiu).ToList();
+        double ndMax = c.Elu.SelectMany(e => e.R.Secoes).Select(s => s.N).DefaultIfEmpty(0).Max();
+        o.Definir("resumo", ValorJson.NovoObjeto()
+            .Definir("ndMax", ndMax).Definir("lambdaX", c.LambdaX).Definir("lambdaY", c.LambdaY)
+            .Definir("rho", asl / ac * 100).Definir("as", asl).Definir("barras", nb)
+            .Definir("aprovMax", c.SecoesCriticas.Select(s => s.Aproveitamento).DefaultIfEmpty(double.NaN).Max())
+            .Definir("volume", volume).Definir("peso", volume * d.PesoEspecifico).Definir("acoKg", kgL + kgT)
+            .Definir("theta1", c.Theta1).Definir("fluencia", c.ComFluencia).Definir("nsg", c.NSg).Definir("limiteDesl", c.LimiteDesl)
+            .Definir("combinacoes", c.Elu.Count).Definir("emEquilibrio", conv.Count));
+        // seção para desenho
+        var bs = ValorJson.NovaLista();
+        foreach (var (y, z) in SecaoArmadaPilar.Barras(d)) bs.Adicionar(ValorJson.NovaLista().Adicionar(ValorJson.De(y)).Adicionar(ValorJson.De(z)));
+        o.Definir("barras", bs);
+        // cotas dos nós (a partir do pé do pilar)
+        var refer = c.Elu.Concat(c.Els).FirstOrDefault(e => e.R.Secoes.Count > 0);
+        if (refer != null) o.Definir("x", Lista(refer.R.Secoes.Select(s => s.X + d.Embutimento)));
+        var cs = ValorJson.NovaLista();
+        foreach (var e in c.Elu.Concat(c.Els)) cs.Adicionar(Combinacao(e, d));
+        o.Definir("combinacoes", cs);
+        var sc = ValorJson.NovaLista();
+        foreach (var s in c.SecoesCriticas)
+        {
+            var cv = ValorJson.NovaLista();
+            foreach (var (mx, my) in s.Curva) cv.Adicionar(ValorJson.NovaLista().Adicionar(ValorJson.De(Math.Round(mx, 2))).Adicionar(ValorJson.De(Math.Round(my, 2))));
+            sc.Adicionar(ValorJson.NovoObjeto().Definir("nome", s.Nome).Definir("cota", s.Cota).Definir("comb", s.Comb).Definir("nd", s.Nd)
+                .Definir("mx", s.Mx).Definir("my", s.My).Definir("aprov", s.Aproveitamento).Definir("curva", cv));
+        }
+        o.Definir("secoes", sc);
+        var vs = ValorJson.NovaLista();
+        foreach (var v in c.Verificacoes)
+            vs.Adicionar(ValorJson.NovoObjeto().Definir("grupo", v.Grupo).Definir("item", v.Item).Definir("solicitacao", v.Solicitacao)
+                .Definir("valor", v.Valor).Definir("limite", v.Limite).Definir("situacao", v.Situacao).Definir("ref", v.Referencia));
+        o.Definir("verificacoes", vs);
+        var av = ValorJson.NovaLista(); foreach (var a in c.Avisos) av.Adicionar(ValorJson.De(a));
+        o.Definir("avisos", av);
+        return o;
+    }
+
+    private static ValorJson Combinacao(ResultadoCombinacaoPilar e, DadosPilarJanela d)
+    {
+        var r = e.R; var s = r.Secoes;
+        var o = ValorJson.NovoObjeto().Definir("nome", e.Comb.Nome).Definir("els", e.Comb.Els).Definir("convergiu", r.Convergiu)
+            .Definir("fator", r.FatorCarga).Definir("falha", r.Falha ?? "").Definir("aprovMax", r.AproveitamentoMax)
+            .Definir("fG", e.Comb.FG).Definir("fQ", e.Comb.FQ).Definir("fVx", e.Comb.FVx).Definir("fVy", e.Comb.FVy)
+            .Definir("imp", e.Comb.ImpDir.ToString()).Definir("impSinal", e.Comb.ImpSinal)
+            .Definir("eccX", r.EccY).Definir("eccY", r.EccZ);
+        // janela: x ↔ y da seção (Mz, V, Vy), y ↔ z da seção (My, W, Vz)
+        o.Definir("n", Lista(s.Select(q => q.N)));
+        o.Definir("mx1", Lista(s.Select(q => q.Mz1))).Definir("mx", Lista(s.Select(q => q.MzTot)));
+        o.Definir("my1", Lista(s.Select(q => q.My1))).Definir("my", Lista(s.Select(q => q.MyTot)));
+        o.Definir("vx", Lista(s.Select(q => q.Vy))).Definir("vy", Lista(s.Select(q => q.Vz)));
+        o.Definir("dx", Lista(s.Select(q => q.V))).Definir("dy", Lista(s.Select(q => q.W)));
+        o.Definir("aprov", Lista(s.Select(q => q.Aproveitamento)));
+        o.Definir("epsC", Lista(s.Select(q => q.EpsConcreto * 1000))).Definir("epsS", Lista(s.Select(q => q.EpsAco * 1000)));
+        var rs = ValorJson.NovaLista();
+        foreach (var a in r.Reacoes)
+            rs.Adicionar(ValorJson.NovoObjeto().Definir("nome", a.Nome ?? "").Definir("cota", a.X + d.Embutimento)
+                .Definir("rx", a.Ry).Definir("ry", a.Rz).Definir("mx", a.Mz).Definir("my", a.My));
+        o.Definir("reacoes", rs);
+        return o;
+    }
+}

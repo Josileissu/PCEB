@@ -1,0 +1,41 @@
+using System.Collections.Generic;
+
+namespace DEB.Core.Elementos.Pilar.Janela;
+
+/// <summary>Pilares de exemplo da janela (demonstração e testes): um de galpão em balanço e um de dois pavimentos travado.</summary>
+public static class ExemplosJanelaPilar
+{
+    public static List<DadosPilarJanela> Pilares() => new List<DadosPilarJanela> { Galpao(), Pavimentos() };
+
+    /// <summary>Pilar de galpão: 50 × 50, 10 m acima do cálice, vigas articuladas (balanço), reação excêntrica no consolo e vento em x e y.</summary>
+    public static DadosPilarJanela Galpao()
+    {
+        var d = new DadosPilarJanela { Id = "P1", Nome = "P1", Quantidade = 4, Tipologia = TipologiaPilar.Galpao, B = 50, H = 50, Comprimento = 1080, Embutimento = 80,
+                                       PhiL = 20, Nx = 4, Ny = 4, PhiT = 6.3, St = 15, Fck = 40 };
+        d.Niveis.Add(new NivelPilar { Nome = "cobertura", Cota = 1080 });
+        d.Niveis.Add(new NivelPilar { Nome = "viga de fechamento", Cota = 640 });
+        d.Cargas.Add(new CargaPilarJanela { Nome = "viga de cobertura", Cota = 1080, Caso = CasoCargaPilar.G, N = 120, Ey = 12 });
+        d.Cargas.Add(new CargaPilarJanela { Nome = "viga de cobertura", Cota = 1080, Caso = CasoCargaPilar.Q, N = 35, Ey = 12 });
+        d.Cargas.Add(new CargaPilarJanela { Nome = "viga de fechamento", Cota = 640, Caso = CasoCargaPilar.G, N = 25, Ex = 20 });
+        d.Cargas.Add(new CargaPilarJanela { Nome = "vento", Cota = 1080, Caso = CasoCargaPilar.VentoX, Hx = 6 });
+        d.Cargas.Add(new CargaPilarJanela { Nome = "vento", Cota = 640, Caso = CasoCargaPilar.VentoX, Hx = 7 });
+        d.Cargas.Add(new CargaPilarJanela { Nome = "vento", Cota = 1080, Caso = CasoCargaPilar.VentoY, Hy = 4 });
+        d.Cargas.Add(new CargaPilarJanela { Nome = "vento", Cota = 640, Caso = CasoCargaPilar.VentoY, Hy = 5 });
+        return d;
+    }
+
+    /// <summary>Pilar de dois pavimentos: 30 × 50, laje intermediária travando em y e mola em x, topo travado nas duas direções.</summary>
+    public static DadosPilarJanela Pavimentos()
+    {
+        var d = new DadosPilarJanela { Id = "P2", Nome = "P2", Quantidade = 2, Tipologia = TipologiaPilar.Edificio, B = 30, H = 50, Comprimento = 960, Embutimento = 60,
+                                       PhiL = 20, Nx = 2, Ny = 4, PhiT = 6.3, St = 20, Fck = 40 };
+        d.Niveis.Add(new NivelPilar { Nome = "1º piso", Cota = 510, TravX = TravamentoPilar.Mola, KX = 30, TravY = TravamentoPilar.Fixo });
+        d.Niveis.Add(new NivelPilar { Nome = "cobertura", Cota = 960, TravX = TravamentoPilar.Fixo, TravY = TravamentoPilar.Fixo });
+        d.Cargas.Add(new CargaPilarJanela { Nome = "viga V3", Cota = 510, Caso = CasoCargaPilar.G, N = 380, Ex = 27 });
+        d.Cargas.Add(new CargaPilarJanela { Nome = "viga V3", Cota = 510, Caso = CasoCargaPilar.Q, N = 160, Ex = 27 });
+        d.Cargas.Add(new CargaPilarJanela { Nome = "viga V8", Cota = 960, Caso = CasoCargaPilar.G, N = 220, Ex = 27 });
+        d.Cargas.Add(new CargaPilarJanela { Nome = "viga V8", Cota = 960, Caso = CasoCargaPilar.Q, N = 60, Ex = 27 });
+        d.Cargas.Add(new CargaPilarJanela { Nome = "vento", Cota = 510, Caso = CasoCargaPilar.VentoX, Hx = 12 });
+        return d;
+    }
+}

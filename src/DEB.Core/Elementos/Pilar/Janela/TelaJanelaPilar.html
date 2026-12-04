@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>PCEB — Análise de pilar</title>
+<style>
+/* Janela de análise de pilar (D75) — mesmo visual da janela da viga (D56) e da prévia aprovada. */
+:root{
+  --bg:#15181c; --bg2:#1c2026; --bg3:#232830; --line:#2f3640; --line2:#3b4450;
+  --tx:#dfe4ea; --tx2:#9aa5b1; --tx3:#6c7783; --ac:#4ea1ff; --ok:#2fb36d; --nao:#e5484d; --conf:#d9a400; --inp:#11151a;
+  --font:"Segoe UI",system-ui,Arial,sans-serif; --mono:Consolas,"Cascadia Mono",monospace;
+  --f-bg:#1f1f1f; --f-cc:#f2f2f2; --f-oc:#a9a9a9; --f-ar:#ff2d2d; --f-tx:#f4f4f4; --f-tx2:#a8a8a8; --f-ct:#d8d8d8;
+  --f-v:#2ecc40; --f-m:#ff3b30; --f-d:#ff9f1a; --f-cd:#3aa0ff; --f-pc:#c9a227; --f-al:#d68cff;
+}
+:root[data-tema="claro"]{
+  --bg:#eef1f4; --bg2:#fff; --bg3:#f5f7f9; --line:#d5dbe1; --line2:#c3cbd3; --tx:#1b232c; --tx2:#556270; --tx3:#8793a0; --ac:#1f6fd1; --inp:#fff;
+  --f-bg:#fff; --f-cc:#111; --f-oc:#666; --f-ar:#d40000; --f-tx:#111; --f-tx2:#555; --f-ct:#333; --f-v:#138a2e; --f-m:#c40000; --f-d:#c25700; --f-cd:#0a58ca; --f-pc:#8a6d00; --f-al:#7a2bb0;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:12px/1.35 var(--font);overflow:hidden;display:grid;
+  grid-template-rows:34px minmax(0,1fr) 6px var(--altInf,250px);grid-template-columns:112px 360px minmax(300px,1fr) 290px 118px;gap:0 4px}
+button,select,input{font:inherit;color:inherit}
+#hdr{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 10px;background:var(--bg2);border-bottom:1px solid var(--line)}
+.marca{font-weight:700;letter-spacing:.06em;color:var(--ac)} .marca span{color:var(--tx2);font-weight:500;letter-spacing:0}
+#hdrPilar{font-weight:600;font-size:13px}
+.pill{padding:2px 9px;border-radius:10px;font-weight:700;font-size:11px;border:1px solid var(--line2);white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:var(--ok)} .pill.nao{color:var(--nao);border-color:var(--nao)} .pill.conf{color:var(--conf);border-color:var(--conf)}
+#hdrEsp{margin-left:auto}
+#ocupado{color:var(--conf);font-weight:600;display:none} #ocupado.on{display:inline}
+.col{background:var(--bg2);border:1px solid var(--line);overflow:auto;min-height:0}
+.tit{position:sticky;top:0;z-index:2;background:var(--bg3);border-bottom:1px solid var(--line);padding:6px 8px;font-weight:700;font-size:11px;letter-spacing:.05em;color:var(--tx2);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tit .sp{margin-left:auto}
+.tb{background:var(--bg3);border:1px solid var(--line2);border-radius:4px;padding:2px 7px;cursor:pointer}
+.tb.on,.tb:hover{border-color:var(--ac);color:var(--ac)}
+select.tb{max-width:340px}
+/* lista */
+.pil{padding:7px 8px;border-bottom:1px solid var(--line);cursor:pointer}
+.pil.sel{background:color-mix(in srgb,var(--ac) 18%,transparent);border-left:3px solid var(--ac)}
+.pil b{display:block;font-size:13px} .pil small{color:var(--tx2)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:var(--tx3)}
+.dot.ok{background:var(--ok)} .dot.nao{background:var(--nao)} .dot.conf{background:var(--conf)} .dot.erro{background:var(--nao);outline:2px solid var(--conf)}
+#listaBt{display:flex;gap:4px;padding:6px;flex-wrap:wrap} #listaBt button{flex:1}
+/* dados */
+details{border-bottom:1px solid var(--line)}
+summary{padding:7px 8px;cursor:pointer;font-weight:600;background:var(--bg2)}
+summary small{font-weight:400;color:var(--tx3)}
+.grid{display:grid;grid-template-columns:1fr 150px;gap:4px 8px;padding:6px 10px 10px}
+.grid label{color:var(--tx2);align-self:center}
+.grid input,.grid select,table.ed input,table.ed select{background:var(--inp);border:1px solid var(--line2);border-radius:3px;padding:2px 5px;width:100%}
+.grid input[type=checkbox]{width:auto;justify-self:start}
+input.erro{border-color:var(--nao)!important}
+table.ed{border-collapse:collapse;width:calc(100% - 12px);margin:4px 6px 4px;font-size:11px}
+table.ed th{color:var(--tx3);font-weight:600;text-align:left;padding:2px}
+table.ed td{padding:1px 2px}
+table.ed td.x{width:18px;text-align:center;color:var(--tx3);cursor:pointer} table.ed td.x:hover{color:var(--nao)}
+.mais{margin:2px 8px 10px}
+.nota{color:var(--tx3);padding:0 10px 8px;font-size:11px}
+/* centro */
+#centro{display:grid;grid-template-rows:minmax(0,var(--fFolha,1fr)) 6px minmax(0,var(--fEsf,1.25fr));min-height:0}
+.painel{background:var(--bg2);border:1px solid var(--line);display:flex;flex-direction:column;min-height:0;position:relative}
+.painel>svg,.painel>.area{flex:1;min-height:0;width:100%;background:var(--f-bg)}
+.area{position:relative;overflow:hidden}
+.area canvas{position:absolute;inset:0;width:100%;height:100%}
+#svgFolha,#svgEsf{display:block;width:100%;height:100%}
+.div{background:transparent;cursor:row-resize} .div:hover{background:var(--line)}
+#dica{position:absolute;pointer-events:none;background:var(--bg3);border:1px solid var(--line2);border-radius:4px;padding:4px 7px;font:11px var(--mono);display:none;z-index:5;white-space:pre}
+/* seções */
+.sec{border-bottom:1px solid var(--line);padding:6px 8px;cursor:pointer}
+.sec.sel{background:color-mix(in srgb,var(--ac) 12%,transparent)}
+.sec h4{margin:0 0 4px;font-size:11px;color:var(--tx2);letter-spacing:.04em;display:flex;gap:6px}
+.sec h4 span:last-child{margin-left:auto}
+.sec svg{width:100%;background:var(--f-bg);border-radius:3px;display:block}
+.sec small{color:var(--tx2);display:block;margin-top:3px}
+/* botões */
+#colBotoes{display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--bg2);border:1px solid var(--line)}
+#colBotoes button{padding:8px 4px;border-radius:4px;border:1px solid var(--line2);background:var(--bg3);font-weight:700;font-size:10.5px;cursor:pointer}
+#colBotoes button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+#colBotoes button:disabled{opacity:.45;cursor:not-allowed}
+#colBotoes .un{display:flex;gap:4px} #colBotoes .un button{flex:1;padding:4px}
+/* inferior */
+#divInf{grid-column:1/-1;cursor:row-resize} #divInf:hover{background:var(--line)}
+#inf{grid-column:1/-1;background:var(--bg2);border-top:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#abas{display:flex;gap:2px;padding:4px 6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#abas button{border:1px solid var(--line);border-bottom:none;background:var(--bg3);padding:4px 10px;border-radius:4px 4px 0 0;cursor:pointer;font-size:11px}
+#abas button.on{background:var(--bg2);color:var(--ac);font-weight:700}
+#rel{overflow:auto;padding:8px 12px;flex:1}
+#rel table{border-collapse:collapse;width:100%;font-size:11.5px;margin-bottom:8px}
+#rel th,#rel td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top}
+#rel th{color:var(--tx2);font-weight:600}
+#rel td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
+#rel tr.g td{background:var(--bg3);font-weight:700;color:var(--tx2)}
+.ok{color:var(--ok);font-weight:700} .nao{color:var(--nao);font-weight:700} .conf{color:var(--conf);font-weight:700}
+#rel h3{margin:4px 0 6px;font-size:12px} #rel p,#rel li{margin:4px 0;color:var(--tx2)}
+.mono{font-family:var(--mono)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--line2);padding:8px 14px;border-radius:6px;display:none;z-index:20;max-width:70%}
+#toast.on{display:block} #toast.ruim{border-color:var(--nao);color:var(--nao)}
+@media print{body{display:block;overflow:visible}}
+</style>
+</head>
+<body>
+<header id="hdr">
+  <span class="marca">PCEB <span>· análise de pilar</span></span>
+  <span id="hdrPilar">—</span>
+  <span id="hdrSit" class="pill">não calculado</span>
+  <button class="tb on" id="btEnv" title="Envoltória das combinações ELU">Envoltória</button>
+  <select id="selComb" class="tb" title="Combinação mostrada nos diagramas e no 3D"></select>
+  <span id="ocupado">calculando…</span>
+  <span id="hdrEsp"></span>
+  <span id="hdrHost" style="color:var(--tx3)"></span>
+  <button class="tb" id="btTema">◐ Tema</button>
+</header>
+
+<aside class="col" id="colPilares">
+  <div class="tit">PILARES</div>
+  <div id="lista"></div>
+  <div id="listaBt"><button class="tb" id="btNovo" title="Pilar novo com os valores padrão">＋ novo</button><button class="tb" id="btDup" title="Duplicar o pilar">⧉</button><button class="tb" id="btDel" title="Tirar da lista">✕</button></div>
+</aside>
+
+<aside class="col" id="colDados">
+  <div class="tit">PROPRIEDADES · CARGAS · ANÁLISE<span class="sp"></span><button class="tb" id="btCalc" title="Calcular de novo">calcular</button><button class="tb" id="btPadrao" title="Valores padrão">padrão</button></div>
+  <div id="form"></div>
+</aside>
+
+<main id="centro">
+  <section class="painel">
+    <div class="tit">FÔRMA DO PILAR · ARMADURA LONGITUDINAL <span style="font-weight:400;color:var(--tx3)">(esquema; a folha do template vem com o detalhamento)</span><span class="sp"></span><button class="tb" id="btEnq">Enquadrar</button></div>
+    <div class="area" id="areaFolha"><svg id="svgFolha"></svg></div>
+  </section>
+  <div class="div" id="divCentro"></div>
+  <section class="painel">
+    <div class="tit">CARGAS E DEFORMADA · ESFORÇOS AO LONGO DA ALTURA<span class="sp"></span>
+      <button class="tb on" data-modo="planos">Dois planos</button><button class="tb" data-modo="3d">3D</button>
+      <span id="bt3d" style="display:none;gap:4px">
+        <button class="tb" data-vista="iso">Iso</button><button class="tb" data-vista="xz">Frente (xz)</button><button class="tb" data-vista="yz">Lateral (yz)</button><button class="tb" data-vista="topo">Topo</button>
+        <button class="tb on" id="btDef" title="Mostrar a deformada ampliada">deformada</button>
+      </span>
+      <label style="font-weight:400" title="Ampliação da deformada">× <input id="escDef" value="10" style="width:42px" class="tb"></label>
+    </div>
+    <div class="area" id="areaEsf"><svg id="svgEsf"></svg><canvas id="c3gl" style="display:none"></canvas><canvas id="c3tx" style="display:none;pointer-events:none"></canvas><div id="dica"></div></div>
+  </section>
+</main>
+
+<aside class="col" id="colSecoes">
+  <div class="tit">SEÇÕES CRÍTICAS · INTERAÇÃO Mx × My</div>
+  <div id="secoes"></div>
+</aside>
+
+<nav id="colBotoes">
+  <div class="un"><button id="unTf" class="on">tf</button><button id="unKn">kN</button></div>
+  <button id="btExpHtml">EXPORTAR HTML</button>
+  <button id="btAplicar" class="pri" disabled>COLOCAR NO CAD</button>
+  <button id="btSalvar">SALVAR PROJETO</button>
+  <button id="btAbrir">ABRIR PROJETO</button>
+</nav>
+
+<div id="divInf"></div>
+<section id="inf"><div id="abas"></div><div id="rel"></div></section>
+<div id="toast"></div>
+
+<script>/*__DEMO__*/</script>
+<script>/*__3D__*/</script>
+<script>/*__UI__*/</script>
+</body>
+</html>

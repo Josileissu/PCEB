@@ -1,0 +1,360 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using DEB.Core.Elementos.Pilar.Calculo;
+
+namespace DEB.Core.Elementos.Pilar.Janela;
+
+/// <summary>
+/// Uma combinação do pilar: fatores de cada caso (o do vento com o sinal do sentido) e a direção/sinal da imperfeição local.
+/// ELU com os materiais de cálculo; ELS frequente com γ = 1 e sem imperfeição.
+/// </summary>
+public sealed class CombinacaoPilar
+{
+    public string Nome { get; set; }
+    public bool Els { get; set; }
+    public double FG { get; set; }
+    public double FQ { get; set; }
+    public double FVx { get; set; }
+    public double FVy { get; set; }
+    /// <summary>Direção da imperfeição local ('x' ou 'y') e o sinal.</summary>
+    public char ImpDir { get; set; } = 'x';
+    public int ImpSinal { get; set; } = 1;
+}
+
+public sealed class ResultadoCombinacaoPilar
+{
+    public CombinacaoPilar Comb { get; set; }
+    public ResultadoMetodoGeral R { get; set; }
+}
+
+/// <summary>Uma linha das verificações: valor × limite, situação (ok, nao, conf) e a referência.</summary>
+public sealed class VerificacaoPilar
+{
+    public string Grupo { get; set; }
+    public string Item { get; set; }
+    public string Solicitacao { get; set; } = "";
+    public string Valor { get; set; }
+    public string Limite { get; set; }
+    public string Situacao { get; set; }
+    public string Referencia { get; set; } = "";
+}
+
+/// <summary>Seção crítica mostrada na coluna das seções: a combinação que mais a aproveita e o diagrama de interação no Nd dela.</summary>
+public sealed class SecaoCriticaPilar
+{
+    public string Nome { get; set; }
+    public double Cota { get; set; }
+    public string Comb { get; set; }
+    public double Nd { get; set; }
+    /// <summary>Momentos no plano xz (fletindo em x) e no plano yz (kN·cm).</summary>
+    public double Mx { get; set; }
+    public double My { get; set; }
+    public double Aproveitamento { get; set; }
+    /// <summary>Curva resistente (Mx, My) no Nd da seção, 0,85·fcd (17.2).</summary>
+    public List<(double Mx, double My)> Curva { get; } = new List<(double, double)>();
+}
+
+/// <summary>
+/// O pilar calculado pela janela (D75): combinações ELU e ELS geradas dos casos, método geral (15.8.3.2) em cada uma — sempre —, a
+/// envoltória, as seções críticas com o diagrama de interação, cisalhamento, detalhamento (18.4) e deslocamento do topo.
+/// Convenção da janela: x na direção de b, y na de h; Md,x e δx no plano xz (o que o vento em x provoca), Md,y e δy no plano yz.
+/// Na seção do <see cref="MetodoGeral"/>: y = x da janela, z = y da janela (Mz ↔ Md,x, My ↔ Md,y, V ↔ δx, W ↔ δy).
+/// </summary>
+public sealed class CalculoJanelaPilar
+{
+    public DadosPilarJanela Dados { get; private set; }
+    public List<ResultadoCombinacaoPilar> Elu { get; } = new List<ResultadoCombinacaoPilar>();
+    public List<ResultadoCombinacaoPilar> Els { get; } = new List<ResultadoCombinacaoPilar>();
+    public List<VerificacaoPilar> Verificacoes { get; } = new List<VerificacaoPilar>();
+    public List<SecaoCriticaPilar> SecoesCriticas { get; } = new List<SecaoCriticaPilar>();
+    public List<string> Avisos { get; } = new List<string>();
+    public double Theta1 { get; private set; }
+    public bool ComFluencia { get; private set; }
+    public double NSg { get; private set; }
+    public double LambdaX { get; private set; }
+    public double LambdaY { get; private set; }
+    public double LimiteDesl { get; private set; }
+    public long Milissegundos { get; private set; }
+    /// <summary>Elementos da barra por combinação (a janela usa menos que o padrão do motor para responder rápido).</summary>
+    public const int Segmentos = 40;
+    /// <summary>Faixas da seção em fibras (24 dá diferença abaixo de 0,3 % nos exemplos conferidos com 50).</summary>
+    public const int Faixas = 24;
+
+    /// <summary>Número com vírgula e até c casas (sem zeros à direita).</summary>
+    internal static string Vg(double x, int c) => Fmt.Virgula(x, c == 0 ? "0" : "0." + new string('#', c));
+
+    public int NaoAtendidas => Verificacoes.Count(v => v.Situacao == "nao");
+    public string Situacao => NaoAtendidas > 0 ? "NÃO ATENDE" : Verificacoes.Any(v => v.Situacao == "conf") ? "ATENÇÃO" : "OK";
+
+    public static CalculoJanelaPilar Rodar(DadosPilarJanela dados)
+    {
+        var sw = Stopwatch.StartNew();
+        var erros = dados.Validar();
+        if (erros.Count > 0) throw new ArgumentException(string.Join(" ", erros));
+        var c = new CalculoJanelaPilar { Dados = dados.Copia() };
+        c.Calcular();
+        c.Milissegundos = sw.ElapsedMilliseconds;
+        return c;
+    }
+
+    private bool Tem(CasoCargaPilar k) => Dados.Cargas.Any(x => x.Caso == k && (x.N != 0 || x.Hx != 0 || x.Hy != 0));
+
+    /// <summary>As combinações da NBR 8681 com os casos presentes; vento nos dois sentidos de cada direção.</summary>
+    public List<CombinacaoPilar> Combinacoes()
+    {
+        var d = Dados; var l = new List<CombinacaoPilar>();
+        bool q = Tem(CasoCargaPilar.Q), vx = Tem(CasoCargaPilar.VentoX), vy = Tem(CasoCargaPilar.VentoY);
+        string G(double f) => f == 1 ? "g" : Vg(f, 2) + "·g";
+        string Q(double f) => Vg(f, 2) + "·q";
+        // sem vento: g + q, com a imperfeição em cada direção (o sinal do momento de 1ª ordem)
+        foreach (char dir in new[] { 'x', 'y' })
+            l.Add(new CombinacaoPilar { Nome = $"{G(d.GamaG)}{(q ? " + " + Q(d.GamaQ) : "")} (imperf. {dir})", FG = d.GamaG, FQ = q ? d.GamaQ : 0, ImpDir = dir, ImpSinal = SinalSemVento(dir) });
+        foreach (var (dir, tem) in new[] { ('x', vx), ('y', vy) })
+        {
+            if (!tem) continue;
+            foreach (int s in new[] { 1, -1 })
+            {
+                string v = $"v{(s > 0 ? "+" : "−")}{dir}";
+                double fv(double f) => s * f;
+                l.Add(Vento($"{G(d.GamaG)} + {Vg(d.GamaQ, 2)}·{v}{(q ? " + " + Q(d.GamaQ * d.Psi0Q) : "")}", d.GamaG, q ? d.GamaQ * d.Psi0Q : 0, fv(d.GamaQ), dir, s));
+                if (q) l.Add(Vento($"{G(d.GamaG)} + {Q(d.GamaQ)} + {Vg(d.GamaQ * d.Psi0V, 2)}·{v}", d.GamaG, d.GamaQ, fv(d.GamaQ * d.Psi0V), dir, s));
+                l.Add(Vento($"g + {Vg(d.GamaQ, 2)}·{v} (g favorável)", 1.0, 0, fv(d.GamaQ), dir, s));
+                // ELS frequente: g + ψ1·v + ψ2·q
+                l.Add(new CombinacaoPilar
+                {
+                    Nome = $"ELS: g + {Vg(d.Psi1V, 2)}·{v}{(q ? " + " + Q(d.Psi2Q) : "")}", Els = true, FG = 1, FQ = q ? d.Psi2Q : 0,
+                    FVx = dir == 'x' ? s * d.Psi1V : 0, FVy = dir == 'y' ? s * d.Psi1V : 0, ImpDir = dir, ImpSinal = s,
+                });
+            }
+        }
+        return l;
+    }
+
+    private static CombinacaoPilar Vento(string nome, double g, double q, double v, char dir, int s) => new CombinacaoPilar
+    {
+        Nome = nome, FG = g, FQ = q, FVx = dir == 'x' ? v : 0, FVy = dir == 'y' ? v : 0, ImpDir = dir, ImpSinal = s,
+    };
+
+    /// <summary>Sinal do momento de 1ª ordem na base sem vento (excentricidades e forças horizontais de g e q), na direção dada.</summary>
+    private int SinalSemVento(char dir)
+    {
+        double m = 0;
+        foreach (var c in Dados.Cargas.Where(c => c.Caso == CasoCargaPilar.G || c.Caso == CasoCargaPilar.Q))
+            m += dir == 'x' ? c.N * c.Ex + c.Hx * (c.Cota - Dados.Embutimento) : c.N * c.Ey + c.Hy * (c.Cota - Dados.Embutimento);
+        return m < 0 ? -1 : 1;
+    }
+
+    /// <summary>θ1 da imperfeição local (11.3.3.4.2): 1/(100√H), H em metros, entre 1/300 e 1/200; ou o valor dado.</summary>
+    public static double Theta1Norma(double hCm) => Math.Max(1.0 / 300, Math.Min(1.0 / 200, 1 / (100 * Math.Sqrt(Math.Max(hCm / 100, 1e-6)))));
+
+    /// <summary>Entrada do método geral para a combinação (as cargas todas, mesmo com fator 0, para os nós serem os mesmos).</summary>
+    public EntradaMetodoGeral Entrada(CombinacaoPilar k, bool fluencia)
+    {
+        var d = Dados;
+        var sec = k.Els ? SecaoArmadaPilar.Retangular(d, 1.0, 1.0) : d.Secao();
+        var e = new EntradaMetodoGeral
+        {
+            Secao = sec, L = d.LAnalise, Vinculacao = Vinculacao.Personalizada, Segmentos = Segmentos, Faixas = Faixas, AlfaE = d.AlfaE,
+            UsarGamaF3 = !k.Els && d.UsarGamaF3, VerificarResistencia = !k.Els,
+        };
+        Vinculo Giro = d.Base == BasePilar.Engaste ? Vinculo.Fixo : d.Base == BasePilar.Rotula ? Vinculo.Livre : Vinculo.Mola;
+        e.Apoios.Add(new ApoioPilar { X = 0, Nome = "base", GiroMy = Giro, GiroMz = Giro, KGiroMy = d.KBase, KGiroMz = d.KBase });
+        foreach (var n in d.Niveis)
+        {
+            Vinculo V(TravamentoPilar t) => t == TravamentoPilar.Fixo ? Vinculo.Fixo : t == TravamentoPilar.Mola ? Vinculo.Mola : Vinculo.Livre;
+            e.Apoios.Add(new ApoioPilar
+            {
+                X = n.Cota - d.Embutimento, Nome = string.IsNullOrWhiteSpace(n.Nome) ? $"nível {Vg(n.Cota, 1)}" : n.Nome,
+                DeslY = V(n.TravX), KY = n.KX, DeslZ = V(n.TravY), KZ = n.KY,
+            });
+        }
+        foreach (var c in d.Cargas)
+        {
+            double f = c.Caso == CasoCargaPilar.G ? k.FG : c.Caso == CasoCargaPilar.Q ? k.FQ : c.Caso == CasoCargaPilar.VentoX ? k.FVx : k.FVy;
+            e.Cargas.Add(new CargaPilar { X = c.Cota - d.Embutimento, N = f * c.N, Ey = c.Ex, Ez = c.Ey, Hy = f * c.Hx, Hz = f * c.Hy, Nome = c.Nome });
+        }
+        if (d.PesoProprio) e.PesoProprio = k.FG * d.PesoEspecifico * d.B * d.H / 1e6;
+        if (!k.Els)
+        {
+            if (k.ImpDir == 'x') e.Theta1Y = k.ImpSinal * Theta1; else e.Theta1Z = k.ImpSinal * Theta1;
+        }
+        if (fluencia && !k.Els)
+        {
+            e.Fi = d.Fi; e.NSg = NSg; e.MSgY = _mSgY; e.MSgZ = _mSgZ;
+        }
+        return e;
+    }
+
+    private double _mSgY, _mSgZ;
+
+    private void Calcular()
+    {
+        var d = Dados;
+        Theta1 = d.Theta1 > 0 ? d.Theta1 : Theta1Norma(d.LAnalise);
+        LimiteDesl = d.LAnalise / (d.Tipologia == TipologiaPilar.Edificio ? 1700.0 : 300.0);
+        // combinação quase permanente (g + ψ2·q, sem imperfeição): esbeltez e esforços para a fluência (15.8.4)
+        var qp = new CombinacaoPilar { Nome = "quase permanente", FG = 1, FQ = d.Psi2Q };
+        var eqp = Entrada(qp, false); eqp.Theta1Y = eqp.Theta1Z = 0; eqp.VerificarResistencia = false;
+        var rqp = MetodoGeral.Calcular(eqp);
+        LambdaX = rqp.LambdaY; LambdaY = rqp.LambdaZ;
+        if (d.Fi > 0 && Math.Max(LambdaX, LambdaY) > 90)
+        {
+            if (rqp.Secoes.Count == 0) Avisos.Add("Combinação quase permanente sem equilíbrio: fluência não considerada.");
+            else
+            {
+                ComFluencia = true;
+                NSg = rqp.Base.N;
+                double Max(Func<SecaoMetodoGeral, double> f) { var s = rqp.Secoes.OrderByDescending(x => Math.Abs(f(x))).First(); return f(s); }
+                _mSgY = Max(s => s.My1); _mSgZ = Max(s => s.Mz1);
+            }
+        }
+        // as combinações são independentes: em paralelo, na ordem da lista
+        var ks = Combinacoes();
+        var rs = new ResultadoMetodoGeral[ks.Count];
+        System.Threading.Tasks.Parallel.For(0, ks.Count, i => rs[i] = MetodoGeral.Calcular(Entrada(ks[i], ComFluencia)));
+        for (int i = 0; i < ks.Count; i++)
+        {
+            (ks[i].Els ? Els : Elu).Add(new ResultadoCombinacaoPilar { Comb = ks[i], R = rs[i] });
+            foreach (var a in rs[i].Avisos) if (!Avisos.Contains(a)) Avisos.Add(a);
+        }
+        Criticas();
+        Verificar();
+    }
+
+    // ------------------------------------------------------------------ seções críticas
+
+    private void Criticas()
+    {
+        var d = Dados;
+        // só as combinações em equilíbrio (a que falhou já aparece nas verificações); sem nenhuma, o estado alcançado de todas
+        var ok = Elu.Where(e => e.R.Convergiu).ToList();
+        if (ok.Count == 0) ok = Elu.Where(e => e.R.Secoes.Count > 0).ToList();
+        if (ok.Count == 0) return;
+        var xs = ok[0].R.Secoes.Select(s => s.X).ToList();
+        var alvos = new List<(string Nome, int I)> { ("topo do cálice", 0) };
+        foreach (var n in d.Niveis.OrderBy(n => n.Cota))
+            alvos.Add((string.IsNullOrWhiteSpace(n.Nome) ? $"nível {Vg(n.Cota, 1)}" : n.Nome, Indice(xs, n.Cota - d.Embutimento)));
+        // a seção mais aproveitada de toda a envoltória
+        int iMax = 0; double aMax = -1;
+        foreach (var e in ok)
+            for (int i = 0; i < e.R.Secoes.Count; i++) { double a = e.R.Secoes[i].Aproveitamento; if (!double.IsNaN(a) && a > aMax) { aMax = a; iMax = i; } }
+        alvos.Add(("mais solicitada", iMax));
+        var cache = new Dictionary<long, List<(double My, double Mz)>>();
+        var sec = d.Secao();
+        foreach (var (nome, i) in alvos.GroupBy(a => a.I).Select(g => g.First()).OrderBy(a => a.I))
+        {
+            ResultadoCombinacaoPilar pior = null; double ap = -1;
+            foreach (var e in ok)
+            {
+                var s = e.R.Secoes[i];
+                double a = double.IsNaN(s.Aproveitamento) ? FlexoCompressaoObliqua.Aproveitamento(sec, s.N, s.MyTot, s.MzTot) : s.Aproveitamento;
+                if (a > ap) { ap = a; pior = e; }
+            }
+            var sp = pior.R.Secoes[i];
+            var sc = new SecaoCriticaPilar { Nome = nome, Cota = sp.X + d.Embutimento, Comb = pior.Comb.Nome, Nd = sp.N, Mx = sp.MzTot, My = sp.MyTot, Aproveitamento = ap };
+            long ch = (long)Math.Round(sp.N);
+            if (!cache.TryGetValue(ch, out var curva)) cache[ch] = curva = FlexoCompressaoObliqua.Curva(sec, sp.N, 72);
+            foreach (var (my, mz) in curva) sc.Curva.Add((mz, my));
+            SecoesCriticas.Add(sc);
+        }
+    }
+
+    private static int Indice(List<double> xs, double x)
+    {
+        int b = 0; double m = double.MaxValue;
+        for (int i = 0; i < xs.Count; i++) { double t = Math.Abs(xs[i] - x); if (t < m) { m = t; b = i; } }
+        return b;
+    }
+
+    // ------------------------------------------------------------------ verificações
+
+    private void V(string grupo, string item, string valor, string limite, string sit, string refer, string solic = "")
+        => Verificacoes.Add(new VerificacaoPilar { Grupo = grupo, Item = item, Valor = valor, Limite = limite, Situacao = sit, Referencia = refer, Solicitacao = solic });
+
+    private static string S(bool ok) => ok ? "ok" : "nao";
+
+    private void Verificar()
+    {
+        var d = Dados;
+        string F(double v, int c = 2) => Vg(v, c);
+        // 2ª ordem: equilíbrio em todas as combinações ELU
+        foreach (var e in Elu)
+            if (!e.R.Convergiu)
+                V("2ª ordem (método geral)", "Equilíbrio na combinação", $"{F(e.R.FatorCarga * 100, 0)} % da carga", "100 %", "nao", "NBR 6118 15.8.3.2", e.Comb.Nome);
+        if (Elu.All(e => e.R.Convergiu))
+            V("2ª ordem (método geral)", "Equilíbrio em todas as combinações ELU", $"{Elu.Count} de {Elu.Count}", "todas", "ok", "NBR 6118 15.8.3.2");
+        double lam = Math.Max(LambdaX, LambdaY);
+        V("2ª ordem (método geral)", "Esbeltez λx · λy", $"{F(LambdaX, 0)} · {F(LambdaY, 0)}", "≤ 200", lam <= 200 ? (lam > 140 ? "conf" : "ok") : "nao",
+          "NBR 6118 15.8.1" + (lam > 140 ? " (λ > 140: γn1 e método geral obrigatório)" : ""));
+        V("2ª ordem (método geral)", "Fluência (15.8.4)", ComFluencia ? $"φ = {F(d.Fi, 1)}, NSg = {F(NSg, 0)} kN" : "não considerada",
+          lam > 90 ? "obrigatória (λ > 90)" : "λ ≤ 90: dispensável", lam > 90 && !ComFluencia ? "nao" : "ok", "NBR 6118 15.8.4");
+        // flexo-compressão oblíqua
+        var sc = SecoesCriticas.OrderByDescending(s => s.Aproveitamento).FirstOrDefault();
+        if (sc != null)
+            V("Flexo-compressão oblíqua", "Aproveitamento máximo Md/MRd", F(sc.Aproveitamento), "≤ 1,00", sc.Aproveitamento <= 1 ? "ok" : "nao", "NBR 6118 17.2",
+              $"{sc.Nome}, cota {F(sc.Cota, 0)}; {sc.Comb}");
+        // armadura longitudinal
+        double ac = d.B * d.H, asl = d.Secao().As, fyd = d.Fyk / d.GamaS / 10;
+        double ndMax = Elu.SelectMany(e => e.R.Secoes).Select(s => s.N).DefaultIfEmpty(0).Max();
+        double asMin = Math.Max(0.15 * ndMax / fyd, 0.004 * ac);
+        V("Armadura longitudinal", "As,mín = máx(0,15·Nd/fyd; 0,4 % Ac)", F(asl) + " cm²", F(asMin) + " cm²", S(asl >= asMin - 1e-9), "NBR 6118 17.3.5.3.1");
+        V("Armadura longitudinal", "As,máx = 8 % Ac (com as emendas)", F(asl) + " cm²", F(0.08 * ac) + " cm²", S(asl <= 0.08 * ac), "NBR 6118 17.3.5.3.2");
+        V("Armadura longitudinal", "φℓ ≥ 10 mm e ≤ b/8", F(d.PhiL, 1) + " mm", $"10 a {F(Math.Min(d.B, d.H) * 10 / 8, 1)} mm",
+          S(d.PhiL >= 10 && d.PhiL <= Math.Min(d.B, d.H) * 10 / 8), "NBR 6118 18.4.2.1");
+        double a = d.Cobrimento + d.PhiT / 10 + d.PhiL / 20;
+        double ex = (d.B - 2 * a) / (d.Nx - 1), ey = (d.H - 2 * a) / (d.Ny - 1), eixoMax = Math.Max(ex, ey), livre = Math.Min(ex, ey) - d.PhiL / 10;
+        double livreMin = Math.Max(2.0, Math.Max(d.PhiL / 10, 1.2 * 1.9));
+        V("Armadura longitudinal", "Espaçamento livre entre barras", F(livre, 1) + " cm", "≥ " + F(livreMin, 1) + " cm (brita 1)", S(livre >= livreMin - 1e-9), "NBR 6118 18.4.2.2");
+        double eixoLim = Math.Min(40, 2 * Math.Min(d.B, d.H));
+        V("Armadura longitudinal", "Espaçamento máximo entre eixos", F(eixoMax, 1) + " cm", "≤ " + F(eixoLim, 1) + " cm", S(eixoMax <= eixoLim + 1e-9), "NBR 6118 18.4.2.2");
+        // estribos
+        double phiTMin = Math.Max(5, d.PhiL / 4), sMax = Math.Min(20, Math.Min(Math.Min(d.B, d.H), 12 * d.PhiL / 10));
+        V("Estribos", "φt ≥ máx(5 mm; φℓ/4)", F(d.PhiT, 1) + " mm", "≥ " + F(phiTMin, 1) + " mm", S(d.PhiT >= phiTMin - 1e-9), "NBR 6118 18.4.3");
+        V("Estribos", "s ≤ mín(20 cm; menor dimensão; 12·φℓ)", F(d.St, 1) + " cm", "≤ " + F(sMax, 1) + " cm", S(d.St <= sMax + 1e-9), "NBR 6118 18.4.3");
+        // dimensões
+        double bMin = Math.Min(d.B, d.H);
+        V("Dimensões", "Menor dimensão da seção", F(bMin, 0) + " cm", "≥ 19 cm (14 a 19 com γn)", bMin >= 19 ? "ok" : bMin >= 14 ? "conf" : "nao", "NBR 6118 13.2.3");
+        // cisalhamento nas duas direções
+        Cisalhamento('x'); Cisalhamento('y');
+        // deslocamento do topo (ELS frequente)
+        if (Els.Count == 0)
+            V("ELS", "Deslocamento do topo", "sem vento", "—", "ok", "NBR 6118 13.3");
+        else
+            foreach (char dir in new[] { 'x', 'y' })
+            {
+                var l = Els.Where(e => e.Comb.ImpDir == dir).ToList();
+                if (l.Count == 0) continue;
+                if (l.Any(e => !e.R.Convergiu)) { V("ELS", $"Deslocamento do topo δ{dir}", "sem equilíbrio", F(LimiteDesl * 10, 1) + " mm", "nao", "NBR 6118 13.3"); continue; }
+                var pior = l.OrderByDescending(e => Math.Abs(dir == 'x' ? e.R.Topo.V : e.R.Topo.W)).First();
+                double dd = Math.Abs(dir == 'x' ? pior.R.Topo.V : pior.R.Topo.W);
+                string crit = d.Tipologia == TipologiaPilar.Edificio ? "H/1700 (NBR 6118 Tab. 13.3)" : "H/300 (critério adotado, ref. NBR 8800 anexo C)";
+                V("ELS", $"Deslocamento do topo δ{dir}", F(dd * 10, 1) + " mm", F(LimiteDesl * 10, 1) + " mm = " + crit, S(dd <= LimiteDesl), "NBR 6118 13.3", pior.Comb.Nome);
+            }
+    }
+
+    private void Cisalhamento(char dir)
+    {
+        var d = Dados;
+        // força na direção x: alma = h, altura útil na direção de b
+        double bw = dir == 'x' ? d.H : d.B, hh = dir == 'x' ? d.B : d.H;
+        double dUtil = hh - (d.Cobrimento + d.PhiT / 10 + d.PhiL / 20);
+        double fcd = d.Fck / d.GamaC / 10, fctd = (d.Fck <= 50 ? 0.21 * Math.Pow(d.Fck, 2.0 / 3) : 0.7 * 2.12 * Math.Log(1 + 0.11 * d.Fck)) / d.GamaC / 10;
+        double vrd2 = 0.27 * (1 - d.Fck / 250) * fcd * bw * dUtil;
+        double vc = 0.6 * fctd * bw * dUtil;
+        double aswS = 2 * Math.PI * d.PhiT * d.PhiT / 400 / d.St, fywd = Math.Min(d.Fyk / d.GamaS, 435) / 10;
+        double vsw = aswS * 0.9 * dUtil * fywd;
+        double vsd = 0; string onde = "";
+        foreach (var e in Elu.Where(e => e.R.Secoes.Count > 0))
+            foreach (var s in e.R.Secoes)
+            {
+                double v = Math.Abs(dir == 'x' ? s.Vy : s.Vz);
+                if (v > vsd) { vsd = v; onde = $"cota {Vg(s.X + d.Embutimento, 0)}; {e.Comb.Nome}"; }
+            }
+        string F(double v) => Vg(v, 1);
+        V("Cisalhamento (modelo I)", $"Vsd,{dir} ≤ VRd2 (biela)", F(vsd) + " kN", F(vrd2) + " kN", S(vsd <= vrd2), "NBR 6118 17.4.2.2", onde);
+        V("Cisalhamento (modelo I)", $"Vsd,{dir} ≤ Vc + Vsw (estribos ∅{Vg(d.PhiT, 1)} c/{Vg(d.St, 0)}, 2 ramos)", F(vsd) + " kN", F(vc + vsw) + " kN",
+          S(vsd <= vc + vsw), "NBR 6118 17.4.2.2 (Vc sem o acréscimo da compressão)", onde);
+    }
+}

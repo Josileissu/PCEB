@@ -56,3 +56,20 @@ Remove-Item Env:ARM_ATUALIZAR_REFERENCIAS
 - Autoteste no CAD (instância nova): `.scr` com `NETLOAD` + `ARMTESTEJANELAVIGA`, variáveis `ARM_AUTOTESTE_SAIDA`,
   `ARM_JANELA_CAPTURA` (pasta das imagens) e `ARM_JANELA_ACOES` (ex.: `cap=inicio;viga=1;aba=verif;aplicar;cap=aplicada;3d;cap=3d;fim`);
   relatório em `%AppData%\PCEB\DEB.Cad\logs\autoteste_janela.txt`. Ver `src/DEB.Cad/AGENTS.md` (config.json e carga dupla).
+
+## Janela de análise de pilar (D75)
+- CAD: `ARMPILARJANELA` abre a janela (ainda sem botão na paleta); os pilares ficam guardados no desenho (dicionário
+  `PCEB_JANELA_PILAR`, Xrecord `lista`, JSON). "COLOCAR NO CAD" fica desabilitado até a etapa do detalhamento. Revit: ainda não.
+- Núcleo: `src/DEB.Core/Elementos/Pilar/Janela/` (`TelaJanelaPilar.html`, `janela_pilar.js`, `janela_pilar_3d.js` incorporados;
+  `DadosPilarJanela` + `ContratoJanelaPilar`, `CalculoJanelaPilar` (combinações, método geral por combinação, seções críticas,
+  verificações), `ServicoJanelaPilar` + `RespostaJanelaPilar`, `PaginaJanelaPilar`, `ExemplosJanelaPilar`); motor em
+  `src/DEB.Core/Elementos/Pilar/Calculo/MetodoGeral.cs`.
+- Mensagens: `inicio` (hospedeiro, pilares, padrão), `padrao`, `calcular` (`pilar` → `resultado`: resumo, barras, x, combinacoes com
+  as séries n/mx/my/mx1/my1/vx/vy/dx/dy/aprov e as reações, secoes com a curva de interação, verificacoes, avisos), `guardar`
+  (`pilares`), `exportar` (`nome`, `formato`, `conteudo`), `aplicar`, `salvarProjeto` (`pilares`), `abrirProjeto`. Unidades no JSON:
+  kN, kN·cm, cm.
+- Testes: `dotnet test tests\DEB.Core.Tests -c Release --filter "FullyQualifiedName~JanelaPilar|FullyQualifiedName~MetodoGeral"`.
+  Demonstração: `$env:ARM_DEMO_PILAR = "<arquivo.html>"` com o mesmo filtro; parâmetros da página `?pilar=1&modo=3d&aba=verif&comb=2&vista=xz`.
+- Autoteste no AutoCAD (instância nova): `$env:ARM_JANELA_CAPTURA = "<pasta>"`,
+  `$env:ARM_JANELA_PILAR_ACOES = "cap=inicio;aba=verif;cap=verif;pilar=2;3d;cap=3d;fim"` e
+  `src/DEB.Cad/tools/autoteste_autocad.ps1 -Comando ARMTESTEJANELAPILAR -SemBuild -Saida <pasta>` (relatório no `autoteste.txt`).
