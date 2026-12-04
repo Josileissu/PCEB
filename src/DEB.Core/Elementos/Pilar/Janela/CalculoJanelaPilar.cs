@@ -315,10 +315,22 @@ public sealed class CalculoJanelaPilar
         V("Armadura longitudinal", "Espaçamento livre entre barras", F(livre, 1) + " cm", "≥ " + F(livreMin, 1) + " cm (brita 1)", S(livre >= livreMin - 1e-9), "NBR 6118 18.4.2.2");
         double eixoLim = Math.Min(40, 2 * Math.Min(d.B, d.H));
         V("Armadura longitudinal", "Espaçamento máximo entre eixos", F(eixoMax, 1) + " cm", "≤ " + F(eixoLim, 1) + " cm", S(eixoMax <= eixoLim + 1e-9), "NBR 6118 18.4.2.2");
-        // estribos
+        // estribos: cada trecho (zonas e corrente) — bitola, espaçamento e a proteção das longitudinais contra a flambagem
         double phiTMin = Math.Max(5, d.PhiL / 4), sMax = Math.Min(20, Math.Min(Math.Min(d.B, d.H), 12 * d.PhiL / 10));
-        V("Estribos", "φt ≥ máx(5 mm; φℓ/4)", F(d.PhiT, 1) + " mm", "≥ " + F(phiTMin, 1) + " mm", S(d.PhiT >= phiTMin - 1e-9), "NBR 6118 18.4.3");
-        V("Estribos", "s ≤ mín(20 cm; menor dimensão; 12·φℓ)", F(d.St, 1) + " cm", "≤ " + F(sMax, 1) + " cm", S(d.St <= sMax + 1e-9), "NBR 6118 18.4.3");
+        Trechos = EstribosPilarJanela.Trechos(d, Avisos);
+        foreach (var tr in Trechos)
+        {
+            string onde = $"{tr.Nome}: {F(tr.Y1, 0)} a {F(tr.Y2, 0)} cm";
+            V("Estribos", $"φt ≥ máx(5 mm; φℓ/4) — {tr.Nome}", F(tr.PhiT, 1) + " mm", "≥ " + F(phiTMin, 1) + " mm", S(tr.PhiT >= phiTMin - 1e-9), "NBR 6118 18.4.3", onde);
+            V("Estribos", $"s ≤ mín(20 cm; menor dimensão; 12·φℓ) — {tr.Nome}", F(tr.S, 1) + " cm", "≤ " + F(sMax, 1) + " cm", S(tr.S <= sMax + 1e-9), "NBR 6118 18.4.3", onde);
+            var arr = tr.Arranjo;
+            string sup = PreMoldado.SuplementaresPilar.Texto(tr.Suplementar);
+            V("Estribos", $"Proteção contra a flambagem das longitudinais — {tr.Nome}",
+              arr.SemSuplementar == 0 ? "todas pelo estribo" : $"{arr.SemSuplementar} sem o estribo; suplementar: {(tr.Suplementar == PreMoldado.TipoSuplementar.GrampoCentral ? "grampo central" : sup.ToLowerInvariant())}" +
+                                      (arr.Desprotegidas.Count > 0 ? $"; {arr.Desprotegidas.Count} sem proteção" : ""),
+              "até 20φt do canto (máx. 2) ou suplementar", S(arr.Desprotegidas.Count == 0), "NBR 6118 18.2.4", onde);
+            foreach (var m in arr.Avisos) Avisos.Add($"Estribos {tr.Nome}: {m}");
+        }
         // dimensões
         double bMin = Math.Min(d.B, d.H);
         V("Dimensões", "Menor dimensão da seção", F(bMin, 0) + " cm", "≥ 19 cm (14 a 19 com γn)", bMin >= 19 ? "ok" : bMin >= 14 ? "conf" : "nao", "NBR 6118 13.2.3");
@@ -340,6 +352,9 @@ public sealed class CalculoJanelaPilar
             }
     }
 
+    /// <summary>Trechos de estribos (zonas e corrente) com os suplementares.</summary>
+    public List<TrechoEstriboPilar> Trechos { get; private set; } = new List<TrechoEstriboPilar>();
+
     private void Cisalhamento(char dir)
     {
         var d = Dados;
@@ -349,8 +364,7 @@ public sealed class CalculoJanelaPilar
         double fcd = d.Fck / d.GamaC / 10, fctd = (d.Fck <= 50 ? 0.21 * Math.Pow(d.Fck, 2.0 / 3) : 0.7 * 2.12 * Math.Log(1 + 0.11 * d.Fck)) / d.GamaC / 10;
         double vrd2 = 0.27 * (1 - d.Fck / 250) * fcd * bw * dUtil;
         double vc = 0.6 * fctd * bw * dUtil;
-        double aswS = 2 * Math.PI * d.PhiT * d.PhiT / 400 / d.St, fywd = Math.Min(d.Fyk / d.GamaS, 435) / 10;
-        double vsw = aswS * 0.9 * dUtil * fywd;
+        double fywd = Math.Min(d.Fyk / d.GamaS, 435) / 10;
         double vsd = 0; string onde = "";
         foreach (var e in Elu.Where(e => e.R.Secoes.Count > 0))
             foreach (var s in e.R.Secoes)
@@ -360,7 +374,27 @@ public sealed class CalculoJanelaPilar
             }
         string F(double v) => Vg(v, 1);
         V("Cisalhamento (modelo I)", $"Vsd,{dir} ≤ VRd2 (biela)", F(vsd) + " kN", F(vrd2) + " kN", S(vsd <= vrd2), "NBR 6118 17.4.2.2", onde);
-        V("Cisalhamento (modelo I)", $"Vsd,{dir} ≤ Vc + Vsw (estribos ∅{Vg(d.PhiT, 1)} c/{Vg(d.St, 0)}, 2 ramos)", F(vsd) + " kN", F(vc + vsw) + " kN",
-          S(vsd <= vc + vsw), "NBR 6118 17.4.2.2 (Vc sem o acréscimo da compressão)", onde);
+        // estribos de cada trecho contra o maior Vsd dentro dele (2 ramos; os suplementares não entram, a favor da segurança)
+        var lista = Trechos.Count > 0 ? Trechos : new List<TrechoEstriboPilar> { new TrechoEstriboPilar { Nome = "corrente", Y1 = 0, Y2 = d.Comprimento, PhiT = d.PhiT, S = d.St } };
+        (double Raz, TrechoEstriboPilar T, double V, double Cap, string Onde) pior = (-1, null, 0, 0, "");
+        foreach (var tr in lista)
+        {
+            double vt = 0; string ot = "";
+            foreach (var e in Elu.Where(e => e.R.Secoes.Count > 0))
+                foreach (var s in e.R.Secoes)
+                {
+                    double y = s.X + d.Embutimento;
+                    if (y < tr.Y1 - 1e-6 || y > tr.Y2 + 1e-6) continue;
+                    double v = Math.Abs(dir == 'x' ? s.Vy : s.Vz);
+                    if (v > vt) { vt = v; ot = $"{tr.Nome}, cota {Vg(y, 0)}; {e.Comb.Nome}"; }
+                }
+            if (ot.Length == 0) continue;
+            double vsw = 2 * Math.PI * tr.PhiT * tr.PhiT / 400 / tr.S * 0.9 * dUtil * fywd;
+            double raz = vt / (vc + vsw);
+            if (raz > pior.Raz) pior = (raz, tr, vt, vc + vsw, ot);
+        }
+        if (pior.T != null)
+            V("Cisalhamento (modelo I)", $"Vsd,{dir} ≤ Vc + Vsw (estribos ∅{Vg(pior.T.PhiT, 1)} c/{Vg(pior.T.S, 0)}, 2 ramos; o trecho mais exigido)",
+              F(pior.V) + " kN", F(pior.Cap) + " kN", S(pior.V <= pior.Cap), "NBR 6118 17.4.2.2 (Vc sem o acréscimo da compressão)", pior.Onde);
     }
 }

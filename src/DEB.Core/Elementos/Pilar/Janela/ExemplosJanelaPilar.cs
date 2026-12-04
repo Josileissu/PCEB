@@ -21,6 +21,7 @@ public static class ExemplosJanelaPilar
         d.Cargas.Add(new CargaPilarJanela { Nome = "vento", Cota = 640, Caso = CasoCargaPilar.VentoX, Hx = 7 });
         d.Cargas.Add(new CargaPilarJanela { Nome = "vento", Cota = 1080, Caso = CasoCargaPilar.VentoY, Hy = 4 });
         d.Cargas.Add(new CargaPilarJanela { Nome = "vento", Cota = 640, Caso = CasoCargaPilar.VentoY, Hy = 5 });
+        Estribos(d);
         return d;
     }
 
@@ -36,6 +37,16 @@ public static class ExemplosJanelaPilar
         d.Cargas.Add(new CargaPilarJanela { Nome = "viga V8", Cota = 960, Caso = CasoCargaPilar.G, N = 220, Ex = 27 });
         d.Cargas.Add(new CargaPilarJanela { Nome = "viga V8", Cota = 960, Caso = CasoCargaPilar.Q, N = 60, Ex = 27 });
         d.Cargas.Add(new CargaPilarJanela { Nome = "vento", Cota = 510, Caso = CasoCargaPilar.VentoX, Hx = 12 });
+        Estribos(d);
+        // zona no nível do 1º piso (viga apoiada): 30 cm abaixo e acima, mais densa
+        d.Zonas.Add(new ZonaEstriboJanela { Nome = "1º piso", Ref = "1º piso", De = -30, Ate = 30, PhiT = 8, S = 10, Suplementar = d.SupCorrente });
         return d;
+    }
+
+    /// <summary>Zonas padrão (base e topo) e o suplementar mínimo do trecho corrente.</summary>
+    private static void Estribos(DadosPilarJanela d)
+    {
+        d.SupCorrente = EstribosPilarJanela.SuplementarMinimo(d, d.PhiT);
+        d.Zonas.AddRange(EstribosPilarJanela.Padrao(d));
     }
 }

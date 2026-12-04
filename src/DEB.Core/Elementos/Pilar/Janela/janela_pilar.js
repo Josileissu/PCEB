@@ -95,6 +95,7 @@
     base: [['Engaste', 'Engastada (cálice)'], ['Rotula', 'Rotulada'], ['Mola', 'Semirrígida (mola de giro)']],
     trav: [['Livre', 'livre'], ['Fixo', 'fixo'], ['Mola', 'mola']],
     caso: [['G', 'g'], ['Q', 'q'], ['VentoX', 'vento x'], ['VentoY', 'vento y']],
+    sup: [['Nenhum', 'nenhum'], ['Grampos', 'grampos nas barras'], ['EstriboInterno', 'estribo interno'], ['Losango', 'losango (45°)'], ['GrampoCentral', 'grampo central (antigo)']],
   };
   const GRUPOS = [
     ['Identificação', '', true, [['nome', 'Nome', 't'], ['quantidade', 'Quantidade', 'n'], ['tipologia', 'Tipologia', 's', OPC.tipologia]]],
@@ -102,7 +103,7 @@
       ['embutimento', 'Embutimento no cálice (cm)', 'n'], ['base', 'Base (topo do cálice)', 's', OPC.base], ['kBase', 'Mola da base (§·m/rad)', 'm']]],
     ['Materiais', '', false, [['fck', 'fck (MPa)', 'n'], ['fyk', 'fyk (MPa)', 'n'], ['cobrimento', 'Cobrimento (cm)', 'n'], ['gamaC', 'γc', 'n'], ['gamaS', 'γs', 'n'], ['alfaE', 'αE (agregado)', 'n']]],
     ['Armadura', 'longitudinal e estribos', true, [['phiL', 'φℓ (mm)', 'n'], ['nx', 'Barras por face em x (com os cantos)', 'n'], ['ny', 'Barras por face em y (com os cantos)', 'n'],
-      ['phiT', 'φ estribo (mm)', 'n'], ['st', 'Espaçamento dos estribos (cm)', 'n']]],
+      ['phiT', 'φ estribo corrente (mm)', 'n'], ['st', 'Espaçamento corrente (cm)', 'n']]],
   ];
   const GRUPO_ANALISE = ['Análise e combinações', 'método geral sempre', false, [['gamaG', 'γg', 'n'], ['gamaQ', 'γq (q e vento)', 'n'], ['psi0Q', 'ψ0 de q', 'n'], ['psi2Q', 'ψ2 de q', 'n'],
     ['psi0V', 'ψ0 do vento', 'n'], ['psi1V', 'ψ1 do vento (ELS)', 'n'], ['fi', 'Fluência φ (0 = sem)', 'n'], ['theta1', 'θ1 imperfeição (1/x; vazio = norma)', 'r'],
@@ -152,8 +153,18 @@
         ['n', 'ex', 'ey', 'hx', 'hy'].map(k => `<td><input data-c="${i}" data-k="${k}" data-t="${k === 'ex' || k === 'ey' ? 'n' : 'f'}" value="${paraTela(c[k], k === 'ex' || k === 'ey' ? 'n' : 'f')}"></td>`).join('') +
         `<td class="x" data-delc="${i}" title="Tirar a carga">✕</td></tr>`).join('') + `</table><button class="tb mais" id="btMaisCarga">＋ carga</button>` +
       `<div class="nota">Valores característicos: N e H em ${uF()}, excentricidades ex/ey em cm (a reação da viga no consolo vira N·e). O vento é dado no sentido +; a janela combina também o sentido −. Peso próprio entra sozinho.</div>`;
+    const refs = [['pe', 'pé do pilar'], ['topo', 'topo (para baixo)'], ...p.niveis.map(n => [n.nome, 'nível ' + n.nome])];
+    const zon = `<div class="grid"><label>Suplementar no trecho corrente</label>${sel(OPC.sup, p.supCorrente || 'Nenhum', 'data-k="supCorrente"')}</div>` +
+      `<table class="ed"><tr><th>Zona</th><th>Medida a partir</th><th>De</th><th>Até</th><th>φt</th><th>s</th><th>Suplementar</th><th></th></tr>` +
+      (p.zonas || []).map((z, i) => `<tr><td><input data-z="${i}" data-k="nome" data-t="t" value="${esc(z.nome)}"></td>` +
+        `<td>${sel(refs.some(r => r[0] === z.ref) ? refs : [...refs, [z.ref, z.ref + ' (não existe)']], z.ref, `data-z="${i}" data-k="ref"`)}</td>` +
+        ['de', 'ate', 'phiT', 's'].map(k => `<td><input data-z="${i}" data-k="${k}" data-t="n" value="${fmtS(z[k])}"></td>`).join('') +
+        `<td>${sel(OPC.sup, z.sup || 'Nenhum', `data-z="${i}" data-k="sup"`)}</td><td class="x" data-delz="${i}" title="Tirar a zona">✕</td></tr>`).join('') +
+      `</table><button class="tb mais" id="btMaisZona">＋ zona</button> <button class="tb mais" id="btZonasPadrao" title="Base: do pé até 160 cm acima do cálice, φ8 c/10; topo: últimos 100 cm, φ8 c/5 (o padrão do template PP-1)">zonas padrão</button>` +
+      `<div class="nota">Cada zona é medida a partir do pé, do topo (para baixo) ou de um nível (de/até negativos = abaixo dele); onde duas se sobrepõem vale o menor espaçamento, e fora delas o trecho corrente. <b>Suplementar</b> contra a flambagem das longitudinais (NBR 6118 18.2.4): o estribo protege as barras dos cantos e até duas a no máximo 20φt de cada canto; as outras pedem grampos, estribo interno ou losango (barra no meio de cada face) — o programa monta o escolhido e confere; o que ele não alcançar recebe grampos, com aviso.</div>`;
     const ab = (t, a) => abertos[t] ?? a;
     f.innerHTML = GRUPOS.map(g => g[0] === 'Armadura' ? grupo(p, g, `<button class="tb mais" id="btSugerir" title="A armadura mais leve que atende: bitola, barras por face e estribos (método geral conferido no fim)">Sugerir armadura pelo cálculo</button>`) : grupo(p, g)).join('') +
+      `<details data-g="Estribos"${ab('Estribos', true) ? ' open' : ''}><summary>Estribos <small>zonas e suplementares</small></summary>${zon}</details>` +
       `<details data-g="Níveis"${ab('Níveis', true) ? ' open' : ''}><summary>Níveis e travamentos <small>por direção</small></summary>${niv}</details>` +
       `<details data-g="Cargas"${ab('Cargas', true) ? ' open' : ''}><summary>Cargas <small>características, por nível</small></summary>${car}</details>` +
       grupo(p, GRUPO_ANALISE, `<div class="nota">2ª ordem local pelo método geral (NBR 6118 15.8.3.2) em todas as combinações: relação momento-curvatura da seção armada (1,10·fcd e fyd), P-Δ, imperfeição local θ1 por trecho, fluência por 15.8.4 quando λ &gt; 90. Resistência verificada com 0,85·fcd.</div>`);
@@ -161,6 +172,13 @@
     for (const el of f.querySelectorAll('input,select')) el.addEventListener('change', () => mudou(el));
     $('btMaisNivel').onclick = () => { const z = Math.max(p.embutimento + 10, ...p.niveis.map(n => n.cota)); p.niveis.push({ nome: 'nível', cota: Math.min(p.comprimento, z === p.embutimento + 10 ? p.comprimento : z), travX: 'Livre', travY: 'Livre', kx: 0, ky: 0 }); desenharForm(); alterado(); };
     $('btSugerir').onclick = sugerir;
+    $('btMaisZona').onclick = () => { (p.zonas = p.zonas || []).push({ nome: 'zona', ref: p.niveis.length ? p.niveis[0].nome : 'pe', de: -30, ate: 30, phiT: Math.max(8, p.phiT), s: 10, sup: p.supCorrente || 'Nenhum' }); desenharForm(); alterado(); };
+    $('btZonasPadrao').onclick = () => {
+      const phi = Math.max(8, p.phiT), sup = p.supCorrente && p.supCorrente !== 'GrampoCentral' ? p.supCorrente : 'Nenhum';
+      p.zonas = [{ nome: 'base', ref: 'pe', de: 0, ate: p.embutimento + 160, phiT: phi, s: 10, sup }, { nome: 'topo', ref: 'topo', de: 0, ate: 100, phiT: phi, s: 5, sup }, ...(p.zonas || []).filter(z => z.nome !== 'base' && z.nome !== 'topo')];
+      desenharForm(); alterado();
+    };
+    for (const el of f.querySelectorAll('[data-delz]')) el.onclick = () => { p.zonas.splice(+el.dataset.delz, 1); desenharForm(); alterado(); };
     $('btMaisCarga').onclick = () => { p.cargas.push({ nome: '', cota: p.comprimento, caso: 'G', n: 0, ex: 0, ey: 0, hx: 0, hy: 0 }); desenharForm(); alterado(); };
     for (const el of f.querySelectorAll('[data-deln]')) el.onclick = () => { p.niveis.splice(+el.dataset.deln, 1); desenharForm(); alterado(); };
     for (const el of f.querySelectorAll('[data-delc]')) el.onclick = () => { p.cargas.splice(+el.dataset.delc, 1); desenharForm(); alterado(); };
@@ -170,6 +188,9 @@
     let alvo = p;
     if (el.dataset.n !== undefined) alvo = p.niveis[+el.dataset.n];
     if (el.dataset.c !== undefined) alvo = p.cargas[+el.dataset.c];
+    if (el.dataset.z !== undefined) alvo = p.zonas[+el.dataset.z];
+    // nível renomeado: as zonas medidas a partir dele acompanham
+    if (el.dataset.n !== undefined && k === 'nome') for (const z of p.zonas || []) if (z.ref === alvo.nome) z.ref = el.value;
     let v;
     if (el.tagName === 'SELECT') v = el.value;
     else if (t === 'b') v = el.checked;
@@ -178,7 +199,7 @@
     el.classList.remove('erro');
     if (k === 'quantidade' || k === 'nx' || k === 'ny') v = Math.round(v);
     alvo[k] = v;
-    if (k === 'travX' || k === 'travY' || k === 'base' || k === 'nome') { desenharForm(); desenharLista(); }
+    if (k === 'travX' || k === 'travY' || k === 'base' || (k === 'nome' && el.dataset.z === undefined)) { desenharForm(); desenharLista(); }
     alterado();
   }
   let tCalc = 0, tGuardar = 0;
@@ -220,7 +241,7 @@
       const r = await pedir('sugerir', { pilar: JSON.parse(JSON.stringify(p)) });
       if (!r.pilar) { toast(r.mensagem, true); return; }
       if (atual() !== p) return;
-      for (const k of ['phiL', 'nx', 'ny', 'phiT', 'st']) p[k] = r.pilar[k];
+      for (const k of ['phiL', 'nx', 'ny', 'phiT', 'st', 'supCorrente', 'zonas']) p[k] = r.pilar[k];
       est.res[p.id] = r.resultado; const s = r.resultado.situacao;
       est.sit[p.id] = s === 'OK' ? 'ok' : s === 'NÃO ATENDE' ? 'nao' : 'conf';
       desenharForm(); desenharLista(); mostrar();
@@ -269,14 +290,20 @@
     let s = '';
     const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-size="${o.fs || fs}" fill="${o.cor || 'var(--f-tx)'}" text-anchor="${o.a || 'middle'}"${o.rot ? ` transform="rotate(-90 ${x} ${y})"` : ''}>${esc(t)}</text>`;
     const bars = barrasLocais(p);
+    const rr = resAtual(), trechos = rr && rr.estribos && rr.estribos.length ? rr.estribos : [{ nome: 'corrente', y1: 0, y2: L, s: p.st, phiT: p.phiT, sup: '', amarras: [], desprotegidas: [] }];
+    const trSec = trechos.find(q => q.nome === 'corrente') || trechos[0];
     const vista = (y0, larg, tit, pos, dir) => {
       // y0 = face de cima na tela (lado + da direção); a coordenada da seção cresce para cima
       const Yd = c => y0 + larg - c;
       s += `<rect x="${X(0)}" y="${y0 - 18}" width="${X(emb)}" height="${larg + 36}" fill="var(--f-oc)" fill-opacity=".18" stroke="var(--f-oc)" stroke-dasharray="6 4"/>`;
       s += `<rect x="${X(0)}" y="${y0}" width="${L}" height="${larg}" fill="none" stroke="var(--f-cc)" stroke-width="1.6"/>`;
       for (const c of pos) s += `<line x1="${X(3)}" y1="${Yd(c)}" x2="${X(L - 3)}" y2="${Yd(c)}" stroke="var(--f-ar)" stroke-width="${Math.max(0.8, p.phiL / 10)}"/>`;
-      const n = Math.min(600, Math.floor((L - 10) / p.st));
-      for (let i = 0; i <= n; i++) { const z = 5 + i * p.st; s += `<line x1="${X(z)}" y1="${y0 + cob}" x2="${X(z)}" y2="${y0 + larg - cob}" stroke="var(--f-al)" stroke-width=".5" stroke-opacity=".7"/>`; }
+      // estribos por trecho (zonas e corrente, do núcleo); sem resultado, o corrente no pilar todo
+      for (const tr of trechos) {
+        const n = Math.min(400, Math.floor((tr.y2 - tr.y1 - 5) / tr.s));
+        for (let i = 0; i <= n; i++) { const z = tr.y1 + 2.5 + i * tr.s; s += `<line x1="${X(z)}" y1="${y0 + cob}" x2="${X(z)}" y2="${y0 + larg - cob}" stroke="var(--f-al)" stroke-width="${tr.nome === 'corrente' ? .5 : .9}" stroke-opacity=".75"/>`; }
+        if (dir === 'x' && tr.nome !== 'corrente') s += T(X((tr.y1 + tr.y2) / 2), y0 + larg + fs * 1.25, `${tr.nome}: φ${fmtS(tr.phiT, 1)} c/${fmtS(tr.s)}${tr.sup && tr.sup !== 'Não' ? ' + ' + tr.sup.toLowerCase() : ''}`, { fs: fs * 0.75, cor: 'var(--f-al)' });
+      }
       for (const nv of p.niveis) {
         const t = dir === 'x' ? nv.travX : nv.travY, xz = X(nv.cota);
         s += `<line x1="${xz}" y1="${y0 - 30}" x2="${xz}" y2="${y0 + larg + 30}" stroke="var(--f-tx2)" stroke-dasharray="8 4"/>`;
@@ -311,11 +338,13 @@
     s += `<rect x="${x0}" y="${yS}" width="${b * kS}" height="${h * kS}" fill="var(--f-oc)" fill-opacity=".12" stroke="var(--f-cc)" stroke-width="1.6"/>`;
     const ce = (p.cobrimento + p.phiT / 20) * kS;
     s += `<rect x="${x0 + ce}" y="${yS + ce}" width="${b * kS - 2 * ce}" height="${h * kS - 2 * ce}" rx="${3 * kS}" fill="none" stroke="var(--f-al)" stroke-width="${Math.max(1, p.phiT / 10 * kS)}"/>`;
+    s += amarrasSvg(trSec, x0, yS, h, kS, Math.max(1, trSec.phiT / 10 * kS));
     for (const [yb, zb] of bars) s += `<circle cx="${x0 + yb * kS}" cy="${yS + (h - zb) * kS}" r="${p.phiL / 20 * kS}" fill="var(--f-ar)"/>`;
+    for (const [yb, zb] of trSec.desprotegidas || []) s += `<circle cx="${x0 + yb * kS}" cy="${yS + (h - zb) * kS}" r="${p.phiL / 20 * kS + 4}" fill="none" stroke="var(--f-m)" stroke-width="1.5"><title>sem proteção contra a flambagem (NBR 6118 18.2.4)</title></circle>`;
     s += T(x0 + b * kS / 2, yS + h * kS + fs * 1.3, `b = ${fmtS(b)} (x)`, { fs: fs * 0.9, cor: 'var(--f-ct)' });
     s += T(x0 + b * kS + fs, yS + h * kS / 2, `h = ${fmtS(h)} (y)`, { rot: true, fs: fs * 0.9, cor: 'var(--f-ct)' });
     s += T(x0, yS + h * kS + fs * 2.8, `${bars.length} φ${fmtS(p.phiL, 1)} · As = ${fmt(bars.length * Math.PI * p.phiL * p.phiL / 400, 2)} cm²`, { a: 'start', fs: fs * 0.9 });
-    s += T(x0, yS + h * kS + fs * 4.1, `estribos φ${fmtS(p.phiT, 1)} c/${fmtS(p.st)}`, { a: 'start', fs: fs * 0.9, cor: 'var(--f-al)' });
+    s += T(x0, yS + h * kS + fs * 4.1, `estribos φ${fmtS(p.phiT, 1)} c/${fmtS(p.st)}${trSec.sup && trSec.sup !== 'Não' ? ' + ' + trSec.sup.toLowerCase() : ''} (corrente)`, { a: 'start', fs: fs * 0.9, cor: 'var(--f-al)' });
     svg.innerHTML = s;
     const base = { x: -40, y: -60, w: W + 60, h: Math.max(H, yc + 40) + 70 };
     if (!vbFolha.base || vbFolha.base.w !== base.w || vbFolha.base.h !== base.h) Object.assign(vbFolha, base, { base });
@@ -562,12 +591,23 @@
     }).join('');
     for (const d of el.querySelectorAll('.sec')) d.onclick = () => { est.secSel = +d.dataset.i; desenharSecoes(); desenharEsforcos(); if (est.aba === 'secoes') desenharRelatorio(); };
   }
+  // suplementares de um trecho (eixos do núcleo, cm na seção; y para cima)
+  function amarrasSvg(tr, x0, y0, h, k, w) {
+    let o = '';
+    for (const a of (tr && tr.amarras) || []) {
+      const pts = a.map(q => `${(x0 + q[0] * k).toFixed(2)},${(y0 + (h - q[1]) * k).toFixed(2)}`).join(' ');
+      o += a.length > 2 ? `<polygon points="${pts}" fill="none" stroke="var(--f-al)" stroke-width="${w}"/>` : `<polyline points="${pts}" fill="none" stroke="var(--f-al)" stroke-width="${w}"/>`;
+    }
+    return o;
+  }
   function svgInteracao(s, p, r) {
     const W = 270, H = 150, sx = 70, cx = 175, cy = 75;
     let o = `<svg viewBox="0 0 ${W} ${H}">`;
     // seção (à esquerda)
     const k = Math.min(55 / p.b, 110 / p.h), x0 = 35 - p.b * k / 2, y0 = cy - p.h * k / 2;
     o += `<rect x="${x0}" y="${y0}" width="${p.b * k}" height="${p.h * k}" fill="var(--f-oc)" fill-opacity=".15" stroke="var(--f-cc)"/>`;
+    const tr = (r.estribos || []).find(q => s.cota >= q.y1 - 1e-6 && s.cota <= q.y2 + 1e-6);
+    if (tr) o += amarrasSvg(tr, x0, y0, p.h, k, 1);
     for (const [yb, zb] of (r.barras || [])) o += `<circle cx="${x0 + yb * k}" cy="${y0 + (p.h - zb) * k}" r="${Math.max(1.2, p.phiL / 20 * k)}" fill="var(--f-ar)"/>`;
     // diagrama de interação (Mx horizontal, My vertical)
     const m = Math.max(1e-9, ...s.curva.map(q => Math.max(Math.abs(q[0]), Math.abs(q[1]))), Math.abs(s.mx), Math.abs(s.my));

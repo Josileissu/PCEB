@@ -47,7 +47,10 @@ public sealed partial class TemplatePilarPreMoldado
         ParametroZonas(),
 
         P(G10, "GramposCorrente", "Grampos no trecho corrente", "Não", tipo: TipoParametro.SimNao,
-          descricao: "Nas zonas da lista, os grampos são escolhidos em cada zona."),
+          descricao: "Nas zonas da lista, os grampos são escolhidos em cada zona. Vale quando \"Suplementar no trecho corrente\" está vazio."),
+        P(G10, "SuplementarCorrente", "Suplementar no trecho corrente", "", tipo: TipoParametro.Opcao, opcoes: new[] { "" }.Concat(SuplementaresPilar.Opcoes).ToArray(),
+          descricao: "Contra a flambagem das longitudinais (NBR 6118 18.2.4): Sim = grampo central (padrão antigo); grampos nas barras sem " +
+                     "proteção; estribos internos; losango (barra no meio de cada face). Vazio = segue \"Grampos no trecho corrente\"."),
         P(G10, "GrampoDirecoes", "Direções (1 = só x, 2 = x e y)", "2", tipo: TipoParametro.Inteiro, min: 1, max: 2),
         P(G10, "GrampoBitola", "Bitola", "6.3", "mm", TipoParametro.Bitola, 5, 16),
 
@@ -249,7 +252,8 @@ public sealed partial class TemplatePilarPreMoldado
             double phi = z.Bitola;
             formas.Add((fx, fy) => r.Barras.Add(Estribo(cfg, nome, fx, fy, wEst, hEst, phi, acoEst, c.escC)));
         }
-        if (zonas.Any(z => z.Grampos))
+        bool Central(ZonaEstribo z) => z.Suplementar == TipoSuplementar.GrampoCentral;
+        if (zonas.Any(Central))
         {
             int n = quadrado ? 1 : dirsGr;
             for (int d = 0; d < n; d++)
@@ -259,6 +263,36 @@ public sealed partial class TemplatePilarPreMoldado
                 grampos.Add(nome);
                 formas.Add((fx, fy) => r.Barras.Add(Grampo(cfg, nome, fx, fy, comp, phiGr, acoEst, c.escC)));
             }
+        }
+        // suplementares por tipo (D75): o arranjo de cada zona, pelas barras ativas no meio dela; uma forma por geometria e bitola
+        var supZona = new Dictionary<ZonaEstribo, List<(string Nome, int Qtd)>>();
+        var supFormas = new Dictionary<string, string>();
+        List<(double X, double Y)> Pontos(List<BarraNaSecao> bs) => bs.Select(q => (q.X, q.Y)).ToList();
+        List<BarraNaSecao> BarrasEm(double y) => linhas.Where(l => l.Ini <= y + 1e-6 && l.Fim >= y - 1e-6).SelectMany(l => posicoes[l.Linha]).ToList();
+        foreach (var z in zonas.Where(q => q.Suplementar != TipoSuplementar.Nenhum && !Central(q)))
+        {
+            var bs = BarrasEm((z.Y1 + z.Y2) / 2);
+            if (bs.Count < 4) continue;
+            double phiLz = bs.Max(q => q.Bitola), phiZ = z.Bitola;
+            var arr = SuplementaresPilar.Montar(z.Suplementar, Pontos(bs), phiZ);
+            foreach (var a in arr.Avisos) Aviso(r, $"Zona \"{z.Nome}\": {a}");
+            var l = new List<(string, int)>();
+            foreach (var g in arr.Amarras.GroupBy(a => a.Forma + "|" + Num(phiZ, "0.0")))
+            {
+                if (!supFormas.TryGetValue(g.Key, out var nome))
+                {
+                    nome = $"suplementar{supFormas.Count}";
+                    supFormas[g.Key] = nome;
+                    var eixo = SuplementaresPilar.Eixo(g.First(), phiLz, phiZ);
+                    string nm = nome; bool fechada = g.First().Fechada;
+                    double ox = eixo.Min(p => p.X), oy = eixo.Min(p => p.Y);
+                    var rel = eixo.Select(p => (p.X - ox, p.Y - oy)).ToList();
+                    formas.Add((fx, fy) => r.Barras.Add(fechada ? SuplementarFechado(cfg, nm, fx, fy, rel, phiZ, acoEst, c.escC)
+                        : Grampo(cfg, nm, fx, fy, Math.Sqrt(Math.Pow(rel[1].Item1 - rel[0].Item1, 2) + Math.Pow(rel[1].Item2 - rel[0].Item2, 2)), phiZ, acoEst, c.escC)));
+                }
+                l.Add((nome, g.Count()));
+            }
+            supZona[z] = l;
         }
         var comFaixa = zonas.Where(z => z.Y2 - z.Y1 >= 1e-6).ToList();
         for (int iz = 0; iz < comFaixa.Count; iz++)
@@ -272,7 +306,15 @@ public sealed partial class TemplatePilarPreMoldado
                 Barra = estribosPorBitola[z.Bitola], Tipo = TipoFaixa.Ortogonal, P1 = (xFx, z.Y1), P2 = (xFx, y2),
                 Posicao = (xFx + 2 * hv, (z.Y1 + y2) / 2), Espacamento = z.Esp, Escala = c.escV, MostrarDiametro = false,
             });
-            if (!z.Grampos) continue;
+            if (supZona.TryGetValue(z, out var sups))
+                for (int d = 0; d < sups.Count; d++)
+                    r.Faixas.Add(new FaixaTemplate
+                    {
+                        Barra = sups[d].Nome, Tipo = TipoFaixa.Ortogonal, P1 = (xFx + (3 + 2 * d) * hv, z.Y1), P2 = (xFx + (3 + 2 * d) * hv, y2),
+                        Posicao = (xFx + (5.5 + 2 * d) * hv, (z.Y1 + y2) / 2), Espacamento = z.Esp, Escala = c.escV, MostrarDiametro = false,
+                        MostrarComprimento = false, Repeticoes = sups[d].Qtd,
+                    });
+            if (!Central(z)) continue;
             for (int d = 0; d < grampos.Count; d++)
                 r.Faixas.Add(new FaixaTemplate
                 {
@@ -309,8 +351,13 @@ public sealed partial class TemplatePilarPreMoldado
             var barras = ativas.SelectMany(l => posicoes[l.Linha]).ToList();
             var zona = zonas.First(z => z.Y1 <= corte.Y + 1e-6 && z.Y2 >= corte.Y - 1e-6);
             var usAtivos = us.Where(u => u.Y1 <= corte.Y + 1e-6 && u.Y2 >= corte.Y - 1e-6).ToList();
-            VerificarSecao(r, b, h, barras, phiT, zona.Grampos, v.Numero("DiamAgregado"));
-            DesenharSecao(c, sx0, sy0, b, h, ch, cob, phiT, barras, longs, corte.Y, usAtivos, zona.Grampos && grampos.Count > 0, dirsGr);
+            // suplementares por tipo (D75): os da seção, pelas barras dela
+            ArranjoSuplementar arrSec = null;
+            if (zona.Suplementar != TipoSuplementar.Nenhum && !Central(zona) && barras.Count >= 4)
+                arrSec = SuplementaresPilar.Montar(zona.Suplementar, Pontos(barras), zona.Bitola);
+            VerificarSecao(r, b, h, barras, phiT, zona.Grampos, v.Numero("DiamAgregado"), arrSec, zona.Bitola);
+            DesenharSecao(c, sx0, sy0, b, h, ch, cob, phiT, barras, longs, corte.Y, usAtivos, Central(zona) && grampos.Count > 0, dirsGr,
+                arrSec?.Amarras.Select(a => SuplementaresPilar.Eixo(a, barras.Max(q => q.Bitola), zona.Bitola)).ToList());
             yS = sy0 - 10 * hc;
         }
 
@@ -351,7 +398,7 @@ public sealed partial class TemplatePilarPreMoldado
             var at = linhas.Where(l => l.Ini <= y && l.Fim >= y).ToList();
             if (at.GroupBy(l => l.Arranjo).Any(g => g.Count() > 1)) return null; // emenda entre linhas
             var z = zonas.FirstOrDefault(q => q.Y1 <= y && q.Y2 >= y);
-            return string.Join(",", at.Select(l => l.Chave)) + "|" + (z == null ? "" : $"{z.Bitola}/{z.Grampos}");
+            return string.Join(",", at.Select(l => l.Chave)) + "|" + (z == null ? "" : $"{z.Bitola}/{z.Suplementar}");
         }
         // trechos com a mesma composição, de baixo para cima
         var trechos = new List<(double a, double b, string sig)>();
@@ -405,6 +452,20 @@ public sealed partial class TemplatePilarPreMoldado
     private static BarraTemplate Estribo(ConfiguracaoArmadura cfg, string nome, double x, double y, double w, double h, double phi, string aco, double escala) =>
         KitDesenho.EstriboFechado(cfg, nome, x, y, w, h, phi, aco, escala);
 
+    /// <summary>Suplementar fechado (estribo interno ou losango) pelo eixo, com ganchos de 135° (a mesma regra do estribo do pilar).</summary>
+    private static BarraTemplate SuplementarFechado(ConfiguracaoArmadura cfg, string nome, double x, double y, List<(double X, double Y)> eixo,
+        double phi, string aco, double escala)
+    {
+        var poligono = eixo.Select(p => (x + p.X, y + p.Y)).ToList();
+        var f = Estribos.GeradorEstribo.FechadoPadrao(poligono, phi, aco, cfg.Dobramento, FormatoSegmento.Gancho45);
+        var bt = new BarraTemplate { Nome = nome, Bitola = phi, Aco = aco, Estribo = true, Escala = escala, Quantidade = 1 };
+        bt.Vertices.AddRange(f.Vertices.Select(p => (p.X, p.Y)));
+        bt.Formatos.AddRange(f.Formatos);
+        foreach (var s in f.Sobrepostos) bt.Sobrepostos.Add(s);
+        foreach (var s in f.Cotados) bt.Cotados.Add(s);
+        return bt;
+    }
+
     /// <summary>Grampo suplementar: reto (medida externa do estribo) com ganchos de 135° (45°) para dentro.</summary>
     private static BarraTemplate Grampo(ConfiguracaoArmadura cfg, string nome, double x, double y, double comp, double phi, string aco, double escala)
     {
@@ -418,7 +479,8 @@ public sealed partial class TemplatePilarPreMoldado
 
     /// <summary>Seção de armadura: forma, estribo, grampos, barras em ponto (diâmetro real, feixes) e indicações N.</summary>
     private static void DesenharSecao(Ctx c, double sx0, double sy0, double b, double h, double ch, double[] cob, double phiT,
-        List<BarraNaSecao> barras, List<Longitudinal> longs, double yCorte, List<GrampoU> us, bool comGrampos, int dirsGr)
+        List<BarraNaSecao> barras, List<Longitudinal> longs, double yCorte, List<GrampoU> us, bool comGrampos, int dirsGr,
+        List<List<(double X, double Y)>> suplementares = null)
     {
         var r = c.R;
         double hc = c.hC;
@@ -433,6 +495,14 @@ public sealed partial class TemplatePilarPreMoldado
         double t = phiT / 20;
         double ex0 = sx0 + cob[2] + t, ex1 = sx0 + b - cob[0] - t, ey0 = sy0 + cob[1] + t, ey1 = sy0 + h - cob[3] - t;
         r.Contornos.Add(new ContornoTemplate { Vertices = { (ex0 - t, ey0 - t), (ex1 + t, ey0 - t), (ex1 + t, ey1 + t), (ex0 - t, ey1 + t) }, Fechado = true, Layer = "ARM-ESTRIBO-SECAO" });
+        // suplementares por tipo (D75): pelo eixo da barra deles, encostados nas longitudinais
+        foreach (var s in suplementares ?? new List<List<(double X, double Y)>>())
+        {
+            if (s.Count == 2) { c.Linha(sx0 + s[0].X, sy0 + s[0].Y, sx0 + s[1].X, sy0 + s[1].Y, "ARM-ESTRIBO-SECAO"); continue; }
+            var ct = new ContornoTemplate { Fechado = true, Layer = "ARM-ESTRIBO-SECAO" };
+            ct.Vertices.AddRange(s.Select(p => (sx0 + p.X, sy0 + p.Y)));
+            r.Contornos.Add(ct);
+        }
         if (comGrampos)
         {
             c.Linha(ex0, sy0 + h / 2, ex1, sy0 + h / 2, "ARM-ESTRIBO-SECAO");
@@ -530,7 +600,8 @@ public sealed partial class TemplatePilarPreMoldado
     /// Verificações de cada seção (cada composição diferente, inclusive os trechos de emenda): espaçamentos, taxa geométrica e
     /// grampos para barras longe do canto — regras únicas do núcleo (<see cref="VP"/>).
     /// </summary>
-    private static void VerificarSecao(ResultadoTemplate r, double b, double h, List<BarraNaSecao> barras, double phiT, bool grampos, double diamAg)
+    private static void VerificarSecao(ResultadoTemplate r, double b, double h, List<BarraNaSecao> barras, double phiT, bool grampos, double diamAg,
+        ArranjoSuplementar sup = null, double phiZona = 0)
     {
         if (barras.Count < 2) return;
         var lista = new ListaVerificacoes();
@@ -554,7 +625,10 @@ public sealed partial class TemplatePilarPreMoldado
         lista.Add(VP.TaxaMaxima(asMm2, acMm2), false);
         // proteção contra flambagem: barras a mais de 20 φt de um canto pedem grampo
         var cantos = barras.Where(x => x.Arranjo == ArrCantos).ToList();
-        if (cantos.Count > 0 && !grampos)
+        if (sup != null)
+            // suplementar por tipo (D75): a regra completa da 18.2.4 (SuplementaresPilar), com o estribo da zona
+            lista.Add(VP.ProtecaoFlambagem(sup.Desprotegidas.Count > 0), false);
+        else if (cantos.Count > 0 && !grampos)
             lista.Add(VP.ProtecaoFlambagem(barras.Where(x => x.Arranjo != ArrCantos)
                 .Any(x => cantos.Min(cn => Math.Max(Math.Abs(cn.X - x.X), Math.Abs(cn.Y - x.Y))) > 20 * phiT / 10 + 1e-6)), false);
         foreach (var m in lista.Avisos()) Aviso(r, m);

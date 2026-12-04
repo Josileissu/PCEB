@@ -63,6 +63,7 @@ public static class SugestaoArmaduraPilar
                 if (q.As < asPiso || (melhor != null && q.As >= melhor.Secao().As - 1e-9) || testados.Contains($"{q.Phi}|{q.Nx}|{q.Ny}")) continue;
                 var x = d0.Copia(); x.PhiL = q.Phi; x.Nx = q.Nx; x.Ny = q.Ny;
                 if (!Estribos(x, c0)) continue;
+                EstribosPilarJanela.AjustarSuplementares(x);
                 // triagem rápida: interação nas seções mais solicitadas já conhecidas
                 var sec = x.Secao();
                 if (triagemBase.Concat(triagemFalha).Any(t => FlexoCompressaoObliqua.Aproveitamento(sec, t.N, t.My, t.Mz) > AproveitamentoMax)) continue;

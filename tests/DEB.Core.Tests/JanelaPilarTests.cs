@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Linq;
 using DEB.Core.Elementos.Pilar.Calculo;
 using DEB.Core.Elementos.Pilar.Janela;
+using DEB.Core.Elementos.Pilar.PreMoldado;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -158,5 +159,37 @@ public class JanelaPilarTests
         // as reações horizontais em x equilibram o vento (1,4·12) e o efeito da imperfeição
         double soma = e.R.Reacoes.Sum(r => r.Ry);
         Assert.True(Math.Abs(soma + 1.4 * 12) < 0.05 * 1.4 * 12 + 2, $"Σ Ry = {soma:0.00}");
+    }
+
+    [Fact]
+    public void ZonasDeEstribosViramTrechosComSuplementares()
+    {
+        var d = ExemplosJanelaPilar.Pavimentos();   // base, topo e a zona do 1º piso (510 ± 30)
+        var ts = EstribosPilarJanela.Trechos(d);
+        Assert.Equal(new[] { "base", "corrente", "1º piso", "corrente", "topo" }, ts.Select(t => t.Nome).ToArray());
+        Assert.Equal(480, ts[2].Y1, 6); Assert.Equal(540, ts[2].Y2, 6);
+        Assert.Equal(860, ts[4].Y1, 6);
+        // 30 × 50 com 4 φ20 na face de 50: as intermediárias ficam a 13,9 cm do canto — φ6,3 (12,6) não alcança, φ8 (16) sim
+        Assert.Equal(TipoSuplementar.Grampos, d.SupCorrente);
+        Assert.All(ts, t => Assert.Empty(t.Arranjo.Desprotegidas));
+        var c = CalculoJanelaPilar.Rodar(d);
+        Assert.Contains(c.Verificacoes, v => v.Item.StartsWith("Proteção contra a flambagem") && v.Item.EndsWith("1º piso"));
+        // nível inexistente: a zona sai com aviso; sem suplementar, o corrente acusa
+        d.Zonas.Add(new ZonaEstriboJanela { Nome = "x", Ref = "mezanino", De = -10, Ate = 10 });
+        d.SupCorrente = TipoSuplementar.Nenhum;
+        c = CalculoJanelaPilar.Rodar(d);
+        Assert.Contains(c.Avisos, a => a.Contains("mezanino"));
+        Assert.Contains(c.Verificacoes, v => v.Item.EndsWith("corrente") && v.Item.StartsWith("Proteção") && v.Situacao == "nao");
+        // folha: zonas medidas do pé (Base) e o suplementar corrente
+        var f = FolhaPilarJanela.Valores(d);
+        Assert.Equal("Não", f["SuplementarCorrente"]);
+        var z = f.Tabela("ZonasEstribos");
+        Assert.Equal(3, z.Count);
+        Assert.Equal(new[] { "1º piso", "Base", "480", "540", "8", "10", "Grampos nas barras" }, z[2]);
+        // contrato de ida e volta
+        var d2 = ContratoJanelaPilar.DeJson(ContratoJanelaPilar.ParaJson(d));
+        Assert.Equal(d.Zonas.Count, d2.Zonas.Count);
+        Assert.Equal(TipoSuplementar.Grampos, d2.Zonas[2].Suplementar);
+        Assert.Equal(-30, d2.Zonas[2].De, 6);
     }
 }

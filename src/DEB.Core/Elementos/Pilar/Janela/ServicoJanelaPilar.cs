@@ -42,6 +42,8 @@ public sealed class ServicoJanelaPilar
         var d = new DadosPilarJanela { Id = "", Nome = "P1" };
         d.Niveis.Add(new NivelPilar { Nome = "topo", Cota = d.Comprimento });
         d.Cargas.Add(new CargaPilarJanela { Nome = "viga", Cota = d.Comprimento, Caso = CasoCargaPilar.G, N = 100 });
+        d.SupCorrente = EstribosPilarJanela.SuplementarMinimo(d, d.PhiT);
+        d.Zonas.AddRange(EstribosPilarJanela.Padrao(d));
         return d;
     }
 
@@ -205,6 +207,25 @@ public static class RespostaJanelaPilar
             .Definir("volume", volume).Definir("peso", volume * d.PesoEspecifico).Definir("acoKg", kgL + kgT)
             .Definir("theta1", c.Theta1).Definir("fluencia", c.ComFluencia).Definir("nsg", c.NSg).Definir("limiteDesl", c.LimiteDesl)
             .Definir("combinacoes", c.Elu.Count).Definir("emEquilibrio", conv.Count));
+        // trechos de estribos com os suplementares (eixo da barra, cm na seção) e as barras sem proteção
+        var ts = ValorJson.NovaLista();
+        double phiMax = d.PhiL;
+        foreach (var t in c.Trechos)
+        {
+            var am = ValorJson.NovaLista();
+            foreach (var a in t.Arranjo.Amarras)
+            {
+                var pl = ValorJson.NovaLista();
+                foreach (var (x, y) in PreMoldado.SuplementaresPilar.Eixo(a, phiMax, t.PhiT)) pl.Adicionar(ValorJson.NovaLista().Adicionar(ValorJson.De(Math.Round(x, 3))).Adicionar(ValorJson.De(Math.Round(y, 3))));
+                am.Adicionar(pl);
+            }
+            var bars = EstribosPilarJanela.Barras(d);
+            var dp = ValorJson.NovaLista();
+            foreach (int i in t.Arranjo.Desprotegidas) dp.Adicionar(ValorJson.NovaLista().Adicionar(ValorJson.De(bars[i].X)).Adicionar(ValorJson.De(bars[i].Y)));
+            ts.Adicionar(ValorJson.NovoObjeto().Definir("nome", t.Nome).Definir("y1", t.Y1).Definir("y2", t.Y2).Definir("phiT", t.PhiT).Definir("s", t.S)
+                .Definir("sup", PreMoldado.SuplementaresPilar.Texto(t.Suplementar)).Definir("amarras", am).Definir("desprotegidas", dp));
+        }
+        o.Definir("estribos", ts);
         // seção para desenho
         var bs = ValorJson.NovaLista();
         foreach (var (y, z) in SecaoArmadaPilar.Barras(d)) bs.Adicionar(ValorJson.NovaLista().Adicionar(ValorJson.De(y)).Adicionar(ValorJson.De(z)));

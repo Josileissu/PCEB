@@ -65,7 +65,7 @@ Remove-Item Env:ARM_ATUALIZAR_REFERENCIAS
   `DadosPilarJanela` + `ContratoJanelaPilar`, `CalculoJanelaPilar` (combinações, método geral por combinação, seções críticas,
   verificações), `ServicoJanelaPilar` + `RespostaJanelaPilar`, `PaginaJanelaPilar`, `ExemplosJanelaPilar`); motor em
   `src/DEB.Core/Elementos/Pilar/Calculo/MetodoGeral.cs`.
-- Mensagens: `inicio` (hospedeiro, pilares, padrão), `padrao`, `sugerir` (`pilar` → `pilar` com a armadura sugerida, `resultado`, `mensagem`), `calcular` (`pilar` → `resultado`: resumo, barras, x, combinacoes com
+- Mensagens: `inicio` (hospedeiro, pilares, padrão; cada pilar com `supCorrente` e `zonas` [nome, ref = pe/topo/nível, de, ate, phiT, s, sup]), `padrao`, `sugerir` (`pilar` → `pilar` com a armadura sugerida, `resultado`, `mensagem`), `calcular` (`pilar` → `resultado`: resumo, barras, estribos [trechos com amarras e desprotegidas], x, combinacoes com
   as séries n/mx/my/mx1/my1/vx/vy/dx/dy/aprov e as reações, secoes com a curva de interação, verificacoes, avisos), `guardar`
   (`pilares`), `exportar` (`nome`, `formato`, `conteudo`), `aplicar`, `salvarProjeto` (`pilares`), `abrirProjeto`. Unidades no JSON:
   kN, kN·cm, cm.

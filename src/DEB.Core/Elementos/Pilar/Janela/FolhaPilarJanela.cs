@@ -11,6 +11,7 @@ namespace DEB.Core.Elementos.Pilar.Janela;
 /// D75, etapa 3: os dados da janela viram os valores do template do pilar pré-moldado (PP-1), para a folha mostrada na janela e para o
 /// "Colocar no CAD" (o mesmo modelo nas duas, D26). O que a janela não tem (interface do cálice, zonas de estribos, grampos U, emendas,
 /// furo de montagem, alças) fica com o padrão do template e é ajustado depois no próprio detalhamento; consolos e insertos saem vazios.
+/// As zonas de estribos e os suplementares vêm da janela (a lista dela substitui a do template).
 /// </summary>
 public static class FolhaPilarJanela
 {
@@ -43,6 +44,11 @@ public static class FolhaPilarJanela
             ArmaduraPorLinha.DaArmaduraSimples(d.PhiL, d.Nx, d.Ny).Select(l => l.Celulas()));
         v["EstBitola"] = Fmt.N(d.PhiT, "0.##");
         v["EstEsp"] = Fmt.N(d.St, "0.##");
+        // zonas de estribos da janela (D75): medidas do pé, que é a base do template; o suplementar de cada uma e o do trecho corrente
+        v["SuplementarCorrente"] = SuplementaresPilar.Texto(d.SupCorrente);
+        v["ZonasEstribos"] = ValoresTemplate.JuntarTabela(d.Zonas.Select(z => (z, iv: EstribosPilarJanela.Intervalo(d, z))).Where(q => q.iv != null)
+            .Select(q => new[] { string.IsNullOrWhiteSpace(q.z.Nome) ? "zona" : q.z.Nome.Trim(), "Base", Fmt.N(q.iv.Value.Y1, "0.#"), Fmt.N(q.iv.Value.Y2, "0.#"),
+                                 Fmt.N(q.z.PhiT, "0.##"), Fmt.N(q.z.S, "0.##"), SuplementaresPilar.Texto(q.z.Suplementar) }));
         // a janela ainda não tem consolos nem insertos: a folha sai sem eles (os exemplos do template ficam de fora); furo de montagem,
         // alças, grampos U e zonas de estribos seguem o padrão do escritório que o template já traz
         v["Consolos"] = "";

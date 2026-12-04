@@ -17,7 +17,14 @@ public sealed class ZonaEstribo
     public double Y2 { get; set; }
     public double Bitola { get; set; }
     public double Esp { get; set; }
-    public bool Grampos { get; set; }
+    /// <summary>Suplementar contra a flambagem das longitudinais nesta zona (<see cref="SuplementaresPilar"/>).</summary>
+    public TipoSuplementar Suplementar { get; set; }
+    /// <summary>Compatibilidade: "Sim" (o grampo central de sempre) ou nenhum.</summary>
+    public bool Grampos
+    {
+        get => Suplementar != TipoSuplementar.Nenhum;
+        set => Suplementar = value ? TipoSuplementar.GrampoCentral : TipoSuplementar.Nenhum;
+    }
 }
 
 /// <summary>
@@ -84,7 +91,7 @@ public sealed partial class TemplatePilarPreMoldado
                 Ajustar = (l, s) => NormalizarBitola(s),
             },
             new ColunaTabela { Nome = "Esp", Rotulo = "Espaçamento (cm)", Tipo = TipoParametro.Numero, Padrao = "10", Largura = 100 },
-            new ColunaTabela { Nome = "Grampos", Rotulo = "Grampos", Tipo = TipoParametro.Opcao, Opcoes = { "Sim", "Não" }, Padrao = "Sim", Largura = 65 },
+            new ColunaTabela { Nome = "Grampos", Rotulo = "Suplementar", Tipo = TipoParametro.Opcao, Opcoes = SuplementaresPilar.Opcoes.ToList(), Padrao = "Sim", Largura = 65 },
         },
     };
 
@@ -120,10 +127,14 @@ public sealed partial class TemplatePilarPreMoldado
             lista.Add(new ZonaEstribo
             {
                 Nome = nome, Y1 = y1, Y2 = y2, Bitola = phi, Esp = esp,
-                Grampos = !ValoresTemplate.Celula(l, 6).Equals("Não", StringComparison.OrdinalIgnoreCase),
+                // coluna antiga "Grampos" (Sim/Não, vazio = Sim) ou um tipo de suplementar (D75)
+                Suplementar = ValoresTemplate.Celula(l, 6).Length == 0 ? TipoSuplementar.GrampoCentral : SuplementaresPilar.Ler(ValoresTemplate.Celula(l, 6)),
             });
         }
-        var corrente = new ZonaEstribo { Nome = "corrente", Bitola = v.Numero("EstBitola"), Esp = v.Numero("EstEsp"), Grampos = v.SimNao("GramposCorrente") };
+        // trecho corrente: o tipo de suplementar (D75) ou, sem ele, o "Grampos no trecho corrente" antigo
+        var supCorr = v["SuplementarCorrente"].Length > 0 ? SuplementaresPilar.Ler(v["SuplementarCorrente"])
+            : v.SimNao("GramposCorrente") ? TipoSuplementar.GrampoCentral : TipoSuplementar.Nenhum;
+        var corrente = new ZonaEstribo { Nome = "corrente", Bitola = v.Numero("EstBitola"), Esp = v.Numero("EstEsp"), Suplementar = supCorr };
         return MontarZonas(lista, yIni, yFim, corrente, avisos);
     }
 
@@ -135,7 +146,7 @@ public sealed partial class TemplatePilarPreMoldado
     /// </summary>
     public static List<ZonaEstribo> MontarZonas(IEnumerable<ZonaEstribo> lista, double yIni, double yFim, ZonaEstribo corrente, List<string> avisos)
     {
-        var zs = lista.Select(z => new ZonaEstribo { Nome = z.Nome, Y1 = Math.Max(yIni, z.Y1), Y2 = Math.Min(yFim, z.Y2), Bitola = z.Bitola, Esp = z.Esp, Grampos = z.Grampos })
+        var zs = lista.Select(z => new ZonaEstribo { Nome = z.Nome, Y1 = Math.Max(yIni, z.Y1), Y2 = Math.Min(yFim, z.Y2), Bitola = z.Bitola, Esp = z.Esp, Suplementar = z.Suplementar })
             .Where(z => z.Y2 - z.Y1 >= 1).ToList();
         for (int i = 0; i < zs.Count; i++)
             for (int j = i + 1; j < zs.Count; j++)
@@ -153,7 +164,7 @@ public sealed partial class TemplatePilarPreMoldado
             // a zona de menor espaçamento que cobre o trecho (empate: a primeira da lista); nenhuma = corrente
             ZonaEstribo origem = zs.Where(z => z.Y1 < meio && z.Y2 > meio).OrderBy(z => z.Esp).FirstOrDefault() ?? corrente;
             if (origem == origemAnterior && r.Count > 0 && Math.Abs(r[r.Count - 1].Y2 - c[i]) < 1e-6) { r[r.Count - 1].Y2 = c[i + 1]; continue; }
-            r.Add(new ZonaEstribo { Nome = origem.Nome, Y1 = c[i], Y2 = c[i + 1], Bitola = origem.Bitola, Esp = origem.Esp, Grampos = origem.Grampos });
+            r.Add(new ZonaEstribo { Nome = origem.Nome, Y1 = c[i], Y2 = c[i + 1], Bitola = origem.Bitola, Esp = origem.Esp, Suplementar = origem.Suplementar });
             origemAnterior = origem;
         }
         return r;

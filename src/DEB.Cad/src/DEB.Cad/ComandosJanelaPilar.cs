@@ -77,8 +77,8 @@ public sealed class ComandosJanelaPilar
         }
         ComandosAnaliseViga.ArrumarRelacaoENotas(db, cfg, res, todas);
         foreach (var a in res.Avisos) ed?.WriteMessage("\nAviso: " + a);
-        return $"Pilar {d.Nome}: detalhamento \"{res.Detalhamento}\" inserido com a seção, a armadura e os níveis da janela " +
-               "(consolos, insertos, zonas de estribos e grampos U: ajuste no próprio detalhamento).";
+        return $"Pilar {d.Nome}: detalhamento \"{res.Detalhamento}\" inserido com a seção, a armadura, os níveis e as zonas de estribos da janela " +
+               "(consolos, insertos e grampos U: ajuste no próprio detalhamento).";
     }
 }
 

@@ -34,6 +34,22 @@ public sealed class NivelPilar
 }
 
 /// <summary>
+/// Zona de estribos da janela (D75, etapa 3): o trecho é medido a partir de uma referência — o pé do pilar ("pe"), o topo ("topo",
+/// medindo para baixo) ou um nível pelo nome (de/até podem ser negativos: abaixo do nível) — com a bitola, o espaçamento e o
+/// suplementar contra a flambagem das longitudinais. Fora das zonas vale o trecho corrente (φt, s e o suplementar corrente).
+/// </summary>
+public sealed class ZonaEstriboJanela
+{
+    public string Nome { get; set; } = "";
+    public string Ref { get; set; } = "pe";
+    public double De { get; set; }
+    public double Ate { get; set; }
+    public double PhiT { get; set; } = 8;
+    public double S { get; set; } = 10;
+    public PreMoldado.TipoSuplementar Suplementar { get; set; }
+}
+
+/// <summary>
 /// Carga característica num ponto do pilar (kN, cm): força vertical N (compressão +) com excentricidades ex, ey (o momento N·e de
 /// uma viga apoiada no consolo) e forças horizontais Hx, Hy. No vento, as forças são as do sentido +; a janela gera também o sentido −.
 /// </summary>
@@ -84,6 +100,10 @@ public sealed class DadosPilarJanela
     public int Ny { get; set; } = 3;
     public double PhiT { get; set; } = 6.3;
     public double St { get; set; } = 15;
+    /// <summary>Suplementar contra a flambagem no trecho corrente (NBR 6118 18.2.4).</summary>
+    public PreMoldado.TipoSuplementar SupCorrente { get; set; }
+    /// <summary>Zonas de estribos (base, topo, níveis…); o resto do pilar recebe o trecho corrente.</summary>
+    public List<ZonaEstriboJanela> Zonas { get; } = new List<ZonaEstriboJanela>();
     // análise
     public double GamaG { get; set; } = 1.4;
     public double GamaQ { get; set; } = 1.4;
@@ -123,6 +143,8 @@ public sealed class DadosPilarJanela
             if (c.Cota < Embutimento - 1e-6 || c.Cota > Comprimento + 1e-6) e.Add($"Carga \"{c.Nome}\" a {c.Cota:0.#} cm fora do trecho acima do cálice ({Embutimento:0.#} a {Comprimento:0.#}).");
         foreach (var n in Niveis)
             if (n.Cota <= Embutimento + 1e-6 || n.Cota > Comprimento + 1e-6) e.Add($"Nível \"{n.Nome}\" a {n.Cota:0.#} cm fora do trecho acima do cálice.");
+        foreach (var z in Zonas)
+            if (z.PhiT <= 0 || z.S <= 0) e.Add($"Zona de estribos \"{z.Nome}\": bitola e espaçamento devem ser positivos.");
         return e;
     }
 
@@ -171,6 +193,7 @@ public static class ContratoJanelaPilar
          .Definir("base", d.Base.ToString()).Definir("kBase", d.KBase)
          .Definir("fck", d.Fck).Definir("fyk", d.Fyk).Definir("cobrimento", d.Cobrimento).Definir("gamaC", d.GamaC).Definir("gamaS", d.GamaS).Definir("alfaE", d.AlfaE)
          .Definir("phiL", d.PhiL).Definir("nx", d.Nx).Definir("ny", d.Ny).Definir("phiT", d.PhiT).Definir("st", d.St)
+         .Definir("supCorrente", d.SupCorrente.ToString())
          .Definir("gamaG", d.GamaG).Definir("gamaQ", d.GamaQ).Definir("psi0Q", d.Psi0Q).Definir("psi2Q", d.Psi2Q).Definir("psi0V", d.Psi0V).Definir("psi1V", d.Psi1V)
          .Definir("fi", d.Fi).Definir("theta1", d.Theta1).Definir("usarGamaF3", d.UsarGamaF3).Definir("pesoProprio", d.PesoProprio).Definir("pesoEspecifico", d.PesoEspecifico);
         var nv = ValorJson.NovaLista();
@@ -183,6 +206,11 @@ public static class ContratoJanelaPilar
             cs.Adicionar(ValorJson.NovoObjeto().Definir("nome", c.Nome).Definir("cota", c.Cota).Definir("caso", c.Caso.ToString()).Definir("n", c.N)
                 .Definir("ex", c.Ex).Definir("ey", c.Ey).Definir("hx", c.Hx).Definir("hy", c.Hy));
         o.Definir("cargas", cs);
+        var zs = ValorJson.NovaLista();
+        foreach (var z in d.Zonas)
+            zs.Adicionar(ValorJson.NovoObjeto().Definir("nome", z.Nome).Definir("ref", z.Ref).Definir("de", z.De).Definir("ate", z.Ate)
+                .Definir("phiT", z.PhiT).Definir("s", z.S).Definir("sup", z.Suplementar.ToString()));
+        o.Definir("zonas", zs);
         return o;
     }
 
@@ -202,7 +230,7 @@ public static class ContratoJanelaPilar
         d.Fck = N(o, "fck", d.Fck); d.Fyk = N(o, "fyk", d.Fyk); d.Cobrimento = N(o, "cobrimento", d.Cobrimento);
         d.GamaC = N(o, "gamaC", d.GamaC); d.GamaS = N(o, "gamaS", d.GamaS); d.AlfaE = N(o, "alfaE", d.AlfaE);
         d.PhiL = N(o, "phiL", d.PhiL); d.Nx = (int)Math.Round(N(o, "nx", d.Nx)); d.Ny = (int)Math.Round(N(o, "ny", d.Ny));
-        d.PhiT = N(o, "phiT", d.PhiT); d.St = N(o, "st", d.St);
+        d.PhiT = N(o, "phiT", d.PhiT); d.St = N(o, "st", d.St); d.SupCorrente = Enum(o, "supCorrente", d.SupCorrente);
         d.GamaG = N(o, "gamaG", d.GamaG); d.GamaQ = N(o, "gamaQ", d.GamaQ); d.Psi0Q = N(o, "psi0Q", d.Psi0Q); d.Psi2Q = N(o, "psi2Q", d.Psi2Q);
         d.Psi0V = N(o, "psi0V", d.Psi0V); d.Psi1V = N(o, "psi1V", d.Psi1V);
         d.Fi = N(o, "fi", d.Fi); d.Theta1 = N(o, "theta1", d.Theta1); d.UsarGamaF3 = B("usarGamaF3", d.UsarGamaF3);
@@ -220,6 +248,13 @@ public static class ContratoJanelaPilar
                 {
                     Nome = v["nome"]?.Texto ?? "", Cota = N(v, "cota", 0), Caso = Enum(v, "caso", CasoCargaPilar.G), N = N(v, "n", 0),
                     Ex = N(v, "ex", 0), Ey = N(v, "ey", 0), Hx = N(v, "hx", 0), Hy = N(v, "hy", 0),
+                });
+        if (o["zonas"] != null && o["zonas"].EhLista)
+            foreach (var v in o["zonas"].Itens)
+                d.Zonas.Add(new ZonaEstriboJanela
+                {
+                    Nome = v["nome"]?.Texto ?? "", Ref = v["ref"]?.Texto ?? "pe", De = N(v, "de", 0), Ate = N(v, "ate", 0),
+                    PhiT = N(v, "phiT", 8), S = N(v, "s", 10), Suplementar = Enum(v, "sup", PreMoldado.TipoSuplementar.Nenhum),
                 });
         return d;
     }
