@@ -58,7 +58,7 @@ Remove-Item Env:ARM_ATUALIZAR_REFERENCIAS
   relatório em `%AppData%\PCEB\DEB.Cad\logs\autoteste_janela.txt`. Ver `src/DEB.Cad/AGENTS.md` (config.json e carga dupla).
 
 ## Janela de análise de pilar (D75)
-- CAD: `ARMPILARJANELA` abre a janela (ainda sem botão na paleta); os pilares ficam guardados no desenho (dicionário
+- CAD: `ARMPILARJANELA` abre a janela (botão "Janela de pilar", grupo "Pilares" da paleta); a lista traz também os PP-1 detalhados no desenho que não estão nela (`HospedeiroCadPilar.DoDesenho` → `FolhaPilarJanela.DeValores`); os pilares ficam guardados no desenho (dicionário
   `PCEB_JANELA_PILAR`, Xrecord `lista`, JSON). "COLOCAR NO CAD" roda o `ARMPILARJANELAAPLICAR`, que pede o ponto e desenha a folha do template PP-1 com os dados da janela
   (`FolhaPilarJanela`; a mesma do botão "Folha PP-1" da página). Revit: ainda não.
 - Núcleo: `src/DEB.Core/Elementos/Pilar/Janela/` (`TelaJanelaPilar.html`, `janela_pilar.js`, `janela_pilar_3d.js` incorporados;

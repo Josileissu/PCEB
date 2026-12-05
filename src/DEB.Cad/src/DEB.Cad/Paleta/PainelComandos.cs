@@ -27,6 +27,7 @@ internal static class PainelComandos
         ("Detalhamentos", new[] { ("Criar", "ARMDETCRIAR"), ("Gerenciar", "ARMDETGERENCIAR"), ("Templates", "ARMTEMPLATE"), ("Consolos", "ARMCONSOLOS"), ("Insertos", "ARMINSERTOS"), ("Dentes", "ARMDENTES"),
                                   ("Reservatório", "ARMRESERVATORIO"), ("Importar templ.", "ARMTEMPLATEIMPORTAR"), ("Exportar templ.", "ARMTEMPLATEEXPORTAR") }),
         ("Vigas", new[] { ("Janela de viga", "ARMVIGAJANELA"), ("Análise de viga", "ARMVIGAANALISE"), ("Atualizar viga", "ARMVIGAATUALIZAR"), ("Copiar viga", "ARMVIGACOPIAR") }),
+        ("Pilares", new[] { ("Janela de pilar", "ARMPILARJANELA") }),
         ("Geral", new[] { ("Importar .cad", "ARMIMPORTARCAD"), ("Importar peças", "ARMIMPORTARPECAS"), ("PDFs em lote", "ARMPDFLOTE"), ("Aceites", "ARMACEITES"), ("Quadro verif.", "ARMQUADROVERIF"), ("Paleta prop.", "ARMPALETA"), ("Prop. rápida", "ARMPALETARAPIDA"), ("Unidades", "ARMUNIDADES"), ("Layers", "ARMLAYERS"), ("Configuração", "ARMCONFIG"), ("Sobre", "ARMSOBRE") }),
     };
 

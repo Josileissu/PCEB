@@ -62,6 +62,17 @@ public sealed class AutoTesteJanelaPilar
         }
         catch (Exception ex) { Checar(false, "Colocar no CAD: " + ex.Message); }
         Checar(host.PodeAplicar, "botão COLOCAR NO CAD habilitado");
+        // ler o PP-1 do desenho: o detalhamento que acabou de entrar volta para a janela (fora da lista, pelo nome)
+        try
+        {
+            var avPP = new List<string>();
+            var doDes = HospedeiroCadPilar.DoDesenho(db, new List<DadosPilarJanela>(), avPP);
+            var p1 = doDes.FirstOrDefault(q => q.Nome == "P1");
+            Checar(p1 != null && p1.B == 50 && p1.Nx == lidos[0].Nx && p1.PhiL == lidos[0].PhiL && p1.Comprimento == lidos[0].Comprimento,
+                $"PP-1 do desenho lido para a janela: {string.Join(", ", doDes.Select(q => $"{q.Nome} {q.B}×{q.H} {SecaoArmadaPilar.NumeroBarras(q)} φ{q.PhiL}"))}");
+            Checar(HospedeiroCadPilar.DoDesenho(db, lidos, avPP).Count == 0, "PP-1 do desenho que já está na lista não se repete");
+        }
+        catch (Exception ex) { Checar(false, "ler PP-1 do desenho: " + ex.Message); }
         // armadura sugerida pelo cálculo, pelo serviço (o mesmo caminho do botão)
         var sg = DEB.Core.Persistencia.Json.Ler(srv.Receber("{\"id\":2,\"pedido\":\"sugerir\",\"pilar\":" + ContratoJanelaPilar.ParaJson(lidos[1]) + "}"));
         Checar(sg["ok"]?.Booleano == true && sg["pilar"] != null && sg["resultado"] != null, "sugerir armadura do P2: " + (sg["mensagem"]?.Texto ?? sg["erro"]?.Texto));

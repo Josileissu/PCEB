@@ -116,7 +116,46 @@ internal sealed class HospedeiroCadPilar : IHospedeiroJanelaPilar
             Log.Erro("ARMPILARJANELA (ler pilares do desenho)", ex);
             avisos.Add("Não foi possível ler os pilares guardados no desenho: " + ex.Message);
         }
+        try { l.AddRange(DoDesenho(doc.Database, l, avisos)); }
+        catch (Exception ex)
+        {
+            Log.Erro("ARMPILARJANELA (ler os PP-1 do desenho)", ex);
+            avisos.Add("Não foi possível ler os pilares PP-1 detalhados no desenho: " + ex.Message);
+        }
         return l;
+    }
+
+    /// <summary>
+    /// Os pilares PP-1 já detalhados no desenho (blocos com os valores do template guardados, D75): os que ainda não estão na lista da
+    /// janela (pelo nome) entram com os dados lidos do template; travamentos e cargas ficam para digitar.
+    /// </summary>
+    internal static List<DadosPilarJanela> DoDesenho(Database db, List<DadosPilarJanela> jaNaLista, List<string> avisos)
+    {
+        var r = new List<DadosPilarJanela>();
+        var nomes = new HashSet<string>(jaNaLista.Select(p => (p.Nome ?? "").Trim()), StringComparer.OrdinalIgnoreCase);
+        var vistos = new HashSet<ObjectId>();
+        string idTemplate = new TemplatePilarPreMoldado().Id;
+        using var tr = db.TransactionManager.StartTransaction();
+        try
+        {
+            var esp = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
+            foreach (ObjectId oid in esp)
+            {
+                if (oid.ObjectClass.DxfName != "INSERT") continue;
+                if (!(tr.GetObject(oid, OpenMode.ForRead) is BlockReference br) || !vistos.Add(br.BlockTableRecord)) continue;
+                var btr = (BlockTableRecord)tr.GetObject(br.BlockTableRecord, OpenMode.ForRead);
+                var g = ValoresNoBloco.Ler(tr, btr);
+                if (g == null || g.Value.TemplateId != idTemplate) continue;
+                var d = FolhaPilarJanela.DeValores(g.Value.Valores, avisos);
+                if (!nomes.Add(d.Nome.Trim())) continue;
+                d.Id = "b:" + XDataCad.Hex(oid);
+                r.Add(d);
+            }
+        }
+        finally { tr.Commit(); }
+        if (r.Count > 0)
+            avisos.Add($"{r.Count} pilar(es) PP-1 lido(s) do desenho ({string.Join(", ", r.Select(p => p.Nome))}): confira os travamentos dos níveis e digite as cargas.");
+        return r;
     }
 
     public string Guardar(List<DadosPilarJanela> pilares)

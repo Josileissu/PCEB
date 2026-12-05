@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using DEB.Core.Elementos.Pilar.Calculo;
@@ -471,6 +472,39 @@ public class JanelaPilarTests
         var jc = j.Niveis.Single(n => n.Nome == "cobertura");
         Assert.Equal(LigacoesPilarJanela.Chumbador, jc.Ligacao); Assert.Equal("Rugosa", jc.LigInterface); Assert.Equal(cob.LigAs, jc.LigAs, 9);
         Assert.Equal("Lisa", FolhaPilarJanela.Valores(d)["Interface"]);
+    }
+
+    [Fact]
+    public void PilarDoDesenhoPP1VoltaParaAJanela()
+    {
+        // ida e volta: janela → valores do template PP-1 → janela
+        var d = ExemplosJanelaPilar.Pavimentos();
+        d.Interface = "Rugosa"; d.PesoEspecifico = 25;
+        var av = new List<string>();
+        var r = FolhaPilarJanela.DeValores(FolhaPilarJanela.Valores(d), av);
+        Assert.Empty(av);
+        Assert.Equal(d.Nome, r.Nome); Assert.Equal(d.Quantidade, r.Quantidade);
+        Assert.Equal(d.B, r.B); Assert.Equal(d.H, r.H); Assert.Equal(d.Comprimento, r.Comprimento); Assert.Equal(d.Embutimento, r.Embutimento);
+        Assert.Equal("Rugosa", r.Interface); Assert.Equal(d.Fck, r.Fck); Assert.Equal(25, r.PesoEspecifico, 1); Assert.Equal(d.Cobrimento, r.Cobrimento);
+        Assert.Equal(d.PhiL, r.PhiL); Assert.Equal(d.Nx, r.Nx); Assert.Equal(d.Ny, r.Ny); Assert.Equal(d.PhiT, r.PhiT); Assert.Equal(d.St, r.St);
+        Assert.Equal(d.SupCorrente, r.SupCorrente);
+        // o nível intermediário volta com a cota do pé; o topo entra como nível livre
+        Assert.Equal(510, r.Niveis.Single(n => n.Nome == "1º piso").Cota, 6);
+        Assert.Contains(r.Niveis, n => n.Nome == "topo" && n.Cota == d.Comprimento);
+        Assert.All(r.Niveis, n => Assert.Equal(TravamentoPilar.Livre, n.TravX));
+        // zonas (medidas do pé) e consolos
+        Assert.Equal(d.Zonas.Count, r.Zonas.Count);
+        var iv = d.Zonas.Select(z => EstribosPilarJanela.Intervalo(d, z)).ToList();
+        for (int i = 0; i < r.Zonas.Count; i++) Assert.Equal(iv[i], EstribosPilarJanela.Intervalo(r, r.Zonas[i]));
+        Assert.Equal(d.Consolos.Count, r.Consolos.Count);
+        Assert.Equal(d.Consolos[0].Tipo, r.Consolos[0].Tipo); Assert.Equal("3", r.Consolos[0].Faces); Assert.Equal(960, r.Consolos[0].Cota);
+        // armadura que a janela não tem: entra aproximada, com aviso
+        var v = FolhaPilarJanela.Valores(d);
+        v["Longitudinais"] = "Cantos|0|20|1||;Faces 1 e 3|2|16|1||";
+        var av2 = new List<string>();
+        var r2 = FolhaPilarJanela.DeValores(v, av2);
+        Assert.Equal(20, r2.PhiL); Assert.Equal(4, r2.Ny);
+        Assert.Contains(av2, a => a.Contains("bitolas mistas"));
     }
 
     [Fact]

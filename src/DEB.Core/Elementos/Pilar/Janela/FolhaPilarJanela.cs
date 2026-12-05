@@ -63,6 +63,81 @@ public static class FolhaPilarJanela
         return v;
     }
 
+    /// <summary>
+    /// O caminho inverso (D75, ler os pilares PP-1 do desenho): os valores de um detalhamento do template do pilar viram os dados da
+    /// janela — geometria, materiais, interface, níveis (cotas em m a partir da cota da base), armadura, estribos, zonas, consolos e
+    /// fases. O template não guarda travamentos, cargas nem a análise: os níveis entram livres e as cargas ficam para digitar. A
+    /// armadura por linha que não for "uma bitola com barras por face" (bitolas mistas, feixes, trechos, ao lado dos cantos, faces
+    /// isoladas) entra aproximada, com aviso.
+    /// </summary>
+    public static DadosPilarJanela DeValores(ValoresTemplate v, List<string> avisos)
+    {
+        var d = new DadosPilarJanela();
+        string nome = v["Nome"].Trim();
+        d.Nome = nome.Length > 0 ? nome : "P1";
+        d.Quantidade = Math.Max(1, v.Inteiro("Quantidade"));
+        double Num(string k, double padrao) { double x = v.Numero(k); return v[k].Trim().Length > 0 && x > 0 ? x : padrao; }
+        d.B = Num("B", d.B); d.H = Num("H", d.H); d.Comprimento = Num("L", d.Comprimento); d.Embutimento = Num("Lemb", d.Embutimento);
+        if (v["Interface"].Trim().Length > 0) d.Interface = v["Interface"].Trim();
+        d.Cobrimento = Num("CobFace1", d.Cobrimento);
+        d.Fck = Num("Fck", d.Fck);
+        if (v.Numero("PesoEspecifico") > 0) d.PesoEspecifico = Math.Round(v.Numero("PesoEspecifico") * 9.80665 / 1000, 2);
+        d.PhiT = Num("EstBitola", d.PhiT); d.St = Num("EstEsp", d.St);
+        d.FcjSaque = Num("FcjSaque", d.FcjSaque); d.FcjMontagem = Num("FcjMontagem", d.FcjMontagem);
+        d.AlcaFace = (int)Math.Round(Num("AlcaFace", d.AlcaFace)); d.AlcaPct = Num("AlcaPct", d.AlcaPct);
+        if (v["Montagem"].Trim().Length > 0) d.Montagem = v["Montagem"].Trim();
+        d.FuroPct = Num("FuroPct", d.FuroPct);
+        if (v["FuroDir"].Trim().Length > 0) d.FuroDir = v["FuroDir"].Trim();
+        // níveis: cota em m (a base do pilar está na CotaBase); entram livres — o template não sabe dos travamentos
+        double cotaBase = v["CotaBase"].Trim().Length > 0 ? v.Numero("CotaBase") : -d.Embutimento / 100;
+        foreach (var n in TemplatePilarPreMoldado.LerNiveis(v["Niveis"]))
+        {
+            double z = (n.Cota - cotaBase) * 100;
+            if (z <= d.Embutimento + 1 || z > d.Comprimento + 1e-6) continue;
+            d.Niveis.Add(new NivelPilar { Nome = n.NomePT, Cota = Math.Round(z, 1) });
+        }
+        d.Niveis.Add(new NivelPilar { Nome = "topo", Cota = d.Comprimento });
+        // armadura por linha → uma bitola e barras por face
+        var linhas = ArmaduraPorLinha.Ler(v.Tabela("Longitudinais"), 0, d.Comprimento, avisos);
+        var cantos = linhas.FirstOrDefault(l => l.Arranjo == ArmaduraPorLinha.Cantos);
+        if (cantos != null)
+        {
+            d.PhiL = cantos.Bitola;
+            d.Nx = 2 + linhas.Where(l => l.Arranjo == ArmaduraPorLinha.Faces24).Select(l => l.PorFace).DefaultIfEmpty(0).Max();
+            d.Ny = 2 + linhas.Where(l => l.Arranjo == ArmaduraPorLinha.Faces13).Select(l => l.PorFace).DefaultIfEmpty(0).Max();
+            bool simples = linhas.All(l => (l.Arranjo == ArmaduraPorLinha.Cantos || l.Arranjo == ArmaduraPorLinha.Faces24 || l.Arranjo == ArmaduraPorLinha.Faces13)
+                                           && Math.Abs(l.Bitola - d.PhiL) < 1e-6 && l.Feixe <= 1)
+                           && linhas.GroupBy(l => l.Arranjo).All(g => g.Count() == 1);
+            if (!simples) avisos.Add($"{d.Nome}: a armadura por linha do desenho tem bitolas mistas, feixes, trechos ou arranjos que a janela não tem — entrou como {SecaoArmadaPilar.NumeroBarras(d)} φ{Fmt.Virgula(d.PhiL, "0.#")} (confira).");
+        }
+        else avisos.Add($"{d.Nome}: sem a linha de cantos na armadura do desenho — ficou a armadura padrão da janela.");
+        // zonas de estribos: medidas da base ou do topo
+        foreach (var l in v.Tabela("ZonasEstribos"))
+        {
+            double phi = ValoresTemplate.NumeroCelula(l, 4), esp = ValoresTemplate.NumeroCelula(l, 5);
+            if (phi <= 0 || esp <= 0) continue;
+            bool topo = ValoresTemplate.Celula(l, 1).Equals("Topo", StringComparison.OrdinalIgnoreCase);
+            d.Zonas.Add(new ZonaEstriboJanela
+            {
+                Nome = ValoresTemplate.Celula(l, 0), Ref = topo ? "topo" : "pe", De = ValoresTemplate.NumeroCelula(l, 2), Ate = ValoresTemplate.NumeroCelula(l, 3),
+                PhiT = phi, S = esp, Suplementar = ValoresTemplate.Celula(l, 6).Length == 0 ? TipoSuplementar.GrampoCentral : SuplementaresPilar.Ler(ValoresTemplate.Celula(l, 6)),
+            });
+        }
+        if (v["SuplementarCorrente"].Trim().Length > 0) d.SupCorrente = SuplementaresPilar.Ler(v["SuplementarCorrente"]);
+        // consolos: tipo, faces ("1,3"), topo a partir da base (cm) e deslocamento
+        foreach (var l in v.Tabela("Consolos"))
+        {
+            string tipo = ValoresTemplate.Celula(l, 0);
+            if (tipo.Length == 0) continue;
+            d.Consolos.Add(new ConsoloJanela
+            {
+                Tipo = tipo, Faces = new string(ValoresTemplate.Celula(l, 1).Where(ch => ch >= '1' && ch <= '4').ToArray()),
+                Cota = ValoresTemplate.NumeroCelula(l, 2), Desl = ValoresTemplate.NumeroCelula(l, 3),
+            });
+        }
+        return d;
+    }
+
     /// <summary>A folha do PP-1 gerada com os valores da janela.</summary>
     public static ResultadoTemplate Gerar(DadosPilarJanela d, ConfiguracaoArmadura cfg = null) =>
         new TemplatePilarPreMoldado().Gerar(Valores(d), cfg ?? new ConfiguracaoArmadura());
