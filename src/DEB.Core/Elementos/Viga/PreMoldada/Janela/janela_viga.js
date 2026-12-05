@@ -1,4 +1,4 @@
-/* =====================================================================================
+﻿/* =====================================================================================
    PCEB — Janela de análise de viga · INTERFACE (D56)
    A página não calcula engenharia: listas, cálculo, folha 2D (o desenho do template que vai para o CAD), seções, fretagem,
    modelo 3D e relatório vêm do núcleo (DEB.Core, ServicoJanelaViga) pelas mensagens JSON. Aqui: formulário, lista, zoom da
@@ -187,6 +187,8 @@
       ${C('entrada.rotulado', 'Modelo rotulado')}${C('entrada.semirrigido', 'Modelo semirrígido')}
       ${F('entrada.alfaRE', 'αR esquerdo', '', { iff: 'semi', tip: 'Fator de restrição à rotação (NBR 9062 5.1.2.3); 1 = engaste' })}${F('entrada.alfaRD', 'αR direito', '', { iff: 'semi' })}
       ${F('entrada.rigidezSecante', 'Rigidez secante', '× Eci·Ic', { iff: 'semi', wide: true, tip: 'NBR 6118 15.7.3: 0,4 (As′ ≠ As) ou 0,5 (As′ = As)' })}
+      ${S('entrada.ligTipologia', 'Conferir αR pela ligação', [['', 'Não conferir'], ...(o.tipologiasLigacao || []).map(t => [t.id, t.rotulo])], { iff: 'semi', wide: true, tip: 'NBR 9062 5.1.2.10 e Tabela 1 (D76): com o 2º estágio, o αR que a negativa proposta na capa dá × o αR adotado (K52)' })}
+      ${F('entrada.ligLa', 'La', 'cm', { iff: 'semi', tip: 'Da face do pilar ao centro de giro no apoio da viga (região da ligação, 5.1.2.10)' })}${F('entrada.ligPhi', 'ϕ da continuidade', 'mm', { iff: 'semi', tip: 'Diâmetro equivalente: média ponderada das barras da negativa dentro e fora do pilar' })}
       ${C('entrada.torcao', 'Torção (laje na aba)', { wide: true })}
       ${C('entrada.obliqua', 'Flexão oblíqua (linha neutra inclinada)', { wide: true, tip: 'D57: integração biaxial do polígono (NBR 6118, 17.2); seções assimétricas e cargas laterais' })}
       ${F('entrada.lateralG', 'Lateral G', '', { u: 'linear', iff: 'obliqua', tip: 'Carga horizontal característica no plano da seção (permanente)' })}${F('entrada.lateralQ', 'Lateral Q', '', { u: 'linear', iff: 'obliqua', tip: 'Carga horizontal característica (variável: vento, telhado)' })}

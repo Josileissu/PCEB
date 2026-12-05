@@ -4,6 +4,7 @@ r.AdAba = 0
 r.AdConsolo = 0
 r.Ae = 0
 r.Al = 76.37
+r.AlfaRLigacao.Count = 0
 r.ApoioD = 10
 r.ApoioE = 10
 r.AproveitamentoObliqua = 0
@@ -64938,10 +64939,10 @@ r.Protensao.Verificacoes[27].Solicitacao = Md = 0,0 kN·m (x = 1000 cm)
 r.Protensao.Verificacoes[27].Valor = 1,57 cm² (x = 1000 cm, rotulado)
 r.Protensao.Verificacoes[28].Codigo = KP24
 r.Protensao.Verificacoes[28].Descricao = Momento negativo da ligação: armadura na capa (d = 76,4 cm, do fundo da peça à armadura da capa)
-r.Protensao.Verificacoes[28].Dica = Detalhe As = 1,03 cm² de negativa na capa sobre o apoio (até onde o momento negativo acaba + aℓ + ℓb) e ancorada na ligação; a rigidez da ligação (αR) não é conferida.
+r.Protensao.Verificacoes[28].Dica = Detalhe As = 1,03 cm² de negativa na capa sobre o apoio (até onde o momento negativo acaba + aℓ + ℓb) e ancorada na ligação; a rigidez da ligação (αR) é conferida na K52 quando a tipologia da ligação é informada.
 r.Protensao.Verificacoes[28].Grupo = Protensão — Flexão (ELU)
 r.Protensao.Verificacoes[28].Limite = detalhar na capa
-r.Protensao.Verificacoes[28].Mensagem = Conferir (KP24): Momento negativo da ligação: armadura na capa (d = 76,4 cm, do fundo da peça à armadura da capa): 1,03 cm² (x = 990 cm, semirrígido (αr = 0,1)) (limite detalhar na capa) (NBR 6118, 17.2.2 e 14.6.4.3). Detalhe As = 1,03 cm² de negativa na capa sobre o apoio (até onde o momento negativo acaba + aℓ + ℓb) e ancorada na ligação; a rigidez da ligação (αR) não é conferida.
+r.Protensao.Verificacoes[28].Mensagem = Conferir (KP24): Momento negativo da ligação: armadura na capa (d = 76,4 cm, do fundo da peça à armadura da capa): 1,03 cm² (x = 990 cm, semirrígido (αr = 0,1)) (limite detalhar na capa) (NBR 6118, 17.2.2 e 14.6.4.3). Detalhe As = 1,03 cm² de negativa na capa sobre o apoio (até onde o momento negativo acaba + aℓ + ℓb) e ancorada na ligação; a rigidez da ligação (αR) é conferida na K52 quando a tipologia da ligação é informada.
 r.Protensao.Verificacoes[28].Referencia = NBR 6118, 17.2.2 e 14.6.4.3
 r.Protensao.Verificacoes[28].Ressalva = 
 r.Protensao.Verificacoes[28].Selo = CONFERIR
@@ -65579,10 +65580,10 @@ r.Verificacoes[40].Solicitacao = Md = 0,0 kN·m (x = 1000 cm)
 r.Verificacoes[40].Valor = 1,57 cm² (x = 1000 cm, rotulado)
 r.Verificacoes[41].Codigo = KP24
 r.Verificacoes[41].Descricao = Momento negativo da ligação: armadura na capa (d = 76,4 cm, do fundo da peça à armadura da capa)
-r.Verificacoes[41].Dica = Detalhe As = 1,03 cm² de negativa na capa sobre o apoio (até onde o momento negativo acaba + aℓ + ℓb) e ancorada na ligação; a rigidez da ligação (αR) não é conferida.
+r.Verificacoes[41].Dica = Detalhe As = 1,03 cm² de negativa na capa sobre o apoio (até onde o momento negativo acaba + aℓ + ℓb) e ancorada na ligação; a rigidez da ligação (αR) é conferida na K52 quando a tipologia da ligação é informada.
 r.Verificacoes[41].Grupo = Protensão — Flexão (ELU)
 r.Verificacoes[41].Limite = detalhar na capa
-r.Verificacoes[41].Mensagem = Conferir (KP24): Momento negativo da ligação: armadura na capa (d = 76,4 cm, do fundo da peça à armadura da capa): 1,03 cm² (x = 990 cm, semirrígido (αr = 0,1)) (limite detalhar na capa) (NBR 6118, 17.2.2 e 14.6.4.3). Detalhe As = 1,03 cm² de negativa na capa sobre o apoio (até onde o momento negativo acaba + aℓ + ℓb) e ancorada na ligação; a rigidez da ligação (αR) não é conferida.
+r.Verificacoes[41].Mensagem = Conferir (KP24): Momento negativo da ligação: armadura na capa (d = 76,4 cm, do fundo da peça à armadura da capa): 1,03 cm² (x = 990 cm, semirrígido (αr = 0,1)) (limite detalhar na capa) (NBR 6118, 17.2.2 e 14.6.4.3). Detalhe As = 1,03 cm² de negativa na capa sobre o apoio (até onde o momento negativo acaba + aℓ + ℓb) e ancorada na ligação; a rigidez da ligação (αR) é conferida na K52 quando a tipologia da ligação é informada.
 r.Verificacoes[41].Referencia = NBR 6118, 17.2.2 e 14.6.4.3
 r.Verificacoes[41].Ressalva = 
 r.Verificacoes[41].Selo = CONFERIR

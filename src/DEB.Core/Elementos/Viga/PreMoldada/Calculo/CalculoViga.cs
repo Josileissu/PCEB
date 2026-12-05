@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Documentacao;
@@ -62,6 +62,7 @@ public static class CalculoViga
         PassoEstabilidadeLateral.Executar(c);   // 13. estabilidade lateral (NBR 9062, 6.1.6)
         Solicitacoes(c.R, c.Cargas, c.Coef);
         PassoProtensao.Juntar(c);
+        PassoRigidezLigacao.Executar(c);        // 5e. αR pela armadura da capa (D76; NBR 9062, 5.1.2.10) — depois da KP24 da protendida
         c.R.Proposta = Aplicar(v, c.R, c.Padrao);   // proposta nos valores do template
         c.R.Contexto = c;                           // D74: o campo de tensões refaz as contas por seção com as mesmas funções
         return c.R;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -236,6 +236,10 @@ public sealed class ServicoJanelaViga
         foreach (var nome in new[] { "ExtE", "Aba", "ClasseAgressividade", "LongAco", "EstAco", TemplateVigaPreMoldada.ParCapaA })
             o.Definir("op" + nome, Textos(par.First(p => p.Nome == nome).Opcoes.Count > 0 ? par.First(p => p.Nome == nome).Opcoes : new List<string> { "CA-50", "CA-60" }));
         o.Definir("bitolasCordoalha", Textos(new[] { "9.5", "12.7", "15.2" }));
+        // D76: tipologias da NBR 9062, Tabela 1, para conferir o αR pela negativa da capa
+        var tips = ValorJson.NovaLista();
+        foreach (var t in RigidezLigacaoNegativa.Tipologias) tips.Adicionar(ValorJson.NovoObjeto().Definir("id", t.Id).Definir("rotulo", t.Rotulo));
+        o.Definir("tipologiasLigacao", tips);
         o.Definir("bitolasEstribo", Textos(CalculoViga.BitolasEst.Select(b => Fmt.N(b, "0.#"))));
         // aba ARMADURAS (D63, item 2): as seções e os campos saem das definições dos parâmetros do template
         o.Definir("armaduras", ArmadurasJanelaViga.Json(par));

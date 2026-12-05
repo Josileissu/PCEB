@@ -4,6 +4,7 @@ r.AdAba = 0
 r.AdConsolo = 0
 r.Ae = 0
 r.Al = 55.62
+r.AlfaRLigacao.Count = 0
 r.ApoioD = 15
 r.ApoioE = 15
 r.AproveitamentoObliqua = 0

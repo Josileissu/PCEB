@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Analise.Barras;
@@ -51,6 +51,15 @@ public sealed class EntradaAnaliseViga
     /// αR da NBR 9062 e a das barras no modelo dos esforços.
     /// </summary>
     public double FatorRigidezSecante { get; set; } = 0.4;
+    /// <summary>
+    /// Tipologia da ligação viga-pilar da NBR 9062:2017, Tabela 1 ("1"…"5", "6B", "6L"; vazio = não conferir) — D76: com o 2º estágio,
+    /// o αR que a negativa proposta na capa dá é conferido contra o adotado (K52). Vale para as duas pontas.
+    /// </summary>
+    public string LigacaoTipologia { get; set; } = "";
+    /// <summary>La da Tabela 1 (cm): distância da face do pilar ao centro de giro no apoio da viga (a região da ligação, 5.1.2.10).</summary>
+    public double LigacaoLa { get; set; }
+    /// <summary>ϕ da Tabela 1 (mm): diâmetro equivalente da negativa, média ponderada das barras dentro e fora do pilar.</summary>
+    public double LigacaoPhi { get; set; } = 12.5;
     /// <summary>
     /// Torção de equilíbrio pela laje apoiada na aba (NBR 6118, 17.5.1): ligada, a carga da laje vai para a aba (fora do eixo da
     /// alma) no dimensionamento; desligada, entra no eixo. Não muda a flexão da análise.
@@ -176,6 +185,10 @@ public sealed class ResultadoAnaliseViga
     public double Ecs { get; set; }
     public double EIsec { get; set; }
     public double FatorRigidezSecante { get; set; }
+    /// <summary>Ligação para a conferência do αR (D76): tipologia da Tabela 1 da NBR 9062, La (cm) e ϕ (mm); vazio = não conferir.</summary>
+    public string LigacaoTipologia { get; set; } = "";
+    public double LigacaoLa { get; set; }
+    public double LigacaoPhi { get; set; }
     /// <summary>ELS: inércia bruta do vão (cm⁴), momento de fissuração (kN·m), armaduras do template (cm²) e αf.</summary>
     public double Ic { get; set; }
     public double Mr { get; set; }
@@ -368,7 +381,8 @@ public static class AnaliseViga
         double fator = ent.FatorRigidezSecante > 0 ? ent.FatorRigidezSecante : 0.4;
         var matSec = new MaterialBarra { E = fator * eci, G = fator * eci / 2.4, Peso = matEls.Peso, Descricao = $"(EI)sec = {fator:0.##}·Eci·Ic" };
 
-        var r = new ResultadoAnaliseViga { L = L, Eci = eci, Ecs = matEls.E, FatorRigidezSecante = fator };
+        var r = new ResultadoAnaliseViga { L = L, Eci = eci, Ecs = matEls.E, FatorRigidezSecante = fator,
+            LigacaoTipologia = ent.LigacaoTipologia ?? "", LigacaoLa = ent.LigacaoLa, LigacaoPhi = ent.LigacaoPhi };
         // seção poligonal guardada no detalhamento (D57): a do template, quando a entrada não trouxe o contorno
         if (ent.ContornoVao == null && TemplateVigaPreMoldada.SecaoPoligonalEm(v) is { } spT)
         {

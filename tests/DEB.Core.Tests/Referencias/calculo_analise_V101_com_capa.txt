@@ -4,6 +4,7 @@ r.AdAba = 0.485436893
 r.AdConsolo = 0
 r.Ae = 1496.09783
 r.Al = 154.27
+r.AlfaRLigacao.Count = 0
 r.ApoioD = 0
 r.ApoioE = 0
 r.AproveitamentoObliqua = 0
@@ -625,7 +626,7 @@ r.Memoria[4].Linhas[14] = O padrão do escritório é o mínimo: espaçamentos a
 r.Memoria[4].Linhas[15] = VRd3 = Vc + Vsw: pontas 1063,9 kN, vão 659,3 kN. Decalagem do diagrama de Md: aℓ = 154,3 cm (17.4.2.2 c).
 r.Memoria[4].Linhas.Count = 16
 r.Memoria[4].Titulo = 5. Cisalhamento no ELU — estribos verticais, modelo I (NBR 6118, 17.4.2.2)
-r.Memoria[5].Linhas[0] = Com o 2º estágio a negativa da ligação fica na capa: d = altura da seção em x (no dente, a do dente) + capa 10 − (cobrimento 2,5 + estribo 6,3 mm + ø10/2) do topo; compressão no fundo da peça. Área proposta para o detalhe do capeamento; a rigidez da ligação (αR) não é conferida.
+r.Memoria[5].Linhas[0] = Com o 2º estágio a negativa da ligação fica na capa: d = altura da seção em x (no dente, a do dente) + capa 10 − (cobrimento 2,5 + estribo 6,3 mm + ø10/2) do topo; compressão no fundo da peça. Área proposta para o detalhe do capeamento; a rigidez da ligação (αR) é conferida na K52 quando a tipologia da ligação é informada.
 r.Memoria[5].Linhas[1] = Ponta esquerda: Md− = -87,8 kN·m (envoltória: Rotulado + Semirrígido (αR = 0,2)); a maior área sai em x = 0 cm, Md− = -87,8 kN·m, d = 81,4 cm → As,nec = 2,53 cm² na capa.
 r.Memoria[5].Linhas[2] = Ponta direita: Md− = -87,8 kN·m (envoltória: Rotulado + Semirrígido (αR = 0,2)); a maior área sai em x = 602 cm, Md− = -87,8 kN·m, d = 81,4 cm → As,nec = 2,53 cm² na capa.
 r.Memoria[5].Linhas.Count = 3
@@ -958,10 +959,10 @@ r.Verificacoes[7].Solicitacao = Vd = 348,5 kN
 r.Verificacoes[7].Valor = 15 cm
 r.Verificacoes[8].Codigo = K22
 r.Verificacoes[8].Descricao = Armadura negativa da ponta esquerda, na capa (ligação semirrígida)
-r.Verificacoes[8].Dica = Detalhe essa área de negativa na capa sobre o apoio; o programa não confere a rigidez da ligação (αR).
+r.Verificacoes[8].Dica = Detalhe essa área de negativa na capa sobre o apoio; a rigidez da ligação (αR) é conferida na K52 quando a tipologia da ligação é informada.
 r.Verificacoes[8].Grupo = Cálculo — Negativa
 r.Verificacoes[8].Limite = detalhar na capa
-r.Verificacoes[8].Mensagem = Conferir (K22): Armadura negativa da ponta esquerda, na capa (ligação semirrígida): As,nec = 2,53 cm² (limite detalhar na capa) (NBR 6118, 17.2.2). Detalhe essa área de negativa na capa sobre o apoio; o programa não confere a rigidez da ligação (αR).
+r.Verificacoes[8].Mensagem = Conferir (K22): Armadura negativa da ponta esquerda, na capa (ligação semirrígida): As,nec = 2,53 cm² (limite detalhar na capa) (NBR 6118, 17.2.2). Detalhe essa área de negativa na capa sobre o apoio; a rigidez da ligação (αR) é conferida na K52 quando a tipologia da ligação é informada.
 r.Verificacoes[8].Referencia = NBR 6118, 17.2.2
 r.Verificacoes[8].Ressalva = 
 r.Verificacoes[8].Selo = CONFERIR
@@ -970,10 +971,10 @@ r.Verificacoes[8].Solicitacao = Md− = -87,8 kN·m (esq.)
 r.Verificacoes[8].Valor = As,nec = 2,53 cm²
 r.Verificacoes[9].Codigo = K22
 r.Verificacoes[9].Descricao = Armadura negativa da ponta direita, na capa (ligação semirrígida)
-r.Verificacoes[9].Dica = Detalhe essa área de negativa na capa sobre o apoio; o programa não confere a rigidez da ligação (αR).
+r.Verificacoes[9].Dica = Detalhe essa área de negativa na capa sobre o apoio; a rigidez da ligação (αR) é conferida na K52 quando a tipologia da ligação é informada.
 r.Verificacoes[9].Grupo = Cálculo — Negativa
 r.Verificacoes[9].Limite = detalhar na capa
-r.Verificacoes[9].Mensagem = Conferir (K22): Armadura negativa da ponta direita, na capa (ligação semirrígida): As,nec = 2,53 cm² (limite detalhar na capa) (NBR 6118, 17.2.2). Detalhe essa área de negativa na capa sobre o apoio; o programa não confere a rigidez da ligação (αR).
+r.Verificacoes[9].Mensagem = Conferir (K22): Armadura negativa da ponta direita, na capa (ligação semirrígida): As,nec = 2,53 cm² (limite detalhar na capa) (NBR 6118, 17.2.2). Detalhe essa área de negativa na capa sobre o apoio; a rigidez da ligação (αR) é conferida na K52 quando a tipologia da ligação é informada.
 r.Verificacoes[9].Referencia = NBR 6118, 17.2.2
 r.Verificacoes[9].Ressalva = 
 r.Verificacoes[9].Selo = CONFERIR

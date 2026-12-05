@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Documentacao;
@@ -36,7 +36,7 @@ internal static class PassoNegativa
     /// Com capa (D73, item A2.4 da análise crítica): a negativa da ligação semirrígida é a armadura da CAPA — d do fundo da peça (no dente, do
     /// fundo do dente) até ela, compressão no fundo da peça. O programa não sabe o que vai detalhado na capa: dimensiona e propõe a área
     /// (K22 "conferir", memória e aviso). Hipótese: armadura da capa a cobrimento do topo + estribo + meia barra de ø10 do topo do 2º estágio.
-    /// Não confere a rigidez da ligação (o αR é dado de entrada).
+    /// A rigidez da ligação (o αR, dado de entrada) é conferida no passo 5e (K52, D76) quando a tipologia é informada.
     /// </summary>
     private static void NaCapa(ContextoCalculoViga c)
     {
@@ -45,7 +45,7 @@ internal static class PassoNegativa
         var m5b = new PassoMemoria { Titulo = "5b. Armadura negativa nas pontas — na capa (ligação semirrígida; NBR 6118, 17.2)" };
         m5b.Linhas.Add($"Com o 2º estágio a negativa da ligação fica na capa: d = altura da seção em x (no dente, a do dente) + capa {N(c.Capa, "0.#")} − " +
                        $"(cobrimento {N(c.CobTopo, "0.#")} + estribo {N(phiTcm * 10, "0.#")} mm + ø10/2) do topo; compressão no fundo da peça. " +
-                       "Área proposta para o detalhe do capeamento; a rigidez da ligação (αR) não é conferida.");
+                       "Área proposta para o detalhe do capeamento; a rigidez da ligação (αR) é conferida na K52 quando a tipologia da ligação é informada.");
         foreach (var (lado, noLado) in new (string, Func<double, bool>)[] { ("esquerda", x => x <= L / 2), ("direita", x => x > L / 2) })
         {
             var pts = r.DiagramaNegativo.Where(p => noLado(p.X)).ToList();
@@ -67,7 +67,7 @@ internal static class PassoNegativa
                          "detalhar no capeamento, ancorada na ligação e além do momento negativo (+ aℓ + ℓb).");
             r.Verificacoes.Add(K("K22", "Negativa", $"Armadura negativa da ponta {lado}, na capa (ligação semirrígida)", $"As,nec = {N(pior.As)} cm²",
                 "detalhar na capa", true, "NBR 6118, 17.2.2", SituacaoVerificacao.Conferir,
-                "Detalhe essa área de negativa na capa sobre o apoio; o programa não confere a rigidez da ligação (αR)."));
+                "Detalhe essa área de negativa na capa sobre o apoio; a rigidez da ligação (αR) é conferida na K52 quando a tipologia da ligação é informada."));
         }
         if (m5b.Linhas.Count > 1) r.Memoria.Add(m5b);
     }
