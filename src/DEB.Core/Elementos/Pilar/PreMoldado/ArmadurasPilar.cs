@@ -358,7 +358,8 @@ public sealed partial class TemplatePilarPreMoldado
             VerificarSecao(r, b, h, barras, phiT, zona.Grampos, v.Numero("DiamAgregado"), arrSec, zona.Bitola);
             DesenharSecao(c, sx0, sy0, b, h, ch, cob, phiT, barras, longs, corte.Y, usAtivos, Central(zona) && grampos.Count > 0, dirsGr,
                 arrSec?.Amarras.Select(a => SuplementaresPilar.Eixo(a, barras.Max(q => q.Bitola), zona.Bitola)).ToList());
-            yS = sy0 - 10 * hc;
+            CordoalhasNaSecao(c, v, sx0, sy0, b, h, barras, id);
+            yS = sy0 - (TemCordoalhas(v) ? 15 : 10) * hc;
         }
 
         // ---------------- formas dos estribos e grampos ----------------

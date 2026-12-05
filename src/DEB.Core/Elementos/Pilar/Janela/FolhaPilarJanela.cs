@@ -9,8 +9,8 @@ namespace DEB.Core.Elementos.Pilar.Janela;
 
 /// <summary>
 /// D75, etapa 3: os dados da janela viram os valores do template do pilar pré-moldado (PP-1), para a folha mostrada na janela e para o
-/// "Colocar no CAD" (o mesmo modelo nas duas, D26). O que a janela não tem (zonas de estribos, grampos U, emendas,
-/// furo de montagem, alças) fica com o padrão do template e é ajustado depois no próprio detalhamento; os consolos vêm da janela e os
+/// "Colocar no CAD" (o mesmo modelo nas duas, D26). O que a janela não tem (grampos U, emendas por traspasse das
+/// longitudinais) fica com o padrão do template; a junta entre peças e as cordoalhas vêm da janela (05/12) e é ajustado depois no próprio detalhamento; os consolos vêm da janela e os
 /// insertos saem vazios.
 /// As zonas de estribos e os suplementares vêm da janela (a lista dela substitui a do template).
 /// </summary>
@@ -60,6 +60,16 @@ public static class FolhaPilarJanela
         v["FcjSaque"] = Fmt.N(d.FcjSaque, "0.#"); v["FcjMontagem"] = Fmt.N(d.FcjMontagem, "0.#");
         v["AlcaFace"] = Fmt.N(d.AlcaFace, "0"); v["AlcaPct"] = Fmt.N(d.AlcaPct, "0.#");
         v["Montagem"] = d.Montagem; v["FuroPct"] = Fmt.N(d.FuroPct, "0.#"); v["FuroDir"] = d.FuroDir;
+        // emenda e protensão (D75, 05/12): a junta, as barras ancoradas e as chapas; as cordoalhas nos cortes e o quadro de peça protendida
+        v["Emenda"] = EmendaPilarJanela.Ativa(d) ? d.Emenda : TemplatePilarPreMoldado.JuntaNenhuma;
+        v["EmendaCota"] = Fmt.N(d.EmendaCota, "0.#"); v["EmendaNx"] = Fmt.N(d.EmendaNx, "0"); v["EmendaNy"] = Fmt.N(d.EmendaNy, "0");
+        v["EmendaPhi"] = Fmt.N(d.EmendaPhi, "0.##"); v["EmendaA"] = Fmt.N(d.EmendaA, "0.##"); v["EmendaAncoragem"] = Fmt.N(d.EmendaAncoragem, "0.#");
+        v["EmendaFckGraute"] = Fmt.N(d.EmendaFckGraute, "0.#"); v["EmendaChapaLarg"] = Fmt.N(d.EmendaChapaLarg, "0.##"); v["EmendaChapaEsp"] = Fmt.N(d.EmendaChapaEsp, "0.##");
+        v["EmendaChapaFy"] = Fmt.N(d.EmendaChapaFy, "0"); v["EmendaSoldaBarra"] = Fmt.N(d.EmendaSoldaBarra, "0.#"); v["EmendaSoldaChapas"] = Fmt.N(d.EmendaSoldaChapas, "0.#");
+        v["EmendaFilete"] = Fmt.N(d.EmendaFilete, "0.#");
+        v["Protensao"] = ProtensaoPilarJanela.Ativa(d) ? TemplatePilarPreMoldado.ProtCordoalhas : TemplatePilarPreMoldado.ProtNenhuma;
+        v["ProtPhi"] = Fmt.N(d.ProtPhi, "0.#"); v["ProtNx"] = Fmt.N(d.ProtNx, "0"); v["ProtNy"] = Fmt.N(d.ProtNy, "0"); v["ProtA"] = Fmt.N(d.ProtA, "0.##");
+        v["ProtSigmaPi"] = Fmt.N(d.ProtSigmaPi, "0"); v["ProtLiberacaoGradual"] = d.ProtLiberacaoGradual ? "Sim" : "Não";
         return v;
     }
 
@@ -134,6 +144,23 @@ public static class FolhaPilarJanela
                 Tipo = tipo, Faces = new string(ValoresTemplate.Celula(l, 1).Where(ch => ch >= '1' && ch <= '4').ToArray()),
                 Cota = ValoresTemplate.NumeroCelula(l, 2), Desl = ValoresTemplate.NumeroCelula(l, 3),
             });
+        }
+        // emenda e protensão
+        if (v["Emenda"] == TemplatePilarPreMoldado.JuntaChapas || v["Emenda"] == TemplatePilarPreMoldado.JuntaBainhas)
+        {
+            d.Emenda = v["Emenda"];
+            d.EmendaCota = Num("EmendaCota", d.EmendaCota); d.EmendaNx = (int)Math.Round(Num("EmendaNx", d.EmendaNx)); d.EmendaNy = (int)Math.Round(Num("EmendaNy", d.EmendaNy));
+            d.EmendaPhi = Num("EmendaPhi", d.EmendaPhi); d.EmendaA = Num("EmendaA", d.EmendaA); d.EmendaAncoragem = Num("EmendaAncoragem", d.EmendaAncoragem);
+            d.EmendaFckGraute = Num("EmendaFckGraute", d.EmendaFckGraute); d.EmendaChapaLarg = Num("EmendaChapaLarg", d.EmendaChapaLarg);
+            d.EmendaChapaEsp = Num("EmendaChapaEsp", d.EmendaChapaEsp); d.EmendaChapaFy = Num("EmendaChapaFy", d.EmendaChapaFy);
+            d.EmendaSoldaBarra = Num("EmendaSoldaBarra", d.EmendaSoldaBarra); d.EmendaSoldaChapas = Num("EmendaSoldaChapas", d.EmendaSoldaChapas);
+            d.EmendaFilete = Num("EmendaFilete", d.EmendaFilete);
+        }
+        if (v["Protensao"] == TemplatePilarPreMoldado.ProtCordoalhas)
+        {
+            d.Protensao = ProtensaoPilarJanela.Cordoalhas;
+            d.ProtPhi = Num("ProtPhi", d.ProtPhi); d.ProtNx = (int)Math.Round(Num("ProtNx", d.ProtNx)); d.ProtNy = (int)Math.Round(Num("ProtNy", d.ProtNy));
+            d.ProtA = Num("ProtA", d.ProtA); d.ProtSigmaPi = Num("ProtSigmaPi", d.ProtSigmaPi); d.ProtLiberacaoGradual = v.SimNao("ProtLiberacaoGradual");
         }
         return d;
     }

@@ -52,7 +52,7 @@ public sealed partial class TemplatePilarPreMoldado : ITemplateArmadura
         G5 = "05. Cobrimentos", G6 = "06. Concreto e produção";
 
     /// <summary>Calculado a cada leitura: as opções dos consolos vêm do catálogo atual.</summary>
-    public IReadOnlyList<ParametroTemplate> Parametros => ParametrosForma.Concat(ParametrosArmadura()).Concat(ParametrosConsolos()).Concat(ParametrosItens).Concat(new[] { ParametroInsertos() }).ToArray();
+    public IReadOnlyList<ParametroTemplate> Parametros => ParametrosForma.Concat(ParametrosArmadura()).Concat(ParametrosConsolos()).Concat(ParametrosItens).Concat(new[] { ParametroInsertos() }).Concat(ParametrosJuntaProtensao).ToArray();
 
     private static readonly ParametroTemplate[] ParametrosForma =
     {
@@ -284,6 +284,9 @@ public sealed partial class TemplatePilarPreMoldado : ITemplateArmadura
                              $"(mínimo da NBR 9062, tab. 15, para Md/(Nd·h) ≤ 0,15 com interface {interf.ToLowerInvariant()}). Conferir.");
         }
 
+        // junta entre as peças de um pilar emendado (D75)
+        DesenharJuntaNasVistas(c, v, xs, larguras, b, h, L, xFimVistas);
+
         // ---------------- níveis ----------------
         var niveis = new List<NivelPilar>
         {
@@ -408,7 +411,7 @@ public sealed partial class TemplatePilarPreMoldado : ITemplateArmadura
         // as notas usam os números apresentados (FACE 1 = oeste = cob[2], o −x interno)
         string cobPt = $"COBRIMENTOS: FACE 1 = {Num(cob[2], "0.0#")}; FACE 2 = {Num(cob[1], "0.0#")}; FACE 3 = {Num(cob[0], "0.0#")}; " +
                        $"FACE 4 = {Num(cob[3], "0.0#")}; TOPO = {Num(cob[4], "0.0#")}; BASE = {Num(cob[5], "0.0#")} cm;";
-        var notasPt = new[]
+        var notasPt = new List<string>
         {
             "NOTAS:",
             "1) DIMENSÕES EM cm;",
@@ -416,7 +419,7 @@ public sealed partial class TemplatePilarPreMoldado : ITemplateArmadura
             $"3) TOLERÂNCIAS DE FABRICAÇÃO (NBR 9062, TAB. 2): COMPRIMENTO ±{tol} mm; SEÇÃO -5/+10 mm;",
             "    DISTORÇÃO ±5 mm; LINEARIDADE ±L/1000; POSIÇÃO DOS INSERTOS ±15 mm;",
         };
-        var notasEn = new[]
+        var notasEn = new List<string>
         {
             "NOTES:",
             "1) DIMENSIONS IN cm;",
@@ -424,6 +427,8 @@ public sealed partial class TemplatePilarPreMoldado : ITemplateArmadura
             $"3) MANUFACTURING TOLERANCES (NBR 9062, TABLE 2): LENGTH ±{tol} mm; SECTION -5/+10 mm;",
             "    DISTORTION ±5 mm; STRAIGHTNESS ±L/1000; POSITION OF INSERTS ±15 mm;",
         };
+        var (jpPt, jpEn) = NotasJuntaProtensao(v, b, h, 4);
+        notasPt.AddRange(jpPt); notasEn.AddRange(jpEn);
         if (c.Idioma != IdiomaDesenho.EN) yCur = c.Bloco(notasPt, xD, yCur, hn) - hn;
         if (c.Idioma != IdiomaDesenho.PT) yCur = c.Bloco(notasEn, xD, yCur, hn) - hn;
 
@@ -431,7 +436,9 @@ public sealed partial class TemplatePilarPreMoldado : ITemplateArmadura
         double vol = new PilarPreMoldadoModelo { B = b, H = h, L = L, Chanfro = ch, Consolos = consolos }.VolumeTotal();
         double peso = vol * v.Numero("PesoEspecifico") / 1000; // t
         int qtd = Math.Max(1, v.Inteiro("Quantidade"));
-        r.Tabelas.Add(TabelaProducao(c.Idioma, v.Numero("FcjSaque"), v.Numero("FcjMontagem"), v.Numero("Fck"), vol, peso, qtd, xD, yCur, escV));
+        double taxaAtiva = TaxaAtiva(v, b, h, L, vol);
+        r.Tabelas.Add(TabelaProducao(c.Idioma, v.Numero("FcjSaque"), v.Numero("FcjMontagem"), v.Numero("Fck"), vol, peso, qtd, xD, yCur, escV,
+            protendida: taxaAtiva > 0, taxaAtiva: taxaAtiva));
 
         // verificações de detalhamento (avisos, não bloqueiam)
         if (cob.Take(4).Any(x => x < 2)) r.Avisos.Add("Cobrimento lateral < 2,0 cm: abaixo do mínimo da NBR 9062 (9.2.1.1.2) para pilares.");

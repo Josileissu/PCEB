@@ -510,6 +510,48 @@ public class JanelaPilarTests
     }
 
     [Fact]
+    public void FolhaPP1ComEmendaECordoalhas()
+    {
+        // emenda com chapas: a junta nas 4 vistas, a cota e as notas; ida e volta janela → folha → janela
+        var d = ExemplosJanelaPilar.Pavimentos();
+        d.Emenda = EmendaPilarJanela.Chapas; d.EmendaCota = 600; d.EmendaNx = 3; d.EmendaNy = 2;
+        var v = FolhaPilarJanela.Valores(d);
+        Assert.Equal("Chapas", v["Emenda"]);
+        var r = FolhaPilarJanela.Gerar(d);
+        Assert.Contains(r.Textos, t => t.Texto.StartsWith("4) EMENDA A 600 cm DA BASE: 6 BARRAS φ25 CA-50 SOLDÁVEL"));
+        Assert.Contains(r.Textos, t => t.Texto.Contains("SOLDADAS EM 4 CHAPAS DE CANTO 15 cm × 12,5 mm"));
+        Assert.Contains(r.Textos, t => t.Texto.StartsWith("JUNTA GRAUTEADA"));
+        Assert.DoesNotContain(r.Tabelas.SelectMany(tb => tb.Linhas), l => l[0].StartsWith("TAXA DE ARM. ATIVA"));
+        var av = new List<string>();
+        var dv = FolhaPilarJanela.DeValores(v, av);
+        Assert.Equal("Chapas", dv.Emenda); Assert.Equal(600, dv.EmendaCota); Assert.Equal(3, dv.EmendaNx); Assert.Equal(d.EmendaPhi, dv.EmendaPhi);
+        Assert.Equal(EmendaPilarJanela.Barras(d), EmendaPilarJanela.Barras(dv));
+
+        // protensão: cordoalhas nos cortes da armadura, nota, quadro de peça protendida com a taxa ativa
+        var p = ExemplosJanelaPilar.Pavimentos();
+        p.Protensao = ProtensaoPilarJanela.Cordoalhas; p.ProtNx = 3; p.ProtNy = 3; p.ProtA = 12;
+        var rp = FolhaPilarJanela.Gerar(p);
+        int n = ProtensaoPilarJanela.Posicoes(p).Count;
+        Assert.Equal(8, n);
+        int cortes = rp.Textos.Count(t => t.Texto.StartsWith("SEÇÃO ") && t.Texto.EndsWith(" - ARMADURA"));
+        Assert.True(cortes > 0);
+        Assert.Equal(n * cortes, rp.Circulos.Count(c => c.Layer == "ARM-CORDOALHA"));
+        double ptf = 1450 * 0.987 / 10 / 10;
+        Assert.Contains(rp.Textos, t => t.Texto == $"4) PROTENSÃO: 8 CORDOALHAS φ12,7 mm CP-190 RB, σpi = 1450 MPa ({Fmt.Virgula(ptf, "0.0")} tf POR CORDOALHA);");
+        var linhas = rp.Tabelas.SelectMany(tb => tb.Linhas).ToList();
+        Assert.Contains(linhas, l => l[0].StartsWith("RESISTÊNCIA ATO DA PROT."));
+        Assert.Contains(linhas, l => l[0].StartsWith("TAXA DE ARM. ATIVA"));
+        Assert.DoesNotContain(rp.Avisos, a => a.Contains("espaço livre mínimo"));
+        var dp = FolhaPilarJanela.DeValores(FolhaPilarJanela.Valores(p), new List<string>());
+        Assert.Equal(ProtensaoPilarJanela.Posicoes(p), ProtensaoPilarJanela.Posicoes(dp));
+        Assert.Equal(p.ProtSigmaPi, dp.ProtSigmaPi);
+
+        // cordoalha em cima da barra passiva do canto: aviso
+        p.ProtA = 5;
+        Assert.Contains(FolhaPilarJanela.Gerar(p).Avisos, a => a.Contains("espaço livre mínimo"));
+    }
+
+    [Fact]
     public void PonteRolanteConfereComAContaAMao()
     {
         // 10 t, ponte 60 kN, carro 15 kN, vão 18 m, aproximação 80 cm, 2 rodas a 3 m por lado, viga de rolamento de 6 m

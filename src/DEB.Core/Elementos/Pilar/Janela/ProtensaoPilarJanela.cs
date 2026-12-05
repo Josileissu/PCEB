@@ -59,15 +59,7 @@ public static class ProtensaoPilarJanela
 
     /// <summary>Centros das cordoalhas (cm, origem no canto): nx por face paralela a x, ny por face paralela a y, eixo a "a" das faces.</summary>
     public static List<(double Y, double Z)> Posicoes(DadosPilarJanela d)
-    {
-        var l = new List<(double, double)>();
-        if (!Ativa(d)) return l;
-        double a = d.ProtA, y0 = a, y1 = d.B - a, z0 = a, z1 = d.H - a;
-        int nx = Math.Max(2, d.ProtNx), ny = Math.Max(2, d.ProtNy);
-        for (int i = 0; i < nx; i++) { double y = y0 + (y1 - y0) * i / (nx - 1); l.Add((y, z0)); l.Add((y, z1)); }
-        for (int j = 1; j < ny - 1; j++) { double z = z0 + (z1 - z0) * j / (ny - 1); l.Add((y0, z)); l.Add((y1, z)); }
-        return l;
-    }
+        => Ativa(d) ? DEB.Core.Elementos.Pilar.PreMoldado.TemplatePilarPreMoldado.PosicoesContorno(d.B, d.H, d.ProtA, d.ProtNx, d.ProtNy) : new List<(double Y, double Z)>();
 
     /// <summary>Limite de σpi na pré-tração com relaxação baixa (9.6.1.2.1): mín(0,77·fptk; 0,85·fpyk).</summary>
     public static double LimiteSigmaPi => Math.Min(0.77 * Fptk, 0.85 * 0.9 * Fptk);

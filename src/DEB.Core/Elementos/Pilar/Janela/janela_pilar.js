@@ -901,8 +901,8 @@
         <h3>Ainda não incluídos (vêm a seguir)</h3><ul>
         <li>Peso próprio do consolo no pilar na fase final, Hd pelas cargas horizontais, torção pela excentricidade horizontal, capacidade das alças.</li>
         <li>Incêndio: método tabular geral (anexo E), revestimento no c1, armadura ativa aquecida; fadiga da ponte rolante.</li>
-        <li>Protensão: arranjo de cordoalhas por linha (assimétrico, com excentricidade), isolamento, protensão com emenda, cordoalhas na folha PP-1.</li>
-        <li>Emenda: traspasse desenhado na folha PP-1, mais de uma junta.</li>
+        <li>Protensão: arranjo de cordoalhas por linha (assimétrico, com excentricidade), isolamento, protensão com emenda, cordoalhas na relação do aço da folha.</li>
+        <li>Emenda: detalhe das chapas desenhado na folha PP-1 (hoje: junta, barras e notas), mais de uma junta; ligações com as vigas na folha.</li>
         <li>Pórtico do modelo por objetos (D46) para as molas dos travamentos; métodos aproximados para comparação.</li></ul>`;
     }
     return '';
