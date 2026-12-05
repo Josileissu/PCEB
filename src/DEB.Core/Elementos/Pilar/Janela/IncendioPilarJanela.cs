@@ -98,10 +98,10 @@ public static class IncendioPilarJanela
         return 1100;
     }
 
-    /// <summary>Densidade (kg/m³), C.4, com ρ(20 °C) = 2 400 kg/m³ (concreto simples) [conferir].</summary>
-    public static double Rho(double t)
+    /// <summary>Densidade (kg/m³), C.4, a partir de ρ(20 °C): a do concreto da janela (peso específico 25 kN/m³ → 2 500 kg/m³, pedido do
+    /// engenheiro em 05/12/2026).</summary>
+    public static double Rho(double t, double r = 2500)
     {
-        const double r = 2400;
         if (t <= 115) return r;
         if (t <= 200) return r * (1 - 0.02 * (t - 115) / 85);
         if (t <= 400) return r * (0.98 - 0.03 * (t - 200) / 200);
@@ -112,7 +112,7 @@ public static class IncendioPilarJanela
     /// Campo de temperaturas aos <paramref name="minutos"/> (diferenças finitas explícitas, células de ~0,5 cm). Face exposta: fluxo do
     /// anexo F (αc = 25 W/m²°C, εres = 0,7) com a temperatura da superfície obtida da meia célula; face não exposta: α = 9 W/m²°C a 20 °C.
     /// </summary>
-    public static CampoTermico Temperaturas(double bCm, double hCm, string faces, double minutos)
+    public static CampoTermico Temperaturas(double bCm, double hCm, string faces, double minutos, double rho20 = 2500)
     {
         int ny = Math.Max(4, Math.Min(160, (int)Math.Round(bCm / 0.5))), nz = Math.Max(4, Math.Min(160, (int)Math.Round(hCm / 0.5)));
         double dy = bCm / ny / 100, dz = hCm / nz / 100;      // m
@@ -141,7 +141,7 @@ public static class IncendioPilarJanela
             for (int i = 0; i < ny; i++)
                 for (int j = 0; j < nz; j++)
                 {
-                    double tc = t[i, j], lam = Lambda(tc), c = Rho(tc) * Cp(tc) * dy * dz;
+                    double tc = t[i, j], lam = Lambda(tc), c = Rho(tc, rho20) * Cp(tc) * dy * dz;
                     double g = 2 * lam * dz / dy + 2 * lam * dy / dz;
                     if (i == 0 || i == ny - 1) g += 2 * lam * dz / dy;
                     if (j == 0 || j == nz - 1) g += 2 * lam * dy / dz;
@@ -161,7 +161,7 @@ public static class IncendioPilarJanela
                     else q += Fluxo(tc, dy, dz / 2, e2, tg);
                     if (j < nz - 1) q += 0.5 * (Lambda(tc) + Lambda(t[i, j + 1])) * (t[i, j + 1] - tc) * dy / dz;
                     else q += Fluxo(tc, dy, dz / 2, e4, tg);
-                    nv[i, j] = tc + q * dt / (Rho(tc) * Cp(tc) * dy * dz);
+                    nv[i, j] = tc + q * dt / (Rho(tc, rho20) * Cp(tc) * dy * dz);
                 }
             var tmp = t; t = nv; nv = tmp;
             tempo += dt;
@@ -175,8 +175,9 @@ public static class IncendioPilarJanela
         if (d.Trrf <= 0) return null;
         var r = new IncendioPilar { Trrf = d.Trrf };
         // o campo só depende da seção, das faces e do tempo (a busca de armadura roda o mesmo pilar muitas vezes)
-        string chave = $"{Fmt.N(d.B, "0.###")}|{Fmt.N(d.H, "0.###")}|{d.FacesFogo}|{Fmt.N(d.Trrf, "0.###")}";
-        var c = r.Campo = Campos.GetOrAdd(chave, _ => Temperaturas(d.B, d.H, d.FacesFogo, d.Trrf));
+        double rho20 = d.PesoEspecifico * 100;                  // kN/m³ → kg/m³ (25 → 2 500)
+        string chave = $"{Fmt.N(d.B, "0.###")}|{Fmt.N(d.H, "0.###")}|{d.FacesFogo}|{Fmt.N(d.Trrf, "0.###")}|{Fmt.N(rho20, "0")}";
+        var c = r.Campo = Campos.GetOrAdd(chave, _ => Temperaturas(d.B, d.H, d.FacesFogo, d.Trrf, rho20));
         double b = d.B, h = d.H;
         // isoterma de 500 °C por raios a partir do centro: o primeiro ponto a 500 °C (ou a borda)
         double yc = b / 2, zc = h / 2;
