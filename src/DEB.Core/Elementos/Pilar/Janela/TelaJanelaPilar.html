@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -49,6 +49,19 @@ button,select,input{font:inherit;color:inherit}
 .tit .sp{margin-left:auto}
 .tb{background:var(--bg3);border:1px solid var(--line2);border-radius:4px;padding:2px 7px;cursor:pointer}
 .tb.on,.tb:hover{border-color:var(--ac);color:var(--ac)}
+.corrbt{font-size:11px;padding:1px 6px}
+.corr{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.corr[hidden]{display:none}
+.corr .cx{background:var(--bg2);border:1px solid var(--line2);border-radius:6px;padding:14px 16px;max-width:560px;width:90%}
+.corr h3{margin:0 0 4px;font-size:14px}
+.corr .oq{color:var(--tx2);font-size:12px;margin-bottom:10px}
+.corr .ops{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.corr .op{text-align:left;border:1px solid var(--line2);background:var(--bg3);color:var(--tx);border-radius:4px;padding:8px 10px;cursor:pointer;font-size:12px}
+.corr .op:hover{border-color:var(--ac)}
+.corr .op b{display:block}
+.corr .op span{display:block;color:var(--tx2);font-size:11px;margin-top:2px}
+.corr .op small{display:block;color:var(--tx3);font-size:10.5px;margin-top:2px}
+.corr .pe{text-align:right;margin-top:10px}
 select.tb{max-width:340px}
 /* lista */
 .pil{padding:7px 8px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -174,6 +187,8 @@ table.ed td.x{width:18px;text-align:center;color:var(--tx3);cursor:pointer} tabl
 <section id="inf"><div id="abas"></div><div id="rel"></div></section>
 <div id="toast"></div>
 
+<div id="corr" class="corr" hidden><div class="cx" role="dialog" aria-modal="true"><h3>Como corrigir?</h3><div class="oq" id="corrOq"></div>
+<div class="ops" id="corrOps"></div><div class="pe"><button type="button" class="tb" id="corrFechar">Cancelar</button></div></div></div>
 <script>/*__DEMO__*/</script>
 <script>/*__3D__*/</script>
 <script>/*__UI__*/</script>

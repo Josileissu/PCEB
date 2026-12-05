@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Elementos.Pilar.Calculo;
@@ -27,8 +27,8 @@ public interface IHospedeiroJanelaPilar
 
 /// <summary>
 /// O serviço da janela do pilar (D75): recebe as mensagens JSON da página e responde. Formato igual ao da viga: pedido
-/// {"id", "pedido", ...}; resposta {"id", "pedido", "ok", "erro"?, ...}. Pedidos: inicio, padrao, calcular, sugerir, molasPortico, guardar, exportar,
-/// aplicar, salvarProjeto, abrirProjeto.
+/// {"id", "pedido", ...}; resposta {"id", "pedido", "ok", "erro"?, ...}. Pedidos: inicio, padrao, calcular, sugerir, corrigir, molasPortico, guardar,
+/// exportar, aplicar, salvarProjeto, abrirProjeto.
 /// </summary>
 public sealed class ServicoJanelaPilar
 {
@@ -97,6 +97,24 @@ public sealed class ServicoJanelaPilar
                         _ultimos[s.Dados.Id ?? s.Dados.Nome ?? ""] = (pj.ToString(), s.Calculo);
                         resp.Definir("pilar", pj).Definir("resultado", RespostaJanelaPilar.Montar(s.Calculo));
                     }
+                    break;
+                }
+                case "corrigir":
+                {
+                    // botão "Corrigir" de uma verificação (05/12/2026; o da viga, D66): as estratégias que a resolvem, cada uma com o pilar
+                    // já alterado e o cálculo dele (cache, para a página mostrar sem recalcular)
+                    var c0 = Calcular(m["pilar"]);
+                    string grupo = m["grupo"]?.Texto ?? "", item = m["item"]?.Texto ?? "";
+                    var rc = CorrecaoPilar.Propor(c0.Dados, grupo, item, c0);
+                    var ps = ValorJson.NovaLista();
+                    foreach (var p in rc.Propostas)
+                    {
+                        var pj = ContratoJanelaPilar.ParaJson(p.Dados);
+                        _ultimos[p.Dados.Id ?? p.Dados.Nome ?? ""] = (pj.ToString(), p.Calculo);
+                        ps.Adicionar(ValorJson.NovoObjeto().Definir("id", p.Id).Definir("titulo", p.Titulo).Definir("mudanca", p.Mudanca)
+                            .Definir("efeito", p.Efeito).Definir("pilar", pj));
+                    }
+                    resp.Definir("propostas", ps).Definir("mensagem", rc.Mensagem).Definir("calculos", rc.Calculos).Definir("ms", rc.Milissegundos);
                     break;
                 }
                 case "molasPortico":
@@ -295,7 +313,8 @@ public static class RespostaJanelaPilar
         var vs = ValorJson.NovaLista();
         foreach (var v in c.Verificacoes)
             vs.Adicionar(ValorJson.NovoObjeto().Definir("grupo", v.Grupo).Definir("item", v.Item).Definir("solicitacao", v.Solicitacao)
-                .Definir("valor", v.Valor).Definir("limite", v.Limite).Definir("situacao", v.Situacao).Definir("ref", v.Referencia));
+                .Definir("valor", v.Valor).Definir("limite", v.Limite).Definir("situacao", v.Situacao).Definir("ref", v.Referencia)
+                .Definir("corrigivel", v.Situacao != "ok" && CorrecaoPilar.TemCorrecao(v.Grupo, v.Item)));
         o.Definir("verificacoes", vs);
         var av = ValorJson.NovaLista(); foreach (var a in c.Avisos) av.Adicionar(ValorJson.De(a));
         // folha do PP-1 com os dados da janela (etapa 3): a mesma que o "Colocar no CAD" desenha
