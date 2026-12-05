@@ -72,6 +72,9 @@ $p.WaitForExit(540000)
 - `escadas`: escada em laje armada longitudinalmente (D42) — cálculo, MEF, otimizador, janela em PNG, duas vigas de apoio de teste,
   família PCEB e barras, corte e 3D exportados; ver `docs/ESCADAS.md`. MEF: caminhos em `%AppData%\PCEB\mef.txt` (`python=` Python 3.12
   com openseespy; `ccx=` CalculiX).
+- `janelapilar` (D75): a janela de pilar no Revit sem abrir a janela — o hospedeiro (`Pilares/JanelaAnalisePilar.cs`) lista os pilares do
+  modelo pelo levantamento da exportação e o serviço calcula os 4 primeiros; log em `%AppData%\PCEB\DEB.Revit\logs\janelapilar.txt`.
+  A lista da janela fica em `%AppData%\PCEB\JanelaPilar\<projeto>_<hash do caminho>.json` (o modelo não é alterado).
 - `vigas`: cálculo e armação das vigas pré-moldadas (D40; `SD_CARGAS`, `SD_SOCALCULO`), ver `docs/VIGAS_PRE_MOLDADAS.md`.
   `SD_VIGA_FAMILIA` (.rfa; copie com nome sem acento), `SD_VIGA_TIPO` e `SD_VIGA_PARAMS` (`b=200;h=500;dz_aba=300;...`, mm, num tipo
   duplicado) trocam a família das vigas do Teste_PM — para testar aba e ressalto com as famílias de `familias_PCEB\variantes_PCEB`

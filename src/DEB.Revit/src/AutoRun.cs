@@ -212,6 +212,9 @@ namespace DEB.Revit
                     case "furos":
                         status = "OK " + OpeningsAutoTest(uidoc.Document);
                         break;
+                    case "janelapilar":
+                        status = "OK " + JanelaPilarAutoTest(uidoc.Document);
+                        break;
                     case "exportarpecas":
                         status = "OK " + ExportPiecesAutoTest(uidoc.Document);
                         break;
@@ -382,6 +385,31 @@ namespace DEB.Revit
         /// <summary>
         /// Exportação das peças para o CAD (ARMIMPORTARPECAS), sem janela. SD_EXPORT = caminho do .json (senão vai para logs).
         /// </summary>
+        /// <summary>
+        /// D75 item 5: a janela de pilar no Revit sem a janela — o hospedeiro lista os pilares do modelo (o levantamento da exportação) e o
+        /// serviço calcula cada um; nada é gravado (nem no modelo, nem a lista da janela).
+        /// </summary>
+        private static string JanelaPilarAutoTest(Document doc)
+        {
+            var h = new DEB.Revit.Pilares.HospedeiroRevitPilar(doc);
+            var av = new List<string>();
+            var l = h.Listar(av);
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"{l.Count} pilar(es) na janela; arquivo da lista: {h.Arquivo() ?? "(projeto sem caminho)"}");
+            foreach (var a in av.Take(12)) sb.AppendLine("  aviso: " + a);
+            foreach (var d in l.Take(4))
+            {
+                var t0 = DateTime.Now;
+                var c = DEB.Core.Elementos.Pilar.Janela.CalculoJanelaPilar.Rodar(d);
+                sb.AppendLine($"  {d.Nome}: {d.B:0}×{d.H:0}, L = {d.Comprimento:0}, emb. {d.Embutimento:0}, níveis {string.Join("/", d.Niveis.Select(n => $"{n.Nome}@{n.Cota:0}"))}, " +
+                              $"consolos {d.Consolos.Count}; {c.Elu.Count} ELU, situação {c.Situacao}, {(DateTime.Now - t0).TotalMilliseconds:0} ms");
+            }
+            string log = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PCEB", "DEB.Revit", "logs", "janelapilar.txt");
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(log));
+            System.IO.File.WriteAllText(log, sb.ToString());
+            return log;
+        }
+
         private static string ExportPiecesAutoTest(Document doc)
         {
             var arq = PrecastExport.Build(doc);

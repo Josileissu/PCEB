@@ -140,6 +140,18 @@ namespace DEB.Revit
             };
             precast.AddItem(janelaViga);
 
+            var janelaPilar = new PushButtonData("DEB_JanelaAnalisePilar", "Análise\nde pilar", dll, typeof(JanelaAnalisePilarCommand).FullName)
+            {
+                ToolTip = "Janela de análise de pilar pré-moldado (a mesma do CAD): 2ª ordem pelo método geral, armadura, consolos, fases, incêndio, emenda, protensão, cálice e ligações.",
+                LongDescription =
+                    "Lista os pilares pré-moldados do modelo (o levantamento do \"Conferir peças\") e calcula no núcleo do PCEB, como no CAD (ARMPILARJANELA). " +
+                    "Travamentos e cargas são digitados na janela, que guarda a lista por projeto fora do modelo. Não escreve no modelo (para armar, use \"Pilares pré-moldados\").",
+                AvailabilityClassName = typeof(ProjectOnlyAvailability).FullName,
+                LargeImage = IconFactory.Create(32, "AP"),
+                Image = IconFactory.Create(16, "P")
+            };
+            precast.AddItem(janelaPilar);
+
             var analitico = new PushButtonData("DEB_ModeloAnalitico", "Modelo de\nanálise", dll, typeof(ModeloAnaliticoCommand).FullName)
             {
                 ToolTip = "Monta pilares, vigas e ligações por consolo como objetos (D46), analisa e mostra na janela do PCEB: 3D, deformada, diagramas e mapa de cores.",

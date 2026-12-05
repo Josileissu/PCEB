@@ -618,6 +618,34 @@ public class JanelaPilarTests
     }
 
     [Fact]
+    public void PilarDoModeloDoRevitEntraNaJanela()
+    {
+        // grupo levantado no modelo (o mesmo da exportação para o CAD): seção, comprimento, cota da base, embutimento e níveis
+        var pc = new DEB.Core.Intercambio.PilarPeca
+        {
+            Marca = "P7", B = 40, H = 60, L = 900, CotaBase = -1.0, Embutimento = 100,
+            Niveis = new List<DEB.Core.Intercambio.NivelPeca> { new DEB.Core.Intercambio.NivelPeca { Nome = "COBERTURA", Cota = 7.5 } },
+        };
+        var av = new List<string>();
+        var d = FolhaPilarJanela.DePeca(pc, av);
+        Assert.Equal("r:P7", d.Id); Assert.Equal("P7", d.Nome);
+        Assert.Equal(40, d.B); Assert.Equal(60, d.H); Assert.Equal(900, d.Comprimento); Assert.Equal(100, d.Embutimento);
+        Assert.Equal(850, d.Niveis.Single(n => n.Nome == "COBERTURA").Cota, 6);
+        Assert.Contains(d.Niveis, n => n.Nome == "topo" && n.Cota == 900);
+        Assert.Empty(d.Consolos);
+        // sem armadura no modelo: a padrão da janela, sem aviso de armadura
+        var pad = new DadosPilarJanela();
+        Assert.Equal(pad.PhiL, d.PhiL); Assert.Equal(pad.Nx, d.Nx); Assert.Equal(pad.Ny, d.Ny);
+        Assert.DoesNotContain(av, a => a.Contains("armadura por linha"));
+        // sem níveis e sem embutimento no modelo: só o topo e o embutimento padrão, com aviso (nada inventado)
+        var av2 = new List<string>();
+        var d2 = FolhaPilarJanela.DePeca(new DEB.Core.Intercambio.PilarPeca { Marca = "P8", B = 30, H = 30, L = 600, CotaBase = -0.8 }, av2);
+        Assert.Single(d2.Niveis);
+        Assert.Equal(new DadosPilarJanela().Embutimento, d2.Embutimento);
+        Assert.Contains(av2, a => a.Contains("não informa o embutimento"));
+    }
+
+    [Fact]
     public void PonteRolanteConfereComAContaAMao()
     {
         // 10 t, ponte 60 kN, carro 15 kN, vão 18 m, aproximação 80 cm, 2 rodas a 3 m por lado, viga de rolamento de 6 m

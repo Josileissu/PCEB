@@ -181,6 +181,26 @@ public static class FolhaPilarJanela
         return d;
     }
 
+    /// <summary>
+    /// Pilar do modelo (Revit, D75 item 5): o grupo levantado como na exportação para o CAD (<see cref="DEB.Core.Intercambio.PilarPeca"/>) vira
+    /// os valores do PP-1 (<see cref="DEB.Core.Intercambio.ConversorPilarPeca"/>, consolos pelo catálogo) e daí os dados da janela. O que o
+    /// modelo não informa (níveis, embutimento) não é inventado: sem níveis fica só o topo; sem embutimento, o da janela, com aviso.
+    /// </summary>
+    public static DadosPilarJanela DePeca(DEB.Core.Intercambio.PilarPeca p, List<string> avisos)
+    {
+        var t = new TemplatePilarPreMoldado();
+        var baseV = new ValoresTemplate(t.Parametros);
+        baseV["Niveis"] = ""; baseV["Insertos"] = "";
+        // o modelo não tem armadura: a padrão da janela (e não a do template, que tem bitolas mistas)
+        var pad = new DadosPilarJanela();
+        baseV["Longitudinais"] = ValoresTemplate.JuntarTabela(ArmaduraPorLinha.DaArmaduraSimples(pad.PhiL, pad.Nx, pad.Ny).Select(l => l.Celulas()));
+        var v = DEB.Core.Intercambio.ConversorPilarPeca.Valores(p, baseV, TemplatePilarPreMoldado.Catalogo, avisos);
+        if (!p.Embutimento.HasValue) { v["Lemb"] = Fmt.N(new DadosPilarJanela().Embutimento, "0.##"); avisos.Add($"{p.Marca}: o modelo não informa o embutimento — ficou o padrão da janela."); }
+        var d = DeValores(v, avisos);
+        d.Id = "r:" + p.Marca;
+        return d;
+    }
+
     /// <summary>A folha do PP-1 gerada com os valores da janela.</summary>
     public static ResultadoTemplate Gerar(DadosPilarJanela d, ConfiguracaoArmadura cfg = null) =>
         new TemplatePilarPreMoldado().Gerar(Valores(d), cfg ?? new ConfiguracaoArmadura());
