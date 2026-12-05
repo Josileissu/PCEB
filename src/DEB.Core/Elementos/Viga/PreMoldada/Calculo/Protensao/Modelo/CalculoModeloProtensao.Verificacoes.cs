@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Elementos.Viga.PreMoldada.Secoes;
@@ -227,7 +227,7 @@ internal sealed partial class CalculoModeloProtensao
                     $"Md− = {N(MSdNeg[iN] / 100, "0.0")} kN·m {origem(iN)}",
                     double.IsInfinity(needN) ? "A compressão no fundo da peça não equilibra o negativo: diminua o αR ou aumente a seção."
                         : $"Detalhe As = {N(needN)} cm² de negativa na capa sobre o apoio (até onde o momento negativo acaba + aℓ + ℓb) e ancorada na ligação; " +
-                          "a rigidez da ligação (αR) não é conferida.");
+                          "a rigidez da ligação (αR) é conferida na K52 quando a tipologia da ligação é informada.");
             }
             else
             {

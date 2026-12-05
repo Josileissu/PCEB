@@ -8,7 +8,7 @@ Situação: a fazer · em andamento · pausado · aguardando usuário · pronto 
 
 | # | Tarefa | Situação | Branch | Atualizado em |
 |---|---|---|---|---|
-| D73-2 | Pendências da análise crítica da viga (complementos d e g da D73) | aguardando usuário: decidir a leitura do M0 do Vc (d), a tipologia da ligação/αR pela armadura da capa e a ancoragem/traspasse da negativa (g); o resto da D73 está na `main` | — | 05/12 |
+| D73-2 / D76 | Decisões da análise crítica da viga: M0 pela leitura A (sem mudança); αR pela armadura da capa só conferido (K52, NBR 9062 5.1.2.10) | pronto p/ revisão (núcleo pt-BR/en-US; conta conferida à mão; janela e CAD compilados). Falta: ancoragem/traspasse da negativa com a bitola e o limite My,lim | `feat/viga-alfar-ligacao` | 05/12 |
 | D51-RA | Viga armada no CAD (`ARMVIGAANALISE`): chamadas N7/N6 da aba nos cortes se cruzam | a fazer | — | 05/12 |
 | D74 | Campos de tensões da viga no ELU: na `main`; falta testar a janela real no WebView2 do CAD | a fazer (teste) | — | 05/12 |
 | D75 | Janela do pilar: na `main`, releases v0.1.60 e revit-v0.4.2 | pronto (worktree `PCEB_pilargeral` ainda aberta; remover quando a sessão de lá terminar) | `feat/pilar-metodo-geral` | 05/12 |

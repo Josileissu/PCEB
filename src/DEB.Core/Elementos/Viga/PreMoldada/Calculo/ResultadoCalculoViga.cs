@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Documentacao;
@@ -54,6 +54,8 @@ public sealed class ResultadoCalculoViga
     public List<(string Lado, int N, double Bitola, double Ini, double Fim, double AsNec, int Camada)> Negativas { get; } = new List<(string, int, double, double, double, double, int)>();
     /// <summary>Com capa (D73, item 7): a negativa da ligação proposta na capa em cada ponta — área (cm², a da K22) e d (cm, do fundo da peça).</summary>
     public List<(string Lado, double AsNec, double D)> NegativasNaCapa { get; } = new List<(string, double, double)>();
+    /// <summary>αR que a negativa proposta na capa dá em cada ponta, com a tipologia da ligação (D76, K52).</summary>
+    public List<(string Lado, double AlfaR)> AlfaRLigacao { get; } = new List<(string, double)>();
     /// <summary>Dentes calculados (D51, parte 3): tipos NOVOS para o catálogo ("DG 75x25 – V101") e o tipo de cada ponta na proposta.</summary>
     public List<TipoDente> DentesPropostos { get; } = new List<TipoDente>();
     public string DenteE { get; set; }

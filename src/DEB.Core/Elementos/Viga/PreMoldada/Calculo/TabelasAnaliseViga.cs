@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -18,6 +18,7 @@ public static class TabelasAnaliseViga
 
     public const string PApoioE = "Apoio esquerdo (da ponta)", PApoioD = "Apoio direito (da ponta)", PRotulado = "Modelo rotulado",
         PSemi = "Modelo semirrígido", PAlfaE = "αR esquerdo", PAlfaD = "αR direito", PFator = "Rigidez secante (× Eci·Ic)",
+        PLigTip = "Tipologia da ligação (NBR 9062, Tab. 1)", PLigLa = "La da ligação", PLigPhi = "ϕ da continuidade",
         PTorcao = "Torção (laje na aba)", PFckCapa = "fck da capa (2º estágio)";
 
     /// <summary>Linhas da tabela de parâmetros (PARÂMETRO, VALOR, UN.).</summary>
@@ -35,6 +36,9 @@ public static class TabelasAnaliseViga
             new[] { PAlfaE, N(e.AlfaRE), "" },
             new[] { PAlfaD, N(e.AlfaRD), "" },
             new[] { PFator, N(e.FatorRigidezSecante), "" },
+            new[] { PLigTip, e.LigacaoTipologia ?? "", "" },
+            new[] { PLigLa, N(e.LigacaoLa), "cm" },
+            new[] { PLigPhi, N(e.LigacaoPhi), "mm" },
             new[] { PTorcao, S(e.Torcao), "" },
             new[] { PFckCapa, N(e.FckCapa), "MPa" },
         };
@@ -110,6 +114,14 @@ public static class TabelasAnaliseViga
                 else if (k == PAlfaE) e.AlfaRE = Faixa(Num(v, k), k);
                 else if (k == PAlfaD) e.AlfaRD = Faixa(Num(v, k), k);
                 else if (k == PFator) e.FatorRigidezSecante = Num(v, k);
+                else if (k == PLigTip)
+                {
+                    e.LigacaoTipologia = string.IsNullOrWhiteSpace(v) ? "" : v.Trim().ToUpperInvariant();
+                    if (e.LigacaoTipologia != "" && RigidezLigacaoNegativa.Achar(e.LigacaoTipologia) == null)
+                    { erros.Add($"{k}: \"{v}\" não é tipologia da Tabela 1 (1 a 5, 6B ou 6L) — sem conferência do αR."); e.LigacaoTipologia = ""; }
+                }
+                else if (k == PLigLa) e.LigacaoLa = Num(v, k);
+                else if (k == PLigPhi) e.LigacaoPhi = Num(v, k);
                 else if (k == PTorcao) e.Torcao = Sim();
                 else if (k == PFckCapa) e.FckCapa = Num(v, k) > 0 ? Num(v, k) : 25;
             }

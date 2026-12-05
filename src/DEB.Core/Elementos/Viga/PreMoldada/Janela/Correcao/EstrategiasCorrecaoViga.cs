@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Elementos.Viga.PreMoldada.Calculo;
@@ -298,6 +298,19 @@ public static class EstrategiasCorrecaoViga
         return Somar(d, "AlcaPct", k, passo, passo > 0 ? 30 : 5, "Alças: distância às pontas", "% do comprimento");
     }
 
+    // ------------------------------------------------------------------ ligação semirrígida (D76)
+
+    /// <summary>αR das duas pontas ± k·passo, dentro de [0,02; 0,85]; null fora da faixa ou sem o modelo semirrígido.</summary>
+    private static string AlfaR(DadosVigaJanela d, int k, double passo)
+    {
+        var e = d.Entrada;
+        if (!e.Semirrigido) return null;
+        double a0 = e.AlfaRE, b0 = e.AlfaRD, a1 = Math.Round(a0 + k * passo, 3), b1 = Math.Round(b0 + k * passo, 3);
+        if (a1 < 0.02 || b1 < 0.02 || a1 > 0.85 || b1 > 0.85) return null;
+        e.AlfaRE = a1; e.AlfaRD = b1;
+        return Math.Abs(a0 - b0) < 1e-9 ? $"αR da ligação: {T(a0)} → {T(a1)}" : $"αR da ligação: {T(a0)}/{T(b0)} → {T(a1)}/{T(b1)}";
+    }
+
     // ------------------------------------------------------------------ catálogo
 
     private static List<EstrategiaCorrecao> Montar()
@@ -311,6 +324,11 @@ public static class EstrategiasCorrecaoViga
 
         return new List<EstrategiaCorrecao>
         {
+            // D76 (K52): o αR adotado na análise até o da ligação (a negativa proposta muda junto); o modelo rotulado na envoltória
+            Se(E("alfaR+", "αR adotado maior", 40, (d, k) => AlfaR(d, k, 0.02), Negativa), d => d.Entrada.Semirrigido, varredura: true),
+            Se(E("alfaR-", "αR adotado menor", 40, (d, k) => AlfaR(d, k, -0.02), Negativa), d => d.Entrada.Semirrigido, varredura: true),
+            Se(E("rotulado", "Modelo rotulado na envoltória", 1, (d, k) => { d.Entrada.Rotulado = true; return "Modelo rotulado ligado na envoltória"; }, Negativa),
+                d => !d.Entrada.Rotulado),
             // armadura passiva: o mínimo fixado pelo engenheiro (a proposta do cálculo parte dele)
             E("inf+", "Mais barras na armadura inferior", 8, (d, k) => MaisBarras(d, TemplateVigaPreMoldada.FInferior, k, "Armadura inferior"),
                 Flexao, Servico, Ancoragem, Ato, Longitudinal),
