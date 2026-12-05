@@ -576,6 +576,48 @@ public class JanelaPilarTests
     }
 
     [Fact]
+    public void MolasPeloPorticoConferemComAContaAMao()
+    {
+        // três pilares de galpão ligados na cobertura; o P1 é travado pelos outros dois: k = Σ 3EI/a³
+        DadosPilarJanela Pilar(string nome, double b, double h, double emb, double cota, BasePilar bas = BasePilar.Engaste)
+        {
+            var d = new DadosPilarJanela { Nome = nome, Id = nome, B = b, H = h, Embutimento = emb, Comprimento = cota, Fck = 40, Base = bas };
+            d.Niveis.Clear();
+            d.Niveis.Add(new DEB.Core.Elementos.Pilar.Janela.NivelPilar { Nome = "cobertura", Cota = cota, TravX = TravamentoPilar.Mola, TravY = TravamentoPilar.Mola });
+            return d;
+        }
+        var p1 = Pilar("P1", 40, 60, 80, 880);
+        var p2 = Pilar("P2", 40, 60, 80, 880);
+        var p3 = Pilar("P3", 50, 50, 100, 900);
+        var lista = new List<DadosPilarJanela> { p1, p2, p3 };
+        double eci = 5600 * Math.Sqrt(40) / 10;
+        double kx = 3 * 0.8 * eci * 60 * Math.Pow(40, 3) / 12 / Math.Pow(800, 3) + 3 * 0.8 * eci * 50 * Math.Pow(50, 3) / 12 / Math.Pow(800, 3);
+        double ky = 3 * 0.8 * eci * 40 * Math.Pow(60, 3) / 12 / Math.Pow(800, 3) + 3 * 0.8 * eci * 50 * Math.Pow(50, 3) / 12 / Math.Pow(800, 3);
+        string msg = PorticoPilarJanela.Aplicar(lista, p1);
+        Assert.Equal(kx, p1.Niveis[0].KX, 2); Assert.Equal(ky, p1.Niveis[0].KY, 2);
+        Assert.Contains("P2, P3", msg);
+        // base em mola: soma o giro (a·a/kθ) na flexibilidade; base rotulada fica de fora
+        p3.Base = BasePilar.Mola; p3.KBase = 1e8;
+        PorticoPilarJanela.Aplicar(lista, p1);
+        double kx3 = 1 / (Math.Pow(800, 3) / (3 * 0.8 * eci * 50 * Math.Pow(50, 3) / 12) + 800.0 * 800 / 1e8);
+        Assert.Equal(3 * 0.8 * eci * 60 * Math.Pow(40, 3) / 12 / Math.Pow(800, 3) + kx3, p1.Niveis[0].KX, 2);
+        p3.Base = BasePilar.Rotula;
+        var av = new List<string>();
+        var ms = PorticoPilarJanela.Calcular(lista, p1, av);
+        Assert.Equal(new[] { "P2" }, ms[0].Pilares);
+        Assert.Contains(av, a => a.Contains("P3: base rotulada"));
+        // dois níveis num pilar ligado: com o outro nível solto, a mola do nível de baixo é 1/F(a,a) = 3EI/a³
+        p2.Niveis.Insert(0, new DEB.Core.Elementos.Pilar.Janela.NivelPilar { Nome = "mezanino", Cota = 480 });
+        p1.Niveis.Insert(0, new DEB.Core.Elementos.Pilar.Janela.NivelPilar { Nome = "mezanino", Cota = 480, TravX = TravamentoPilar.Mola });
+        PorticoPilarJanela.Aplicar(lista, p1);
+        Assert.Equal(3 * 0.8 * eci * 60 * Math.Pow(40, 3) / 12 / Math.Pow(400, 3), p1.Niveis[0].KX, 2);
+        // nível sem outro pilar: aviso, a mola fica
+        p1.Niveis.Add(new DEB.Core.Elementos.Pilar.Janela.NivelPilar { Nome = "platibanda", Cota = 870, TravX = TravamentoPilar.Mola, KX = 7 });
+        Assert.Contains("platibanda: nenhum outro pilar", PorticoPilarJanela.Aplicar(lista, p1));
+        Assert.Equal(7, p1.Niveis.Last().KX);
+    }
+
+    [Fact]
     public void PonteRolanteConfereComAContaAMao()
     {
         // 10 t, ponte 60 kN, carro 15 kN, vão 18 m, aproximação 80 cm, 2 rodas a 3 m por lado, viga de rolamento de 6 m

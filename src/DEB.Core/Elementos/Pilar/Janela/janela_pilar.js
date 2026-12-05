@@ -193,7 +193,7 @@
         `<td><input data-n="${i}" data-k="cota" data-t="n" value="${fmtS(n.cota)}"></td>` +
         `<td>${sel(OPC.trav, n.travX, `data-n="${i}" data-k="travX"`)}</td><td><input data-n="${i}" data-k="kx" data-t="k" value="${paraTela(n.kx, 'k')}"${n.travX === 'Mola' ? '' : ' disabled'}></td>` +
         `<td>${sel(OPC.trav, n.travY, `data-n="${i}" data-k="travY"`)}</td><td><input data-n="${i}" data-k="ky" data-t="k" value="${paraTela(n.ky, 'k')}"${n.travY === 'Mola' ? '' : ' disabled'}></td>` +
-        `<td class="x" data-deln="${i}" title="Tirar o nível">✕</td></tr>`).join('') + `</table><button class="tb mais" id="btMaisNivel">＋ nível</button>` +
+        `<td class="x" data-deln="${i}" title="Tirar o nível">✕</td></tr>`).join('') + `</table><button class="tb mais" id="btMaisNivel">＋ nível</button> <button class="tb mais" id="btMolasPortico" title="kx e ky dos níveis marcados como mola, pelos outros pilares da lista com nível de mesmo nome (vigas articuladas; 0,8·Eci·Ic)">molas pelo pórtico</button>` +
       `<table class="ed" style="margin-top:8px"><tr><th>Ligação com a viga</th><th>Tipo</th><th>Interface</th><th>Aço (cm²)</th><th>fyk</th></tr>` +
       p.niveis.map((n, i) => { const sem = !n.ligacao || n.ligacao === 'Nenhuma'; return `<tr><td>${esc(n.nome)}</td><td>${sel(OPC.ligacao, n.ligacao || 'Nenhuma', `data-n="${i}" data-k="ligacao"`)}</td>` +
         `<td>${sel(OPC.interface, n.ligInterface || 'Rugosa', `data-n="${i}" data-k="ligInterface"${sem ? ' disabled' : ''}`)}</td>` +
@@ -242,6 +242,14 @@
     for (const el of f.querySelectorAll('input,select')) el.addEventListener('change', () => mudou(el));
     $('btMaisNivel').onclick = () => { const z = Math.max(p.embutimento + 10, ...p.niveis.map(n => n.cota)); p.niveis.push({ nome: 'nível', cota: Math.min(p.comprimento, z === p.embutimento + 10 ? p.comprimento : z), travX: 'Livre', travY: 'Livre', kx: 0, ky: 0, ligacao: 'Nenhuma', ligInterface: 'Rugosa', ligAs: 0, ligFyk: 500 }); desenharForm(); alterado(); };
     $('btSugerir').onclick = sugerir;
+    $('btMolasPortico').onclick = async () => {
+      try {
+        const r = await pedir('molasPortico', { pilar: JSON.parse(JSON.stringify(p)), pilares: est.pilares });
+        if (atual() !== p || !r.pilar) return;
+        r.pilar.niveis.forEach((n, i) => { if (p.niveis[i]) { p.niveis[i].kx = n.kx; p.niveis[i].ky = n.ky; } });
+        desenharForm(); alterado(); toast(r.mensagem);
+      } catch (e) { toast(e.message, true); }
+    };
     $('btMaisConsolo').onclick = () => {
       const c0 = cat[0]; if (!c0) return;
       const nv = [...p.niveis].sort((a, b) => b.cota - a.cota)[0];
@@ -903,7 +911,7 @@
         <li>Incêndio: método tabular geral (anexo E), revestimento no c1, armadura ativa aquecida; fadiga da ponte rolante.</li>
         <li>Protensão: arranjo de cordoalhas por linha (assimétrico, com excentricidade), isolamento, protensão com emenda.</li>
         <li>Emenda: mais de uma junta; detalhe da ligação com a viga (só indicação e nota na folha).</li>
-        <li>Pórtico do modelo por objetos (D46) para as molas dos travamentos; métodos aproximados para comparação.</li></ul>`;
+        <li>Pórtico completo do modelo por objetos (D46: vigas com rigidez, acoplamento entre níveis, 2ª ordem global); métodos aproximados para comparação. Hoje: “molas pelo pórtico” com os outros pilares da lista (balanços ligados por vigas articuladas).</li></ul>`;
     }
     return '';
   }

@@ -27,7 +27,7 @@ public interface IHospedeiroJanelaPilar
 
 /// <summary>
 /// O serviço da janela do pilar (D75): recebe as mensagens JSON da página e responde. Formato igual ao da viga: pedido
-/// {"id", "pedido", ...}; resposta {"id", "pedido", "ok", "erro"?, ...}. Pedidos: inicio, padrao, calcular, sugerir, guardar, exportar,
+/// {"id", "pedido", ...}; resposta {"id", "pedido", "ok", "erro"?, ...}. Pedidos: inicio, padrao, calcular, sugerir, molasPortico, guardar, exportar,
 /// aplicar, salvarProjeto, abrirProjeto.
 /// </summary>
 public sealed class ServicoJanelaPilar
@@ -97,6 +97,14 @@ public sealed class ServicoJanelaPilar
                         _ultimos[s.Dados.Id ?? s.Dados.Nome ?? ""] = (pj.ToString(), s.Calculo);
                         resp.Definir("pilar", pj).Definir("resultado", RespostaJanelaPilar.Montar(s.Calculo));
                     }
+                    break;
+                }
+                case "molasPortico":
+                {
+                    // D46: as molas dos níveis marcados como mola pelos outros pilares da lista (mesmo nome de nível)
+                    var alvo = ContratoJanelaPilar.DeJson(m["pilar"]);
+                    string msg = PorticoPilarJanela.Aplicar(Lista(m["pilares"]), alvo);
+                    resp.Definir("mensagem", msg).Definir("pilar", ContratoJanelaPilar.ParaJson(alvo));
                     break;
                 }
                 case "guardar":
