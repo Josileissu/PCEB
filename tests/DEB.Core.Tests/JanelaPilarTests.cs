@@ -370,6 +370,55 @@ public class JanelaPilarTests
     }
 
     [Fact]
+    public void ProtensaoConfereComAContaAMao()
+    {
+        var d = ExemplosJanelaPilar.Galpao();
+        var sem = CalculoJanelaPilar.Rodar(d);
+        d.Protensao = ProtensaoPilarJanela.Cordoalhas;          // 4 φ12,7 nos cantos, a 5 cm das faces, σpi = 1450 MPa
+        Assert.Empty(d.Validar());
+        var p = ProtensaoPilarJanela.Calcular(d);
+        Assert.Equal(4, p.N); Assert.Equal(0.987, p.Ap1, 9);
+        // perdas imediatas: acomodação δ·Ep/L e o encurtamento elástico centrado Δσ = αp·Ap·σ1/(Ac + αp·Ap)
+        Assert.Equal(6 * 200000.0 / 120000, p.PerdaAncoragem, 9);
+        double eci = 5600 * Math.Sqrt(40), ecij = eci * Math.Pow(d.FcjSaque / 40, 0.5), apj = 200000 / ecij;
+        Assert.Equal(apj * p.Ap * p.Sigma1 / (2500 + apj * p.Ap), p.PerdaEncurtamento, 6);
+        Assert.Equal(p.Sigma1 - p.PerdaEncurtamento, p.SigmaP0, 9);
+        Assert.Equal(p.SigmaP0 - p.PerdaRetracao - p.PerdaFluencia - p.PerdaRelaxacao, p.SigmaInf, 9);
+        Assert.InRange(1 - p.SigmaInf / p.SigmaPi, 0.08, 0.30);
+        Assert.Equal(p.SigmaInf / 200000 + p.PInf / 2500 * 10 / eci, p.Eps0, 12);
+
+        // seção: as cordoalhas entram com o pré-alongamento; NRd,máx pela conta à mão (εc2 = 2 ‰ em tudo)
+        var sec = d.Secao();
+        Assert.Equal(4, sec.Cordoalhas.Count);
+        var semP = SecaoArmadaPilar.Retangular(ExemplosJanelaPilar.Galpao());
+        double fcd = 0.85 * 4 / 1.4, sp = 20000 * (p.Eps0 - 0.002);   // elástica (abaixo de fpyd)
+        Assert.True(sp < 0.9 * 190 / 1.15);
+        Assert.Equal(FlexoCompressaoObliqua.Limites(semP).NMax + 4 * 0.987 * (-sp - fcd), FlexoCompressaoObliqua.Limites(sec).NMax, 6);
+
+        // no pilar: ELU com Ap + As em equilíbrio, verificações da protensão, P0 nas tensões da desforma
+        var r = CalculoJanelaPilar.Rodar(d);
+        Assert.All(r.Elu, e => Assert.True(e.R.Convergiu));
+        Assert.NotEqual(sem.SecoesCriticas.Max(x => x.Aproveitamento), r.SecoesCriticas.Max(x => x.Aproveitamento));
+        var pv = r.Verificacoes.Where(v => v.Grupo == "Protensão").ToList();
+        Assert.Equal(4, pv.Count);
+        Assert.Equal("ok", pv[0].Situacao);                          // 1450 ≤ mín(1463; 1453,5)
+        // embutimento de 80 cm < ℓbpd: o topo do cálice só com a armadura passiva — a mesma conta da janela sem protensão
+        Assert.True(d.Embutimento < p.Lbpd);
+        var rElu0 = r.Elu.Max(e => FlexoCompressaoObliqua.Aproveitamento(semP, e.R.Secoes[0].N, e.R.Secoes[0].MyTot, e.R.Secoes[0].MzTot));
+        Assert.Equal(Fmt.Virgula(rElu0, "0.00"), pv[2].Valor);
+        Assert.Equal(rElu0 <= 1 ? "ok" : "nao", pv[2].Situacao);
+        double dsig = p.P0 / 2500 * 10;
+        Assert.Equal(sem.Fases[0].SigmaT - dsig, r.Fases[0].SigmaT, 6);
+        Assert.Equal(sem.Fases[0].SigmaC + dsig, r.Fases[0].SigmaC, 6);
+
+        // protensão + emenda ainda não; contrato
+        d.Emenda = EmendaPilarJanela.Bainhas;
+        Assert.Contains(d.Validar(), m => m.StartsWith("Protensão com emenda"));
+        var j = ContratoJanelaPilar.DeJson(ContratoJanelaPilar.ParaJson(d));
+        Assert.Equal(ProtensaoPilarJanela.Cordoalhas, j.Protensao); Assert.Equal(12.7, j.ProtPhi); Assert.Equal(1450, j.ProtSigmaPi); Assert.Equal(5, j.ProtA);
+    }
+
+    [Fact]
     public void PonteRolanteConfereComAContaAMao()
     {
         // 10 t, ponte 60 kN, carro 15 kN, vão 18 m, aproximação 80 cm, 2 rodas a 3 m por lado, viga de rolamento de 6 m

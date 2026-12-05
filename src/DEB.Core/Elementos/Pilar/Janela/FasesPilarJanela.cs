@@ -96,8 +96,10 @@ public static class FasesPilarJanela
         double t = f.Braco == 'y' ? d.H : d.B, w = f.Braco == 'y' ? d.B : d.H;
         double W = w * t * t / 6, A = d.B * d.H;
         f.FctkInf = FctkInf(f.Fcj);
-        f.SigmaT = (f.MMax / W - f.Nk / A) * 10;               // MPa, Estádio I
-        f.SigmaC = (f.MMax / W + f.Nk / A) * 10;
+        // pilar protendido: a compressão P0 (no ato, centrada) entra nas tensões
+        double p0 = ProtensaoPilarJanela.Calcular(d)?.P0 ?? 0;
+        f.SigmaT = (f.MMax / W - (f.Nk + p0) / A) * 10;        // MPa, Estádio I
+        f.SigmaC = (f.MMax / W + (f.Nk + p0) / A) * 10;
         f.Md = f.GamaM * f.MMax;
         var s = SecaoArmadaPilar.Retangular(d);
         s.FckMPa = f.Fcj;

@@ -195,6 +195,18 @@ public sealed class DadosPilarJanela
     public double EmendaFckGraute { get; set; } = 50;
     /// <summary>Coeficiente de atrito da junta (0,6 lisa; 1,0 rugosa).</summary>
     public double EmendaMu { get; set; } = 0.6;
+    // ---- protensão (D75, 04/12/2026; ver ProtensaoPilarJanela) ----
+    /// <summary>Nenhuma ou Cordoalhas (pré-tração, arranjo simétrico no contorno).</summary>
+    public string Protensao { get; set; } = "Nenhuma";
+    public double ProtPhi { get; set; } = 12.7;
+    public int ProtNx { get; set; } = 2;
+    public int ProtNy { get; set; } = 2;
+    /// <summary>Eixo das cordoalhas à face (cm).</summary>
+    public double ProtA { get; set; } = 5;
+    /// <summary>Tensão inicial na pista (MPa).</summary>
+    public double ProtSigmaPi { get; set; } = 1450;
+    public double ProtUmidade { get; set; } = 70;
+    public bool ProtLiberacaoGradual { get; set; }
     public List<NivelPilar> Niveis { get; } = new List<NivelPilar>();
     public List<CargaPilarJanela> Cargas { get; } = new List<CargaPilarJanela>();
 
@@ -224,6 +236,7 @@ public sealed class DadosPilarJanela
         e.AddRange(PonteRolanteJanela.Validar(this));
         e.AddRange(IncendioPilarJanela.Validar(this));
         e.AddRange(EmendaPilarJanela.Validar(this));
+        e.AddRange(ProtensaoPilarJanela.Validar(this));
         if (FcjSaque <= 0 || FcjMontagem <= 0) e.Add("fcj do saque e da montagem devem ser positivos.");
         if (AlcaPct < 5 || AlcaPct > 45) e.Add("Alças: distância às pontas entre 5 % e 45 % do comprimento.");
         if (AlcaFace < 1 || AlcaFace > 4) e.Add("Alças: face de 1 a 4.");
@@ -248,6 +261,7 @@ public static class SecaoArmadaPilar
             GamaC = double.IsNaN(gamaC) ? d.GamaC : gamaC, GamaS = double.IsNaN(gamaS) ? d.GamaS : gamaS,
         };
         foreach (var (y, z) in Barras(d)) s.Barras.Add((y, z, d.PhiL));
+        ProtensaoPilarJanela.NaSecao(d, s);
         return s;
     }
 
@@ -294,6 +308,8 @@ public static class ContratoJanelaPilar
         o.Definir("emenda", d.Emenda).Definir("emendaCota", d.EmendaCota).Definir("emendaNx", d.EmendaNx).Definir("emendaNy", d.EmendaNy)
          .Definir("emendaPhi", d.EmendaPhi).Definir("emendaA", d.EmendaA).Definir("emendaAncoragem", d.EmendaAncoragem)
          .Definir("emendaFckGraute", d.EmendaFckGraute).Definir("emendaMu", d.EmendaMu);
+        o.Definir("protensao", d.Protensao).Definir("protPhi", d.ProtPhi).Definir("protNx", d.ProtNx).Definir("protNy", d.ProtNy).Definir("protA", d.ProtA)
+         .Definir("protSigmaPi", d.ProtSigmaPi).Definir("protUmidade", d.ProtUmidade).Definir("protLiberacaoGradual", d.ProtLiberacaoGradual);
         var nv = ValorJson.NovaLista();
         foreach (var n in d.Niveis)
             nv.Adicionar(ValorJson.NovoObjeto().Definir("nome", n.Nome).Definir("cota", n.Cota).Definir("travX", n.TravX.ToString()).Definir("travY", n.TravY.ToString())
@@ -357,6 +373,10 @@ public static class ContratoJanelaPilar
         d.EmendaNx = (int)Math.Round(N(o, "emendaNx", d.EmendaNx)); d.EmendaNy = (int)Math.Round(N(o, "emendaNy", d.EmendaNy));
         d.EmendaPhi = N(o, "emendaPhi", d.EmendaPhi); d.EmendaA = N(o, "emendaA", d.EmendaA); d.EmendaAncoragem = N(o, "emendaAncoragem", d.EmendaAncoragem);
         d.EmendaFckGraute = N(o, "emendaFckGraute", d.EmendaFckGraute); d.EmendaMu = N(o, "emendaMu", d.EmendaMu);
+        d.Protensao = T("protensao", d.Protensao); d.ProtPhi = N(o, "protPhi", d.ProtPhi);
+        d.ProtNx = (int)Math.Round(N(o, "protNx", d.ProtNx)); d.ProtNy = (int)Math.Round(N(o, "protNy", d.ProtNy)); d.ProtA = N(o, "protA", d.ProtA);
+        d.ProtSigmaPi = N(o, "protSigmaPi", d.ProtSigmaPi); d.ProtUmidade = N(o, "protUmidade", d.ProtUmidade);
+        d.ProtLiberacaoGradual = B("protLiberacaoGradual", d.ProtLiberacaoGradual);
         if (o["niveis"] != null && o["niveis"].EhLista)
             foreach (var v in o["niveis"].Itens)
                 d.Niveis.Add(new NivelPilar

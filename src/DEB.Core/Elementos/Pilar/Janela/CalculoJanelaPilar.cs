@@ -512,6 +512,10 @@ public sealed class CalculoJanelaPilar
             foreach (var x in EmendaPilarJanela.Verificar(d, Elu)) V("Emenda", x.Item, x.Valor, x.Limite, x.Situacao, x.Referencia, x.Solicitacao);
             if (!SemFases) { var x = EmendaPilarJanela.Escoramento(d); V("Emenda", x.Item, x.Valor, x.Limite, x.Situacao, x.Referencia, x.Solicitacao); }
         }
+        // protensão (requisito 11.6): força e perdas, a ancoragem no topo do cálice e antes das alças; o ELU já tem Ap + As na seção
+        Protensao = ProtensaoPilarJanela.Calcular(d);
+        foreach (var x in ProtensaoPilarJanela.Verificar(d, Protensao, Elu)) V("Protensão", x.Item, x.Valor, x.Limite, x.Situacao, x.Referencia, x.Solicitacao);
+        if (Protensao != null && Incendio != null) Avisos.Add("Incêndio: as cordoalhas não entram na seção reduzida (armadura ativa aquecida ainda não incluída).");
         // deslocamento do topo (ELS frequente)
         if (Els.Count == 0)
             V("ELS", "Deslocamento do topo", "sem vento nem ponte", "—", "ok", "NBR 6118 13.3");
@@ -527,6 +531,9 @@ public sealed class CalculoJanelaPilar
                 V("ELS", $"Deslocamento do topo δ{dir}", F(dd * 10, 1) + " mm", F(LimiteDesl * 10, 1) + " mm = " + crit, S(dd <= LimiteDesl), "NBR 6118 13.3", pior.Comb.Nome);
             }
     }
+
+    /// <summary>Protensão calculada (null sem cordoalhas).</summary>
+    public ProtensaoPilar Protensao { get; private set; }
 
     /// <summary>Sem as fases transitórias (cálculo interno da montagem).</summary>
     public bool SemFases { get; private set; }

@@ -256,6 +256,9 @@ public static class RespostaJanelaPilar
         var bs = ValorJson.NovaLista();
         foreach (var (y, z) in SecaoArmadaPilar.Barras(d)) bs.Adicionar(ValorJson.NovaLista().Adicionar(ValorJson.De(y)).Adicionar(ValorJson.De(z)));
         o.Definir("barras", bs);
+        var cps = ValorJson.NovaLista();
+        foreach (var (y, z) in ProtensaoPilarJanela.Posicoes(d)) cps.Adicionar(ValorJson.NovaLista().Adicionar(ValorJson.De(y)).Adicionar(ValorJson.De(z)));
+        o.Definir("cordoalhas", cps);
         // cotas dos nós (a partir do pé do pilar)
         var refer = c.Elu.Concat(c.Els).FirstOrDefault(e => e.R.Secoes.Count > 0);
         if (refer != null) o.Definir("x", Lista(refer.R.Secoes.Select(s => s.X + d.Embutimento)));

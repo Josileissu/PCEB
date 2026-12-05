@@ -248,6 +248,15 @@ public static class MetodoGeral
                 double fo = s * a; n += fo; my += fo * z; mz += fo * y;
                 if (k != null) Somar(k, (et - DSc(e)) * a, y, z);
             }
+            // cordoalhas: tração = εpnd − ε; força (compressão +) = −σp − σc do concreto deslocado
+            for (int i = 0; i < F.Pa.Length; i++)
+            {
+                double y = F.Py[i], z = F.Pz[i], e = d.E0 + d.Ky * z + d.Kz * y, a = F.Pa[i], et = F.Pe0[i] - e;
+                double sp = FlexoCompressaoObliqua.Sp(F, et), epy = F.Fpyd / F.Ep;
+                double dsp = et <= epy ? F.Ep : et < 0.035 ? (F.Fptd - F.Fpyd) / (0.035 - epy) : 0;
+                double fo = (-sp - FlexoCompressaoObliqua.Sc(F, e)) * a; n += fo; my += fo * z; mz += fo * y;
+                if (k != null) Somar(k, (dsp - DSc(e)) * a, y, z);
+            }
             return (n, my, mz);
         }
 
@@ -264,6 +273,8 @@ public static class MetodoGeral
             double ec = double.MinValue, es = 0;
             for (int i = 0; i < F.Vy.Length; i++) ec = Math.Max(ec, d.E0 + d.Ky * F.Vz[i] + d.Kz * F.Vy[i]);
             for (int i = 0; i < F.Bas.Length; i++) es = Math.Max(es, -(d.E0 + d.Ky * F.Bz[i] + d.Kz * F.By[i]));
+            // nas cordoalhas, o acréscimo de alongamento além do pré-alongamento (17.2.2: 10 ‰)
+            for (int i = 0; i < F.Pa.Length; i++) es = Math.Max(es, -(d.E0 + d.Ky * F.Pz[i] + d.Kz * F.Py[i]));
             return (ec, es);
         }
 

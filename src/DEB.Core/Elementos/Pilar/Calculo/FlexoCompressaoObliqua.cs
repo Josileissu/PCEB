@@ -18,6 +18,15 @@ public sealed class SecaoArmada
     /// <summary>Módulo do aço (kN/cm²).</summary>
     public double Es { get; set; } = 21000;
     public double As => Barras.Sum(b => Math.PI * b.Phi * b.Phi / 400);
+    /// <summary>
+    /// Cordoalhas aderentes (pré-tração): posição (cm), área (cm²) e o pré-alongamento εpnd (alongamento da cordoalha com o concreto
+    /// sem tensão: σp/Ep + αp·σc,p, NBR 6118 17.2.2). Alongamento total = εpnd − ε do concreto na altura dela (compressão positiva).
+    /// </summary>
+    public List<(double Y, double Z, double Ap, double Eps0)> Cordoalhas { get; } = new List<(double, double, double, double)>();
+    public double FptkMPa { get; set; } = 1900;
+    /// <summary>Módulo do aço de protensão (kN/cm²).</summary>
+    public double Ep { get; set; } = 20000;
+    public double Ap => Cordoalhas.Sum(c => c.Ap);
 }
 
 /// <summary>
@@ -35,6 +44,8 @@ public static class FlexoCompressaoObliqua
     {
         public double[] Y, Z, A;          // concreto, coordenadas em relação ao CG
         public double[] By, Bz, Bas;      // barras
+        public double[] Py, Pz, Pa, Pe0;  // cordoalhas (pré-alongamento)
+        public double Ep, Fpyd, Fptd;
         public double[] Vy, Vz;           // vértices do contorno (CG)
         public double Fcd, Fyd, Es, Ec2, Ecu, N;
     }
@@ -68,9 +79,15 @@ public static class FlexoCompressaoObliqua
         f.Y = y.ToArray(); f.Z = z.ToArray(); f.A = a.ToArray();
         f.By = s.Barras.Select(b => b.Y - yg).ToArray(); f.Bz = s.Barras.Select(b => b.Z - zg).ToArray();
         f.Bas = s.Barras.Select(b => Math.PI * b.Phi * b.Phi / 400).ToArray();
+        f.Py = s.Cordoalhas.Select(c => c.Y - yg).ToArray(); f.Pz = s.Cordoalhas.Select(c => c.Z - zg).ToArray();
+        f.Pa = s.Cordoalhas.Select(c => c.Ap).ToArray(); f.Pe0 = s.Cordoalhas.Select(c => c.Eps0).ToArray();
+        f.Ep = s.Ep; f.Fpyd = 0.9 * s.FptkMPa / s.GamaS / 10; f.Fptd = s.FptkMPa / s.GamaS / 10;
         f.Vy = s.Concreto.Contorno.Select(p => p.Y - yg).ToArray(); f.Vz = s.Concreto.Contorno.Select(p => p.Z - zg).ToArray();
         return f;
     }
+
+    /// <summary>Tensão de tração na cordoalha para o alongamento total εt (bilinear de cálculo, 8.4.5).</summary>
+    internal static double Sp(Fibras f, double et) => Elementos.Viga.PreMoldada.Calculo.AcoProtensao.Tensao(et, f.Ep, f.Fpyd, f.Fptd);
 
     internal static double Sc(Fibras f, double e) => e <= 0 ? 0 : e < f.Ec2 ? f.Fcd * (1 - Math.Pow(1 - e / f.Ec2, f.N)) : f.Fcd;
 
@@ -81,7 +98,11 @@ public static class FlexoCompressaoObliqua
         double vmax = double.MinValue, vmin = double.MaxValue;
         for (int i = 0; i < f.Vy.Length; i++) { double v = f.Vy[i] * ny + f.Vz[i] * nz; vmax = Math.Max(vmax, v); vmin = Math.Min(vmin, v); }
         double h = vmax - vmin;
-        double d = f.Bas.Length > 0 ? vmax - Enumerable.Range(0, f.Bas.Length).Min(i => f.By[i] * ny + f.Bz[i] * nz) : h;
+        // altura útil: a armadura (passiva ou ativa) mais afastada da fibra mais comprimida; o pivô A limita o acréscimo a 10 ‰ nas duas
+        double vArm = double.MaxValue;
+        for (int i = 0; i < f.Bas.Length; i++) vArm = Math.Min(vArm, f.By[i] * ny + f.Bz[i] * nz);
+        for (int i = 0; i < f.Pa.Length; i++) vArm = Math.Min(vArm, f.Py[i] * ny + f.Pz[i] * nz);
+        double d = vArm < double.MaxValue ? vmax - vArm : h;
         double xlim = f.Ecu / (f.Ecu + Esu) * d, tc = (f.Ecu - f.Ec2) / f.Ecu * h;
         // deformação na profundidade t (a partir da fibra mais comprimida), compressão positiva
         Func<double, double> eps;
@@ -101,6 +122,11 @@ public static class FlexoCompressaoObliqua
             double s = Math.Max(-f.Fyd, Math.Min(f.Fyd, f.Es * e)) - Sc(f, e);
             double F = s * f.Bas[i]; n += F; my += F * f.Bz[i]; mz += F * f.By[i];
         }
+        for (int i = 0; i < f.Pa.Length; i++)
+        {
+            double e = eps(vmax - (f.Py[i] * ny + f.Pz[i] * nz));
+            double F = (-Sp(f, f.Pe0[i] - e) - Sc(f, e)) * f.Pa[i]; n += F; my += F * f.Pz[i]; mz += F * f.Py[i];
+        }
         return (n, my, mz);
     }
 
@@ -109,7 +135,9 @@ public static class FlexoCompressaoObliqua
     {
         var f = Montar(s);
         double ac = f.A.Sum(), asTot = f.Bas.Sum();
-        return (ac * f.Fcd + asTot * (Math.Min(f.Fyd, f.Es * f.Ec2) - f.Fcd), -asTot * f.Fyd);
+        double pMax = 0, pMin = 0;
+        for (int i = 0; i < f.Pa.Length; i++) { pMax += (-Sp(f, f.Pe0[i] - f.Ec2) - f.Fcd) * f.Pa[i]; pMin -= Sp(f, f.Pe0[i] + Esu) * f.Pa[i]; }
+        return (ac * f.Fcd + asTot * (Math.Min(f.Fyd, f.Es * f.Ec2) - f.Fcd) + pMax, -asTot * f.Fyd + pMin);
     }
 
     /// <summary>Momentos resistentes (My, Mz) para a força normal nd e a linha neutra de ângulo α; null se nd fora dos limites.</summary>
