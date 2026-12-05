@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Configuracao;
@@ -300,17 +300,26 @@ public sealed partial class TemplateVigaPreMoldada
 
     /// <summary>O dente na SEÇÃO X-X - ARMADURA: estribo Gerber, tirante junto da face de baixo e as costuras em 2/3·d acima dele (as
     /// pernas, nos lados; NBR 9062 Fig. 23). O grampo fica no fundo da viga, depois do recorte (D51): não aparece na seção do dente.</summary>
-    private static void DenteNaSecao(Ctx c, ValoresTemplate v, TipoDente t, bool esquerda, double b, double sx0, double sy0, double sy1)
+    private static void DenteNaSecao(Ctx c, ValoresTemplate v, TipoDente t, bool esquerda, double b, double sx0, double sy0, double sy1, bool abaAEsquerda = false)
     {
         double hc = c.hC, cobF = v.Numero("CobFundo"), cobT = v.Numero("CobTopo"), cobL = v.Numero("CobLateral");
         string suf = Sufixo(esquerda);
         double tg = t.EstGerberBitola / 10;
+        var niv = NiveisCostura(t, cobT, cobF);
+        bool temCostura = niv.Count > 0 && t.CosturaBitola > 0;
+        bool costuraEsq = temCostura && !abaAEsquerda;   // com os rótulos da aba à esquerda, a costura fica à direita, como antes
+        // costura indicada pelas pernas da ESQUERDA, rótulo à esquerda: à direita o leque dela cortava as chamadas horizontais da
+        // pele (D51-RA, 05/12/2026); o Gerber, do mesmo lado, aponta acima da costura mais alta, com o rótulo acima do dela
+        double yMeio = sy0 + (sy1 - sy0) / 2;
+        double yGerber = costuraEsq ? sy0 + niv.Max() + Math.Max(1.2 * hc, (sy1 - sy0 - niv.Max()) / 2) : yMeio;
+        if (yGerber > sy1 - cobT) yGerber = (sy0 + niv.Max() + sy1) / 2;
+        double yRotCostura = costuraEsq ? Math.Min(sy0 + niv.Average(), yGerber - 2.4 * hc) : yMeio;
         if (t.EstGerberQtd > 0)
         {
             // pela face (a cobrimento do concreto), não pelo eixo (pedido do engenheiro, 27/11/2026)
             c.Retangulo(sx0 + cobL, sy0 + cobF, sx0 + b - cobL, sy1 + CapaDosEstribos(v) - cobT, "ARM-BARRA-DETALHE");   // sobe na capa (D63, item 12)
-            c.R.Faixas.Add(new FaixaTemplate { Barra = "gerber" + suf, Tipo = TipoFaixa.Indicacao, Referencias = { (sx0 + cobL, sy0 + (sy1 - sy0) / 2) },
-                Posicao = (sx0 - 5 * hc, sy0 + (sy1 - sy0) / 2), Escala = c.escC });
+            c.R.Faixas.Add(new FaixaTemplate { Barra = "gerber" + suf, Tipo = TipoFaixa.Indicacao, Referencias = { (sx0 + cobL, yGerber) },
+                Posicao = (sx0 - 5 * hc, costuraEsq ? Math.Max(yGerber, yRotCostura + 2.4 * hc) : yGerber), Escala = c.escC });
         }
         double xl = sx0 + cobL + tg, xr = sx0 + b - cobL - tg;
         var pts = new List<(double X, double Y)>();
@@ -329,11 +338,12 @@ public sealed partial class TemplateVigaPreMoldada
             (sx0 + b / 2, sy0 - 3 * hc));
         // grampos na metade de cima, costuras na de baixo (as duas pernas de cada U)
         double ya = sy0 + cobF + tg, ym = sy0 + (sy1 - sy0) / 2, yb = yTir - t.TiranteBitola / 20 - 1.5;
-        var niv = NiveisCostura(t, cobT, cobF);
-        // as duas pernas de cada U em ponto (pedido do engenheiro, 27/11/2026: antes só a da direita); a indicação aponta as da direita,
-        // como a pele
+        // as duas pernas de cada U em ponto (pedido do engenheiro, 27/11/2026: antes só a da direita); a indicação aponta as da
+        // esquerda, do lado oposto ao da pele
         Pontos("costura", t.CosturaBitola, niv.SelectMany(yc => new[] { (xl + t.CosturaBitola / 20, sy0 + yc), (xr - t.CosturaBitola / 20, sy0 + yc) }),
-            (sx0 + b + 5 * hc, sy0 + (niv.Count > 0 ? niv.Average() : (sy1 - sy0) / 2)), p => p.X > sx0 + b / 2);
+            // com a aba à esquerda: à direita, como a pele — chamada horizontal até a perna de cima, sem leque sobre as da pele
+            costuraEsq ? (sx0 - 5 * hc, yRotCostura) : (sx0 + b + 4 * hc, sy0 + (niv.Count > 0 ? niv.Max() : (sy1 - sy0) / 2)),
+            p => costuraEsq ? p.X < sx0 + b / 2 : p.X > sx0 + b / 2 && niv.Count > 0 && Math.Abs(p.Y - sy0 - niv.Max()) < 1e-6);
     }
 
     /// <summary>Formas dos estribos do dente (Gerber e suspensão) para a coluna das formas, com a descrição embaixo.</summary>

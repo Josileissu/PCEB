@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Configuracao;
@@ -402,9 +402,11 @@ public sealed partial class TemplateVigaPreMoldada
         bool esq = a.Esquerda;
         double xp = esq ? x1 : x2, yp = pol.Where(q => Math.Abs(q.X - xp) < 1e-6).Min(q => q.Y);   // ponta: ramo vertical de yp a y2
         double xt = esq ? sx0 - a.Largura - 4 * hc : sx0 + b + a.Largura + 4 * hc, ym = (yp + y2) / 2;
+        // estribo: canto de baixo do ramo da ponta, rótulo abaixo; longitudinais: rótulo na altura média delas. No meio do ramo o
+        // ponto ficava entre as longitudinais e as chamadas se cruzavam; em cima, encostava na pele do topo da aba (D51-RA, 05/12/2026)
         c.R.Faixas.Add(new FaixaTemplate
         {
-            Barra = "abaestribo", Tipo = TipoFaixa.Indicacao, Referencias = { (xp + (esq ? -tA : tA), ym) }, Posicao = (xt, ym - 1.2 * hc), Escala = c.escC,
+            Barra = "abaestribo", Tipo = TipoFaixa.Indicacao, Referencias = { (xp + (esq ? -tA : tA), yp) }, Posicao = (xt, yp - 1.2 * hc), Escala = c.escC,
         });
         var pts = PontosLongAba(v, a, b, sx0, sy0);
         if (pts.Count == 0) return;
@@ -413,9 +415,13 @@ public sealed partial class TemplateVigaPreMoldada
         c.R.Faixas.Add(new FaixaTemplate
         {
             Barra = "abalong", Tipo = TipoFaixa.Indicacao, Referencias = pts.Where(p => esq ? p.X < sx0 : p.X > sx0 + b).ToList(),
-            Posicao = (xt, ym + 1.2 * hc), Escala = c.escC,
+            Posicao = (xt, pts.Average(p => p.Y)), Escala = c.escC,
         });
     }
+
+    /// <summary>Os rótulos da aba na SEÇÃO - ARMADURA saem à esquerda da seção (a costura do dente vai então para a direita).</summary>
+    internal static bool RotulosAbaAEsquerda(ValoresTemplate v, AbaViga a) =>
+        a != null && a.Esquerda && (GrampoNaAba(v, a) ? !a.Direita && !GrampoUnicoNaAba(v, a) : true);
 
     /// <summary>Os grampos da(s) aba(s) na SEÇÃO - ARMADURA, as longitudinais na ponta (dentro da dobra) e uma indicação de cada.</summary>
     private static void GramposNaSecaoArmadura(Ctx c, ValoresTemplate v, AbaViga a, double b, double h, double sx0, double sy0, RessaltoViga rs)
@@ -430,9 +436,10 @@ public sealed partial class TemplateVigaPreMoldada
             if (u != null)
             {
                 c.R.Contornos.Add(new ContornoTemplate { Vertices = FaceNaSecao(v, u, false, v.Numero("AbaEstBitola"), concreto), Layer = "ARM-BARRA-DETALHE" });
-                double tU = v.Numero("AbaEstBitola") / 20, ymU = (u[3].Y + u[4].Y) / 2;
-                c.R.Faixas.Add(new FaixaTemplate { Barra = "abaestribo", Tipo = TipoFaixa.Indicacao, Referencias = { (u[3].X + tU, ymU) },
-                    Posicao = (sx0 + b + a.Largura + 4 * hc, ymU - 1.2 * hc), Escala = c.escC });
+                // canto de baixo do ramo da ponta, rótulo abaixo (no meio do ramo a chamada cruzava a das longitudinais)
+                double tU = v.Numero("AbaEstBitola") / 20, ybU = Math.Min(u[3].Y, u[4].Y);
+                c.R.Faixas.Add(new FaixaTemplate { Barra = "abaestribo", Tipo = TipoFaixa.Indicacao, Referencias = { (u[3].X + tU, ybU) },
+                    Posicao = (sx0 + b + a.Largura + 4 * hc, ybU - 1.2 * hc), Escala = c.escC });
             }
             indicou = true;
         }
@@ -447,10 +454,11 @@ public sealed partial class TemplateVigaPreMoldada
             var gf = FaceNaSecao(v, g, EstriboNaAba(v, a), v.Numero("AbaEstBitola"), concreto);
             c.R.Contornos.Add(new ContornoTemplate { Vertices = gf, Fechado = EstriboNaAba(v, a), Layer = "ARM-BARRA-DETALHE" });
             double tA = v.Numero("AbaEstBitola") / 20;
-            double xp = k[1].X + (dir ? tA : -tA), ya = k[2].Y, yb = k[1].Y, ym = (ya + yb) / 2, xt = dir ? sx0 + b + a.Largura + 4 * hc : sx0 - a.Largura - 4 * hc;
+            double xp = k[1].X + (dir ? tA : -tA), yb = Math.Min(k[2].Y, k[1].Y), xt = dir ? sx0 + b + a.Largura + 4 * hc : sx0 - a.Largura - 4 * hc;
             if (!indicou)
             {
-                c.R.Faixas.Add(new FaixaTemplate { Barra = "abaestribo", Tipo = TipoFaixa.Indicacao, Referencias = { (xp, ym) }, Posicao = (xt, ym - 1.2 * hc), Escala = c.escC });
+                // canto de baixo do ramo da ponta, rótulo abaixo (no meio do ramo a chamada cruzava a das longitudinais)
+                c.R.Faixas.Add(new FaixaTemplate { Barra = "abaestribo", Tipo = TipoFaixa.Indicacao, Referencias = { (xp, yb) }, Posicao = (xt, yb - 1.2 * hc), Escala = c.escC });
                 indicou = true;
             }
         }
@@ -458,9 +466,10 @@ public sealed partial class TemplateVigaPreMoldada
         if (pts.Count > 0)
         {
             bool dirP = pts[0].X > sx0 + b;
-            double xt = dirP ? sx0 + b + a.Largura + 4 * hc : sx0 - a.Largura - 4 * hc, ym = pts.Average(p => p.Y);
-            c.R.Faixas.Add(new FaixaTemplate { Barra = "abalong", Tipo = TipoFaixa.Indicacao, Referencias = pts.Where(p => (p.X > sx0 + b) == dirP).ToList(),
-                Posicao = (xt, ym + 1.2 * hc), Escala = c.escC });
+            double xt = dirP ? sx0 + b + a.Largura + 4 * hc : sx0 - a.Largura - 4 * hc;
+            var refs = pts.Where(p => (p.X > sx0 + b) == dirP).ToList();
+            c.R.Faixas.Add(new FaixaTemplate { Barra = "abalong", Tipo = TipoFaixa.Indicacao, Referencias = refs,
+                Posicao = (xt, refs.Average(p => p.Y)), Escala = c.escC });   // na altura média: acima da do grampo, sem cruzar
         }
     }
 

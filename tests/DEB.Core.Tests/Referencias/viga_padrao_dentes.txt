@@ -166,18 +166,18 @@ FAIXA gerber_E Ortogonal 0,-1145 25,-1145 pos 12.5,-1137 e8.33 esc 50 x1 centrad
 FAIXA suspensao_E Ortogonal 25,-1145 45,-1145 pos 35,-1137 e5 esc 50 x1 centrado chamada Esquerda nivel 1 avanco 2.5
 FAIXA gerber_D Ortogonal 283,-1145 308,-1145 pos 295.5,-1137 e8.33 esc 50 x1 centrado chamada Direita
 FAIXA suspensao_D Ortogonal 263,-1145 283,-1145 pos 273,-1137 e5 esc 50 x1 centrado chamada Direita nivel 1 avanco 2.5
-FAIXA gerber_E Indicacao 0,0 0,0 pos 698,-67.5 e15 esc 25 x1 refs [725.5,-67.5]
+FAIXA gerber_E Indicacao 0,0 0,0 pos 698,-51.82 e15 esc 25 x1 refs [725.5,-51.82]
 FAIXA tirante_E Indicacao 0,0 0,0 pos 733,-105 e15 esc 25 x1 refs [727.1,-85.9 733,-85.9 738.9,-85.9]
-FAIXA costura_E Indicacao 0,0 0,0 pos 768,-67.72 e15 esc 25 x1 refs [739.2,-76.81 739.2,-67.72 739.2,-58.63]
+FAIXA costura_E Indicacao 0,0 0,0 pos 698,-67.72 e15 esc 25 x1 refs [726.8,-76.81 726.8,-67.72 726.8,-58.63]
 FAIXA long2 Indicacao 0,0 0,0 pos 733,-30 e15 esc 25 x1 refs [726,-48 740,-48]
 FAIXA long3a Indicacao 0,0 0,0 pos 763,-71.21 e15 esc 25 x1 refs [740,-71.21]
 FAIXA long1 Indicacao 0,0 0,0 pos 733,-325 e15 esc 25 x1 refs [726.93,-306.07 733,-306.07 739.07,-306.07]
 FAIXA long2 Indicacao 0,0 0,0 pos 733,-220 e15 esc 25 x1 refs [726.63,-238.63 739.37,-238.63]
 FAIXA long3a Indicacao 0,0 0,0 pos 763,-261.21 e15 esc 25 x1 refs [739.37,-261.21]
 FAIXA long3b Indicacao 0,0 0,0 pos 763,-283.79 e15 esc 25 x1 refs [739.37,-283.79]
-FAIXA gerber_D Indicacao 0,0 0,0 pos 698,-447.5 e15 esc 25 x1 refs [725.5,-447.5]
+FAIXA gerber_D Indicacao 0,0 0,0 pos 698,-431.82 e15 esc 25 x1 refs [725.5,-431.82]
 FAIXA tirante_D Indicacao 0,0 0,0 pos 733,-485 e15 esc 25 x1 refs [727.1,-465.9 733,-465.9 738.9,-465.9]
-FAIXA costura_D Indicacao 0,0 0,0 pos 768,-447.72 e15 esc 25 x1 refs [739.2,-456.81 739.2,-447.72 739.2,-438.63]
+FAIXA costura_D Indicacao 0,0 0,0 pos 698,-447.72 e15 esc 25 x1 refs [726.8,-456.81 726.8,-447.72 726.8,-438.63]
 FAIXA long2 Indicacao 0,0 0,0 pos 733,-410 e15 esc 25 x1 refs [726,-428 740,-428]
 FAIXA long3a Indicacao 0,0 0,0 pos 763,-451.21 e15 esc 25 x1 refs [740,-451.21]
 TEXTO ARM-TEXTO-FORMA 0,0 h 25 ang 0 al 0 «V144 (20 x 75)»
