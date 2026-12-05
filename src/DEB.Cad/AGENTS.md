@@ -121,6 +121,9 @@ XData `ARMADURA_BR`), e não entidade C++ (GRX). O DWG tem de abrir legível sem
 - AUTOCOMPLETE do GstarCAD = lista fixa em `%AppData%\Gstarsoft\GstarCAD\R21\en-WW\Support\alias.pgc`
   (lida ao abrir o CAD). `Infra/Autocompletar.cs` acrescenta os comandos do plugin ao carregar
   (backup `alias.pgc.antes_armadura`). Comando novo → aparece nas sugestões após reabrir o GstarCAD.
+- **Ribbon (D78)**: no AutoCAD, aba PCEB montada pelo plugin (`Paleta/RibbonPceb.cs`, só `#if AUTOCAD`; ícones em `Paleta/IconesPceb.cs`).
+  Botões e painéis = `Paleta/CatalogoComandos.cs`, a MESMA lista do painel de comandos: comando novo para o usuário → acrescente lá
+  (com ícone em `IconesPceb`); o `ARMTESTERIBBON` confere comando registrado, ícone e a aba montada (captura `ribbon_pceb.png`).
 - Sem ribbon .NET no GstarCAD 2021: a paleta separada "DEB - Comandos" (`Paleta/PainelComandos.cs`,
   comando ARMCOMANDOS, config `MostrarComandos`) faz esse papel; a paleta "Armadura" só tem Propriedades.
 - Classe NOVA com `[CommandMethod]` → acrescentar `[assembly: Rt.CommandClass(typeof(...))]`: com a lista, o CAD
