@@ -27,6 +27,10 @@ public static class LigacoesPilarJanela
     public static string NomeLigacao(string t) => t == Chumbador ? "chumbador" : t == Cantoneira ? "cantoneira soldada" : t == BarraPassante ? "barra passante (2º estágio)" : "nenhuma";
 
     /// <summary>Coeficiente de atrito pela interface (critério adotado, a conferir na NBR 9062).</summary>
+    /// <summary>
+    /// μ do cisalhamento-atrito na interface pilar–viga: 0,6 lisa, 1,0 rugosa, 1,4 chaves. São os do ACI 318 (22.9.4.2: não rugosa,
+    /// rugosa intencional, monolítica); a NBR 9062 não dá μ para essa ligação (o 0,3/0,6 de 7.7.3.2 é do cálice). Conferência de 05/12.
+    /// </summary>
     public static double Mu(string interf) => interf == TemplatePilarPreMoldado.Lisa ? 0.6 : interf == TemplatePilarPreMoldado.Rugosa ? 1.0 : 1.4;
 
     /// <summary>Embutimento mínimo relativo (ℓemb/h) pela NBR 9062 para a razão Md/(Nd·h) e a interface.</summary>
@@ -113,7 +117,9 @@ public static class LigacoesPilarJanela
             r.Add(new ItemEmenda
             {
                 Item = $"Ligação com a viga — {nome}: {NomeLigacao(n.Ligacao)}, interface {n.LigInterface.ToLowerInvariant()}", Valor = $"Hd = {F(hd)} kN",
-                Limite = $"≤ {F(vrd)} kN", Situacao = hd <= vrd + 1e-6 ? "ok" : "nao", Referencia = "NBR 9062 (ligações; cisalhamento-atrito) [conferir]",
+                Limite = $"≤ {F(vrd)} kN", Situacao = hd <= vrd + 1e-6 ? "ok" : "nao", Referencia = n.Ligacao == Chumbador ? "cisalhamento-atrito, ACI 318 22.9 (a NBR 9062 não traz fórmula; μ das chaves = o do monolítico) [conferir]"
+                    : n.Ligacao == Cantoneira ? "corte do aço, NBR 8800 (0,6·fy·A, com γ = 1,15 em vez de 1,10); a solda da cantoneira não é verificada [conferir]"
+                    : "tração da barra passante (A·fyd); ancoragem nas peças não verificada [conferir]",
                 Solicitacao = $"Hd,x {F(hx)} e Hd,y {F(hy)} kN (travamento com a 2ª ordem + cargas horizontais da cota){(ondeL.Length > 0 ? "; " + ondeL : "")}; {form}" +
                               (n.Ligacao == Chumbador ? $"; Ng = {F(ng)} kN" : ""),
             });
