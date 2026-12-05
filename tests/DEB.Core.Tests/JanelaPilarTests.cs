@@ -519,7 +519,23 @@ public class JanelaPilarTests
         Assert.Equal("Chapas", v["Emenda"]);
         var r = FolhaPilarJanela.Gerar(d);
         Assert.Contains(r.Textos, t => t.Texto.StartsWith("4) EMENDA A 600 cm DA BASE: 6 BARRAS φ25 CA-50 SOLDÁVEL"));
-        Assert.Contains(r.Textos, t => t.Texto.Contains("SOLDADAS EM 4 CHAPAS DE CANTO 15 cm × 12,5 mm"));
+        Assert.Contains(r.Textos, t => t.Texto.Contains("SOLDADAS EM 4 CHAPAS DE CANTO (ABAS DE 15 cm) × 12,5 mm"));
+        // detalhe da emenda: as barras das duas peças na relação do aço (6 por peça), a planta do canto
+        var be = r.Barras.Single(bt => bt.Nome == "emenda");
+        Assert.Equal(12, be.Quantidade); Assert.Equal(25, be.Bitola); Assert.Equal(d.EmendaAncoragem, be.Vertices[0].Y - be.Vertices[1].Y, 6);
+        Assert.Contains(r.Textos, t => t.Texto == "DETALHE DA EMENDA (CANTO)");
+        Assert.Contains(r.Textos, t => t.Texto.StartsWith("SOLDA NA OBRA ENTRE AS CHAPAS: 30 cm POR CANTO"));
+        // ligações com as vigas: da janela para a folha (indicação no nível e nota) e de volta
+        var cob = d.Niveis.OrderBy(q => q.Cota).Last();
+        cob.Ligacao = LigacoesPilarJanela.Chumbador; cob.LigInterface = "Rugosa"; cob.LigAs = 6.28;
+        var vl = FolhaPilarJanela.Valores(d);
+        Assert.Single(vl.Tabela("Ligacoes"));
+        var rl = FolhaPilarJanela.Gerar(d);
+        Assert.Contains(rl.Textos, t => t.Texto == "LIGAÇÃO: CHUMBADOR (As = 6,28 cm²), INTERFACE RUGOSA");
+        Assert.Contains(rl.Textos, t => t.Texto.StartsWith("5) LIGAÇÕES COM AS VIGAS"));
+        var dl = FolhaPilarJanela.DeValores(vl, new List<string>());
+        var nl = dl.Niveis.Single(q => q.Ligacao == LigacoesPilarJanela.Chumbador);
+        Assert.Equal(cob.Cota, nl.Cota, 1); Assert.Equal(6.28, nl.LigAs, 6); Assert.Equal("Rugosa", nl.LigInterface);
         Assert.Contains(r.Textos, t => t.Texto.StartsWith("JUNTA GRAUTEADA"));
         Assert.DoesNotContain(r.Tabelas.SelectMany(tb => tb.Linhas), l => l[0].StartsWith("TAXA DE ARM. ATIVA"));
         var av = new List<string>();

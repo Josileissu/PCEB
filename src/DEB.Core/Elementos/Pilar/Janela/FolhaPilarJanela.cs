@@ -70,6 +70,11 @@ public static class FolhaPilarJanela
         v["Protensao"] = ProtensaoPilarJanela.Ativa(d) ? TemplatePilarPreMoldado.ProtCordoalhas : TemplatePilarPreMoldado.ProtNenhuma;
         v["ProtPhi"] = Fmt.N(d.ProtPhi, "0.#"); v["ProtNx"] = Fmt.N(d.ProtNx, "0"); v["ProtNy"] = Fmt.N(d.ProtNy, "0"); v["ProtA"] = Fmt.N(d.ProtA, "0.##");
         v["ProtSigmaPi"] = Fmt.N(d.ProtSigmaPi, "0"); v["ProtLiberacaoGradual"] = d.ProtLiberacaoGradual ? "Sim" : "Não";
+        // ligações com as vigas por nível (mesmas cotas dos níveis)
+        v["Ligacoes"] = ValoresTemplate.JuntarTabela(d.Niveis
+            .Where(n => !string.IsNullOrEmpty(n.Ligacao) && n.Ligacao != LigacoesPilarJanela.Nenhuma && n.Cota > d.Embutimento && n.Cota <= d.Comprimento + 1e-6)
+            .OrderBy(n => n.Cota)
+            .Select(n => new[] { Fmt.N((n.Cota - d.Embutimento) / 100.0, "0.00#"), n.Ligacao, n.LigInterface ?? "Rugosa", Fmt.N(n.LigAs, "0.###") }));
         return v;
     }
 
@@ -107,6 +112,17 @@ public static class FolhaPilarJanela
             d.Niveis.Add(new NivelPilar { Nome = n.NomePT, Cota = Math.Round(z, 1) });
         }
         d.Niveis.Add(new NivelPilar { Nome = "topo", Cota = d.Comprimento });
+        // ligações com as vigas: no nível da mesma cota (ou num nível novo)
+        foreach (var l in v.Tabela("Ligacoes"))
+        {
+            string tipo = ValoresTemplate.Celula(l, 1);
+            if (tipo != LigacoesPilarJanela.Chumbador && tipo != LigacoesPilarJanela.Cantoneira && tipo != LigacoesPilarJanela.BarraPassante) continue;
+            double z = Math.Round((ValoresTemplate.NumeroCelula(l, 0) - cotaBase) * 100, 1);
+            var n = d.Niveis.FirstOrDefault(q => Math.Abs(q.Cota - z) < 1);
+            if (n == null) { n = new NivelPilar { Nome = "ligação", Cota = z }; d.Niveis.Add(n); }
+            n.Ligacao = tipo; n.LigInterface = ValoresTemplate.Celula(l, 2).Length > 0 ? ValoresTemplate.Celula(l, 2) : "Rugosa"; n.LigAs = ValoresTemplate.NumeroCelula(l, 3);
+        }
+        d.Niveis.Sort((a, b) => a.Cota.CompareTo(b.Cota));
         // armadura por linha → uma bitola e barras por face
         var linhas = ArmaduraPorLinha.Ler(v.Tabela("Longitudinais"), 0, d.Comprimento, avisos);
         var cantos = linhas.FirstOrDefault(l => l.Arranjo == ArmaduraPorLinha.Cantos);

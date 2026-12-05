@@ -287,6 +287,7 @@ public sealed partial class TemplatePilarPreMoldado : ITemplateArmadura
 
         // junta entre as peças de um pilar emendado (D75)
         DesenharJuntaNasVistas(c, v, xs, larguras, b, h, L, xFimVistas);
+        LigacoesNasVistas(c, v, L, xFimVistas);
 
         // ---------------- níveis ----------------
         var niveis = new List<NivelPilar>
@@ -404,6 +405,8 @@ public sealed partial class TemplatePilarPreMoldado : ITemplateArmadura
         double phiTd = BitolaMaxEstribo(v);
         double xPad = nDet > 0 ? MaxX(r, marca) + 20 * hv : 0;
         DetalhesPadrao(c, v, cfg, itens, cob0, phiTd, xPad, yFaixa);
+        // detalhe da emenda com chapas (D75), depois dos detalhes padrão
+        if (v["Emenda"] == JuntaChapas) DetalheEmenda(c, v, MaxX(r, marca) + 20 * hv, yFaixa);
 
         // notas
         double hn = 0.9 * hv;

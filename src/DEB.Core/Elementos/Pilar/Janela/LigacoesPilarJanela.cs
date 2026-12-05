@@ -26,7 +26,6 @@ public static class LigacoesPilarJanela
 
     public static string NomeLigacao(string t) => t == Chumbador ? "chumbador" : t == Cantoneira ? "cantoneira soldada" : t == BarraPassante ? "barra passante (2º estágio)" : "nenhuma";
 
-    /// <summary>Coeficiente de atrito pela interface (critério adotado, a conferir na NBR 9062).</summary>
     /// <summary>
     /// μ do cisalhamento-atrito na interface pilar–viga: 0,6 lisa, 1,0 rugosa, 1,4 chaves. São os do ACI 318 (22.9.4.2: não rugosa,
     /// rugosa intencional, monolítica); a NBR 9062 não dá μ para essa ligação (o 0,3/0,6 de 7.7.3.2 é do cálice). Conferência de 05/12.

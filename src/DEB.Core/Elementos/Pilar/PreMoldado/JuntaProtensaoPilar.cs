@@ -17,7 +17,134 @@ public sealed partial class TemplatePilarPreMoldado
 {
     public const string JuntaNenhuma = "Nenhuma", JuntaChapas = "Chapas", JuntaBainhas = "Bainhas";
     public const string ProtNenhuma = "Nenhuma", ProtCordoalhas = "Cordoalhas";
-    private const string G21 = "17. Emenda (junta entre peças)", G22 = "18. Protensão (pré-tração)";
+    private const string G21 = "17. Emenda (junta entre peças)", G22 = "18. Protensão (pré-tração)", G23 = "19. Ligações com as vigas";
+    public const string LigChumbador = "Chumbador", LigCantoneira = "Cantoneira", LigBarraPassante = "BarraPassante";
+
+    private static string NomeLig(string t, bool en) => t == LigChumbador ? (en ? "DOWEL" : "CHUMBADOR") : t == LigCantoneira ? (en ? "WELDED ANGLE" : "CANTONEIRA SOLDADA")
+        : (en ? "THROUGH BAR (2ND STAGE)" : "BARRA PASSANTE (2º ESTÁGIO)");
+    private static string NomeInterface(string i, bool en) => i == Chaves ? (en ? "SHEAR KEYS" : "CHAVES DE CISALHAMENTO") : i == Lisa ? (en ? "SMOOTH" : "LISA") : (en ? "ROUGH" : "RUGOSA");
+
+    /// <summary>Ligações da tabela que caem dentro do pilar: (y a partir da base em cm, tipo, interface, As).</summary>
+    private static List<(double Y, string Tipo, string Interface, double As)> Ligacoes(ValoresTemplate v, double L, List<string> avisos)
+    {
+        var r = new List<(double, string, string, double)>();
+        double cotaBase = v.Numero("CotaBase");
+        foreach (var l in v.Tabela("Ligacoes"))
+        {
+            double y = (ValoresTemplate.NumeroCelula(l, 0) - cotaBase) * 100;
+            string tipo = ValoresTemplate.Celula(l, 1);
+            if (tipo != LigChumbador && tipo != LigCantoneira && tipo != LigBarraPassante) continue;
+            if (y <= 1e-6 || y > L + 1e-6) { avisos.Add($"Ligação com a viga a {FormatarCota(ValoresTemplate.NumeroCelula(l, 0))}: fora do pilar — não desenhada."); continue; }
+            r.Add((y, tipo, ValoresTemplate.Celula(l, 2), ValoresTemplate.NumeroCelula(l, 3)));
+        }
+        return r.OrderByDescending(q => q.Item1).ToList();
+    }
+
+    /// <summary>Indicação de cada ligação com a viga ao lado das vistas, sobre a linha do nível.</summary>
+    private static void LigacoesNasVistas(Ctx c, ValoresTemplate v, double L, double xFimVistas)
+    {
+        foreach (var (y, tipo, interf, As) in Ligacoes(v, L, c.R.Avisos))
+        {
+            double yt = y + 0.4 * c.hV + (c.Idioma == IdiomaDesenho.PTEN ? 1.3 * 0.8 * c.hV : 0);
+            foreach (var t in c.Linhas($"LIGAÇÃO: {NomeLig(tipo, false)} (As = {Num(As, "0.00")} cm²), INTERFACE {NomeInterface(interf, false)}",
+                                       $"CONNECTION: {NomeLig(tipo, true)} (As = {Inv(As, "0.00")} cm²), {NomeInterface(interf, true)} INTERFACE"))
+            { c.Texto(t, xFimVistas + 2 * c.hV, yt, 0.8 * c.hV); yt -= 1.3 * 0.8 * c.hV; }
+        }
+    }
+
+    /// <summary>
+    /// Detalhe da emenda com chapas, 1:20 (tamanho real, textos na escala): elevação do canto com as duas peças, a junta, as chapas de canto
+    /// (cantoneira de abas iguais à largura da chapa, rente às faces), as barras soldadas a elas e ancoradas em cada peça, as soldas; e a
+    /// planta do canto com a chapa e as barras. As barras entram na relação do aço (as das duas peças). Devolve o x à direita do detalhe.
+    /// Hipótese de desenho (05/12, sem modelo do escritório): barras no canto interno da cantoneira, ⌈n/4⌉ por canto, chapa com altura
+    /// do cordão por barra + 5 cm, junta de 2 cm.
+    /// </summary>
+    private static double DetalheEmenda(Ctx c, ValoresTemplate v, double x0, double yTopo)
+    {
+        if (v["Emenda"] != JuntaChapas) return x0;
+        var r = c.R;
+        double esc = 20, ht = Ht(c, esc), hv = c.hV;
+        double larg = v.Numero("EmendaChapaLarg"), t = v.Numero("EmendaChapaEsp") / 10, phi = v.Numero("EmendaPhi"), anc = v.Numero("EmendaAncoragem");
+        double sb = v.Numero("EmendaSoldaBarra"), sc = v.Numero("EmendaSoldaChapas"), fil = v.Numero("EmendaFilete");
+        int nb = PosicoesContorno(v.Numero("B"), v.Numero("H"), 1, v.Inteiro("EmendaNx"), v.Inteiro("EmendaNy")).Count, porCanto = (nb + 3) / 4;
+        double hp = sb + 5, g = 2;
+        // título
+        double yt = yTopo;
+        foreach (var s in c.Linhas("DETALHE DA EMENDA (CANTO)", "SPLICE DETAIL (CORNER)")) { c.Texto(s, x0, yt, 1.3 * ht); yt -= 2 * ht; }
+        c.Texto("ESC. 1:20", x0, yt, 0.8 * ht);
+        // elevação: a face vista com o canto à esquerda; junta em yJ
+        double xa = x0 + 6 * ht, w = larg + 15, yJ = yt - 6 * ht - anc - 5;
+        double yb0 = yJ - anc - 8, yc1 = yJ + g + anc + 8;
+        c.Linha(xa, yb0, xa, yJ); c.Linha(xa, yJ, xa + w, yJ);                          // peça inferior: canto e topo
+        c.Linha(xa, yJ + g, xa, yc1); c.Linha(xa, yJ + g, xa + w, yJ + g);              // peça superior: canto e base
+        c.Tracejada(xa + w, yb0, xa + w, yc1, 4, 2, "ARM-DETALHE");                     // limite do recorte
+        // chapas (aba vista) rente à face, uma em cada peça
+        foreach (var (y1, y2) in new[] { (yJ - hp, yJ), (yJ + g, yJ + g + hp) })
+            r.Contornos.Add(new ContornoTemplate { Fechado = true, Layer = "ARM-INSERTO", Vertices = { (xa, y1), (xa + larg, y1), (xa + larg, y2), (xa, y2) } });
+        // barras: por trás da chapa (tracejadas na chapa), ancoradas em cada peça; a de baixo vai para a relação do aço com as duas peças
+        double xb = xa + t + phi / 20;
+        string aco = string.IsNullOrWhiteSpace(v["LongAco"]) ? "CA-50" : v["LongAco"];
+        r.Barras.Add(new BarraTemplate
+        {
+            Nome = "emenda", Vertices = { (xb, yJ - 1), (xb, yJ - 1 - anc) }, Bitola = phi, Aco = aco, Quantidade = 2 * nb, Escala = esc, Layer = "ARM-BARRA",
+            PosicaoDescricao = (xa + larg + 2 * ht, yJ - hp - 2 - (anc - hp) / 2), RotacaoDescricao = Math.PI / 2,
+        });
+        c.Linha(xb, yJ + g + 1, xb, yJ + g + 1 + anc, "ARM-BARRA");
+        // cotas: ancoragem, altura da chapa, largura da chapa
+        c.Cota(xa + w + 2, yJ - 1 - anc, xa + w + 2, yJ - 1, xa + w + 2 + 2.5 * ht, yJ - 1 - anc / 2, Math.PI / 2, esc);
+        c.Cota(xa + w + 2, yJ + g, xa + w + 2, yJ + g + hp, xa + w + 2 + 2.5 * ht, yJ + g + hp / 2, Math.PI / 2, esc);
+        c.Cota(xa, yc1, xa + larg, yc1, xa + larg / 2, yc1 + 2 * ht, 0, esc);
+        // indicações (coluna à direita, de cima para baixo, cada uma com a linha de chamada até o que indica)
+        double xTx = xa + w + 2 + 6 * ht, yTx = yJ + g + hp, hTx = 0.8 * ht;
+        void Indicar(string pt, string en, double alvoX, double alvoY)
+        {
+            var ls = c.Linhas(pt, en).ToList();
+            double y0 = yTx;
+            foreach (var q in ls) { c.Texto(q, xTx, yTx, hTx); yTx -= 1.3 * hTx; }
+            c.Linha(xTx - 0.3 * ht, y0 + 0.3 * hTx, alvoX, alvoY, "ARM-DETALHE");
+            yTx -= 1.5 * hTx;
+        }
+        Indicar($"SOLDA NA OBRA ENTRE AS CHAPAS: {Num(sc, "0.#")} cm POR CANTO, FILETE {Num(fil, "0.#")} mm (E70)",
+                $"FIELD WELD BETWEEN PLATES: {Inv(sc, "0.#")} cm PER CORNER, {Inv(fil, "0.#")} mm FILLET (E70)", xa + larg / 2, yJ + g / 2);
+        Indicar($"JUNTA {Num(g, "0")} cm GRAUTEADA (fck ≥ {Num(v.Numero("EmendaFckGraute"), "0")} MPa)",
+                $"{Inv(g, "0")} cm GROUTED JOINT (fck ≥ {Inv(v.Numero("EmendaFckGraute"), "0")} MPa)", xa + w - 3, yJ + g / 2);
+        Indicar($"CHAPA DE CANTO {Num(larg, "0.#")} + {Num(larg, "0.#")} cm × {Num(t * 10, "0.#")} mm, h = {Num(hp, "0.#")} cm (fy = {Num(v.Numero("EmendaChapaFy"), "0")} MPa)",
+                $"CORNER PLATE {Inv(larg, "0.#")} + {Inv(larg, "0.#")} cm × {Inv(t * 10, "0.#")} mm, h = {Inv(hp, "0.#")} cm (fy = {Inv(v.Numero("EmendaChapaFy"), "0")} MPa)", xa + larg, yJ - hp / 3);
+        Indicar($"SOLDA BARRA–CHAPA: CORDÃO {Num(sb, "0.#")} cm POR BARRA", $"BAR–PLATE WELD: {Inv(sb, "0.#")} cm PER BAR", xb, yJ - 2 * hp / 3);
+        double xFim = xTx + 60 * 0.8 * ht * 0.75;
+        // planta do canto: as duas abas da chapa rente às faces e as barras no canto interno
+        double px = xa, py = yb0 - 14 * ht - larg - 5;
+        double yPl = py + larg + 9 + 3 * ht;
+        foreach (var s in c.Linhas("PLANTA DO CANTO", "CORNER PLAN")) { c.Texto(s, px, yPl, 1.0 * ht); yPl -= 1.6 * ht; }
+        c.Linha(px, py, px, py + larg + 8); c.Linha(px, py, px + larg + 8, py);
+        r.Contornos.Add(new ContornoTemplate { Fechado = true, Layer = "ARM-INSERTO",
+            Vertices = { (px, py), (px + larg, py), (px + larg, py + t), (px + t, py + t), (px + t, py + larg), (px, py + larg) } });
+        for (int k = 0; k < porCanto; k++)
+        {
+            // a 1ª no canto; as outras ao longo das abas, alternando
+            double d = (k + 1) / 2 * (phi / 10 + 2);
+            double bx = px + t + phi / 20 + (k % 2 == 1 ? d : 0), by = py + t + phi / 20 + (k % 2 == 0 && k > 0 ? d : 0);
+            r.Circulos.Add(new CirculoTemplate { X = bx, Y = by, Raio = phi / 20, Layer = "ARM-BARRA-SECAO" });
+        }
+        c.Cota(px, py - 2, px + larg, py - 2, px + larg / 2, py - 2 - 2 * ht, 0, esc);
+        c.Texto($"{porCanto} φ{Num(phi, "0.#")} / {(c.Idioma == IdiomaDesenho.EN ? "CORNER" : "CANTO")}", px + larg + 3, py + t + 1, 0.8 * ht);
+        c.Texto($"e = {Num(t * 10, "0.#")} mm", px + larg + 3, py - 1.5 * ht, 0.8 * ht);
+        return Math.Max(xFim, xa + w + 20);
+    }
+
+    private static void NotaLigacoes(ValoresTemplate v, double L, List<string> pt, List<string> en, ref int n)
+    {
+        var ls = Ligacoes(v, L, new List<string>());
+        if (ls.Count == 0) return;
+        pt.Add($"{n}) LIGAÇÕES COM AS VIGAS (VER AS INDICAÇÕES NOS NÍVEIS):");
+        en.Add($"{n}) BEAM CONNECTIONS (SEE THE LEVEL MARKS):");
+        foreach (var q in ls)
+        {
+            pt.Add($"    {FormatarCota(v.Numero("CotaBase") + q.Y / 100)}: {NomeLig(q.Tipo, false)}, As = {Num(q.As, "0.00")} cm², INTERFACE {NomeInterface(q.Interface, false)};");
+            en.Add($"    {FormatarCota(v.Numero("CotaBase") + q.Y / 100)}: {NomeLig(q.Tipo, true)}, As = {Inv(q.As, "0.00")} cm², {NomeInterface(q.Interface, true)} INTERFACE;");
+        }
+        n++;
+    }
 
     private static readonly ParametroTemplate[] ParametrosJuntaProtensao =
     {
@@ -36,6 +163,19 @@ public sealed partial class TemplatePilarPreMoldado
         P(G21, "EmendaSoldaBarra", "Solda barra–chapa: cordão por barra", "20", "cm", min: 0),
         P(G21, "EmendaSoldaChapas", "Solda entre chapas: cordão por canto", "30", "cm", min: 0),
         P(G21, "EmendaFilete", "Perna do filete (E70)", "8", "mm", min: 1),
+
+        new ParametroTemplate
+        {
+            Grupo = G23, Nome = "Ligacoes", Rotulo = "Ligações com as vigas", Tipo = TipoParametro.Tabela, NomeItem = "ligação", Padrao = "",
+            Descricao = "Uma linha por nível com ligação: cota (m), tipo (chumbador, cantoneira soldada ou barra passante no 2º estágio), interface e a armadura (cm²).",
+            Colunas =
+            {
+                new ColunaTabela { Nome = "Cota", Rotulo = "Cota (m)", Tipo = TipoParametro.Numero, Padrao = "0.00", Largura = 80 },
+                new ColunaTabela { Nome = "Tipo", Rotulo = "Tipo", Tipo = TipoParametro.Opcao, Opcoes = { LigChumbador, LigCantoneira, LigBarraPassante }, Padrao = LigChumbador, Largura = 110 },
+                new ColunaTabela { Nome = "Interface", Rotulo = "Interface", Tipo = TipoParametro.Opcao, Opcoes = { Lisa, Rugosa, Chaves }, Padrao = Rugosa, Largura = 120 },
+                new ColunaTabela { Nome = "As", Rotulo = "Armadura (cm²)", Tipo = TipoParametro.Numero, Padrao = "0", Largura = 90 },
+            },
+        },
 
         P(G22, "Protensao", "Protensão", ProtNenhuma, tipo: TipoParametro.Opcao, opcoes: new[] { ProtNenhuma, ProtCordoalhas }),
         P(G22, "ProtPhi", "Cordoalha CP-190 RB", "12.7", "mm", tipo: TipoParametro.Opcao, opcoes: new[] { "9.5", "11", "12.7", "15.2" }),
@@ -141,9 +281,9 @@ public sealed partial class TemplatePilarPreMoldado
             en.Add($"{n}) SPLICE AT {Inv(v.Numero("EmendaCota"), "0.#")} cm FROM THE BASE: {nb} BARS φ{phiE} WELDABLE CA-50, ℓ = {Inv(v.Numero("EmendaAncoragem"), "0")} cm IN EACH PIECE;");
             if (v["Emenda"] == JuntaChapas)
             {
-                pt.Add($"    SOLDADAS EM 4 CHAPAS DE CANTO {Num(v.Numero("EmendaChapaLarg"), "0.#")} cm × {Num(v.Numero("EmendaChapaEsp"), "0.#")} mm (fy = {Num(v.Numero("EmendaChapaFy"), "0")} MPa), CORDÃO DE {Num(v.Numero("EmendaSoldaBarra"), "0.#")} cm POR BARRA;");
+                pt.Add($"    SOLDADAS EM 4 CHAPAS DE CANTO (ABAS DE {Num(v.Numero("EmendaChapaLarg"), "0.#")} cm) × {Num(v.Numero("EmendaChapaEsp"), "0.#")} mm (fy = {Num(v.Numero("EmendaChapaFy"), "0")} MPa), CORDÃO DE {Num(v.Numero("EmendaSoldaBarra"), "0.#")} cm POR BARRA;");
                 pt.Add($"    CHAPAS DAS DUAS PEÇAS SOLDADAS NA OBRA: CORDÃO DE {Num(v.Numero("EmendaSoldaChapas"), "0.#")} cm POR CANTO, FILETE {Num(v.Numero("EmendaFilete"), "0.#")} mm (E70);");
-                en.Add($"    WELDED TO 4 CORNER PLATES {Inv(v.Numero("EmendaChapaLarg"), "0.#")} cm × {Inv(v.Numero("EmendaChapaEsp"), "0.#")} mm (fy = {Inv(v.Numero("EmendaChapaFy"), "0")} MPa), {Inv(v.Numero("EmendaSoldaBarra"), "0.#")} cm WELD PER BAR;");
+                en.Add($"    WELDED TO 4 CORNER PLATES ({Inv(v.Numero("EmendaChapaLarg"), "0.#")} cm LEGS) × {Inv(v.Numero("EmendaChapaEsp"), "0.#")} mm (fy = {Inv(v.Numero("EmendaChapaFy"), "0")} MPa), {Inv(v.Numero("EmendaSoldaBarra"), "0.#")} cm WELD PER BAR;");
                 en.Add($"    PLATES OF BOTH PIECES FIELD-WELDED: {Inv(v.Numero("EmendaSoldaChapas"), "0.#")} cm WELD PER CORNER, {Inv(v.Numero("EmendaFilete"), "0.#")} mm FILLET (E70);");
             }
             else
@@ -164,7 +304,9 @@ public sealed partial class TemplatePilarPreMoldado
             pt.Add($"    LIBERAÇÃO {(grad ? "GRADUAL" : "SÚBITA")} COM fcj ≥ {Num(v.Numero("FcjSaque"), "0.#")} MPa;");
             en.Add($"{n}) PRESTRESS: {nc} STRANDS φ{Inv(phi, "0.#")} mm CP-190 RB, σpi = {Inv(sig, "0")} MPa ({Inv(ptf, "0.0")} tf PER STRAND);");
             en.Add($"    {(grad ? "GRADUAL" : "SUDDEN")} RELEASE AT fcj ≥ {Inv(v.Numero("FcjSaque"), "0.#")} MPa;");
+            n++;
         }
+        NotaLigacoes(v, v.Numero("L"), pt, en, ref n);
         return (pt, en);
     }
 
