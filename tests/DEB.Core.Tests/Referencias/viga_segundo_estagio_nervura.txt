@@ -276,9 +276,9 @@ FAIXA gerber_E Ortogonal 0,-1125 25,-1125 pos 12.5,-1117 e8.33 esc 50 x1 centrad
 FAIXA suspensao_E Ortogonal 25,-1125 41,-1125 pos 33,-1117 e4 esc 50 x1 centrado chamada Esquerda nivel 1 avanco 2.5
 FAIXA gerber_D Ortogonal 575,-1125 600,-1125 pos 587.5,-1117 e8.33 esc 50 x1 centrado chamada Direita
 FAIXA suspensao_D Ortogonal 559,-1125 575,-1125 pos 567,-1117 e4 esc 50 x1 centrado chamada Direita nivel 1 avanco 2.5
-FAIXA gerber_E Indicacao 0,0 0,0 pos 1100,-97.5 e15 esc 25 x1 refs [1127.5,-97.5]
+FAIXA gerber_E Indicacao 0,0 0,0 pos 1100,-81.82 e15 esc 25 x1 refs [1127.5,-81.82]
 FAIXA tirante_E Indicacao 0,0 0,0 pos 1145,-135 e15 esc 25 x1 refs [1129.1,-115.9 1145,-115.9 1160.9,-115.9]
-FAIXA costura_E Indicacao 0,0 0,0 pos 1190,-97.72 e15 esc 25 x1 refs [1161.2,-106.81 1161.2,-97.72 1161.2,-88.63]
+FAIXA costura_E Indicacao 0,0 0,0 pos 1100,-97.72 e15 esc 25 x1 refs [1128.8,-106.81 1128.8,-97.72 1128.8,-88.63]
 FAIXA estribonervdente_E Indicacao 0,0 0,0 pos 1080,-65 e15 esc 25 x1 refs [1132.5,-65]
 FAIXA long2 Indicacao 0,0 0,0 pos 1185,-96.21 e15 esc 25 x1 refs [1162,-96.21]
 FAIXA long2 Indicacao 0,0 0,0 pos 1185,-113.79 e15 esc 25 x1 refs [1162,-113.79]
@@ -287,9 +287,9 @@ FAIXA portaestribo Indicacao 0,0 0,0 pos 1105,-245 e15 esc 25 x1 refs [1133.45,-
 FAIXA long1 Indicacao 0,0 0,0 pos 1145,-355 e15 esc 25 x1 refs [1128.93,-336.07 1139.64,-336.07 1150.36,-336.07 1161.07,-336.07]
 FAIXA long2 Indicacao 0,0 0,0 pos 1185,-301.21 e15 esc 25 x1 refs [1161.37,-301.21]
 FAIXA long2 Indicacao 0,0 0,0 pos 1185,-318.79 e15 esc 25 x1 refs [1161.37,-318.79]
-FAIXA gerber_D Indicacao 0,0 0,0 pos 1100,-507.5 e15 esc 25 x1 refs [1127.5,-507.5]
+FAIXA gerber_D Indicacao 0,0 0,0 pos 1100,-491.82 e15 esc 25 x1 refs [1127.5,-491.82]
 FAIXA tirante_D Indicacao 0,0 0,0 pos 1145,-545 e15 esc 25 x1 refs [1129.1,-525.9 1145,-525.9 1160.9,-525.9]
-FAIXA costura_D Indicacao 0,0 0,0 pos 1190,-507.72 e15 esc 25 x1 refs [1161.2,-516.81 1161.2,-507.72 1161.2,-498.63]
+FAIXA costura_D Indicacao 0,0 0,0 pos 1100,-507.72 e15 esc 25 x1 refs [1128.8,-516.81 1128.8,-507.72 1128.8,-498.63]
 FAIXA estribonervdente_D Indicacao 0,0 0,0 pos 1080,-475 e15 esc 25 x1 refs [1132.5,-475]
 FAIXA long2 Indicacao 0,0 0,0 pos 1185,-506.21 e15 esc 25 x1 refs [1162,-506.21]
 FAIXA long2 Indicacao 0,0 0,0 pos 1185,-523.79 e15 esc 25 x1 refs [1162,-523.79]

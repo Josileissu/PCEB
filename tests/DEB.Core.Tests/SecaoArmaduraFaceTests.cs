@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Configuracao;
@@ -129,11 +129,11 @@ public class SecaoArmaduraFaceTests
         Assert.NotEmpty(ind.Referencias);
         foreach (var (xd, y) in ind.Referencias)
         {
-            // em cada nível, a perna da direita (a da indicação) e a da esquerda, à mesma distância das faces
+            // em cada nível, a perna da esquerda (a da indicação, do lado oposto ao da pele: D51-RA) e a da direita, à mesma distância das faces
             var nivel = r.Circulos.Where(k => k.Layer == "ARM-BARRA-SECAO" && Math.Abs(k.Y - y) < 1e-6 && Math.Abs(k.Raio - rc) < 1e-6).ToList();
             Assert.Equal(2, nivel.Count);
             Perto(40 - 2 * (cobL + tg + rc), nivel.Max(k => k.X) - nivel.Min(k => k.X));
-            Perto(xd, nivel.Max(k => k.X));
+            Perto(xd, nivel.Min(k => k.X));
         }
         // estribo do dente pela face: a cobrimento (não cobrimento + φ/2)
         var g = r.Faixas.Single(f => f.Barra == "gerber_E" && f.Tipo == TipoFaixa.Indicacao).Referencias[0];

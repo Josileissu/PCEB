@@ -225,9 +225,9 @@ FAIXA gerber_E Ortogonal 0,-1060 25,-1060 pos 12.5,-1052 e8.33 esc 50 x1 centrad
 FAIXA suspensao_E Ortogonal 25,-1060 41,-1060 pos 33,-1052 e4 esc 50 x1 centrado chamada Esquerda nivel 1 avanco 2.5
 FAIXA gerber_D Ortogonal 712,-1060 737,-1060 pos 724.5,-1052 e8.33 esc 50 x1 centrado chamada Direita
 FAIXA suspensao_D Ortogonal 696,-1060 712,-1060 pos 704,-1052 e4 esc 50 x1 centrado chamada Direita nivel 1 avanco 2.5
-FAIXA gerber_E Indicacao 0,0 0,0 pos 1132,-57.5 e15 esc 25 x1 refs [1159.5,-57.5]
+FAIXA gerber_E Indicacao 0,0 0,0 pos 1132,-41.82 e15 esc 25 x1 refs [1159.5,-41.82]
 FAIXA tirante_E Indicacao 0,0 0,0 pos 1169.5,-95 e15 esc 25 x1 refs [1161.1,-75.9 1169.5,-75.9 1177.9,-75.9]
-FAIXA costura_E Indicacao 0,0 0,0 pos 1207,-57.72 e15 esc 25 x1 refs [1178.2,-66.81 1178.2,-57.72 1178.2,-48.63]
+FAIXA costura_E Indicacao 0,0 0,0 pos 1132,-57.72 e15 esc 25 x1 refs [1160.8,-66.81 1160.8,-57.72 1160.8,-48.63]
 FAIXA long2 Indicacao 0,0 0,0 pos 1169.5,-20 e15 esc 25 x1 refs [1160,-38 1179,-38]
 FAIXA long3 Indicacao 0,0 0,0 pos 1202,-56.21 e15 esc 25 x1 refs [1179,-56.21]
 FAIXA long3 Indicacao 0,0 0,0 pos 1202,-73.79 e15 esc 25 x1 refs [1179,-73.79]
@@ -235,9 +235,9 @@ FAIXA long1 Indicacao 0,0 0,0 pos 1169.5,-275 e15 esc 25 x1 refs [1160.93,-256.0
 FAIXA long2 Indicacao 0,0 0,0 pos 1169.5,-185 e15 esc 25 x1 refs [1160.63,-203.63 1178.37,-203.63]
 FAIXA long3 Indicacao 0,0 0,0 pos 1202,-221.21 e15 esc 25 x1 refs [1178.37,-221.21]
 FAIXA long3 Indicacao 0,0 0,0 pos 1202,-238.79 e15 esc 25 x1 refs [1178.37,-238.79]
-FAIXA gerber_D Indicacao 0,0 0,0 pos 1132,-387.5 e15 esc 25 x1 refs [1159.5,-387.5]
+FAIXA gerber_D Indicacao 0,0 0,0 pos 1132,-371.82 e15 esc 25 x1 refs [1159.5,-371.82]
 FAIXA tirante_D Indicacao 0,0 0,0 pos 1169.5,-425 e15 esc 25 x1 refs [1161.1,-405.9 1169.5,-405.9 1177.9,-405.9]
-FAIXA costura_D Indicacao 0,0 0,0 pos 1207,-387.72 e15 esc 25 x1 refs [1178.2,-396.81 1178.2,-387.72 1178.2,-378.63]
+FAIXA costura_D Indicacao 0,0 0,0 pos 1132,-387.72 e15 esc 25 x1 refs [1160.8,-396.81 1160.8,-387.72 1160.8,-378.63]
 FAIXA long2 Indicacao 0,0 0,0 pos 1169.5,-350 e15 esc 25 x1 refs [1160,-368 1179,-368]
 FAIXA long3 Indicacao 0,0 0,0 pos 1202,-386.21 e15 esc 25 x1 refs [1179,-386.21]
 FAIXA long3 Indicacao 0,0 0,0 pos 1202,-403.79 e15 esc 25 x1 refs [1179,-403.79]

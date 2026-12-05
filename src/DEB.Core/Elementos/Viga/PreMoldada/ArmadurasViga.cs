@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -788,11 +788,14 @@ public sealed partial class TemplateVigaPreMoldada
                 c.R.Faixas.Add(new FaixaTemplate { Barra = "portaestribo", Tipo = TipoFaixa.Indicacao, Referencias = pp, Posicao = (sx0 - 4 * hc, sy1 + capa + 2 * hc), Escala = c.escC });
             }
         }
-        if (ext?.TemDente == true) DenteNaSecao(c, v, ext.Dente, xCorte < L / 2, b, sx0, sy0, sy1);
+        int nFaixasAntesDente = c.R.Faixas.Count;
+        if (ext?.TemDente == true) DenteNaSecao(c, v, ext.Dente, xCorte < L / 2, b, sx0, sy0, sy1, RotulosAbaAEsquerda(v, aba));
         // no dente (D70, 03/12/2026): o estribo da nervura sobre o dente, do fundo do dente ao topo do 2º estágio
         if (ext?.TemDente == true && ext.Dente.EstGerberQtd > 0 && ext.Dente.EstGerberBitola > 0 && cp != null && cp.Existe && EstriboNervura(v) is { } enD)
             EstriboNervuraNaSecao(c, enD, cp, sx0, sy0, sy1, h, BarraNervuraDente(xCorte < L / 2));
+        int nFaixasAntesAba = c.R.Faixas.Count;
         if (aba != null) AbaNaSecaoArmadura(c, v, aba, b, hSec, sx0, sy0, comRess ? ress : null);
+        GerberForaDosRotulosDaAba(c, nFaixasAntesDente, nFaixasAntesAba, sx0, sy0 + cobF, sy1 - cobT);
         if (comRess) RessaltoNaSecaoArmadura(c, v, ress, b, hSec, sx0, sy0);
         // barras em ponto e uma indicação por linha (inferiores embaixo, superiores em cima, pele à direita)
         int kBaixo = 0, kCima = 0, kDir = 0;
@@ -850,6 +853,26 @@ public sealed partial class TemplateVigaPreMoldada
         IReadOnlyList<(double X, double Y)> concreto) =>
         DeslocamentoPoligono.FaceDaBarra(eixo.Select(q => (q.X, q.Y)).ToList(), fechada, phi / 20, concreto.Select(q => (q.X, q.Y)).ToList(),
             Math.Max(v.Numero("CobFundo"), Math.Max(v.Numero("CobTopo"), v.Numero("CobLateral"))));
+
+    /// <summary>
+    /// No corte do dente com a aba à esquerda, a indicação do estribo Gerber (no meio da altura) caía entre as da aba (D51-RA,
+    /// 05/12/2026): ela passa para acima dos rótulos e das barras da aba ou, sem lugar, para abaixo, entre <paramref name="yMin"/> e
+    /// <paramref name="yMax"/> (o estribo, a cobrimento).
+    /// </summary>
+    private static void GerberForaDosRotulosDaAba(Ctx c, int iDente, int iAba, double sx0, double yMin, double yMax)
+    {
+        var gerber = c.R.Faixas.Skip(iDente).Take(iAba - iDente).FirstOrDefault(f => f.Barra.StartsWith("gerber") && f.Tipo == TipoFaixa.Indicacao);
+        var daAba = c.R.Faixas.Skip(iAba).Where(f => f.Tipo == TipoFaixa.Indicacao && f.Posicao.X < sx0).ToList();
+        if (gerber == null || daAba.Count == 0) return;
+        double hc = c.hC;
+        var ys = daAba.SelectMany(f => f.Referencias.Select(r => r.Y).Append(f.Posicao.Y)).ToList();
+        double lo = ys.Min() - 1.2 * hc, hi = ys.Max() + 1.2 * hc, yg = gerber.Referencias[0].Y;
+        if (gerber.Posicao.Y < lo && yg < lo || gerber.Posicao.Y > hi && yg > hi) return;   // já fora da faixa da aba
+        double y = hi + 0.3 * hc <= yMax ? Math.Max(hi + 0.3 * hc, (hi + yMax) / 2) : lo - 0.3 * hc >= yMin ? Math.Min(lo - 0.3 * hc, (lo + yMin) / 2) : double.NaN;
+        if (double.IsNaN(y)) return;
+        gerber.Referencias[0] = (gerber.Referencias[0].X, y);
+        gerber.Posicao = (gerber.Posicao.X, y);
+    }
 
     /// <summary>Forma do estribo (fechado com ganchos a 45°, U aberto com a saliência ou duplo, D72) para a relação e a descrição.</summary>
     /// <param name="largura">Largura externa (4/6 ramos: a de cada estribo igual, <see cref="ArranjoEstribos"/>); null = b − 2·cobrimento.</param>
