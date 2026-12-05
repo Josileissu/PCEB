@@ -1,4 +1,4 @@
-/* =====================================================================================
+﻿/* =====================================================================================
    PCEB — Janela de análise de pilar · INTERFACE (D75)
    A página não calcula engenharia: o cálculo (combinações, método geral em cada uma, seções, verificações) vem do núcleo
    (DEB.Core, ServicoJanelaPilar) pelas mensagens JSON. Aqui: formulário, lista, esquema de fôrma, diagramas ao longo da altura,
@@ -342,6 +342,41 @@
     } catch (e) { toast(e.message, true); }
     finally { $('ocupado').classList.remove('on'); if ($('btSugerir')) $('btSugerir').disabled = false; }
   }
+
+  // ================================================================== BOTÃO CORRIGIR (05/12/2026; o da viga, D66)
+  // O núcleo devolve as estratégias que resolvem a verificação, cada uma com o pilar já alterado (e calculado, no cache): uma só é
+  // aplicada direto; com várias, o engenheiro escolhe.
+  async function corrigir(bt) {
+    const p = atual(); if (!p || bt.disabled) return;
+    const grupo = bt.dataset.corrG, item = bt.dataset.corrI;
+    bt.disabled = true; $('ocupado').classList.add('on');
+    try {
+      const r = await pedir('corrigir', { pilar: JSON.parse(JSON.stringify(p)), grupo, item });
+      if (atual() !== p) return;
+      const ps = r.propostas || [];
+      if (!ps.length) toast(r.mensagem || 'Nenhuma correção automática resolve esta verificação.', true);
+      else if (ps.length === 1) aplicarCorrecao(p, ps[0]);
+      else escolherCorrecao(p, grupo + ' — ' + item, ps);
+    } catch (e) { toast('Corrigir: ' + e.message, true); }
+    finally { bt.disabled = false; $('ocupado').classList.remove('on'); }
+  }
+  function aplicarCorrecao(p, q) {
+    if (atual() !== p) return;
+    const id = p.id;
+    for (const k of Object.keys(q.pilar)) p[k] = q.pilar[k];
+    p.id = id;
+    desenharForm(); desenharLista(); calcular().then(mostrar);
+    clearTimeout(tGuardar); tGuardar = setTimeout(() => pedir('guardar', { pilares: est.pilares }).catch(() => { }), 300);
+    toast(q.titulo + ' — ' + q.mudanca);
+  }
+  function escolherCorrecao(p, oque, ps) {
+    $('corrOq').textContent = oque;
+    $('corrOps').innerHTML = ps.map((q, i) => `<button type="button" class="op" data-i="${i}"><b>${esc(q.titulo)}</b><span>${esc(q.mudanca)}</span><small>${esc(q.efeito)}</small></button>`).join('');
+    $('corrOps').onclick = e => { const b = e.target.closest('.op'); if (!b) return; $('corr').hidden = true; aplicarCorrecao(p, ps[+b.dataset.i]); };
+    $('corr').hidden = false;
+  }
+  $('corrFechar').addEventListener('click', () => { $('corr').hidden = true; });
+  $('rel').addEventListener('click', e => { const b = e.target.closest('[data-corr-g]'); if (b) corrigir(b); });
 
   // ================================================================== cabeçalho e seleção de combinação
   // carga reconhecida e situação de cada face do consolo i (do último cálculo)
@@ -832,10 +867,12 @@
         return h;
       }
       case 'verif': {
-        let h = '<table><tr><th>Item</th><th>Solicitação</th><th>Valor</th><th>Limite</th><th>Situação</th><th>Referência</th></tr>', g = '';
+        let h = '<table><tr><th>Item</th><th>Solicitação</th><th>Valor</th><th>Limite</th><th>Situação</th><th>Referência</th><th></th></tr>', g = '';
         for (const v of r.verificacoes) {
-          if (v.grupo !== g) { g = v.grupo; h += `<tr class="g"><td colspan="6">${esc(g)}</td></tr>`; }
-          h += `<tr><td>${esc(v.item)}</td><td>${esc(v.solicitacao)}</td><td class="n">${esc(v.valor)}</td><td class="n">${esc(v.limite)}</td><td>${sitTxt(v.situacao)}</td><td>${esc(v.ref)}</td></tr>`;
+          if (v.grupo !== g) { g = v.grupo; h += `<tr class="g"><td colspan="7">${esc(g)}</td></tr>`; }
+          // botão Corrigir (D77; o da viga, D66): só nas que não atendem ou pedem conferência e têm correção automática (o núcleo diz)
+          const bt = !v.corrigivel ? '' : `<button type="button" class="tb corrbt" data-corr-g="${esc(v.grupo)}" data-corr-i="${esc(v.item)}" title="Procurar uma mudança nos dados que resolva esta verificação sem piorar o pilar">Corrigir</button>`;
+          h += `<tr><td>${esc(v.item)}</td><td>${esc(v.solicitacao)}</td><td class="n">${esc(v.valor)}</td><td class="n">${esc(v.limite)}</td><td>${sitTxt(v.situacao)}</td><td>${esc(v.ref)}</td><td>${bt}</td></tr>`;
         }
         return h + '</table>';
       }
