@@ -32,8 +32,9 @@ public static class LigacoesPilarJanela
     /// <summary>Embutimento mínimo relativo (ℓemb/h) pela NBR 9062 para a razão Md/(Nd·h) e a interface.</summary>
     public static double FatorEmbutimento(double razao, string interf)
     {
-        bool lisa = interf == TemplatePilarPreMoldado.Lisa;
-        double a = lisa ? 1.5 : 1.2, b = lisa ? 2.0 : 1.6;
+        // NBR 9062:2017, tab. 15: lisas ou rugosas 1,5h → 2,0h; com chaves de cisalhamento 1,2h → 1,6h
+        bool chaves = interf == TemplatePilarPreMoldado.Chaves;
+        double a = chaves ? 1.2 : 1.5, b = chaves ? 1.6 : 2.0;
         if (razao <= 0.15) return a;
         if (razao >= 2.0) return b;
         return a + (b - a) * (razao - 0.15) / (2.0 - 0.15);
@@ -50,7 +51,8 @@ public static class LigacoesPilarJanela
             foreach (var (m, h, nome) in new[] { (Math.Abs(s.MyTot), d.H, "Md,x"), (Math.Abs(s.MzTot), d.B, "Md,y") })
             {
                 double razao = s.N > 1e-6 ? m / (s.N * h) : (m > 1e-6 ? double.PositiveInfinity : 0);
-                double l = FatorEmbutimento(razao, d.Interface) * h;
+                // pilar tracionado: 2,0h sempre (NBR 9062:2017, 7.7.2.2)
+                double l = (s.N < -1e-6 ? 2.0 : FatorEmbutimento(razao, d.Interface)) * h;
                 if (l > lmin) { lmin = l; onde = $"{nome} = {Fmt.Virgula(m / 100, "0.##")} kN·m, Nd = {Fmt.Virgula(s.N, "0.#")} kN, Md/(Nd·h) = {(double.IsInfinity(razao) ? "∞" : Fmt.Virgula(razao, "0.00"))}, h = {Fmt.Virgula(h, "0")} cm; {e.Comb.Nome}"; }
             }
         }
@@ -87,8 +89,17 @@ public static class LigacoesPilarJanela
         r.Add(new ItemEmenda
         {
             Item = $"Cálice: embutimento (interface {d.Interface.ToLowerInvariant()})", Valor = F(d.Embutimento, "0") + " cm", Limite = $"≥ {F(lemb, "0")} cm",
-            Situacao = d.Embutimento >= lemb - 1e-6 ? "ok" : "nao", Referencia = "NBR 9062 (cálice: 1,5h–2,0h lisa; 1,2h–1,6h rugosa/chaves) [conferir]", Solicitacao = onde,
+            Situacao = d.Embutimento >= lemb - 1e-6 ? "ok" : "nao", Referencia = "NBR 9062:2017, 7.7.2 e tab. 15 (1,5h–2,0h lisa ou rugosa; 1,2h–1,6h chaves; mín. 40 cm)", Solicitacao = onde,
         });
+        // tração no pé: interface lisa não é permitida (7.7.2.2)
+        var tracao = c.Elu.Where(e => e.R.Secoes.Count > 0 && e.R.Secoes[0].N < -1e-6).OrderBy(e => e.R.Secoes[0].N).FirstOrDefault();
+        if (tracao != null)
+            r.Add(new ItemEmenda
+            {
+                Item = "Cálice: pilar tracionado — interface", Valor = d.Interface, Limite = "rugosa ou chaves; Lemb = 2,0h",
+                Situacao = d.Interface == TemplatePilarPreMoldado.Lisa ? "nao" : "ok", Referencia = "NBR 9062:2017, 7.7.2.2",
+                Solicitacao = $"Nd = {F(tracao.R.Secoes[0].N)} kN (tração); {tracao.Comb.Nome}",
+            });
         // ligações com as vigas
         foreach (var n in d.Niveis.Where(n => !string.IsNullOrEmpty(n.Ligacao) && n.Ligacao != Nenhuma).OrderBy(n => n.Cota))
         {

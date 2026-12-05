@@ -434,10 +434,12 @@ public class JanelaPilarTests
     [Fact]
     public void CaliceELigacoesConferemComAContaAMao()
     {
-        // fatores do embutimento (NBR 9062): lisa 1,5h → 2,0h, rugosa/chaves 1,2h → 1,6h, interpolados em Md/(Nd·h) de 0,15 a 2,0
+        // fatores do embutimento (NBR 9062:2017, tab. 15): lisa ou rugosa 1,5h → 2,0h, chaves 1,2h → 1,6h, interpolados em Md/(Nd·h) de 0,15 a 2,0
         Assert.Equal(1.5, LigacoesPilarJanela.FatorEmbutimento(0.1, "Lisa"), 9);
         Assert.Equal(1.6, LigacoesPilarJanela.FatorEmbutimento(3, "Chaves de cisalhamento"), 9);
-        Assert.Equal(1.2 + 0.4 * (1.0 - 0.15) / 1.85, LigacoesPilarJanela.FatorEmbutimento(1.0, "Rugosa"), 9);
+        Assert.Equal(1.2 + 0.4 * (1.0 - 0.15) / 1.85, LigacoesPilarJanela.FatorEmbutimento(1.0, "Chaves de cisalhamento"), 9);
+        // rugosa vai com a lisa (tab. 15)
+        Assert.Equal(1.5 + 0.5 * (1.0 - 0.15) / 1.85, LigacoesPilarJanela.FatorEmbutimento(1.0, "Rugosa"), 9);
         var d = ExemplosJanelaPilar.Galpao();
         d.Interface = "Lisa";
         var cob = d.Niveis.Single(n => n.Nome == "cobertura");
