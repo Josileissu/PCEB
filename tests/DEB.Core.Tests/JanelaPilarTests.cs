@@ -540,7 +540,14 @@ public class JanelaPilarTests
         Assert.Contains(rp.Textos, t => t.Texto == $"4) PROTENSÃO: 8 CORDOALHAS φ12,7 mm CP-190 RB, σpi = 1450 MPa ({Fmt.Virgula(ptf, "0.0")} tf POR CORDOALHA);");
         var linhas = rp.Tabelas.SelectMany(tb => tb.Linhas).ToList();
         Assert.Contains(linhas, l => l[0].StartsWith("RESISTÊNCIA ATO DA PROT."));
-        Assert.Contains(linhas, l => l[0].StartsWith("TAXA DE ARM. ATIVA"));
+        // na elevação: uma barra CP-190 da base ao topo com as 8 cordoalhas (entra na relação do aço); taxa ativa pela massa nominal
+        var cord = rp.Barras.Single(bt => bt.Layer == "ARM-CORDOALHA");
+        Assert.Equal("CP-190", cord.Aco); Assert.Equal(8, cord.Quantidade); Assert.Equal(12.7, cord.Bitola);
+        Assert.Equal(p.Comprimento, cord.Vertices[1].Y - cord.Vertices[0].Y, 6);
+        // volume do quadro (com o consolo)
+        double vol = double.Parse(linhas.Single(l => l[0].StartsWith("VOLUME DE CONCRETO"))[1].Replace(" m³", "").Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture);
+        string taxa = linhas.Single(l => l[0].StartsWith("TAXA DE ARM. ATIVA"))[1];
+        Assert.Equal(8 * p.Comprimento / 100 * 0.792 / vol, double.Parse(taxa.Replace(" kg/m³", "").Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture), 0);
         Assert.DoesNotContain(rp.Avisos, a => a.Contains("espaço livre mínimo"));
         var dp = FolhaPilarJanela.DeValores(FolhaPilarJanela.Valores(p), new List<string>());
         Assert.Equal(ProtensaoPilarJanela.Posicoes(p), ProtensaoPilarJanela.Posicoes(dp));

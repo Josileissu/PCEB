@@ -11,7 +11,7 @@ namespace DEB.Core.Elementos.Pilar.PreMoldado;
 /// <summary>
 /// D75 (05/12/2026): a junta entre as duas peças de um pilar emendado e a pré-tração com cordoalhas, na folha PP-1. Os mesmos dados
 /// da janela de pilar (que verifica a junta e a protensão); aqui só o desenho: a junta e as barras ancoradas nas vistas, as
-/// cordoalhas nos cortes da armadura, as notas e o quadro de produção de peça protendida. Sem emenda e sem protensão, nada muda.
+/// cordoalhas na elevação e nos cortes da armadura (e na relação do aço), as notas e o quadro de produção de peça protendida. Sem emenda e sem protensão, nada muda.
 /// </summary>
 public sealed partial class TemplatePilarPreMoldado
 {
@@ -115,6 +115,20 @@ public sealed partial class TemplatePilarPreMoldado
         { c.Texto(t, sx0 + b / 2, yt, 0.8 * c.hC, 1, layer: "ARM-TEXTO-FORMA"); yt -= 1.3 * c.hC; }
     }
 
+    /// <summary>Cordoalhas na elevação da armadura: uma barra CP-190 da base ao topo (entra na relação do aço). Devolve o x seguinte.</summary>
+    private static double CordoalhasEmElevacao(Ctx c, ValoresTemplate v, double b, double h, double L, double x)
+    {
+        int n = Cordoalhas(v, b, h).Count;
+        if (n == 0) return x;
+        double hv = c.hV;
+        c.R.Barras.Add(new BarraTemplate
+        {
+            Nome = "cord1", Vertices = { (x, 0), (x, L) }, Bitola = v.Numero("ProtPhi"), Aco = "CP-190", Quantidade = n, Escala = c.escV,
+            Layer = "ARM-CORDOALHA", PosicaoDescricao = (x + 1.0 * hv, L / 2), RotacaoDescricao = Math.PI / 2,
+        });
+        return x + 12 * hv;
+    }
+
     /// <summary>Notas da junta e da protensão (numeradas a partir de <paramref name="n"/>).</summary>
     private static (List<string> Pt, List<string> En) NotasJuntaProtensao(ValoresTemplate v, double b, double h, int n)
     {
@@ -152,14 +166,6 @@ public sealed partial class TemplatePilarPreMoldado
             en.Add($"    {(grad ? "GRADUAL" : "SUDDEN")} RELEASE AT fcj ≥ {Inv(v.Numero("FcjSaque"), "0.#")} MPa;");
         }
         return (pt, en);
-    }
-
-    /// <summary>Taxa de armadura ativa (kg/m³) para o quadro de produção.</summary>
-    private static double TaxaAtiva(ValoresTemplate v, double b, double h, double L, double volumeM3)
-    {
-        if (!TemCordoalhas(v) || volumeM3 <= 0) return 0;
-        double ap = Cordoalhas(v, b, h).Count * TemplateVigaPreMoldada.AreaCordoalha(v.Numero("ProtPhi"));
-        return ap * L * 7.85e-3 / volumeM3;
     }
 
     private static string Inv(double x, string f) => x.ToString(f, CultureInfo.InvariantCulture);

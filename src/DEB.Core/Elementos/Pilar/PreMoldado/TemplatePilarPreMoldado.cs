@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using DEB.Core.Configuracao;
 using DEB.Core.Motor;
+using DEB.Core.Elementos.Viga.PreMoldada;
 using DEB.Core.Documentacao;
 using DEB.Core.Elementos.Consolo;
 
@@ -436,7 +437,8 @@ public sealed partial class TemplatePilarPreMoldado : ITemplateArmadura
         double vol = new PilarPreMoldadoModelo { B = b, H = h, L = L, Chanfro = ch, Consolos = consolos }.VolumeTotal();
         double peso = vol * v.Numero("PesoEspecifico") / 1000; // t
         int qtd = Math.Max(1, v.Inteiro("Quantidade"));
-        double taxaAtiva = TaxaAtiva(v, b, h, L, vol);
+        // taxa ativa pelo peso das cordoalhas da relação do aço (massa nominal da tabela de bitolas), como na viga
+        double taxaAtiva = TemCordoalhas(v) && vol > 0 ? TemplateVigaPreMoldada.PesoAtivo(r, cfg) / vol : 0;
         r.Tabelas.Add(TabelaProducao(c.Idioma, v.Numero("FcjSaque"), v.Numero("FcjMontagem"), v.Numero("Fck"), vol, peso, qtd, xD, yCur, escV,
             protendida: taxaAtiva > 0, taxaAtiva: taxaAtiva));
 

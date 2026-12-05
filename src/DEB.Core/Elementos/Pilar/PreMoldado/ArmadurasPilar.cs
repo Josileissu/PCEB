@@ -201,6 +201,8 @@ public sealed partial class TemplatePilarPreMoldado
             }
             x += 12 * hv;
         }
+        // cordoalhas de pré-tração (D75): uma coluna, a peça toda (cortadas rente às faces do topo e da base), como na viga
+        x = CordoalhasEmElevacao(c, v, b, h, L, x);
 
         // ---------------- grampos U (elevação) ----------------
         double wEst = b - cob[0] - cob[2], hEst = h - cob[1] - cob[3]; // medidas externas do estribo
