@@ -102,14 +102,16 @@
       ['13', '1 e 3'], ['24', '2 e 4'], ['1', 'só a 1'], ['2', 'só a 2'], ['3', 'só a 3'], ['4', 'só a 4']],
     protensao: [['Nenhuma', 'sem protensão'], ['Cordoalhas', 'cordoalhas pré-tracionadas']],
     protPhi: [[9.5, 'φ9,5'], [12.7, 'φ12,7'], [15.2, 'φ15,2']],
-    emenda: [['Nenhuma', 'sem emenda'], ['Bainhas', 'barras grauteadas em bainhas'], ['Chapas', 'chapas soldadas']],
+    emenda: [['Nenhuma', 'sem emenda'], ['Chapas', 'chapas soldadas (CA-50 soldável ancorado)'], ['Bainhas', 'barras grauteadas em bainhas (alternativa)']],
+    interface: [['Chaves de cisalhamento', 'chaves de cisalhamento'], ['Rugosa', 'rugosa'], ['Lisa', 'lisa']],
+    ligacao: [['Nenhuma', '—'], ['Chumbador', 'chumbador'], ['Cantoneira', 'cantoneira soldada'], ['BarraPassante', 'barra passante (2º estágio)']],
     ponte: [['Nenhuma', 'nenhuma'], ['Calculada', 'calculada (NBR 8800 anexo B)'], ['Fabricante', 'reações do fabricante']],
     sup: [['Nenhum', 'nenhum'], ['Grampos', 'grampos nas barras'], ['GrampoS', 'grampos em S (caranguejo)'], ['EstriboInterno', 'estribo interno'], ['Losango', 'losango (45°)'], ['GrampoCentral', 'grampo central (antigo)']],
   };
   const GRUPOS = [
     ['Identificação', '', true, [['nome', 'Nome', 't'], ['quantidade', 'Quantidade', 'n'], ['tipologia', 'Tipologia', 's', OPC.tipologia]]],
     ['Geometria', 'seção e comprimento', true, [['b', 'b — largura em x (cm)', 'n'], ['h', 'h — largura em y (cm)', 'n'], ['comprimento', 'Comprimento total (cm)', 'n'],
-      ['embutimento', 'Embutimento no cálice (cm)', 'n'], ['base', 'Base (topo do cálice)', 's', OPC.base], ['kBase', 'Mola da base (§·m/rad)', 'm']]],
+      ['embutimento', 'Embutimento no cálice (cm)', 'n'], ['base', 'Base (topo do cálice)', 's', OPC.base], ['interface', 'Interface com o cálice', 's', OPC.interface], ['kBase', 'Mola da base (§·m/rad)', 'm']]],
     ['Materiais', '', false, [['fck', 'fck (MPa)', 'n'], ['fyk', 'fyk (MPa)', 'n'], ['cobrimento', 'Cobrimento (cm)', 'n'], ['gamaC', 'γc', 'n'], ['gamaS', 'γs', 'n'], ['alfaE', 'αE (agregado)', 'n']]],
     ['Armadura', 'longitudinal e estribos', true, [['phiL', 'φℓ (mm)', 'n'], ['nx', 'Barras por face em x (com os cantos)', 'n'], ['ny', 'Barras por face em y (com os cantos)', 'n'],
       ['phiT', 'φ estribo corrente (mm)', 'n'], ['st', 'Espaçamento corrente (cm)', 'n']]],
@@ -133,7 +135,10 @@
   const GRUPO_EMENDA = ['Emenda', 'pilar em duas peças', false, [['emenda', 'Emenda', 's', OPC.emenda], ['emendaCota', 'Cota da junta (cm, do pé)', 'n'],
     ['emendaNx', 'Barras da junta por face em x (com os cantos)', 'n'], ['emendaNy', 'Barras da junta por face em y (com os cantos)', 'n'],
     ['emendaPhi', 'φ das barras da junta (mm)', 'n'], ['emendaA', 'Eixo das barras à face (cm)', 'n'], ['emendaAncoragem', 'Comprimento ancorado de cada barra (cm)', 'n'],
-    ['emendaFckGraute', 'fck do graute (MPa)', 'n'], ['emendaMu', 'μ da junta (0,6 lisa; 1,0 rugosa)', 'n']]];
+    ['emendaFckGraute', 'fck do graute (MPa)', 'n'], ['emendaMu', 'μ da junta grauteada (0,6 lisa; 1,0 rugosa)', 'n', 'B'],
+    ['emendaChapaLarg', 'Chapa: largura (cm)', 'n', 'C'], ['emendaChapaEsp', 'Chapa: espessura (mm)', 'n', 'C'], ['emendaChapaFy', 'Chapa: fy (MPa)', 'n', 'C'],
+    ['emendaSoldaBarra', 'Solda barra–chapa: cordão por barra (cm)', 'n', 'C'], ['emendaSoldaChapas', 'Solda entre chapas: cordão por canto (cm)', 'n', 'C'],
+    ['emendaFilete', 'Perna do filete (mm, E70)', 'n', 'C']]];
   const GRUPO_PROT = ['Protensão', 'pré-tração', false, [['protensao', 'Protensão', 's', OPC.protensao], ['protPhi', 'Cordoalha (CP-190 RB)', 's', OPC.protPhi],
     ['protNx', 'Cordoalhas por face em x (com os cantos)', 'n'], ['protNy', 'Cordoalhas por face em y (com os cantos)', 'n'], ['protA', 'Eixo das cordoalhas à face (cm)', 'n'],
     ['protSigmaPi', 'σpi na pista (MPa)', 'n'], ['protUmidade', 'Umidade do ambiente (%)', 'n'], ['protLiberacaoGradual', 'Liberação gradual', 'b']]];
@@ -161,6 +166,8 @@
     if ((k === 'facesFogo' || k === 'gamaGFogo' || k === 'gamaQFogo') && !(p.trrf > 0)) return '';
     if (k.startsWith('prot') && k !== 'protensao' && p.protensao !== 'Cordoalhas') return '';
     if (k.startsWith('emenda') && k !== 'emenda' && (!p.emenda || p.emenda === 'Nenhuma')) return '';
+    if (k.startsWith('emenda') && opc === 'B' && p.emenda !== 'Bainhas') return '';
+    if (k.startsWith('emenda') && opc === 'C' && p.emenda !== 'Chapas') return '';
     // ponte rolante: só o que vale no modo escolhido
     if (k.startsWith('ponte') && k !== 'ponte' || /^psi.P$/.test(k)) {
       if (!p.ponte || p.ponte === 'Nenhuma') return '';
@@ -187,7 +194,12 @@
         `<td>${sel(OPC.trav, n.travX, `data-n="${i}" data-k="travX"`)}</td><td><input data-n="${i}" data-k="kx" data-t="k" value="${paraTela(n.kx, 'k')}"${n.travX === 'Mola' ? '' : ' disabled'}></td>` +
         `<td>${sel(OPC.trav, n.travY, `data-n="${i}" data-k="travY"`)}</td><td><input data-n="${i}" data-k="ky" data-t="k" value="${paraTela(n.ky, 'k')}"${n.travY === 'Mola' ? '' : ' disabled'}></td>` +
         `<td class="x" data-deln="${i}" title="Tirar o nível">✕</td></tr>`).join('') + `</table><button class="tb mais" id="btMaisNivel">＋ nível</button>` +
-      `<div class="nota">Cota a partir do pé do pilar. Travamento por nível e direção: <b>fixo</b> (laje/viga indeslocável), <b>mola</b> (k em ${uF()}/cm, a rigidez do pórtico) ou <b>livre</b> (viga articulada que só apoia). O método geral usa os apoios reais: não há comprimento de flambagem a escolher.</div>`;
+      `<table class="ed" style="margin-top:8px"><tr><th>Ligação com a viga</th><th>Tipo</th><th>Interface</th><th>Aço (cm²)</th><th>fyk</th></tr>` +
+      p.niveis.map((n, i) => { const sem = !n.ligacao || n.ligacao === 'Nenhuma'; return `<tr><td>${esc(n.nome)}</td><td>${sel(OPC.ligacao, n.ligacao || 'Nenhuma', `data-n="${i}" data-k="ligacao"`)}</td>` +
+        `<td>${sel(OPC.interface, n.ligInterface || 'Rugosa', `data-n="${i}" data-k="ligInterface"${sem ? ' disabled' : ''}`)}</td>` +
+        `<td><input data-n="${i}" data-k="ligAs" data-t="n" value="${fmtS(n.ligAs || 0)}"${sem ? ' disabled' : ''}></td>` +
+        `<td><input data-n="${i}" data-k="ligFyk" data-t="n" value="${fmtS(n.ligFyk || 500)}"${sem ? ' disabled' : ''}></td></tr>`; }).join('') + `</table>` +
+      `<div class="nota">Cota a partir do pé do pilar. Travamento por nível e direção: <b>fixo</b> (laje/viga indeslocável), <b>mola</b> (k em ${uF()}/cm, a rigidez do pórtico) ou <b>livre</b> (viga articulada que só apoia). O método geral usa os apoios reais: não há comprimento de flambagem a escolher. Ligação com a viga: a força horizontal do travamento (com a 2ª ordem) mais as cargas horizontais da cota passa pela ligação — chumbador por cisalhamento-atrito μ·(As·fyd + 0,9·Ng) com μ da interface (lisa 0,6, rugosa 1,0, chaves 1,4), cantoneira soldada pelo corte 0,6·A·fyd, barra passante do 2º estágio como tirante A·fyd [conferir]. Resultado em Verificações → Cálice e ligações.</div>`;
     const car = `<table class="ed"><tr><th>Nome</th><th>Cota</th><th>Caso</th><th>N</th><th>ex</th><th>ey</th><th>Hx</th><th>Hy</th><th></th></tr>` +
       p.cargas.map((c, i) => `<tr><td><input data-c="${i}" data-k="nome" data-t="t" value="${esc(c.nome)}"></td>` +
         `<td><input data-c="${i}" data-k="cota" data-t="n" value="${fmtS(c.cota)}"></td><td>${sel(OPC.caso, c.caso, `data-c="${i}" data-k="caso"`)}</td>` +
@@ -223,12 +235,12 @@
       grupo(p, GRUPO_PONTE, p.ponte && p.ponte !== 'Nenhuma' ? `<div class="nota">Faces: 1 = −x, 2 = −y, 3 = +x, 4 = +y (a viga de rolamento; a frenagem transversal anda nessa direção, a longitudinal na outra). Calculada: rodas com o carro na aproximação mínima, viga de rolamento biapoiada entre pilares (linha de influência), transversal = maior de 10 % (Q + carro), 5 % (Q + ponte + carro) e 15 % Q, metade por trilho; longitudinal = 10 % das rodas de um trilho. Combinações com a ponte principal e com o vento na direção da frenagem; deslocamento no trilho ≤ mín(H/400; 50 mm) (critério adotado). Um consolo no nível do trilho, na mesma face, recebe a reação e a frenagem. Resultado em Verificações → Ponte rolante.</div>` : '') +
       grupo(p, GRUPO_FOGO, p.trrf > 0 ? `<div class="nota">Método simplificado (NBR 15200 8.4) com a seção reduzida: temperaturas da seção pelo incêndio-padrão (anexos C e F), concreto acima de 500 °C desprezado (isoterma de 500 °C), barras com ks,θ da Tabela 2; método geral com 2ª ordem na combinação excepcional γg·g + γq·0,7·ψ2·q, sem vento, γm = 1,0. O método analítico (8.3) entra quando os limites dele valem. Resultado em Verificações → Incêndio e na aba “Incêndio”.</div>` : '') +
       grupo(p, GRUPO_PROT, p.protensao === 'Cordoalhas' ? `<div class="nota">Pré-tração com cordoalhas aderentes no contorno (arranjo simétrico: protensão centrada). Perdas como na viga protendida (NBR 6118 9.6.3: acomodação de 6 mm em pista de 120 m, relaxação até a liberação com 1 dia, encurtamento elástico no fcj do saque, retração, fluência e relaxação pelo processo simplificado, φ e εcs da Tabela 8.1). No ELU as cordoalhas entram na seção com o pré-alongamento (17.2.2): Ap + As no método geral. P0 comprime a peça na desforma, no transporte e no giro. ℓbpd contra o embutimento (senão o topo do cálice é verificado só com a armadura passiva) e ℓbpt contra as alças. Resultado em Verificações → Protensão.</div>` : '') +
-      grupo(p, GRUPO_EMENDA, p.emenda && p.emenda !== 'Nenhuma' ? `<div class="nota">Depois de grauteada a emenda é contínua (o modelo não muda). Na junta só trabalham as barras que a atravessam (em bainhas, ou as barras de ancoragem das chapas), com o menor fck entre pilar e graute: flexo-compressão com os esforços do método geral na cota, ancoragem (lb da NBR 6118 9.4.2.4, no graute ou no concreto), cisalhamento por atrito μ·(As·fyd + Nd,mín) e, nas chapas, a solda a dimensionar. Fases: desforma, transporte e giro de cada peça; a inferior montada sozinha; a superior escorada até o graute curar. Resultado em Verificações → Emenda e na aba “Fases transitórias”.</div>` : '') +
+      grupo(p, GRUPO_EMENDA, p.emenda && p.emenda !== 'Nenhuma' ? `<div class="nota">Depois de grauteada a emenda é contínua (o modelo não muda). Na junta só trabalham as barras que a atravessam (em bainhas, ou as barras de ancoragem das chapas), com o menor fck entre pilar e graute: flexo-compressão com os esforços do método geral na cota, ancoragem (lb da NBR 6118 9.4.2.4, no graute ou no concreto). Chapas soldadas (o padrão): CA-50 soldável soldado em chapas nos cantos e ancorado no concreto de cada peça; a solda de cada barra leva As·fyd, a solda entre as chapas leva a tração do canto + Vd/4, e a chapa escoa na seção bruta (NBR 8800, E70) — sem atrito. Bainhas (alternativa): atrito μ·(As·fyd + Nd,mín). Fases: desforma, transporte e giro de cada peça; a inferior montada sozinha; a superior escorada até o graute curar. Resultado em Verificações → Emenda e na aba “Fases transitórias”.</div>` : '') +
       grupo(p, GRUPO_FASES, `<div class="nota">Alças simétricas ao CG (regra do template PP-1); transporte sobre calços sob as alças; giro com o pé no chão. Limites: σct ≤ fctk,inf,j (sem fissurar) e σc ≤ 0,7·fcj na desforma, no transporte e no giro; ELU com γf × coef. e a armadura no fcj. Montagem: em pé no cálice, sem as vigas, pelo método geral. Resultados na aba “Fases transitórias”. A folha PP-1 leva fcj, alças e furo.</div>`) +
       grupo(p, GRUPO_ANALISE, `<div class="nota">2ª ordem local pelo método geral (NBR 6118 15.8.3.2) em todas as combinações: relação momento-curvatura da seção armada (1,10·fcd e fyd), P-Δ, imperfeição local θ1 por trecho, fluência por 15.8.4 quando λ &gt; 90. Resistência verificada com 0,85·fcd.</div>`);
     for (const d of f.querySelectorAll('details')) d.addEventListener('toggle', () => { abertos[d.dataset.g] = d.open; });
     for (const el of f.querySelectorAll('input,select')) el.addEventListener('change', () => mudou(el));
-    $('btMaisNivel').onclick = () => { const z = Math.max(p.embutimento + 10, ...p.niveis.map(n => n.cota)); p.niveis.push({ nome: 'nível', cota: Math.min(p.comprimento, z === p.embutimento + 10 ? p.comprimento : z), travX: 'Livre', travY: 'Livre', kx: 0, ky: 0 }); desenharForm(); alterado(); };
+    $('btMaisNivel').onclick = () => { const z = Math.max(p.embutimento + 10, ...p.niveis.map(n => n.cota)); p.niveis.push({ nome: 'nível', cota: Math.min(p.comprimento, z === p.embutimento + 10 ? p.comprimento : z), travX: 'Livre', travY: 'Livre', kx: 0, ky: 0, ligacao: 'Nenhuma', ligInterface: 'Rugosa', ligAs: 0, ligFyk: 500 }); desenharForm(); alterado(); };
     $('btSugerir').onclick = sugerir;
     $('btMaisConsolo').onclick = () => {
       const c0 = cat[0]; if (!c0) return;
@@ -269,7 +281,7 @@
     el.classList.remove('erro');
     if (k === 'quantidade' || k === 'nx' || k === 'ny' || k === 'alcaFace' || k === 'ponteFace' || k === 'ponteRodas' || k === 'emendaNx' || k === 'emendaNy' || k === 'protNx' || k === 'protNy') v = Math.round(v);
     alvo[k] = v;
-    if (k === 'travX' || k === 'travY' || k === 'base' || k === 'ponte' || k === 'trrf' || k === 'emenda' || k === 'protensao' || (k === 'nome' && el.dataset.z === undefined)) { desenharForm(); desenharLista(); }
+    if (k === 'travX' || k === 'travY' || k === 'base' || k === 'ponte' || k === 'trrf' || k === 'emenda' || k === 'protensao' || k === 'ligacao' || (k === 'nome' && el.dataset.z === undefined)) { desenharForm(); desenharLista(); }
     alterado();
   }
   let tCalc = 0, tGuardar = 0;
@@ -884,12 +896,13 @@
         <li>Consolos: tipos do catálogo do ARMCONSOLOS; carga da face = verticais g e q a até 30 cm do topo com excentricidade para fora dela (a = |e| − meia dimensão); NBR 9062 7.3 com Hd do aparelho padrão da configuração.</li>
         <li>Fases transitórias: desforma (alças, coef. 1,3, fcj do saque), transporte (calços sob as alças, 1,3) e giro (pé no chão e furo ou alça de topo, 1,3) com σct ≤ fctk,inf,j, σc ≤ 0,7·fcj e ELU com γf das fases e a armadura no fcj; montagem sem as vigas pelo método geral (livre no topo, vento de montagem, combinação de construção, sem fluência). Valores de partida editáveis.</li>
         <li>Protensão: pré-tração centrada; perdas pelo cálculo da viga (9.6.3) com P0/Ac no concreto; pré-alongamento εpnd = σp∞/Ep + σc,p∞/Eci no ELU (bilinear de cálculo, acréscimo ≤ 10 ‰); P0 nas tensões das fases; no incêndio as cordoalhas ficam fora.</li>
-        <li>Emenda: uma junta, contínua depois de grauteada; na junta só as barras que a atravessam, no menor fck (pilar ou graute); ancoragem pela 9.4.2.4 (boa aderência, As,calc = As,ef); atrito μ·(As·fyd + Nd,mín) ≤ 0,25·fcd·Ac [conferir]; fases por peça, e a superior escorada a 2/3 da altura até o graute curar (critério adotado).</li></ul>
+        <li>Cálice e ligações: embutimento pela NBR 9062 com a interface do pé (lisa 1,5h–2,0h; rugosa/chaves 1,2h–1,6h); ligação com a viga por nível (chumbador, cantoneira soldada, barra passante) com a força do travamento + as cargas horizontais da cota [conferir μ e as resistências].</li>
+        <li>Emenda: uma junta, contínua depois de grauteada; na junta só as barras que a atravessam, no menor fck (pilar ou graute); ancoragem pela 9.4.2.4 (boa aderência, As,calc = As,ef); chapas soldadas: solda das barras (As·fyd), solda entre chapas por canto e escoamento da chapa, sem atrito (NBR 8800, E70) [conferir]; bainhas: atrito μ·(As·fyd + Nd,mín) ≤ 0,25·fcd·Ac [conferir]; fases por peça, e a superior escorada a 2/3 da altura até o graute curar (critério adotado).</li></ul>
         <h3>Ainda não incluídos (vêm a seguir)</h3><ul>
         <li>Peso próprio do consolo no pilar na fase final, Hd pelas cargas horizontais, torção pela excentricidade horizontal, capacidade das alças.</li>
         <li>Incêndio: método tabular geral (anexo E), revestimento no c1, armadura ativa aquecida; fadiga da ponte rolante.</li>
         <li>Protensão: arranjo de cordoalhas por linha (assimétrico, com excentricidade), isolamento, protensão com emenda, cordoalhas na folha PP-1.</li>
-        <li>Emenda: dimensionamento da solda e das chapas, traspasse desenhado na folha PP-1, mais de uma junta.</li>
+        <li>Emenda: traspasse desenhado na folha PP-1, mais de uma junta.</li>
         <li>Pórtico do modelo por objetos (D46) para as molas dos travamentos; métodos aproximados para comparação.</li></ul>`;
     }
     return '';

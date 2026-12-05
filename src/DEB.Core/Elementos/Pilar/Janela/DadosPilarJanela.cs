@@ -31,6 +31,12 @@ public sealed class NivelPilar
     /// <summary>Rigidez da mola (kN/cm) em cada direção, quando o travamento é por mola.</summary>
     public double KX { get; set; }
     public double KY { get; set; }
+    /// <summary>Ligação com a viga no nível (ver LigacoesPilarJanela): Nenhuma, Chumbador, Cantoneira ou BarraPassante; interface,
+    /// área de aço (cm²) e fyk (MPa) digitados.</summary>
+    public string Ligacao { get; set; } = "Nenhuma";
+    public string LigInterface { get; set; } = "Rugosa";
+    public double LigAs { get; set; }
+    public double LigFyk { get; set; } = 500;
 }
 
 /// <summary>
@@ -84,6 +90,8 @@ public sealed class DadosPilarJanela
     /// <summary>Embutimento no cálice (cm): a análise começa no topo do cálice.</summary>
     public double Embutimento { get; set; } = 80;
     public BasePilar Base { get; set; } = BasePilar.Engaste;
+    /// <summary>Interface do pé do pilar com o cálice (a do template PP-1): chaves de cisalhamento, rugosa ou lisa.</summary>
+    public string Interface { get; set; } = PreMoldado.TemplatePilarPreMoldado.Chaves;
     /// <summary>Mola de giro da base (kN·cm/rad), nas duas direções, quando a base é semirrígida.</summary>
     public double KBase { get; set; } = 1e7;
     // materiais
@@ -195,6 +203,14 @@ public sealed class DadosPilarJanela
     public double EmendaFckGraute { get; set; } = 50;
     /// <summary>Coeficiente de atrito da junta (0,6 lisa; 1,0 rugosa).</summary>
     public double EmendaMu { get; set; } = 0.6;
+    /// <summary>Chapas soldadas (uma por canto): espessura (mm), largura (cm), fy (MPa); cordão de solda de cada barra na chapa e entre as
+    /// chapas das duas peças (comprimento total, cm) e perna do filete (mm); eletrodo E70 (fw = 485 MPa).</summary>
+    public double EmendaChapaEsp { get; set; } = 12.5;
+    public double EmendaChapaLarg { get; set; } = 15;
+    public double EmendaChapaFy { get; set; } = 250;
+    public double EmendaSoldaBarra { get; set; } = 20;
+    public double EmendaSoldaChapas { get; set; } = 30;
+    public double EmendaFilete { get; set; } = 8;
     // ---- protensão (D75, 04/12/2026; ver ProtensaoPilarJanela) ----
     /// <summary>Nenhuma ou Cordoalhas (pré-tração, arranjo simétrico no contorno).</summary>
     public string Protensao { get; set; } = "Nenhuma";
@@ -237,6 +253,7 @@ public sealed class DadosPilarJanela
         e.AddRange(IncendioPilarJanela.Validar(this));
         e.AddRange(EmendaPilarJanela.Validar(this));
         e.AddRange(ProtensaoPilarJanela.Validar(this));
+        e.AddRange(LigacoesPilarJanela.Validar(this));
         if (FcjSaque <= 0 || FcjMontagem <= 0) e.Add("fcj do saque e da montagem devem ser positivos.");
         if (AlcaPct < 5 || AlcaPct > 45) e.Add("Alças: distância às pontas entre 5 % e 45 % do comprimento.");
         if (AlcaFace < 1 || AlcaFace > 4) e.Add("Alças: face de 1 a 4.");
@@ -289,7 +306,7 @@ public static class ContratoJanelaPilar
         var o = ValorJson.NovoObjeto();
         o.Definir("id", d.Id).Definir("nome", d.Nome).Definir("quantidade", d.Quantidade).Definir("tipologia", d.Tipologia.ToString())
          .Definir("b", d.B).Definir("h", d.H).Definir("comprimento", d.Comprimento).Definir("embutimento", d.Embutimento)
-         .Definir("base", d.Base.ToString()).Definir("kBase", d.KBase)
+         .Definir("base", d.Base.ToString()).Definir("kBase", d.KBase).Definir("interface", d.Interface)
          .Definir("fck", d.Fck).Definir("fyk", d.Fyk).Definir("cobrimento", d.Cobrimento).Definir("gamaC", d.GamaC).Definir("gamaS", d.GamaS).Definir("alfaE", d.AlfaE)
          .Definir("phiL", d.PhiL).Definir("nx", d.Nx).Definir("ny", d.Ny).Definir("phiT", d.PhiT).Definir("st", d.St)
          .Definir("supCorrente", d.SupCorrente.ToString())
@@ -307,13 +324,16 @@ public static class ContratoJanelaPilar
         o.Definir("trrf", d.Trrf).Definir("facesFogo", d.FacesFogo).Definir("gamaGFogo", d.GamaGFogo).Definir("gamaQFogo", d.GamaQFogo);
         o.Definir("emenda", d.Emenda).Definir("emendaCota", d.EmendaCota).Definir("emendaNx", d.EmendaNx).Definir("emendaNy", d.EmendaNy)
          .Definir("emendaPhi", d.EmendaPhi).Definir("emendaA", d.EmendaA).Definir("emendaAncoragem", d.EmendaAncoragem)
-         .Definir("emendaFckGraute", d.EmendaFckGraute).Definir("emendaMu", d.EmendaMu);
+         .Definir("emendaFckGraute", d.EmendaFckGraute).Definir("emendaMu", d.EmendaMu)
+         .Definir("emendaChapaEsp", d.EmendaChapaEsp).Definir("emendaChapaLarg", d.EmendaChapaLarg).Definir("emendaChapaFy", d.EmendaChapaFy)
+         .Definir("emendaSoldaBarra", d.EmendaSoldaBarra).Definir("emendaSoldaChapas", d.EmendaSoldaChapas).Definir("emendaFilete", d.EmendaFilete);
         o.Definir("protensao", d.Protensao).Definir("protPhi", d.ProtPhi).Definir("protNx", d.ProtNx).Definir("protNy", d.ProtNy).Definir("protA", d.ProtA)
          .Definir("protSigmaPi", d.ProtSigmaPi).Definir("protUmidade", d.ProtUmidade).Definir("protLiberacaoGradual", d.ProtLiberacaoGradual);
         var nv = ValorJson.NovaLista();
         foreach (var n in d.Niveis)
             nv.Adicionar(ValorJson.NovoObjeto().Definir("nome", n.Nome).Definir("cota", n.Cota).Definir("travX", n.TravX.ToString()).Definir("travY", n.TravY.ToString())
-                .Definir("kx", n.KX).Definir("ky", n.KY));
+                .Definir("kx", n.KX).Definir("ky", n.KY).Definir("ligacao", n.Ligacao).Definir("ligInterface", n.LigInterface)
+                .Definir("ligAs", n.LigAs).Definir("ligFyk", n.LigFyk));
         o.Definir("niveis", nv);
         var cs = ValorJson.NovaLista();
         foreach (var c in d.Cargas)
@@ -344,7 +364,7 @@ public static class ContratoJanelaPilar
         d.Id = T("id", ""); d.Nome = T("nome", d.Nome); d.Quantidade = Math.Max(1, (int)Math.Round(N(o, "quantidade", 1)));
         d.Tipologia = Enum(o, "tipologia", d.Tipologia);
         d.B = N(o, "b", d.B); d.H = N(o, "h", d.H); d.Comprimento = N(o, "comprimento", d.Comprimento); d.Embutimento = N(o, "embutimento", d.Embutimento);
-        d.Base = Enum(o, "base", d.Base); d.KBase = N(o, "kBase", d.KBase);
+        d.Base = Enum(o, "base", d.Base); d.KBase = N(o, "kBase", d.KBase); d.Interface = T("interface", d.Interface);
         d.Fck = N(o, "fck", d.Fck); d.Fyk = N(o, "fyk", d.Fyk); d.Cobrimento = N(o, "cobrimento", d.Cobrimento);
         d.GamaC = N(o, "gamaC", d.GamaC); d.GamaS = N(o, "gamaS", d.GamaS); d.AlfaE = N(o, "alfaE", d.AlfaE);
         d.PhiL = N(o, "phiL", d.PhiL); d.Nx = (int)Math.Round(N(o, "nx", d.Nx)); d.Ny = (int)Math.Round(N(o, "ny", d.Ny));
@@ -373,6 +393,9 @@ public static class ContratoJanelaPilar
         d.EmendaNx = (int)Math.Round(N(o, "emendaNx", d.EmendaNx)); d.EmendaNy = (int)Math.Round(N(o, "emendaNy", d.EmendaNy));
         d.EmendaPhi = N(o, "emendaPhi", d.EmendaPhi); d.EmendaA = N(o, "emendaA", d.EmendaA); d.EmendaAncoragem = N(o, "emendaAncoragem", d.EmendaAncoragem);
         d.EmendaFckGraute = N(o, "emendaFckGraute", d.EmendaFckGraute); d.EmendaMu = N(o, "emendaMu", d.EmendaMu);
+        d.EmendaChapaEsp = N(o, "emendaChapaEsp", d.EmendaChapaEsp); d.EmendaChapaLarg = N(o, "emendaChapaLarg", d.EmendaChapaLarg);
+        d.EmendaChapaFy = N(o, "emendaChapaFy", d.EmendaChapaFy); d.EmendaSoldaBarra = N(o, "emendaSoldaBarra", d.EmendaSoldaBarra);
+        d.EmendaSoldaChapas = N(o, "emendaSoldaChapas", d.EmendaSoldaChapas); d.EmendaFilete = N(o, "emendaFilete", d.EmendaFilete);
         d.Protensao = T("protensao", d.Protensao); d.ProtPhi = N(o, "protPhi", d.ProtPhi);
         d.ProtNx = (int)Math.Round(N(o, "protNx", d.ProtNx)); d.ProtNy = (int)Math.Round(N(o, "protNy", d.ProtNy)); d.ProtA = N(o, "protA", d.ProtA);
         d.ProtSigmaPi = N(o, "protSigmaPi", d.ProtSigmaPi); d.ProtUmidade = N(o, "protUmidade", d.ProtUmidade);
@@ -383,6 +406,8 @@ public static class ContratoJanelaPilar
                 {
                     Nome = v["nome"]?.Texto ?? "", Cota = N(v, "cota", 0), TravX = Enum(v, "travX", TravamentoPilar.Livre), TravY = Enum(v, "travY", TravamentoPilar.Livre),
                     KX = N(v, "kx", 0), KY = N(v, "ky", 0),
+                    Ligacao = v["ligacao"]?.Texto ?? "Nenhuma", LigInterface = v["ligInterface"]?.Texto ?? "Rugosa",
+                    LigAs = N(v, "ligAs", 0), LigFyk = N(v, "ligFyk", 500),
                 });
         if (o["cargas"] != null && o["cargas"].EhLista)
             foreach (var v in o["cargas"].Itens)

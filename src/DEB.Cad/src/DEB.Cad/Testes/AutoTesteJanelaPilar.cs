@@ -66,7 +66,8 @@ public sealed class AutoTesteJanelaPilar
         var sg = DEB.Core.Persistencia.Json.Ler(srv.Receber("{\"id\":2,\"pedido\":\"sugerir\",\"pilar\":" + ContratoJanelaPilar.ParaJson(lidos[1]) + "}"));
         Checar(sg["ok"]?.Booleano == true && sg["pilar"] != null && sg["resultado"] != null, "sugerir armadura do P2: " + (sg["mensagem"]?.Texto ?? sg["erro"]?.Texto));
         // emenda e protensão (D75): o P1 emendado e o P1 protendido calculados pelo serviço, e guardados para a janela mostrar
-        var pe = ExemplosJanelaPilar.Galpao(); pe.Id = pe.Nome = "P1E"; pe.Emenda = EmendaPilarJanela.Bainhas; pe.EmendaCota = 600;
+        var pe = ExemplosJanelaPilar.Galpao(); pe.Id = pe.Nome = "P1E"; pe.Emenda = EmendaPilarJanela.Chapas; pe.EmendaCota = 600;
+        var cobE = pe.Niveis.First(n => n.Nome == "cobertura"); cobE.Ligacao = LigacoesPilarJanela.Chumbador; cobE.LigAs = 6.28;
         var pp = ExemplosJanelaPilar.Galpao(); pp.Id = pp.Nome = "P1P"; pp.Protensao = ProtensaoPilarJanela.Cordoalhas;
         foreach (var (px, grupo, chave) in new[] { (pe, "Emenda", "x"), (pp, "Protensão", "cordoalhas") })
         {

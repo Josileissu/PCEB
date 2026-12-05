@@ -9,7 +9,7 @@ namespace DEB.Core.Elementos.Pilar.Janela;
 
 /// <summary>
 /// D75, etapa 3: os dados da janela viram os valores do template do pilar pré-moldado (PP-1), para a folha mostrada na janela e para o
-/// "Colocar no CAD" (o mesmo modelo nas duas, D26). O que a janela não tem (interface do cálice, zonas de estribos, grampos U, emendas,
+/// "Colocar no CAD" (o mesmo modelo nas duas, D26). O que a janela não tem (zonas de estribos, grampos U, emendas,
 /// furo de montagem, alças) fica com o padrão do template e é ajustado depois no próprio detalhamento; os consolos vêm da janela e os
 /// insertos saem vazios.
 /// As zonas de estribos e os suplementares vêm da janela (a lista dela substitui a do template).
@@ -31,6 +31,7 @@ public static class FolhaPilarJanela
         v["H"] = Fmt.N(d.H, "0.##");
         v["L"] = Fmt.N(d.Comprimento, "0.##");
         v["Lemb"] = Fmt.N(d.Embutimento, "0.##");
+        v["Interface"] = d.Interface;
         v["CotaBase"] = Fmt.N(-d.Embutimento / 100.0, "0.00#");
         var niveis = d.Niveis
             .Where(n => n.Cota > d.Embutimento + 1 && n.Cota < d.Comprimento - 1)

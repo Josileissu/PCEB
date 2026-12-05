@@ -23,8 +23,10 @@ public sealed class ItemEmenda
 /// <list type="bullet">
 /// <item>flexo-compressão oblíqua da junta com os esforços do método geral na cota (todas as combinações ELU);</item>
 /// <item>ancoragem das barras no graute: lb = φ/4 · fyd/fbd, fbd = 2,25·η2·η3·fctd do graute (NBR 6118 9.4.2.4), boa aderência;</item>
-/// <item>cisalhamento por atrito na junta: Vd ≤ μ·(As·fyd + Nd,mín) ≤ 0,25·fcd·Ac (μ editável, 0,6 junta lisa) [conferir];</item>
-/// <item>chapas soldadas: a solda tem de levar As·fyd de cada barra — não dimensionada nesta versão;</item>
+/// <item>chapas soldadas (o mínimo, pelo engenheiro em 05/12/2026: chapa com CA-50 soldável soldado e ancorado no concreto; a junta não
+/// depende do atrito): solda de cada barra na chapa para As·fyd, solda entre as chapas das duas peças por canto (tração das barras do
+/// canto + Vd/4) e escoamento da chapa (NBR 8800, E70, γw2 = 1,35) [conferir];</item>
+/// <item>bainhas grauteadas (alternativa): cisalhamento por atrito na junta, Vd ≤ μ·(As·fyd + Nd,mín) ≤ 0,25·fcd·Ac (μ editável) [conferir];</item>
 /// <item>fases: desforma, transporte e giro de cada peça; montagem da inferior sozinha (método geral) e o escoramento da superior até o
 /// graute curar (força do vento de montagem numa escora a 2/3 da altura, critério adotado).</item>
 /// </list>
@@ -144,24 +146,47 @@ public static class EmendaPilarJanela
             r[r.Count - 1].Situacao = d.EmendaAncoragem >= Math.Max(Lb(d.EmendaPhi, d.Fck, d.Fyk, d.GamaC, d.GamaS), lbMin) - 1e-9 ? "ok" : "nao";
         }
 
-        // 3) cisalhamento por atrito na junta
         double ac = d.B * d.H, fcd = Math.Min(d.Fck, d.EmendaFckGraute) / d.GamaC / 10;
-        double vrd = Math.Min(d.EmendaMu * (asE * fyd + Math.Max(0, nMin)), 0.25 * fcd * ac);
-        r.Add(new ItemEmenda
+        if (d.Emenda == Bainhas)
         {
-            Item = $"Junta: cisalhamento por atrito (μ = {F(d.EmendaMu, 2)})", Valor = F(vMax, 1) + " kN",
-            Limite = $"≤ μ·(As·fyd + Nd,mín) = {F(vrd, 1)} kN (≤ 0,25·fcd·Ac)", Situacao = vMax <= vrd + 1e-9 ? "ok" : "nao",
-            Referencia = "NBR 9062 (cisalhamento-atrito) [conferir]",
-            Solicitacao = $"As = {F(asE)} cm², Nd,mín = {F(nMin, 1)} kN (a menor normal das combinações, com o maior V); {ondeV}",
-        });
-
-        // 4) chapas soldadas: a solda não é dimensionada aqui
-        if (d.Emenda == Chapas)
+            // 3) bainhas grauteadas: a junta de graute por cisalhamento-atrito
+            double vrd = Math.Min(d.EmendaMu * (asE * fyd + Math.Max(0, nMin)), 0.25 * fcd * ac);
             r.Add(new ItemEmenda
             {
-                Item = "Solda das chapas", Valor = $"cada barra leva até As·fyd = {F(Math.PI * d.EmendaPhi * d.EmendaPhi / 400 * fyd, 1)} kN",
-                Limite = "dimensionar a solda e a chapa", Situacao = "conf", Referencia = "NBR 8800 6.2 [não verificada nesta versão]", Solicitacao = junta,
+                Item = $"Junta: cisalhamento por atrito (μ = {F(d.EmendaMu, 2)})", Valor = F(vMax, 1) + " kN",
+                Limite = $"≤ μ·(As·fyd + Nd,mín) = {F(vrd, 1)} kN (≤ 0,25·fcd·Ac)", Situacao = vMax <= vrd + 1e-9 ? "ok" : "nao",
+                Referencia = "NBR 9062 (cisalhamento-atrito) [conferir]",
+                Solicitacao = $"As = {F(asE)} cm², Nd,mín = {F(nMin, 1)} kN (a menor normal das combinações, com o maior V); {ondeV}",
             });
+            return r;
+        }
+        // 3) chapas soldadas (uma por canto, CA-50 soldável soldado na chapa e ancorado no concreto): a solda de cada barra leva As·fyd
+        // (a junta não depende do atrito); filete E70 (fw = 485 MPa), Fw,Rd = 0,6·fw·(0,707·a)·ℓ/γw2, γw2 = 1,35 (NBR 8800 6.2.5) [conferir]
+        double fw = 48.5, garganta = 0.707 * d.EmendaFilete / 10;
+        double FwRd(double l) => 0.6 * fw * garganta * l / 1.35;
+        double fb = Math.PI * d.EmendaPhi * d.EmendaPhi / 400 * fyd;
+        int nPorChapa = (int)Math.Ceiling(n / 4.0);
+        double t = nPorChapa * fb, vCanto = vMax / 4, rc = Math.Sqrt(t * t + vCanto * vCanto);
+        string fil = $"filete {F(d.EmendaFilete, 1)} mm, E70";
+        r.Add(new ItemEmenda
+        {
+            Item = "Solda de cada barra na chapa", Valor = $"As·fyd = {F(fb, 1)} kN", Limite = $"≤ Fw,Rd = {F(FwRd(d.EmendaSoldaBarra), 1)} kN",
+            Situacao = fb <= FwRd(d.EmendaSoldaBarra) + 1e-9 ? "ok" : "nao", Referencia = "NBR 8800 6.2.5 (filete; γw2 = 1,35) [conferir]",
+            Solicitacao = $"cordão total de {F(d.EmendaSoldaBarra, 0)} cm por barra, {fil}; CA-50 soldável",
+        });
+        r.Add(new ItemEmenda
+        {
+            Item = "Solda entre as chapas das duas peças (por canto)", Valor = $"{F(rc, 1)} kN", Limite = $"≤ Fw,Rd = {F(FwRd(d.EmendaSoldaChapas), 1)} kN",
+            Situacao = rc <= FwRd(d.EmendaSoldaChapas) + 1e-9 ? "ok" : "nao", Referencia = "NBR 8800 6.2.5 [conferir]",
+            Solicitacao = $"tração {F(t, 1)} kN ({nPorChapa} barra(s) no canto, As·fyd) e cortante {F(vCanto, 1)} kN (Vd,máx/4; {ondeV}); cordão de {F(d.EmendaSoldaChapas, 0)} cm, {fil}",
+        });
+        double npl = d.EmendaChapaLarg * d.EmendaChapaEsp / 10 * d.EmendaChapaFy / 10 / 1.10;
+        r.Add(new ItemEmenda
+        {
+            Item = "Chapa: escoamento da seção bruta", Valor = $"{F(t, 1)} kN", Limite = $"≤ b·t·fy/1,10 = {F(npl, 1)} kN",
+            Situacao = t <= npl + 1e-9 ? "ok" : "nao", Referencia = "NBR 8800 5.2.2",
+            Solicitacao = $"chapa {F(d.EmendaChapaLarg, 0)} × {F(d.EmendaChapaEsp, 1)} mm, fy = {F(d.EmendaChapaFy, 0)} MPa",
+        });
         return r;
     }
 

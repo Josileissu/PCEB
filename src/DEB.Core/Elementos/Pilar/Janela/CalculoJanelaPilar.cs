@@ -191,6 +191,9 @@ public sealed class CalculoJanelaPilar
     }
 
     /// <summary>As cargas da combinação com o fator de cada uma (as da janela e as da ponte, estas sempre presentes para os nós serem os mesmos).</summary>
+    /// <summary>As cargas da janela na combinação, com o fator de cada uma (as da ponte entram pela situação).</summary>
+    public IEnumerable<(CargaPilarJanela C, double F)> CargasNaCombinacao(CombinacaoPilar k) => CargasDaCombinacao(k);
+
     private IEnumerable<(CargaPilarJanela C, double F)> CargasDaCombinacao(CombinacaoPilar k)
     {
         foreach (var c in Dados.Cargas)
@@ -506,6 +509,8 @@ public sealed class CalculoJanelaPilar
                 V("Incêndio", "Método analítico: TRF ≥ TRRF (μfi = 0,7)", F(inc.TrfAnalitico.Value, 0) + " min", "≥ " + F(d.Trrf, 0) + " min",
                   S(inc.TrfAnalitico.Value >= d.Trrf - 1e-9), "NBR 15200 8.3");
         }
+        // interfaces: o embutimento no cálice pela interface do pé e as ligações com as vigas nos níveis (05/12/2026)
+        foreach (var x in LigacoesPilarJanela.Verificar(this)) V("Cálice e ligações", x.Item, x.Valor, x.Limite, x.Situacao, x.Referencia, x.Solicitacao);
         // emenda (requisito 11.5): a junta só com as barras que a atravessam, a ancoragem, o atrito e o escoramento da peça de cima
         if (EmendaPilarJanela.Ativa(d))
         {

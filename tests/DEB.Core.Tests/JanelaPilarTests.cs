@@ -362,7 +362,19 @@ public class JanelaPilarTests
 
         // chapas soldadas: mais a solda (a conferir); validação da cota; contrato
         d.Emenda = EmendaPilarJanela.Chapas;
-        Assert.Contains(EmendaPilarJanela.Verificar(d, r.Elu), v => v.Item == "Solda das chapas" && v.Situacao == "conf");
+        // chapas: sem atrito; solda de cada barra (As·fyd ≤ 0,6·fw·0,707·a·ℓ/γw2), solda entre chapas por canto e a chapa
+        var ch = EmendaPilarJanela.Verificar(d, r.Elu);
+        Assert.DoesNotContain(ch, v => v.Item.Contains("atrito"));
+        double fb = Math.PI * 2.5 * 2.5 / 4 * 50 / 1.15, fw20 = 0.6 * 48.5 * 0.707 * 0.8 * 20 / 1.35, fw30 = 0.6 * 48.5 * 0.707 * 0.8 * 30 / 1.35;
+        var sb = ch.Single(v => v.Item == "Solda de cada barra na chapa");
+        Assert.Equal("As·fyd = " + Fmt.Virgula(fb, "0.#") + " kN", sb.Valor);
+        Assert.Contains(Fmt.Virgula(fw20, "0.#"), sb.Limite);
+        Assert.Equal(fb <= fw20 ? "ok" : "nao", sb.Situacao);
+        var sc2 = ch.Single(v => v.Item.StartsWith("Solda entre as chapas"));
+        double rc = Math.Sqrt(fb * fb + vMax * vMax / 16);
+        Assert.Equal(Fmt.Virgula(rc, "0.#") + " kN", sc2.Valor);
+        Assert.Contains(Fmt.Virgula(fw30, "0.#"), sc2.Limite);
+        Assert.Contains(Fmt.Virgula(15 * 1.25 * 25 / 1.10, "0.#"), ch.Single(v => v.Item.StartsWith("Chapa:")).Limite);
         d.EmendaCota = 50;
         Assert.Contains(d.Validar(), m => m.StartsWith("Emenda"));
         var j = ContratoJanelaPilar.DeJson(ContratoJanelaPilar.ParaJson(d));
@@ -416,6 +428,49 @@ public class JanelaPilarTests
         Assert.Contains(d.Validar(), m => m.StartsWith("Protensão com emenda"));
         var j = ContratoJanelaPilar.DeJson(ContratoJanelaPilar.ParaJson(d));
         Assert.Equal(ProtensaoPilarJanela.Cordoalhas, j.Protensao); Assert.Equal(12.7, j.ProtPhi); Assert.Equal(1450, j.ProtSigmaPi); Assert.Equal(5, j.ProtA);
+    }
+
+    [Fact]
+    public void CaliceELigacoesConferemComAContaAMao()
+    {
+        // fatores do embutimento (NBR 9062): lisa 1,5h → 2,0h, rugosa/chaves 1,2h → 1,6h, interpolados em Md/(Nd·h) de 0,15 a 2,0
+        Assert.Equal(1.5, LigacoesPilarJanela.FatorEmbutimento(0.1, "Lisa"), 9);
+        Assert.Equal(1.6, LigacoesPilarJanela.FatorEmbutimento(3, "Chaves de cisalhamento"), 9);
+        Assert.Equal(1.2 + 0.4 * (1.0 - 0.15) / 1.85, LigacoesPilarJanela.FatorEmbutimento(1.0, "Rugosa"), 9);
+        var d = ExemplosJanelaPilar.Galpao();
+        d.Interface = "Lisa";
+        var cob = d.Niveis.Single(n => n.Nome == "cobertura");
+        cob.Ligacao = LigacoesPilarJanela.Chumbador; cob.LigInterface = "Rugosa"; cob.LigAs = 2 * Math.PI * 2.0 * 2.0 / 4;
+        var c = CalculoJanelaPilar.Rodar(d);
+        var vs = c.Verificacoes.Where(v => v.Grupo == "Cálice e ligações").ToList();
+        Assert.Equal(2, vs.Count);
+        // embutimento: o maior ℓemb das combinações no topo do cálice, nas duas direções
+        double lmin = 40;
+        foreach (var e in c.Elu)
+        {
+            var s = e.R.Secoes[0];
+            lmin = Math.Max(lmin, LigacoesPilarJanela.FatorEmbutimento(Math.Abs(s.MyTot) / (s.N * 50), "Lisa") * 50);
+            lmin = Math.Max(lmin, LigacoesPilarJanela.FatorEmbutimento(Math.Abs(s.MzTot) / (s.N * 50), "Lisa") * 50);
+        }
+        Assert.Equal("≥ " + Fmt.Virgula(lmin, "0") + " cm", vs[0].Limite);
+        Assert.Equal(80 >= lmin ? "ok" : "nao", vs[0].Situacao);
+        // chumbador na cobertura (balanço: sem reação; a força é a do vento que chega pela viga): Hd ≤ μ·(As·fyd + 0,9·Ng), μ rugosa = 1,0
+        double hx = 0, hy = 0;
+        foreach (var e in c.Elu)
+        {
+            double ax = 0, ay = 0;
+            foreach (var (k, f) in c.CargasNaCombinacao(e.Comb)) if (k.Cota == 1080) { ax += Math.Abs(f * k.Hx); ay += Math.Abs(f * k.Hy); }
+            hx = Math.Max(hx, ax); hy = Math.Max(hy, ay);
+        }
+        Assert.Equal(1.4 * 6, hx, 6);
+        Assert.Equal("Hd = " + Fmt.Virgula(Math.Sqrt(hx * hx + hy * hy), "0.#") + " kN", vs[1].Valor);
+        Assert.Equal("≤ " + Fmt.Virgula(1.0 * (cob.LigAs * 50 / 1.15 + 0.9 * 120), "0.#") + " kN", vs[1].Limite);
+        // contrato
+        var j = ContratoJanelaPilar.DeJson(ContratoJanelaPilar.ParaJson(d));
+        Assert.Equal("Lisa", j.Interface);
+        var jc = j.Niveis.Single(n => n.Nome == "cobertura");
+        Assert.Equal(LigacoesPilarJanela.Chumbador, jc.Ligacao); Assert.Equal("Rugosa", jc.LigInterface); Assert.Equal(cob.LigAs, jc.LigAs, 9);
+        Assert.Equal("Lisa", FolhaPilarJanela.Valores(d)["Interface"]);
     }
 
     [Fact]
