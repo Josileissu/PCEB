@@ -100,6 +100,7 @@
     trrf: [[0, 'sem verificação'], [30, '30 min'], [60, '60 min'], [90, '90 min'], [120, '120 min'], [180, '180 min'], [240, '240 min']],
     facesFogo: [['1234', 'as quatro'], ['123', '1, 2 e 3 (face 4 protegida)'], ['134', '1, 3 e 4 (face 2 protegida)'], ['124', '1, 2 e 4 (face 3 protegida)'], ['234', '2, 3 e 4 (face 1 protegida)'],
       ['13', '1 e 3'], ['24', '2 e 4'], ['1', 'só a 1'], ['2', 'só a 2'], ['3', 'só a 3'], ['4', 'só a 4']],
+    emenda: [['Nenhuma', 'sem emenda'], ['Bainhas', 'barras grauteadas em bainhas'], ['Chapas', 'chapas soldadas']],
     ponte: [['Nenhuma', 'nenhuma'], ['Calculada', 'calculada (NBR 8800 anexo B)'], ['Fabricante', 'reações do fabricante']],
     sup: [['Nenhum', 'nenhum'], ['Grampos', 'grampos nas barras'], ['GrampoS', 'grampos em S (caranguejo)'], ['EstriboInterno', 'estribo interno'], ['Losango', 'losango (45°)'], ['GrampoCentral', 'grampo central (antigo)']],
   };
@@ -127,6 +128,10 @@
     ['psi0P', 'ψ0 da ponte', 'n'], ['psi1P', 'ψ1 da ponte (ELS)', 'n'], ['psi2P', 'ψ2 da ponte (fluência)', 'n']]];
   const GRUPO_FOGO = ['Incêndio', 'NBR 15200', false, [['trrf', 'TRRF (NBR 14432)', 's', OPC.trrf], ['facesFogo', 'Faces expostas ao fogo', 's', OPC.facesFogo],
     ['gamaGFogo', 'γg da combinação excepcional', 'n'], ['gamaQFogo', 'γq da combinação excepcional', 'n']]];
+  const GRUPO_EMENDA = ['Emenda', 'pilar em duas peças', false, [['emenda', 'Emenda', 's', OPC.emenda], ['emendaCota', 'Cota da junta (cm, do pé)', 'n'],
+    ['emendaNx', 'Barras da junta por face em x (com os cantos)', 'n'], ['emendaNy', 'Barras da junta por face em y (com os cantos)', 'n'],
+    ['emendaPhi', 'φ das barras da junta (mm)', 'n'], ['emendaA', 'Eixo das barras à face (cm)', 'n'], ['emendaAncoragem', 'Comprimento ancorado de cada barra (cm)', 'n'],
+    ['emendaFckGraute', 'fck do graute (MPa)', 'n'], ['emendaMu', 'μ da junta (0,6 lisa; 1,0 rugosa)', 'n']]];
   const GRUPO_ANALISE = ['Análise e combinações', 'método geral sempre', false, [['gamaG', 'γg', 'n'], ['gamaQ', 'γq (q e vento)', 'n'], ['psi0Q', 'ψ0 de q', 'n'], ['psi2Q', 'ψ2 de q', 'n'],
     ['psi0V', 'ψ0 do vento', 'n'], ['psi1V', 'ψ1 do vento (ELS)', 'n'], ['fi', 'Fluência φ (0 = sem)', 'n'], ['theta1', 'θ1 imperfeição (1/x; vazio = norma)', 'r'],
     ['usarGamaF3', 'Formulação com γf3 = 1,1 (15.3.1)', 'b'], ['pesoProprio', 'Peso próprio automático', 'b'], ['pesoEspecifico', 'Peso específico (kN/m³)', 'n']]];
@@ -149,6 +154,7 @@
   function campo(p, [k, rot, tipo, opc]) {
     if (k === 'kBase' && p.base !== 'Mola') return '';
     if ((k === 'facesFogo' || k === 'gamaGFogo' || k === 'gamaQFogo') && !(p.trrf > 0)) return '';
+    if (k.startsWith('emenda') && k !== 'emenda' && (!p.emenda || p.emenda === 'Nenhuma')) return '';
     // ponte rolante: só o que vale no modo escolhido
     if (k.startsWith('ponte') && k !== 'ponte' || /^psi.P$/.test(k)) {
       if (!p.ponte || p.ponte === 'Nenhuma') return '';
@@ -210,6 +216,7 @@
       `<details data-g="Cargas"${ab('Cargas', true) ? ' open' : ''}><summary>Cargas <small>características, por nível</small></summary>${car}</details>` +
       grupo(p, GRUPO_PONTE, p.ponte && p.ponte !== 'Nenhuma' ? `<div class="nota">Faces: 1 = −x, 2 = −y, 3 = +x, 4 = +y (a viga de rolamento; a frenagem transversal anda nessa direção, a longitudinal na outra). Calculada: rodas com o carro na aproximação mínima, viga de rolamento biapoiada entre pilares (linha de influência), transversal = maior de 10 % (Q + carro), 5 % (Q + ponte + carro) e 15 % Q, metade por trilho; longitudinal = 10 % das rodas de um trilho. Combinações com a ponte principal e com o vento na direção da frenagem; deslocamento no trilho ≤ mín(H/400; 50 mm) (critério adotado). Um consolo no nível do trilho, na mesma face, recebe a reação e a frenagem. Resultado em Verificações → Ponte rolante.</div>` : '') +
       grupo(p, GRUPO_FOGO, p.trrf > 0 ? `<div class="nota">Método simplificado (NBR 15200 8.4) com a seção reduzida: temperaturas da seção pelo incêndio-padrão (anexos C e F), concreto acima de 500 °C desprezado (isoterma de 500 °C), barras com ks,θ da Tabela 2; método geral com 2ª ordem na combinação excepcional γg·g + γq·0,7·ψ2·q, sem vento, γm = 1,0. O método analítico (8.3) entra quando os limites dele valem. Resultado em Verificações → Incêndio e na aba “Incêndio”.</div>` : '') +
+      grupo(p, GRUPO_EMENDA, p.emenda && p.emenda !== 'Nenhuma' ? `<div class="nota">Depois de grauteada a emenda é contínua (o modelo não muda). Na junta só trabalham as barras que a atravessam (em bainhas, ou as barras de ancoragem das chapas), com o menor fck entre pilar e graute: flexo-compressão com os esforços do método geral na cota, ancoragem (lb da NBR 6118 9.4.2.4, no graute ou no concreto), cisalhamento por atrito μ·(As·fyd + Nd,mín) e, nas chapas, a solda a dimensionar. Fases: desforma, transporte e giro de cada peça; a inferior montada sozinha; a superior escorada até o graute curar. Resultado em Verificações → Emenda e na aba “Fases transitórias”.</div>` : '') +
       grupo(p, GRUPO_FASES, `<div class="nota">Alças simétricas ao CG (regra do template PP-1); transporte sobre calços sob as alças; giro com o pé no chão. Limites: σct ≤ fctk,inf,j (sem fissurar) e σc ≤ 0,7·fcj na desforma, no transporte e no giro; ELU com γf × coef. e a armadura no fcj. Montagem: em pé no cálice, sem as vigas, pelo método geral. Resultados na aba “Fases transitórias”. A folha PP-1 leva fcj, alças e furo.</div>`) +
       grupo(p, GRUPO_ANALISE, `<div class="nota">2ª ordem local pelo método geral (NBR 6118 15.8.3.2) em todas as combinações: relação momento-curvatura da seção armada (1,10·fcd e fyd), P-Δ, imperfeição local θ1 por trecho, fluência por 15.8.4 quando λ &gt; 90. Resistência verificada com 0,85·fcd.</div>`);
     for (const d of f.querySelectorAll('details')) d.addEventListener('toggle', () => { abertos[d.dataset.g] = d.open; });
@@ -253,9 +260,9 @@
     else if (t === 't') v = el.value;
     else { v = deTela(el.value, t); if (!isFinite(v)) { el.classList.add('erro'); return; } }
     el.classList.remove('erro');
-    if (k === 'quantidade' || k === 'nx' || k === 'ny' || k === 'alcaFace' || k === 'ponteFace' || k === 'ponteRodas') v = Math.round(v);
+    if (k === 'quantidade' || k === 'nx' || k === 'ny' || k === 'alcaFace' || k === 'ponteFace' || k === 'ponteRodas' || k === 'emendaNx' || k === 'emendaNy') v = Math.round(v);
     alvo[k] = v;
-    if (k === 'travX' || k === 'travY' || k === 'base' || k === 'ponte' || k === 'trrf' || (k === 'nome' && el.dataset.z === undefined)) { desenharForm(); desenharLista(); }
+    if (k === 'travX' || k === 'travY' || k === 'base' || k === 'ponte' || k === 'trrf' || k === 'emenda' || (k === 'nome' && el.dataset.z === undefined)) { desenharForm(); desenharLista(); }
     alterado();
   }
   let tCalc = 0, tGuardar = 0;
@@ -361,6 +368,9 @@
       const Yd = c => y0 + larg - c;
       s += `<rect x="${X(0)}" y="${y0 - 18}" width="${X(emb)}" height="${larg + 36}" fill="var(--f-oc)" fill-opacity=".18" stroke="var(--f-oc)" stroke-dasharray="6 4"/>`;
       s += `<rect x="${X(0)}" y="${y0}" width="${L}" height="${larg}" fill="none" stroke="var(--f-cc)" stroke-width="1.6"/>`;
+      if (p.emenda && p.emenda !== 'Nenhuma' && p.emendaCota > 0 && p.emendaCota < L)
+        s += `<line x1="${X(p.emendaCota)}" y1="${y0 - 10}" x2="${X(p.emendaCota)}" y2="${y0 + larg + 10}" stroke="var(--f-m)" stroke-width="1.4" stroke-dasharray="8 3 2 3"><title>junta da emenda</title></line>` +
+             T(X(p.emendaCota), y0 - 13, 'emenda', { fs: fs * 0.8, cor: 'var(--f-m)' });
       for (const c of pos) s += `<line x1="${X(3)}" y1="${Yd(c)}" x2="${X(L - 3)}" y2="${Yd(c)}" stroke="var(--f-ar)" stroke-width="${Math.max(0.8, p.phiL / 10)}"/>`;
       // estribos por trecho (zonas e corrente, do núcleo); sem resultado, o corrente no pilar todo
       for (const tr of trechos) {
@@ -406,7 +416,7 @@
     // cotas do comprimento e dos níveis, embaixo
     const yc = yv2 + h + 60;
     s += `<line x1="${X(0)}" y1="${yc}" x2="${X(L)}" y2="${yc}" stroke="var(--f-ct)" stroke-width=".7"/>`;
-    const marcas = [0, emb, ...p.niveis.map(n => n.cota), L].filter((v, i, a) => a.indexOf(v) === i).sort((a, c) => a - c);
+    const marcas = [0, emb, ...p.niveis.map(n => n.cota), ...(p.emenda && p.emenda !== 'Nenhuma' ? [p.emendaCota] : []), L].filter((v, i, a) => a.indexOf(v) === i).sort((a, c) => a - c);
     for (const z of marcas) s += `<line x1="${X(z)}" y1="${yc - 5}" x2="${X(z)}" y2="${yc + 5}" stroke="var(--f-ct)"/>` + T(X(z), yc + fs * 1.3, fmtS(z), { fs: fs * 0.85, cor: 'var(--f-ct)' });
     for (const nv of p.niveis) s += T(X(nv.cota) - 3, yc - 8, nv.nome, { a: 'end', fs: fs * 0.8, cor: 'var(--f-tx2)' });
     s += T(X(emb / 2), yc - 8, 'cálice', { fs: fs * 0.8, cor: 'var(--f-tx2)' });
@@ -862,10 +872,12 @@
         <li>Deslocamento do topo: ELS frequente; limite H/1700 em edifício (NBR 6118 Tab. 13.3) ou H/300 em galpão (critério adotado), H = altura acima do cálice.</li>
         <li>Detalhamento: As,mín e As,máx (8 % com as emendas), φℓ, espaçamentos e estribos pela 18.4; zonas de estribos e suplementares contra a flambagem (18.2.4, leitura literal: até duas barras a 20φt de cada canto).</li>
         <li>Consolos: tipos do catálogo do ARMCONSOLOS; carga da face = verticais g e q a até 30 cm do topo com excentricidade para fora dela (a = |e| − meia dimensão); NBR 9062 7.3 com Hd do aparelho padrão da configuração.</li>
-        <li>Fases transitórias: desforma (alças, coef. 1,3, fcj do saque), transporte (calços sob as alças, 1,3) e giro (pé no chão e furo ou alça de topo, 1,3) com σct ≤ fctk,inf,j, σc ≤ 0,7·fcj e ELU com γf das fases e a armadura no fcj; montagem sem as vigas pelo método geral (livre no topo, vento de montagem, combinação de construção, sem fluência). Valores de partida editáveis.</li></ul>
+        <li>Fases transitórias: desforma (alças, coef. 1,3, fcj do saque), transporte (calços sob as alças, 1,3) e giro (pé no chão e furo ou alça de topo, 1,3) com σct ≤ fctk,inf,j, σc ≤ 0,7·fcj e ELU com γf das fases e a armadura no fcj; montagem sem as vigas pelo método geral (livre no topo, vento de montagem, combinação de construção, sem fluência). Valores de partida editáveis.</li>
+        <li>Emenda: uma junta, contínua depois de grauteada; na junta só as barras que a atravessam, no menor fck (pilar ou graute); ancoragem pela 9.4.2.4 (boa aderência, As,calc = As,ef); atrito μ·(As·fyd + Nd,mín) ≤ 0,25·fcd·Ac [conferir]; fases por peça, e a superior escorada a 2/3 da altura até o graute curar (critério adotado).</li></ul>
         <h3>Ainda não incluídos (vêm a seguir)</h3><ul>
         <li>Peso próprio do consolo no pilar na fase final, Hd pelas cargas horizontais, torção pela excentricidade horizontal, capacidade das alças.</li>
-        <li>Incêndio: método tabular geral (anexo E), revestimento no c1, armadura protendida; fadiga da ponte rolante; emenda e protensão.</li>
+        <li>Incêndio: método tabular geral (anexo E), revestimento no c1, armadura protendida; fadiga da ponte rolante; protensão.</li>
+        <li>Emenda: dimensionamento da solda e das chapas, traspasse desenhado na folha PP-1, mais de uma junta.</li>
         <li>Pórtico do modelo por objetos (D46) para as molas dos travamentos; métodos aproximados para comparação.</li></ul>`;
     }
     return '';

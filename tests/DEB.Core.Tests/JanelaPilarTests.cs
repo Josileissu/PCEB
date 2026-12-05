@@ -312,6 +312,64 @@ public class JanelaPilarTests
     }
 
     [Fact]
+    public void EmendaConfereComAContaAMao()
+    {
+        // lb de φ25 no graute de 50 MPa (NBR 6118 9.4.2.4): fbd = 2,25·fctd, lb = φ/4·fyd/fbd
+        double fctd = 0.21 * Math.Pow(50, 2.0 / 3) / 1.4 / 10, fbd = 2.25 * fctd;
+        Assert.Equal(2.5 / 4 * (500 / 1.15 / 10) / fbd, EmendaPilarJanela.Lb(25, 50, 500, 1.4, 1.15), 9);
+
+        // P1 do galpão emendado a 600 cm do pé com 4 φ25 em bainhas
+        var d = ExemplosJanelaPilar.Galpao();
+        d.Emenda = EmendaPilarJanela.Bainhas; d.EmendaCota = 600;
+        Assert.Empty(d.Validar());
+        var r = CalculoJanelaPilar.Rodar(d);
+        var em = r.Verificacoes.Where(v => v.Grupo == "Emenda").ToList();
+        Assert.Equal(4, em.Count);
+        // a junta só com as 4 barras: a conta da seção na cota, combinação a combinação
+        var sec = EmendaPilarJanela.Secao(d);
+        Assert.Equal(4, sec.Barras.Count);
+        Assert.Equal(40, sec.FckMPa);
+        double x = 600 - d.Embutimento, ap = 0, nMin = double.MaxValue, vMax = 0;
+        foreach (var e in r.Elu)
+        {
+            var s = e.R.Secoes.OrderBy(t => Math.Abs(t.X - x)).First();
+            ap = Math.Max(ap, FlexoCompressaoObliqua.Aproveitamento(sec, s.N, s.MyTot, s.MzTot));
+            nMin = Math.Min(nMin, s.N); vMax = Math.Max(vMax, Math.Sqrt(s.Vy * s.Vy + s.Vz * s.Vz));
+        }
+        Assert.Equal(Fmt.Virgula(ap, "0.##"), em[0].Valor);
+        Assert.Equal(ap <= 1 ? "ok" : "nao", em[0].Situacao);
+        // ancoragem: 100 cm na bainha contra lb do graute
+        double lb = EmendaPilarJanela.Lb(25, 50, 500, 1.4, 1.15);
+        Assert.Equal(100 >= lb ? "ok" : "nao", em[1].Situacao);
+        Assert.Contains(Fmt.Virgula(lb, "0"), em[1].Limite);
+        // atrito: μ·(As·fyd + Nd,mín) ≤ 0,25·fcd·Ac
+        double asE = 4 * Math.PI * 2.5 * 2.5 / 4, vrd = Math.Min(0.6 * (asE * 50 / 1.15 + Math.Max(0, nMin)), 0.25 * 4 / 1.4 * 2500);
+        Assert.Contains(Fmt.Virgula(vrd, "0.#"), em[2].Limite);
+        Assert.Equal(Fmt.Virgula(vMax, "0.#") + " kN", em[2].Valor);
+        // escoramento da peça de cima: F = γ·0,75·q·Ca·b·L
+        double f = d.GamaVentoMontagem * 0.75 * d.VentoMontagemQ * d.VentoMontagemCa * 50 / 1e4 * 480;
+        Assert.Contains(Fmt.Virgula(f, "0.#"), em[3].Valor);
+
+        // fases por peça: desforma, transporte e giro de cada uma, montagem da inferior
+        Assert.Equal(7, r.Fases.Count);
+        var dInf = r.Fases.Single(fa => fa.Nome == "Peça inferior: Desforma");
+        var dSup = r.Fases.Single(fa => fa.Nome == "Peça superior: Desforma");
+        Assert.Equal(25 * 0.25 * 6.0 * d.CoefDesforma, dInf.Reacoes.Sum(), 6);
+        Assert.Equal(25 * 0.25 * 4.8 * d.CoefDesforma, dSup.Reacoes.Sum(), 6);
+        var mont = r.Fases.Single(fa => fa.Montagem != null);
+        Assert.StartsWith("Montagem da peça inferior", mont.Nome);
+        Assert.Equal(600, mont.Montagem.Dados.Comprimento);
+
+        // chapas soldadas: mais a solda (a conferir); validação da cota; contrato
+        d.Emenda = EmendaPilarJanela.Chapas;
+        Assert.Contains(EmendaPilarJanela.Verificar(d, r.Elu), v => v.Item == "Solda das chapas" && v.Situacao == "conf");
+        d.EmendaCota = 50;
+        Assert.Contains(d.Validar(), m => m.StartsWith("Emenda"));
+        var j = ContratoJanelaPilar.DeJson(ContratoJanelaPilar.ParaJson(d));
+        Assert.Equal(EmendaPilarJanela.Chapas, j.Emenda); Assert.Equal(50, j.EmendaCota); Assert.Equal(25, j.EmendaPhi); Assert.Equal(0.6, j.EmendaMu);
+    }
+
+    [Fact]
     public void PonteRolanteConfereComAContaAMao()
     {
         // 10 t, ponte 60 kN, carro 15 kN, vão 18 m, aproximação 80 cm, 2 rodas a 3 m por lado, viga de rolamento de 6 m

@@ -129,10 +129,12 @@ public static class SugestaoArmaduraPilar
                          $"({Fmt.Virgula(cand.Secao().As, "0.00")} cm², {Fmt.Virgula(cand.Secao().As / (cand.B * cand.H) * 100, "0.00")} %) e estribos " +
                          $"φ{Fmt.Virgula(cand.PhiT, "0.#")} c/{Fmt.Virgula(cand.St, "0.#")}; Md/MRd máx. " +
                          $"{Fmt.Virgula(c.SecoesCriticas.Select(s => s.Aproveitamento).DefaultIfEmpty(0).Max(), "0.00")}." +
-                         (resto.Any(v => v.Grupo != "Consolos" && v.Grupo != "Fases transitórias") ? " Ainda não atende, e a armadura não resolve: " +
-                             string.Join("; ", resto.Where(v => v.Grupo != "Consolos" && v.Grupo != "Fases transitórias").Select(v => v.Item)) + " (mude a seção)." : "") +
+                         (resto.Any(v => v.Grupo != "Consolos" && v.Grupo != "Fases transitórias" && v.Grupo != "Emenda") ? " Ainda não atende, e a armadura não resolve: " +
+                             string.Join("; ", resto.Where(v => v.Grupo != "Consolos" && v.Grupo != "Fases transitórias" && v.Grupo != "Emenda").Select(v => v.Item)) + " (mude a seção)." : "") +
                          (resto.Any(v => v.Grupo == "Fases transitórias") ? " Fase transitória que não atende (reveja alças, furo, fcj ou o vento de montagem): " +
                              string.Join("; ", resto.Where(v => v.Grupo == "Fases transitórias").Select(v => v.Item)) + "." : "") +
+                         (resto.Any(v => v.Grupo == "Emenda") ? " Emenda que não atende (reveja as barras da junta, a ancoragem ou o graute): " +
+                             string.Join("; ", resto.Where(v => v.Grupo == "Emenda").Select(v => v.Item)) + "." : "") +
                          (resto.Any(v => v.Grupo == "Consolos") ? " Consolo que não atende (troque o tipo no catálogo): " +
                              string.Join("; ", resto.Where(v => v.Grupo == "Consolos").Select(v => v.Item)) + "." : "");
         }

@@ -106,6 +106,19 @@ public static class FasesPilarJanela
 
     public static List<FasePilar> Calcular(DadosPilarJanela d)
     {
+        if (!EmendaPilarJanela.Ativa(d)) { var l = Deitadas(d, ""); l.Add(Montagem(d)); return l; }
+        // pilar emendado: cada peça tem a sua desforma, transporte e giro; a inferior é montada sozinha (a superior vai escorada)
+        var (inf, sup) = EmendaPilarJanela.Pecas(d);
+        var r = Deitadas(inf, "Peça inferior: ");
+        r.AddRange(Deitadas(sup, "Peça superior: "));
+        var m = Montagem(inf);
+        m.Nome = "Montagem da peça inferior (sem a superior e sem as vigas)";
+        r.Add(m);
+        return r;
+    }
+
+    private static List<FasePilar> Deitadas(DadosPilarJanela d, string prefixo)
+    {
         var r = new List<FasePilar>();
         double L = d.Comprimento;
         var (z1, z2) = Alcas(d);
@@ -114,7 +127,7 @@ public static class FasesPilarJanela
         FasePilar Deitado(string nome, string esquema, double s1, double s2, double coef, double fcj, char braco)
         {
             var (r1, r2, xs, ms) = DoisApoios(d, s1, s2, coef);
-            var f = new FasePilar { Nome = nome, Esquema = esquema, Coef = coef, Fcj = fcj, Braco = braco, X = xs, M = ms, GamaM = d.GamaFases };
+            var f = new FasePilar { Nome = prefixo + nome, Esquema = esquema, Coef = coef, Fcj = fcj, Braco = braco, X = xs, M = ms, GamaM = d.GamaFases };
             f.Apoios.Add(s1); f.Apoios.Add(s2); f.Reacoes.Add(r1); f.Reacoes.Add(r2);
             Verificar(d, f);
             return f;
@@ -130,8 +143,6 @@ public static class FasesPilarJanela
         r.Add(Deitado("Giro para a vertical", furo ? $"pé no chão, içado pelo furo a {Fmt.Virgula(zi, "0")} cm do pé (eixo do furo nas faces {d.FuroDir})"
                 : topo ? "pé no chão, içado pela alça de topo" : $"pé no chão, içado pela alça de cima ({Fmt.Virgula(zi, "0")} cm)",
             0, zi, d.CoefGiro, d.FcjMontagem, bracoGiro));
-        // montagem sem as vigas: em pé no cálice, livre no topo — pelo método geral da janela (2ª ordem, imperfeição), fcj da montagem
-        r.Add(Montagem(d));
         return r;
     }
 
@@ -145,7 +156,7 @@ public static class FasesPilarJanela
         var m = d.Copia();
         m.Fck = d.FcjMontagem; m.Fi = 0; m.PesoProprio = true;
         m.GamaG = d.GamaFases; m.GamaQ = d.GamaVentoMontagem;
-        m.Niveis.Clear(); m.Cargas.Clear(); m.Consolos.Clear(); m.Zonas.Clear(); m.Ponte = PonteRolanteJanela.Nenhuma; m.Trrf = 0;
+        m.Niveis.Clear(); m.Cargas.Clear(); m.Consolos.Clear(); m.Zonas.Clear(); m.Ponte = PonteRolanteJanela.Nenhuma; m.Trrf = 0; m.Emenda = EmendaPilarJanela.Nenhuma;
         m.Niveis.Add(new NivelPilar { Nome = "topo (sem as vigas)", Cota = d.Comprimento });
         double lf = d.Comprimento - d.Embutimento;
         const int n = 10;

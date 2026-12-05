@@ -506,6 +506,12 @@ public sealed class CalculoJanelaPilar
                 V("Incêndio", "Método analítico: TRF ≥ TRRF (μfi = 0,7)", F(inc.TrfAnalitico.Value, 0) + " min", "≥ " + F(d.Trrf, 0) + " min",
                   S(inc.TrfAnalitico.Value >= d.Trrf - 1e-9), "NBR 15200 8.3");
         }
+        // emenda (requisito 11.5): a junta só com as barras que a atravessam, a ancoragem, o atrito e o escoramento da peça de cima
+        if (EmendaPilarJanela.Ativa(d))
+        {
+            foreach (var x in EmendaPilarJanela.Verificar(d, Elu)) V("Emenda", x.Item, x.Valor, x.Limite, x.Situacao, x.Referencia, x.Solicitacao);
+            if (!SemFases) { var x = EmendaPilarJanela.Escoramento(d); V("Emenda", x.Item, x.Valor, x.Limite, x.Situacao, x.Referencia, x.Solicitacao); }
+        }
         // deslocamento do topo (ELS frequente)
         if (Els.Count == 0)
             V("ELS", "Deslocamento do topo", "sem vento nem ponte", "—", "ok", "NBR 6118 13.3");

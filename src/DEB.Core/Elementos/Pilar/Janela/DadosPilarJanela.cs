@@ -180,6 +180,21 @@ public sealed class DadosPilarJanela
     /// <summary>γg e γq da combinação excepcional (NBR 6118 Tab. 11.1).</summary>
     public double GamaGFogo { get; set; } = 1.2;
     public double GamaQFogo { get; set; } = 1.0;
+    // ---- emenda (D75, 04/12/2026; ver EmendaPilarJanela) ----
+    /// <summary>Tipo da emenda: Nenhuma, Bainhas (barras grauteadas em bainhas) ou Chapas (chapas soldadas).</summary>
+    public string Emenda { get; set; } = "Nenhuma";
+    /// <summary>Cota da junta (cm, do pé).</summary>
+    public double EmendaCota { get; set; } = 600;
+    /// <summary>Barras que atravessam a junta: por face em x e em y (com os cantos), bitola (mm) e eixo à face (cm).</summary>
+    public int EmendaNx { get; set; } = 2;
+    public int EmendaNy { get; set; } = 2;
+    public double EmendaPhi { get; set; } = 25;
+    public double EmendaA { get; set; } = 6;
+    /// <summary>Comprimento ancorado de cada barra (cm): dentro da bainha, ou da barra da chapa no concreto.</summary>
+    public double EmendaAncoragem { get; set; } = 100;
+    public double EmendaFckGraute { get; set; } = 50;
+    /// <summary>Coeficiente de atrito da junta (0,6 lisa; 1,0 rugosa).</summary>
+    public double EmendaMu { get; set; } = 0.6;
     public List<NivelPilar> Niveis { get; } = new List<NivelPilar>();
     public List<CargaPilarJanela> Cargas { get; } = new List<CargaPilarJanela>();
 
@@ -208,6 +223,7 @@ public sealed class DadosPilarJanela
         e.AddRange(ConsolosPilarJanela.Validar(this));
         e.AddRange(PonteRolanteJanela.Validar(this));
         e.AddRange(IncendioPilarJanela.Validar(this));
+        e.AddRange(EmendaPilarJanela.Validar(this));
         if (FcjSaque <= 0 || FcjMontagem <= 0) e.Add("fcj do saque e da montagem devem ser positivos.");
         if (AlcaPct < 5 || AlcaPct > 45) e.Add("Alças: distância às pontas entre 5 % e 45 % do comprimento.");
         if (AlcaFace < 1 || AlcaFace > 4) e.Add("Alças: face de 1 a 4.");
@@ -275,6 +291,9 @@ public static class ContratoJanelaPilar
          .Definir("ponteImpacto", d.PonteImpacto).Definir("ponteLongitudinal", d.PonteLongitudinal).Definir("ponteRMax", d.PonteRMax).Definir("ponteRMin", d.PonteRMin)
          .Definir("ponteHT", d.PonteHT).Definir("ponteHL", d.PonteHL).Definir("psi0P", d.Psi0P).Definir("psi1P", d.Psi1P).Definir("psi2P", d.Psi2P);
         o.Definir("trrf", d.Trrf).Definir("facesFogo", d.FacesFogo).Definir("gamaGFogo", d.GamaGFogo).Definir("gamaQFogo", d.GamaQFogo);
+        o.Definir("emenda", d.Emenda).Definir("emendaCota", d.EmendaCota).Definir("emendaNx", d.EmendaNx).Definir("emendaNy", d.EmendaNy)
+         .Definir("emendaPhi", d.EmendaPhi).Definir("emendaA", d.EmendaA).Definir("emendaAncoragem", d.EmendaAncoragem)
+         .Definir("emendaFckGraute", d.EmendaFckGraute).Definir("emendaMu", d.EmendaMu);
         var nv = ValorJson.NovaLista();
         foreach (var n in d.Niveis)
             nv.Adicionar(ValorJson.NovoObjeto().Definir("nome", n.Nome).Definir("cota", n.Cota).Definir("travX", n.TravX.ToString()).Definir("travY", n.TravY.ToString())
@@ -334,6 +353,10 @@ public static class ContratoJanelaPilar
         d.PonteHT = N(o, "ponteHT", d.PonteHT); d.PonteHL = N(o, "ponteHL", d.PonteHL);
         d.Psi0P = N(o, "psi0P", d.Psi0P); d.Psi1P = N(o, "psi1P", d.Psi1P); d.Psi2P = N(o, "psi2P", d.Psi2P);
         d.Trrf = N(o, "trrf", d.Trrf); d.FacesFogo = T("facesFogo", d.FacesFogo); d.GamaGFogo = N(o, "gamaGFogo", d.GamaGFogo); d.GamaQFogo = N(o, "gamaQFogo", d.GamaQFogo);
+        d.Emenda = T("emenda", d.Emenda); d.EmendaCota = N(o, "emendaCota", d.EmendaCota);
+        d.EmendaNx = (int)Math.Round(N(o, "emendaNx", d.EmendaNx)); d.EmendaNy = (int)Math.Round(N(o, "emendaNy", d.EmendaNy));
+        d.EmendaPhi = N(o, "emendaPhi", d.EmendaPhi); d.EmendaA = N(o, "emendaA", d.EmendaA); d.EmendaAncoragem = N(o, "emendaAncoragem", d.EmendaAncoragem);
+        d.EmendaFckGraute = N(o, "emendaFckGraute", d.EmendaFckGraute); d.EmendaMu = N(o, "emendaMu", d.EmendaMu);
         if (o["niveis"] != null && o["niveis"].EhLista)
             foreach (var v in o["niveis"].Itens)
                 d.Niveis.Add(new NivelPilar
