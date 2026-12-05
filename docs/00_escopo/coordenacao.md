@@ -10,7 +10,7 @@ Situação: a fazer · em andamento · pausado · aguardando usuário · pronto 
 |---|---|---|---|---|
 | D74 | Campos de tensões da viga no ELU: na `main`; falta testar a janela real no WebView2 do CAD | a fazer (teste) | — | 05/12 |
 | D75 | Janela do pilar: na `main`, releases v0.1.60 e revit-v0.4.2 | pronto (worktree `PCEB_pilargeral` ainda aberta; remover quando a sessão de lá terminar) | `feat/pilar-metodo-geral` | 05/12 |
-| D78 | Ribbon do PCEB no CAD: aba PCEB no AutoCAD (lista única com o painel de comandos, ícones da identidade); falta GstarCAD/ZWCAD | pronto p/ revisão (AutoCAD) | `feat/cad-ribbon` | 05/12 |
+| D78 | Ribbon do PCEB no CAD: AutoCAD na `main` (aba PCEB, lista única com o painel de comandos, ícones aprovados); falta GstarCAD e ZWCAD (não instalados aqui) | a fazer (GstarCAD/ZWCAD) | — | 05/12 |
 | JAN | Janelas na `main` que o engenheiro ainda não viu: vigas pré-moldadas no Revit (D40, [P1-11](tarefas/P1-11.md)), prévias no padrão PCEB (D41), escadas (D42, [P1-13](tarefas/P1-13.md)), análise e consolos (D44–D46, [P1-14](tarefas/P1-14.md)), contenções (D47), aço e ligações (D48/D49) | aguardando usuário (ver as janelas); próximos já levantados: lado do pilar na chapa de topo, ligações do projeto no modelo, aço no CAD; estabilidade global e wk do muro, desenho da armadura, cortinas | — | 05/12 |
 | O-2 | Organização do núcleo (D26–D32) — [tarefa](tarefas/O-2.md): etapas feitas e na `main`; falta a regra do cobrimento interno nas seções não retangulares (D31, provisória) e a fonte das DLLs de referência dos CADs | aguardando usuário | — | 05/12 |
 
