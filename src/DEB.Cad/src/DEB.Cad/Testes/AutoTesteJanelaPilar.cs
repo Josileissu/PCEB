@@ -65,6 +65,19 @@ public sealed class AutoTesteJanelaPilar
         // armadura sugerida pelo cálculo, pelo serviço (o mesmo caminho do botão)
         var sg = DEB.Core.Persistencia.Json.Ler(srv.Receber("{\"id\":2,\"pedido\":\"sugerir\",\"pilar\":" + ContratoJanelaPilar.ParaJson(lidos[1]) + "}"));
         Checar(sg["ok"]?.Booleano == true && sg["pilar"] != null && sg["resultado"] != null, "sugerir armadura do P2: " + (sg["mensagem"]?.Texto ?? sg["erro"]?.Texto));
+        // emenda e protensão (D75): o P1 emendado e o P1 protendido calculados pelo serviço, e guardados para a janela mostrar
+        var pe = ExemplosJanelaPilar.Galpao(); pe.Id = pe.Nome = "P1E"; pe.Emenda = EmendaPilarJanela.Bainhas; pe.EmendaCota = 600;
+        var pp = ExemplosJanelaPilar.Galpao(); pp.Id = pp.Nome = "P1P"; pp.Protensao = ProtensaoPilarJanela.Cordoalhas;
+        foreach (var (px, grupo, chave) in new[] { (pe, "Emenda", "x"), (pp, "Protensão", "cordoalhas") })
+        {
+            var rc = DEB.Core.Persistencia.Json.Ler(srv.Receber("{\"id\":3,\"pedido\":\"calcular\",\"pilar\":" + ContratoJanelaPilar.ParaJson(px) + "}"));
+            var res = rc["resultado"];
+            var vs = res?["verificacoes"]?.Itens.Where(v => v["grupo"]?.Texto == grupo).ToList() ?? new List<DEB.Core.Persistencia.ValorJson>();
+            Checar(rc["ok"]?.Booleano == true && vs.Count >= 4 && res[chave] != null && res[chave].Quantidade > 0,
+                $"{px.Nome}: {vs.Count} verificações de {grupo} — " + string.Join("; ", vs.Select(v => $"{v["item"]?.Texto} {v["valor"]?.Texto} [{v["situacao"]?.Texto}]")));
+        }
+        msg = host.Guardar(new List<DadosPilarJanela> { lidos[0], lidos[1], pe, pp });
+        Checar(msg == null && host.Listar(av).Count == 4, "lista com o P1 emendado e o P1 protendido guardada no desenho");
         Gravar("antes da janela");
         try { DEB.Cad.Janela.JanelaPilar.Abrir(); Checar(true, "janela aberta"); }
         catch (Exception ex) { Checar(false, "janela: " + ex.Message); }
