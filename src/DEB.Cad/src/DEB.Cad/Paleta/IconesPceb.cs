@@ -17,7 +17,8 @@ internal static class IconesPceb
     private static readonly Color Mata = Color.FromRgb(0x12, 0x3a, 0x2c), Ipe = Color.FromRgb(0xe3, 0xa9, 0x2b),
         Branco = Color.FromRgb(0xf4, 0xf1, 0xe8);
 
-    // partes do desenho: 'w' traço branco, 'y' traço ipê, 'W' preenchido branco, 'Y' preenchido ipê
+    // partes do desenho: 'w' traço branco, 'y' traço ipê, 'm' traço mata, 'W' preenchido branco, 'Y' preenchido ipê,
+    // 'C' preenchido branco translúcido (concreto), 'L' preenchido mata translúcido (lente), 'T' texto branco centrado
     private sealed class Desenho
     {
         public readonly List<(char Tipo, string Caminho)> Partes = new List<(char, string)>();
@@ -74,14 +75,22 @@ internal static class IconesPceb
         ["ARMDETCRIAR"] = D().P('w', "M7,7 L23,7 L23,23 L7,23 Z").P('y', "M11,11 L19,11 L19,19 L11,19 Z").S("mais"),
         ["ARMDETGERENCIAR"] = D().P('w', "M12,8 L26,8 M12,14 L26,14 M12,20 L26,20 M12,26 L26,26").P('Y', "M5,6 L9,6 L9,10 L5,10 Z M5,12 L9,12 L9,16 L5,16 Z M5,18 L9,18 L9,22 L5,22 Z M5,24 L9,24 L9,28 L5,28 Z"),
         ["ARMCONSOLOS"] = D().P('w', "M9,4 L9,28 M17,4 L17,13 M17,22 L17,28").P('y', "M17,13 L26,13 L26,17 L17,22"),
-        ["ARMDENTES"] = D().P('w', "M3,10 L20,10 L20,16 L29,16 L29,23 L3,23").P('y', "M17,13 L23,19"),
-        ["ARMINSERTOS"] = D().P('w', "M7,9 L25,9 L25,15 L7,15 Z").P('y', "M11,15 L11,26 M21,15 L21,26 M8,26 L14,26 M18,26 L24,26"),
+        // um dente de verdade, com o G da Gerber escondido na coroa
+        ["ARMDENTES"] = D().P('W', "M8.5,9 Q8.5,4.5 12,4.5 Q14.2,4.5 16,6 Q17.8,4.5 20,4.5 Q23.5,4.5 23.5,9 Q23.5,14 21.8,17 L20.8,25.5 Q20.2,28 18.7,25.8 L16.9,19.6 Q16,18 15.1,19.6 L13.3,25.8 Q11.8,28 11.2,25.5 L10.2,17 Q8.5,14 8.5,9 Z")
+                           .P('m', "M18.6,8.6 A3,3 0 1 0 19,11.4 L16.6,11.4"),
+        // chapa embutida na face do concreto, com os pinos de ancoragem dentro da peça
+        ["ARMINSERTOS"] = D().P('C', "M4,12 L28,12 L28,28 L4,28 Z").P('w', "M4,12 L28,12")
+                             .P('Y', "M8.5,9 L23.5,9 L23.5,12.5 L8.5,12.5 Z M10,21 L14,21 L14,23.5 L10,23.5 Z M18,21 L22,21 L22,23.5 L18,23.5 Z")
+                             .P('y', "M12,12.5 L12,21.5 M20,12.5 L20,21.5"),
         ["ARMRESERVATORIO"] = D().P('w', "M6,8 L6,26 L26,26 L26,8").P('y', "M6,15 Q11,12 16,15 T26,15"),
         ["ARMTEMPLATEIMPORTAR"] = Documento().S("baixar"),
         ["ARMTEMPLATEEXPORTAR"] = Documento().S("subir"),
         // vigas e pilares
         ["ARMVIGAJANELA"] = D().P('w', "M4,6 L28,6 L28,26 L4,26 Z M4,10 L28,10").P('y', "M8,16 L24,16 L24,21 L8,21 Z"),
-        ["ARMVIGAANALISE"] = Viga().P('w', "M5,12 Q16,1 27,12"),
+        // a lupa analisando a viga (a viga atrás, o diagrama visto pela lente)
+        ["ARMVIGAANALISE"] = D().P('y', "M3,7 L25,7 L25,12 L3,12 Z").P('w', "M5,12 L3.5,16 L6.5,16 Z")
+                                .P('L', "M25.5,17 A7,7 0 1 1 11.5,17 A7,7 0 1 1 25.5,17 Z").P('w', "M25.5,17 A7,7 0 1 1 11.5,17 A7,7 0 1 1 25.5,17 M23.5,22.5 L28.5,27.5")
+                                .P('w', "M14,16 Q18.5,23.5 23,16"),
         ["ARMVIGAATUALIZAR"] = Viga().S("atualizar"),
         ["ARMVIGACOPIAR"] = Viga().S("copiar"),
         ["ARMPILARJANELA"] = D().P('w', "M4,6 L28,6 L28,26 L4,26 Z M4,10 L28,10").P('y', "M14,13 L18,13 L18,26 L14,26 Z M18,16 L22,16 L18,19"),
@@ -94,7 +103,7 @@ internal static class IconesPceb
         ["ARMLAYERS"] = D().P('y', "M16,5 L27,11 L16,17 L5,11 Z").P('w', "M5,16 L16,22 L27,16 M5,21 L16,27 L27,21"),
         ["ARMIMPORTARCAD"] = Documento().S("baixar"),
         ["ARMIMPORTARPECAS"] = D().P('y', "M5,9 L21,9 L21,14 L5,14 Z").P('w', "M8,14 L8,25 M18,14 L18,25").S("baixar"),
-        ["ARMPDFLOTE"] = D().P('w', "M12,4 L24,4 L28,8 L28,22 M8,8 L20,8 L24,12 L24,27 L8,27 Z").P('y', "M11,16 L21,16 M11,20 L21,20"),
+        ["ARMPDFLOTE"] = D().P('T', "pdf"),
         ["ARMACEITES"] = Documento().S("visto"),
         ["ARMQUADROVERIF"] = Tabela().S("visto"),
         ["ARMSOBRE"] = D().P('y', "M27,16 A11,11 0 1 1 5,16 A11,11 0 1 1 27,16").P('w', "M16,14 L16,23").P('W', "M14.5,8.5 L17.5,8.5 L17.5,11.5 L14.5,11.5 Z"),
@@ -129,13 +138,17 @@ internal static class IconesPceb
         Pen Caneta(Color c, double w) => new Pen(new SolidColorBrush(c), w) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
         foreach (var (tipo, caminho) in d.Partes)
         {
-            var geo = Geometry.Parse(caminho);
+            var geo = tipo == 'T' ? Texto(caminho) : Geometry.Parse(caminho);
             switch (tipo)
             {
                 case 'w': g.Children.Add(new GeometryDrawing(null, Caneta(Branco, traco), geo)); break;
                 case 'y': g.Children.Add(new GeometryDrawing(null, Caneta(Ipe, traco), geo)); break;
                 case 'W': g.Children.Add(new GeometryDrawing(new SolidColorBrush(Branco), null, geo)); break;
                 case 'Y': g.Children.Add(new GeometryDrawing(new SolidColorBrush(Ipe), null, geo)); break;
+                case 'm': g.Children.Add(new GeometryDrawing(null, Caneta(Mata, traco), geo)); break;
+                case 'C': g.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromArgb(70, Branco.R, Branco.G, Branco.B)), null, geo)); break;
+                case 'L': g.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromArgb(200, Mata.R, Mata.G, Mata.B)), null, geo)); break;
+                case 'T': g.Children.Add(new GeometryDrawing(new SolidColorBrush(Branco), null, geo)); break;
             }
         }
         if (d.Selo.Length > 0 && Selos.TryGetValue(d.Selo, out var selo))
@@ -148,6 +161,17 @@ internal static class IconesPceb
         di.Freeze();
         Cache[(cmd, px)] = di;
         return di;
+    }
+
+    /// <summary>Texto em negrito, centrado no quadrado (ex.: "pdf").</summary>
+    private static Geometry Texto(string texto)
+    {
+        var ft = new FormattedText(texto, System.Globalization.CultureInfo.InvariantCulture, System.Windows.FlowDirection.LeftToRight,
+            new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal), 15, Brushes.White, 1.0);
+        var geo = ft.BuildGeometry(new Point(0, 0));
+        var b = geo.Bounds;
+        geo.Transform = new TranslateTransform(16 - (b.Left + b.Width / 2), 16 - (b.Top + b.Height / 2));
+        return geo;
     }
 
     /// <summary>Comandos com desenho próprio (o autoteste confere que todo botão do catálogo tem o seu).</summary>
