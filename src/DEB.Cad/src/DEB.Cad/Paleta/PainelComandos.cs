@@ -14,22 +14,7 @@ namespace DEB.Cad.Paleta;
 /// </summary>
 internal static class PainelComandos
 {
-    private static readonly (string grupo, (string rotulo, string cmd)[] botoes)[] Grupos =
-    {
-        ("Barras", new[] { ("Barra", "ARMBARRA"), ("Converter", "ARMCONVERTER"), ("Reconhecer", "ARMRECONHECER"), ("Textos padrão", "ARMTEXTOPADRAO"), ("Offset", "ARMOFFSET"), ("Propriedades", "ARMPROP"),
-                           ("Segmento", "ARMEDITSEG"), ("Recotar", "ARMRECOTA"), ("Rebater", "ARMREBATER"), ("Dividir", "ARMDIVIDIR") }),
-        ("Estribos / treliças / telas", new[] { ("Estribo", "ARMESTRIBO"), ("Repetir estribo", "ARMESTRIBOREP"), ("Treliça", "ARMTRELICA"), ("Tela", "ARMTELA") }),
-        ("Faixas", new[] { ("Faixa ort.", "ARMFAIXAORT"), ("Faixa ali.", "ARMFAIXAALI"), ("Corte+cota ort.", "ARMCORTECOTAORT"),
-                           ("Corte+cota ali.", "ARMCORTECOTAALI"), ("Corte+cham.", "ARMCORTECHAMADA"), ("Corte em arco", "ARMCORTECHAMADAARCO"),
-                           ("Chamada", "ARMCHAMADA"), ("Indicação", "ARMINDICACAO") }),
-        ("Relação do aço", new[] { ("Inserir", "ARMRAINSERIR"), ("Atualizar", "ARMRAATUALIZAR"), ("Parcial", "ARMRAPARCIAL"),
-                                   ("Associar", "ARMRAASSOCIAR"), ("Bloquear", "ARMRABLOQUEAR"), ("Corte e dobra", "ARMCORTEDOBRA") }),
-        ("Detalhamentos", new[] { ("Criar", "ARMDETCRIAR"), ("Gerenciar", "ARMDETGERENCIAR"), ("Templates", "ARMTEMPLATE"), ("Consolos", "ARMCONSOLOS"), ("Insertos", "ARMINSERTOS"), ("Dentes", "ARMDENTES"),
-                                  ("Reservatório", "ARMRESERVATORIO"), ("Importar templ.", "ARMTEMPLATEIMPORTAR"), ("Exportar templ.", "ARMTEMPLATEEXPORTAR") }),
-        ("Vigas", new[] { ("Janela de viga", "ARMVIGAJANELA"), ("Análise de viga", "ARMVIGAANALISE"), ("Atualizar viga", "ARMVIGAATUALIZAR"), ("Copiar viga", "ARMVIGACOPIAR") }),
-        ("Pilares", new[] { ("Janela de pilar", "ARMPILARJANELA") }),
-        ("Geral", new[] { ("Importar .cad", "ARMIMPORTARCAD"), ("Importar peças", "ARMIMPORTARPECAS"), ("PDFs em lote", "ARMPDFLOTE"), ("Aceites", "ARMACEITES"), ("Quadro verif.", "ARMQUADROVERIF"), ("Paleta prop.", "ARMPALETA"), ("Prop. rápida", "ARMPALETARAPIDA"), ("Unidades", "ARMUNIDADES"), ("Layers", "ARMLAYERS"), ("Configuração", "ARMCONFIG"), ("Sobre", "ARMSOBRE") }),
-    };
+    // os grupos e botões vêm da lista única (CatalogoComandos), a mesma da ribbon
 
     private static PaletteSet _ps;
     private static Painel _painel;
@@ -66,7 +51,7 @@ internal static class PainelComandos
     }
 
     /// <summary>Executa o comando do botão; cancela antes o comando em andamento (senão o texto viraria resposta ao prompt).</summary>
-    private static void Executar(string cmd)
+    internal static void Executar(string cmd)
     {
         var doc = CadApp.DocumentManager.MdiActiveDocument;
         if (doc == null) { Log.Info($"Paleta de comandos: {cmd} sem documento ativo."); return; }
@@ -110,15 +95,18 @@ internal static class PainelComandos
             var texto = Color.FromArgb(230, 230, 230);
             if (escuro) BackColor = fundo;
 
-            foreach (var (grupo, botoes) in Grupos)
+            var dicas = new ToolTip();
+            foreach (var g in CatalogoComandos.Grupos)
             {
+                string grupo = string.IsNullOrEmpty(g.TituloPaleta) ? g.Titulo : g.TituloPaleta;
                 var titulo = new Label { Text = grupo, AutoSize = false, Height = AlturaTitulo, Font = new System.Drawing.Font(Font, FontStyle.Bold) };
                 if (escuro) titulo.ForeColor = texto;
                 Controls.Add(titulo);
                 var lista = new List<Button>();
-                foreach (var (rotulo, cmd) in botoes)
+                foreach (var bc in g.Botoes)
                 {
-                    var b = new BotaoPaleta { Text = rotulo, Height = AlturaBotao, Tag = cmd, UseVisualStyleBackColor = !escuro };
+                    var b = new BotaoPaleta { Text = bc.Rotulo, Height = AlturaBotao, Tag = bc.Cmd, UseVisualStyleBackColor = !escuro };
+                    dicas.SetToolTip(b, $"{bc.Dica} ({bc.Cmd})");
                     if (escuro)
                     {
                         b.FlatStyle = FlatStyle.Flat;

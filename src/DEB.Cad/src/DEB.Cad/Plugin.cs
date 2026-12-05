@@ -73,6 +73,11 @@ public sealed class Plugin : Rt.IExtensionApplication
                 try { Paleta.PainelComandos.Mostrar(); }
                 catch (Exception ex) { Log.Erro("Abrir paleta de comandos", ex); }
             }
+#if AUTOCAD
+            // aba PCEB na ribbon (D78): montada pelo plugin, sem CUIX
+            try { Paleta.RibbonPceb.Iniciar(); }
+            catch (Exception ex) { Log.Erro("Ribbon", ex); }
+#endif
         }
         catch (Exception ex)
         {
