@@ -616,10 +616,26 @@ r.Memoria[20].Linhas[7] = Perda por fluência com σc,p0g só da protensão e do
 r.Memoria[20].Linhas[8] = Carga variável aplicada no vão inteiro (sem alternância por trecho); sequência de construção na ligação semirrígida: o ato da protensão, o peso próprio da peça e da laje e a concretagem da capa atuam na peça isostática (a ligação ainda não existe); a ligação recebe as cargas CP e SC e, da protensão, só o hiperestático da variação de P·e pelas perdas progressivas (ΔP·e = P∞·e − P0·e), pelo αR (o EI da barra é o da análise). A redistribuição por fluência das parcelas anteriores à ligação não entra.
 r.Memoria[20].Linhas.Count = 9
 r.Memoria[20].Titulo = P11. Adotado no cálculo (para conferência do engenheiro)
-r.Memoria.Count = 21
+r.Memoria[21].Linhas[0] = ϕ da continuidade = 12,5 mm; na capa, má aderência (9.3.1) com fck da capa = 25 MPa → lb = 67 cm. Comprimento medido da ponta da peça, dentro da viga.
+r.Memoria[21].Linhas[1] = Ponta esquerda: As,nec = 1,03 cm² → 2 ϕ12,5 = 2,45 cm²; o Md− acaba a 34 cm da ponta; + aℓ = 76,4 cm; + ℓb,nec = 67·1,03/2,45 = 28 cm (mín. 0,3·lb, 10ϕ e 10 cm) → ≥ 140 cm dentro da viga.
+r.Memoria[21].Linhas[2] = Ponta esquerda: My,lim = 0,9·As·fyk·d = 0,9·2,45·50·76,4 = 84,3 kN·m ≥ MSd,rig = 37,4 kN·m.
+r.Memoria[21].Linhas[3] = Ponta direita: As,nec = 1,03 cm² → 2 ϕ12,5 = 2,45 cm²; o Md− acaba a 34 cm da ponta; + aℓ = 76,4 cm; + ℓb,nec = 67·1,03/2,45 = 28 cm (mín. 0,3·lb, 10ϕ e 10 cm) → ≥ 140 cm dentro da viga.
+r.Memoria[21].Linhas[4] = Ponta direita: My,lim = 0,9·As·fyk·d = 0,9·2,45·50·76,4 = 84,3 kN·m ≥ MSd,rig = 37,4 kN·m.
+r.Memoria[21].Linhas.Count = 5
+r.Memoria[21].Titulo = 5f. Negativa da ligação na capa — barras, comprimento e My,lim (NBR 6118, 9.4.2.4 e 18.3.2.3.1; NBR 9062, 5.1.2.9 b)
+r.Memoria.Count = 22
 r.ModelosAnalise = Rotulado + Semirrígido (αR = 0,1)
 r.Negativas.Count = 0
 r.NegativasNaCapa.Count = 0
+r.NegativasNaCapaBarras[0].Item1 = esquerda
+r.NegativasNaCapaBarras[0].Item2 = 2
+r.NegativasNaCapaBarras[0].Item3 = 12.5
+r.NegativasNaCapaBarras[0].Item4 = 140
+r.NegativasNaCapaBarras[1].Item1 = direita
+r.NegativasNaCapaBarras[1].Item2 = 2
+r.NegativasNaCapaBarras[1].Item3 = 12.5
+r.NegativasNaCapaBarras[1].Item4 = 140
+r.NegativasNaCapaBarras.Count = 2
 r.Pele.Item1 = 3
 r.Pele.Item2 = 10
 r.Proposta[Aba] = Sem aba
@@ -65698,7 +65714,55 @@ r.Verificacoes[50].Selo = OK
 r.Verificacoes[50].Situacao = Ok
 r.Verificacoes[50].Solicitacao = As = 1,57 cm²; Ap = 5,92 cm² (cordoalhas aderentes abaixo do centro de gravidade); Ac = 2100 cm²
 r.Verificacoes[50].Valor = 7,49 cm² (x = 500 cm, rotulado)
-r.Verificacoes.Count = 51
+r.Verificacoes[51].Codigo = K53
+r.Verificacoes[51].Descricao = Negativa da ponta esquerda na capa: barras e comprimento dentro da viga
+r.Verificacoes[51].Dica = Detalhe na capa 2 ϕ12,5 com pelo menos 140 cm a partir da ponta da viga (má aderência). A ancoragem do outro lado da ligação e o traspasse sobre o apoio dependem do detalhe da ligação: confira.
+r.Verificacoes[51].Grupo = Cálculo — Negativa
+r.Verificacoes[51].Limite = ≥ 1,03 cm²; Md− + aℓ + ℓb,nec
+r.Verificacoes[51].Mensagem = Conferir (K53): Negativa da ponta esquerda na capa: barras e comprimento dentro da viga: 2 ϕ12,5 = 2,45 cm², ≥ 140 cm (limite ≥ 1,03 cm²; Md− + aℓ + ℓb,nec) (NBR 6118, 9.4.2.4 e 18.3.2.3.1). Detalhe na capa 2 ϕ12,5 com pelo menos 140 cm a partir da ponta da viga (má aderência). A ancoragem do outro lado da ligação e o traspasse sobre o apoio dependem do detalhe da ligação: confira.
+r.Verificacoes[51].Referencia = NBR 6118, 9.4.2.4 e 18.3.2.3.1
+r.Verificacoes[51].Ressalva = 
+r.Verificacoes[51].Selo = CONFERIR
+r.Verificacoes[51].Situacao = Conferir
+r.Verificacoes[51].Solicitacao = As,nec = 1,03 cm² (ponta esquerda); Md− até 34 cm da ponta
+r.Verificacoes[51].Valor = 2 ϕ12,5 = 2,45 cm², ≥ 140 cm
+r.Verificacoes[52].Codigo = K54
+r.Verificacoes[52].Descricao = Momento da ligação semirrígida, ponta esquerda: MSd,rig ≤ My,lim
+r.Verificacoes[52].Dica = 
+r.Verificacoes[52].Grupo = Cálculo — Negativa
+r.Verificacoes[52].Limite = ≤ 84,3 kN·m
+r.Verificacoes[52].Mensagem = OK (K54): Momento da ligação semirrígida, ponta esquerda: MSd,rig ≤ My,lim: MSd,rig = 37,4 kN·m (limite ≤ 84,3 kN·m) (NBR 9062, 5.1.2.9 b).
+r.Verificacoes[52].Referencia = NBR 9062, 5.1.2.9 b
+r.Verificacoes[52].Ressalva = 
+r.Verificacoes[52].Selo = OK
+r.Verificacoes[52].Situacao = Ok
+r.Verificacoes[52].Solicitacao = Md− = 37,4 kN·m (envoltória, ponta esquerda)
+r.Verificacoes[52].Valor = MSd,rig = 37,4 kN·m
+r.Verificacoes[53].Codigo = K53
+r.Verificacoes[53].Descricao = Negativa da ponta direita na capa: barras e comprimento dentro da viga
+r.Verificacoes[53].Dica = Detalhe na capa 2 ϕ12,5 com pelo menos 140 cm a partir da ponta da viga (má aderência). A ancoragem do outro lado da ligação e o traspasse sobre o apoio dependem do detalhe da ligação: confira.
+r.Verificacoes[53].Grupo = Cálculo — Negativa
+r.Verificacoes[53].Limite = ≥ 1,03 cm²; Md− + aℓ + ℓb,nec
+r.Verificacoes[53].Mensagem = Conferir (K53): Negativa da ponta direita na capa: barras e comprimento dentro da viga: 2 ϕ12,5 = 2,45 cm², ≥ 140 cm (limite ≥ 1,03 cm²; Md− + aℓ + ℓb,nec) (NBR 6118, 9.4.2.4 e 18.3.2.3.1). Detalhe na capa 2 ϕ12,5 com pelo menos 140 cm a partir da ponta da viga (má aderência). A ancoragem do outro lado da ligação e o traspasse sobre o apoio dependem do detalhe da ligação: confira.
+r.Verificacoes[53].Referencia = NBR 6118, 9.4.2.4 e 18.3.2.3.1
+r.Verificacoes[53].Ressalva = 
+r.Verificacoes[53].Selo = CONFERIR
+r.Verificacoes[53].Situacao = Conferir
+r.Verificacoes[53].Solicitacao = As,nec = 1,03 cm² (ponta direita); Md− até 34 cm da ponta
+r.Verificacoes[53].Valor = 2 ϕ12,5 = 2,45 cm², ≥ 140 cm
+r.Verificacoes[54].Codigo = K54
+r.Verificacoes[54].Descricao = Momento da ligação semirrígida, ponta direita: MSd,rig ≤ My,lim
+r.Verificacoes[54].Dica = 
+r.Verificacoes[54].Grupo = Cálculo — Negativa
+r.Verificacoes[54].Limite = ≤ 84,3 kN·m
+r.Verificacoes[54].Mensagem = OK (K54): Momento da ligação semirrígida, ponta direita: MSd,rig ≤ My,lim: MSd,rig = 37,4 kN·m (limite ≤ 84,3 kN·m) (NBR 9062, 5.1.2.9 b).
+r.Verificacoes[54].Referencia = NBR 9062, 5.1.2.9 b
+r.Verificacoes[54].Ressalva = 
+r.Verificacoes[54].Selo = OK
+r.Verificacoes[54].Situacao = Ok
+r.Verificacoes[54].Solicitacao = Md− = 37,4 kN·m (envoltória, ponta direita)
+r.Verificacoes[54].Valor = MSd,rig = 37,4 kN·m
+r.Verificacoes.Count = 55
 r.Wk = 0
 r.XLn = 0
 r.XMdMax = 500

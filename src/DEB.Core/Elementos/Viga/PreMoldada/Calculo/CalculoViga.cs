@@ -63,6 +63,7 @@ public static class CalculoViga
         Solicitacoes(c.R, c.Cargas, c.Coef);
         PassoProtensao.Juntar(c);
         PassoRigidezLigacao.Executar(c);        // 5e. αR pela armadura da capa (D76; NBR 9062, 5.1.2.10) — depois da KP24 da protendida
+        PassoNegativaCapa.Executar(c);          // 5f. negativa na capa: barras, comprimento e My,lim (D79)
         c.R.Proposta = Aplicar(v, c.R, c.Padrao);   // proposta nos valores do template
         c.R.Contexto = c;                           // D74: o campo de tensões refaz as contas por seção com as mesmas funções
         return c.R;

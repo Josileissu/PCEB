@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using DEB.Core.Documentacao;
@@ -62,12 +62,12 @@ internal static class PassoRigidezLigacao
             r.Verificacoes.Add(k);
             r.AlfaRLigacao.Add((lado, conta.AlfaR));
         }
-        m5e.Linhas.Add("A As do Rsec é a proposta na capa (K22/KP24); o limite MSd,rig ≤ My,lim = 0,9·As·fyk·d (5.1.2.9 b) não é conferido.");
+        m5e.Linhas.Add("A As do Rsec é a proposta na capa (K22/KP24); o limite MSd,rig ≤ My,lim = 0,9·As·fyk·d (5.1.2.9 b) é conferido na K54.");
         if (m5e.Linhas.Count > 2) r.Memoria.Add(m5e);
     }
 
     /// <summary>As da negativa proposta na capa e o d, por ponta: armada pela K22 (passo 5b); protendida pela KP24 (pior seção de cada lado).</summary>
-    private static IEnumerable<(string Lado, double As, double D)> Negativas(ContextoCalculoViga c)
+    internal static IEnumerable<(string Lado, double As, double D)> Negativas(ContextoCalculoViga c)
     {
         if (!c.Protendida)
         {

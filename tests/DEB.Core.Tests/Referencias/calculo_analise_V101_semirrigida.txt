@@ -694,6 +694,7 @@ r.Negativas[1].Item6 = 3.03783846
 r.Negativas[1].Item7 = 2
 r.Negativas.Count = 2
 r.NegativasNaCapa.Count = 0
+r.NegativasNaCapaBarras.Count = 0
 r.Pele.Item1 = 12
 r.Pele.Item2 = 8
 r.Proposta[Aba] = Esquerda (L)
