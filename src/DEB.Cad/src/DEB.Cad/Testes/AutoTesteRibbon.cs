@@ -1,4 +1,4 @@
-#if AUTOCAD
+#if AUTOCAD || GSTARCAD
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -22,6 +22,9 @@ namespace DEB.Cad.Testes;
 /// ícone próprio; a aba montada tem todos os botões e as listas; um clique (o manipulador do botão ARMPALETA) executa o comando — duas
 /// vezes, para a paleta voltar como estava. Salva a captura da janela (ribbon_pceb.png) e a folha dos ícones (ribbon_icones.png)
 /// ao lado do DWG de saída. Uso: tools\autoteste_autocad.ps1 -Comando ARMTESTERIBBON.
+/// No GstarCAD (aba por arquivo de menu, <see cref="RibbonCuix"/>): o mesmo catálogo; o menu gerado tem todos os botões, listas, painéis
+/// e ícones; o grupo de menus PCEB fica carregado. Sem ARM_AUTOTESTE_SAIDA a instância fica aberta (para abrir a aba e clicar por
+/// mensagem). Atenção: a carga anota o menu parcial no gcad.cuix do perfil — guarde o arquivo antes do teste e devolva depois.
 /// </summary>
 public sealed class AutoTesteRibbon
 {
@@ -69,6 +72,7 @@ public sealed class AutoTesteRibbon
         Checar(repetidos.Count == 0, "nenhum comando repetido" + (repetidos.Count > 0 ? ": " + string.Join(", ", repetidos) : ""));
         Checar(CatalogoComandos.Grupos.All(g => g.Botoes.Count(b => b.Grande) == 1), "um botão grande por painel");
 
+#if AUTOCAD
         // 2. a aba
         RibbonPceb.Garantir();
         var aba = RibbonPceb.Aba;
@@ -105,8 +109,63 @@ public sealed class AutoTesteRibbon
                 CadApp.DocumentManager.MdiActiveDocument?.SendStringToExecute("ARMTESTEFIM\n", true, false, true);
             });
         });
+#else
+        // 2. o menu gerado e a carga
+        RibbonCuix.Garantir();
+        Checar(File.Exists(RibbonCuix.Caminho), "menu da ribbon gerado: " + RibbonCuix.Caminho);
+        if (File.Exists(RibbonCuix.Caminho))
+        {
+            var (cmds, listas, paineis, semImagem) = LerMenu(RibbonCuix.Caminho);
+            int listasEsperadas = CatalogoComandos.Grupos.Sum(g => g.Botoes.Where(b => b.Lista.Length > 0).Select(b => b.Lista).Distinct().Count());
+            Checar(cmds.OrderBy(x => x).SequenceEqual(todos.Select(b => b.Cmd).OrderBy(x => x)),
+                $"menu com os {todos.Count} botões do catálogo ({cmds.Count} no arquivo)");
+            Checar(listas == listasEsperadas, $"{listas} listas (▾), esperadas {listasEsperadas}");
+            Checar(paineis == CatalogoComandos.Grupos.Count, $"{paineis} painéis, esperados {CatalogoComandos.Grupos.Count}");
+            Checar(semImagem.Count == 0, "ícones de todos os botões dentro do arquivo" + (semImagem.Count > 0 ? ": faltam " + string.Join(", ", semImagem) : ""));
+        }
+        Checar(RibbonCuix.Carregado, "grupo de menus PCEB carregado no GstarCAD");
+        SalvarIcones(Path.Combine(PastaSaida(), "ribbon_icones.png"));
+        Checar(File.Exists(Path.Combine(PastaSaida(), "ribbon_icones.png")), "folha dos ícones salva (ribbon_icones.png)");
+        string png = Path.Combine(PastaSaida(), "ribbon_pceb.png");
+        try { CapturarJanela(CadApp.MainWindow.Handle, png); } catch (Exception ex) { Log.Erro("captura da ribbon", ex); }
+        Checar(File.Exists(png) && new FileInfo(png).Length > 20000, "captura da janela (ribbon_pceb.png)");
+        Gravar("fim");
+        Log.Info($"autoteste: ARMTESTERIBBON fim ({_ok} ok, {_falhas} falha(s))");
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ARM_AUTOTESTE_SAIDA")))
+            doc.SendStringToExecute("ARMTESTEFIM\n", true, false, true);
+#endif
     }, suspender: false);
 
+#if GSTARCAD
+    /// <summary>O que o menu gerado tem: os comandos dos botões da ribbon, as listas, os painéis e as imagens citadas que faltam no arquivo.</summary>
+    private static (List<string> Comandos, int Listas, int Paineis, List<string> SemImagem) LerMenu(string arq)
+    {
+        using var zip = new System.IO.Compression.ZipArchive(File.OpenRead(arq), System.IO.Compression.ZipArchiveMode.Read);
+        System.Xml.Linq.XDocument Parte(string nome)
+        {
+            using var s = zip.GetEntry(nome).Open();
+            return System.Xml.Linq.XDocument.Load(s);
+        }
+        var macros = Parte("MenuGroup.cui").Descendants("MenuMacro").ToDictionary(m => (string)m.Attribute("UID"), m => m);
+        var ribbon = Parte("RibbonRoot.cui");
+        var nomes = new HashSet<string>(zip.Entries.Select(e => e.FullName), StringComparer.OrdinalIgnoreCase);
+        var cmds = new List<string>(); var semImagem = new List<string>();
+        foreach (var b in ribbon.Descendants("RibbonCommandButton"))
+        {
+            if (!macros.TryGetValue((string)b.Attribute("MenuMacroID") ?? "", out var m)) { cmds.Add("?" + (string)b.Attribute("UID")); continue; }
+            string cmd = ((string)m.Descendants("Command").FirstOrDefault() ?? "").Replace("^C", "");
+            cmds.Add(cmd);
+            foreach (var img in m.Descendants().Where(x => x.Name.LocalName == "SmallImage" || x.Name.LocalName == "LargeImage"))
+                if (!nomes.Contains((string)img.Attribute("Name") ?? "")) semImagem.Add(cmd);
+        }
+        var listas = ribbon.Descendants("RibbonSplitButton").ToList();
+        foreach (var l in listas)
+            if (!nomes.Contains((string)l.Attribute("SmallImage") ?? "") || !nomes.Contains((string)l.Attribute("LargeImage") ?? "")) semImagem.Add((string)l.Attribute("Text"));
+        return (cmds, listas.Count, ribbon.Descendants("RibbonPanelSource").Count(), semImagem);
+    }
+#endif
+
+#if AUTOCAD
     private static void Clicar(string cmd)
     {
         var bt = Botao(cmd);
@@ -142,6 +201,7 @@ public sealed class AutoTesteRibbon
         };
         t.Start();
     }
+#endif
 
     /// <summary>Folha com os ícones (32 e 16 px, ampliados 2×) e o comando de cada um, para conferir o desenho.</summary>
     private static void SalvarIcones(string arq)
