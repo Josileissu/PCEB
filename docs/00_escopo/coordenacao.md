@@ -8,7 +8,7 @@ Situação: a fazer · em andamento · pausado · aguardando usuário · pronto 
 
 | # | Tarefa | Situação | Branch | Atualizado em |
 |---|---|---|---|---|
-| D78 | Ribbon do PCEB no CAD: AutoCAD na `main`; GstarCAD na `main` (menu CUIX gerado pelo plugin, testado no 2021; release v0.1.63); `ARMRIBBON` retira/recoloca a aba e o desinstalador apaga o menu (branch, aguardando o usuário aprovar); falta ZWCAD (não instalado aqui) | aguardando aprovação (remoção); a fazer (ZWCAD) | `feat/cad-ribbon-remover` | 07/12 |
+| D78 | Ribbon do PCEB no CAD: AutoCAD na `main`; GstarCAD na `main` (menu CUIX gerado pelo plugin, testado no 2021; release v0.1.63); `ARMRIBBON` retira/recoloca a aba e o desinstalador apaga o menu (na `main`, v0.1.64); falta ZWCAD (não instalado aqui) | a fazer (ZWCAD) | — | 07/12 |
 | JAN | Janelas na `main` que o engenheiro ainda não viu: vigas pré-moldadas no Revit (D40, [P1-11](tarefas/P1-11.md)), prévias no padrão PCEB (D41), escadas (D42, [P1-13](tarefas/P1-13.md)), análise e consolos (D44–D46, [P1-14](tarefas/P1-14.md)), contenções (D47), aço e ligações (D48/D49) | aguardando usuário (ver as janelas); próximos já levantados: lado do pilar na chapa de topo, ligações do projeto no modelo, aço no CAD; estabilidade global e wk do muro, desenho da armadura, cortinas | — | 05/12 |
 | O-2 | Organização do núcleo (D26–D32) — [tarefa](tarefas/O-2.md): etapas feitas e na `main`; falta a regra do cobrimento interno nas seções não retangulares (D31, provisória) e a fonte das DLLs de referência dos CADs | aguardando usuário | — | 05/12 |
 
