@@ -170,6 +170,24 @@ public sealed partial class TemplateVigaPreMoldada
         "Estribos: o parâmetro pede o estribo da peça aberto (U), mas a nervura do 2º estágio é estreita (tem estribo próprio) — o estribo da " +
         "peça fica FECHADO no topo da peça (desenho, relação e cálculo). Para fechar com retorno sobre o outro lado, escolha o tipo \"" + EstDuplo + "\" (D72).";
     private const string G7 = "07. Armadura longitudinal", G8 = "08. Estribos";
+    /// <summary>Negativa da ligação na capa, executada na obra (D79): tracejada na elevação, fora da relação do aço.</summary>
+    public const string ParNegCapa = "NegCapa";
+
+    /// <summary>A negativa da capa por ponta (D79), lida do parâmetro <see cref="ParNegCapa"/>; só com o 2º estágio.</summary>
+    public static List<(bool Esq, int N, double Phi, double Comp, double Avanco)> LerNegativaCapa(ValoresTemplate v)
+    {
+        var r = new List<(bool, int, double, double, double)>();
+        if (Capa(v) <= 0) return r;
+        foreach (var l in v.Tabela(ParNegCapa))
+        {
+            string lado = ValoresTemplate.Celula(l, 0).Trim().ToUpperInvariant();
+            int n = (int)Math.Round(ValoresTemplate.NumeroCelula(l, 1, 0));
+            double phi = ValoresTemplate.NumeroCelula(l, 2), comp = ValoresTemplate.NumeroCelula(l, 3, 0), av = Math.Max(0, ValoresTemplate.NumeroCelula(l, 4, 0));
+            if ((lado != "E" && lado != "D") || n < 1 || phi <= 0 || comp <= 0) continue;
+            r.Add((lado == "E", n, phi, comp, av));
+        }
+        return r;
+    }
     private static readonly string[] BitolasLongViga = { "8", "10", "12.5", "16", "20", "22", "25", "32" };
 
     private static IEnumerable<ParametroTemplate> ParametrosArmadura() => new[]
@@ -199,6 +217,25 @@ public sealed partial class TemplateVigaPreMoldada
                 new ColunaTabela { Nome = "Fim", Rotulo = "Fim (cm)", Tipo = TipoParametro.Numero, Padrao = "", Largura = 70 },
                 // D63, item 4: no fim da lista, para os valores antigos (sem a coluna) continuarem lidos com 1 barra por feixe
                 new ColunaTabela { Nome = "Feixe", Rotulo = "Barras por feixe", Tipo = TipoParametro.Opcao, Opcoes = { "1", "2", "3" }, Padrao = "1", Largura = 80 },
+            },
+        },
+        new ParametroTemplate
+        {
+            Grupo = G7, Nome = ParNegCapa, Rotulo = "Negativa na capa (obra)", Tipo = TipoParametro.Tabela, NomeItem = "ponta", Padrao = "",
+            Descricao = "Só com o 2º estágio (D79): a armadura de continuidade da ligação, na capa, executada na obra — desenhada tracejada " +
+                        "acima da peça, fora da relação do aço. Por ponta (E ou D): quantidade, bitola, comprimento dentro da viga a partir da " +
+                        "ponta e o avanço além da ponta (traspasse sobre o apoio; 0 = contínua ou luva). O cálculo da janela preenche.",
+            Colunas =
+            {
+                new ColunaTabela { Nome = "Lado", Rotulo = "Ponta", Tipo = TipoParametro.Opcao, Opcoes = { "E", "D" }, Padrao = "E", Largura = 60 },
+                new ColunaTabela { Nome = "Qtd", Rotulo = "Quantidade", Tipo = TipoParametro.Numero, Padrao = "2", Largura = 75 },
+                new ColunaTabela
+                {
+                    Nome = "Bitola", Rotulo = "Bitola (mm)", Tipo = TipoParametro.Opcao, Opcoes = BitolasLongViga.ToList(), Padrao = "12.5", Largura = 80,
+                    Ajustar = (l, s) => KitDesenho.NormalizarBitola(s),
+                },
+                new ColunaTabela { Nome = "Comp", Rotulo = "Dentro da viga (cm)", Tipo = TipoParametro.Numero, Padrao = "200", Largura = 110 },
+                new ColunaTabela { Nome = "Avanco", Rotulo = "Além da ponta (cm)", Tipo = TipoParametro.Numero, Padrao = "0", Largura = 110 },
             },
         },
         P(G7, "InfSoldada", "Inferior com barra transversal soldada nas pontas", "Sim", tipo: TipoParametro.SimNao,
@@ -550,6 +587,18 @@ public sealed partial class TemplateVigaPreMoldada
             foreach (double z in PontosNaSecao(l, b, h, cobF, cobT, cobLat, phiEstL, longs).Select(p => Math.Round(p.Y, 3)).Distinct())
                 c.Linha(l.Ini, yB + z, l.Fim, yB + z, "ARM-BARRA-DETALHE");
         if (capa > 0) c.R.Contornos.Add(new ContornoTemplate { Vertices = { (0.0, yT), (0.0, yT + capa), (L, yT + capa), (L, yT) }, Layer = "ARM-FURO-OCULTO" });
+        // negativa da ligação na capa (D79): tracejada na altura dela na capa, da ponta (ou além dela, no traspasse) até o comprimento
+        // calculado; chamada acima, sem número de posição (é da obra: fora da relação do aço)
+        var negCapa = LerNegativaCapa(v);
+        foreach (var (esq, n, phi, comp, av) in negCapa)
+        {
+            double yN = yT + capa - (cobT + v.Numero("EstBitola") / 10 + phi / 20);
+            double c0 = Math.Min(comp, L);
+            double x0 = esq ? -av : L - c0, x1 = esq ? c0 : L + av;
+            c.Tracejada(x0, yN, x1, yN, 2.0 * hv, 0.8 * hv, "ARM-BARRA-DETALHE");
+            string txt = $"{n} ø{Num(phi, "0.#")} C={Num(av + c0, "0")}" + (av > 0 ? $" ({Num(c0, "0")} + {Num(av, "0")})" : "");
+            c.Texto(txt + " — " + string.Join(" / ", c.Linhas("CAPA (OBRA)", "TOPPING (SITE)")), esq ? 1.0 * hv : L - 1.0 * hv, yT + capa + 0.8 * hv, 0.7 * hv, esq ? 0 : 2);   // do lado de dentro da ponta (não cruza a tracejada dela)
+        }
         AbaEmElevacao(c, aba, L, yB, cotar: false);
         AberturasEmElevacaoArmaduras(c, v, cfg, abs, h, L, yB);
         // marcas das seções também aqui
@@ -657,6 +706,14 @@ public sealed partial class TemplateVigaPreMoldada
             c.Texto(string.Join(" / ", c.Linhas("**VIGA COM SEGUNDO ESTÁGIO DE CONCRETAGEM**", "**BEAM WITH SECOND CONCRETING STAGE**")), L / 2, y + 1 * hv, 0.9 * hv, 1);
             c.Texto(string.Join(" / ", c.Linhas("ARMADURA SUPERIOR NO DETALHE DO CAPEAMENTO DA LAJE", "TOP REINFORCEMENT IN THE SLAB TOPPING DETAIL")), L / 2, y - 1.2 * hv, 0.75 * hv, 1);
             y -= 5 * hv;
+            if (negCapa.Count > 0)
+            {
+                // uma linha por idioma: as duas juntas passam da largura da vista
+                var ln = c.Linhas("CONTINUIDADE NA CAPA (TRACEJADA): DA OBRA, FORA DA RELAÇÃO DO AÇO",
+                    "TOPPING CONTINUITY (DASHED): ON SITE, NOT IN THE STEEL SCHEDULE");
+                for (int i = 0; i < ln.Length; i++) c.Texto(ln[i], L / 2, y + (2.2 - 1.6 * i) * hv, 0.75 * hv, 1);
+                y -= (0.4 + 1.6 * ln.Length) * hv;
+            }
         }
         return y;
     }

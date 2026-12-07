@@ -243,6 +243,7 @@ public static class ContratoJanelaViga
         en.Definir("rotulado", e.Rotulado); en.Definir("semirrigido", e.Semirrigido);
         en.Definir("alfaRE", e.AlfaRE); en.Definir("alfaRD", e.AlfaRD); en.Definir("rigidezSecante", e.FatorRigidezSecante);
         en.Definir("ligTipologia", e.LigacaoTipologia ?? ""); en.Definir("ligLa", e.LigacaoLa); en.Definir("ligPhi", e.LigacaoPhi);
+        en.Definir("ligContinuidade", ContinuidadeNegativa.Normalizar(e.LigacaoContinuidade));
         en.Definir("torcao", e.Torcao); en.Definir("fckCapa", e.FckCapa);
         en.Definir("obliqua", e.FlexaoObliqua); en.Definir("lateralG", e.LateralG); en.Definir("lateralQ", e.LateralQ);
         en.Definir("torcaoSecao", e.TorcaoSecao); en.Definir("estagios", e.Estagios);
@@ -321,6 +322,7 @@ public static class ContratoJanelaViga
             if (e.LigacaoTipologia != "" && RigidezLigacaoNegativa.Achar(e.LigacaoTipologia) == null)
                 throw new FormatException($"{c}.ligTipologia: \"{e.LigacaoTipologia}\" não é tipologia da NBR 9062, Tabela 1 (1 a 5, 6B, 6L).");
             e.LigacaoLa = LeitorJson.Num(en, "ligLa", 0, c); e.LigacaoPhi = LeitorJson.Num(en, "ligPhi", 12.5, c);
+            e.LigacaoContinuidade = ContinuidadeNegativa.Normalizar(LeitorJson.Txt(en, "ligContinuidade", ContinuidadeNegativa.Continua, c));
             e.Torcao = LeitorJson.Bool(en, "torcao", true, c); e.FckCapa = LeitorJson.Num(en, "fckCapa", 25, c);
             e.FlexaoObliqua = LeitorJson.Bool(en, "obliqua", false, c); e.LateralG = LeitorJson.Num(en, "lateralG", 0, c); e.LateralQ = LeitorJson.Num(en, "lateralQ", 0, c);
             e.TorcaoSecao = LeitorJson.Bool(en, "torcaoSecao", false, c);

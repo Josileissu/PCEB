@@ -18,7 +18,7 @@ public static class TabelasAnaliseViga
 
     public const string PApoioE = "Apoio esquerdo (da ponta)", PApoioD = "Apoio direito (da ponta)", PRotulado = "Modelo rotulado",
         PSemi = "Modelo semirrígido", PAlfaE = "αR esquerdo", PAlfaD = "αR direito", PFator = "Rigidez secante (× Eci·Ic)",
-        PLigTip = "Tipologia da ligação (NBR 9062, Tab. 1)", PLigLa = "La da ligação", PLigPhi = "ϕ da continuidade",
+        PLigTip = "Tipologia da ligação (NBR 9062, Tab. 1)", PLigLa = "La da ligação", PLigPhi = "ϕ da continuidade", PLigCont = "Negativa na ligação (contínua, traspasse, luva)",
         PTorcao = "Torção (laje na aba)", PFckCapa = "fck da capa (2º estágio)";
 
     /// <summary>Linhas da tabela de parâmetros (PARÂMETRO, VALOR, UN.).</summary>
@@ -39,6 +39,7 @@ public static class TabelasAnaliseViga
             new[] { PLigTip, e.LigacaoTipologia ?? "", "" },
             new[] { PLigLa, N(e.LigacaoLa), "cm" },
             new[] { PLigPhi, N(e.LigacaoPhi), "mm" },
+            new[] { PLigCont, ContinuidadeNegativa.Rotulo(e.LigacaoContinuidade), "" },
             new[] { PTorcao, S(e.Torcao), "" },
             new[] { PFckCapa, N(e.FckCapa), "MPa" },
         };
@@ -122,6 +123,12 @@ public static class TabelasAnaliseViga
                 }
                 else if (k == PLigLa) e.LigacaoLa = Num(v, k);
                 else if (k == PLigPhi) e.LigacaoPhi = Num(v, k);
+                else if (k == PLigCont)
+                {
+                    e.LigacaoContinuidade = ContinuidadeNegativa.Normalizar(v);
+                    if (!string.IsNullOrWhiteSpace(v) && ContinuidadeNegativa.Ler(v) == null)
+                        erros.Add($"{k}: \"{v}\" não é contínua, traspasse nem luva — contínua.");
+                }
                 else if (k == PTorcao) e.Torcao = Sim();
                 else if (k == PFckCapa) e.FckCapa = Num(v, k) > 0 ? Num(v, k) : 25;
             }
