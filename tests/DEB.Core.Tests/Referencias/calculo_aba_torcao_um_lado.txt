@@ -1206,6 +1206,7 @@ r.Memoria.Count = 10
 r.ModelosAnalise = (null)
 r.Negativas.Count = 0
 r.NegativasNaCapa.Count = 0
+r.NegativasNaCapaBarras.Count = 0
 r.Pele.Item1 = 2
 r.Pele.Item2 = 10
 r.Proposta[Aba] = Direita (L)

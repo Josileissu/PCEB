@@ -59,7 +59,7 @@ public class RigidezLigacaoTests
         var an = r.Contexto.Analise;
         foreach (var (lado, asNec, d) in r.NegativasNaCapa)
         {
-            var conta = RigidezLigacaoNegativa.Calcular(RigidezLigacaoNegativa.Achar("1"), asNec, d, 16, 15, an.EIsec, an.Vao);
+            var conta = RigidezLigacaoNegativa.Calcular(RigidezLigacaoNegativa.Achar("1"), System.Math.Max(2, (int)System.Math.Ceiling(asNec / (System.Math.PI * 2.56 / 4) - 1e-9)) * System.Math.PI * 2.56 / 4, d, 16, 15, an.EIsec, an.Vao);
             Assert.Equal(conta.AlfaR, r.AlfaRLigacao.Single(q => q.Lado == lado).AlfaR, 9);
             var k = k52.Single(x => x.Descricao.Contains(lado));
             var semi = an.Modelos.First(m => m.AlfaRE > 0 || m.AlfaRD > 0);
@@ -93,4 +93,37 @@ public class RigidezLigacaoTests
         var depois = RespostaJanelaViga.Verificacoes(CalculoJanelaViga.Rodar(p.Viga, Cfg));
         Assert.Equal(SituacaoVerificacao.Ok, depois.First(x => x.Codigo == "K52" && x.Descricao == alvo.Descricao).Situacao);
     }
+
+    [Fact]
+    public void ArmadaComCapa_K53BarrasEComprimento_K54MyLim()
+    {
+        // D79: sem tipologia também sai (só precisa da capa e do semirrígido); ϕ = a da ligação (16 mm)
+        var r = CalculoJanelaViga.Rodar(Ex8(""), Cfg).Calculo;
+        var c = r.Contexto;
+        Assert.Equal(2, r.NegativasNaCapaBarras.Count);
+        var regra = new DEB.Core.Normas.RegrasTraspasse { Fck = c.Cargas.FckCapa, Aderencia = DEB.Core.Normas.SituacaoAderencia.Ma };
+        double lb = regra.Lb(16, c.AcoLongitudinal), a16 = System.Math.PI * 16 * 16 / 400;
+        foreach (var (lado, asNec, d) in r.NegativasNaCapa)
+        {
+            var b = r.NegativasNaCapaBarras.Single(q => q.Lado == lado);
+            int n = System.Math.Max(2, (int)System.Math.Ceiling(asNec / a16 - 1e-9));
+            Assert.Equal(n, b.N);
+            Assert.Equal(16, b.Phi, 9);
+            var pts = r.DiagramaNegativo.Where(p => lado == "esquerda" ? p.X <= c.L / 2 : p.X > c.L / 2).ToList();
+            double ext = lado == "esquerda" ? DEB.Core.Elementos.Viga.PreMoldada.Calculo.Passos.PassoNegativaCapa.FimDoNegativo(c, true)
+                : c.L - DEB.Core.Elementos.Viga.PreMoldada.Calculo.Passos.PassoNegativaCapa.FimDoNegativo(c, false);
+            Assert.True(ext >= (lado == "esquerda" ? pts.Max(p => p.X) : c.L - pts.Min(p => p.X)) - 1e-9);
+            double lbNec = System.Math.Max(lb * asNec / (n * a16), System.Math.Max(0.3 * lb, System.Math.Max(16, 10)));
+            Assert.Equal(System.Math.Ceiling((ext + r.Al + lbNec) / 5 - 1e-9) * 5, b.Comprimento, 6);
+            var k53 = r.Verificacoes.Single(x => x.Codigo == "K53" && x.Descricao.Contains(lado));
+            Assert.Equal(SituacaoVerificacao.Conferir, k53.Situacao);
+            double myLim = 0.9 * n * a16 * 50 * d / 100, md = System.Math.Abs(pts.Min(p => p.Md));
+            var k54 = r.Verificacoes.Single(x => x.Codigo == "K54" && x.Descricao.Contains(lado));
+            Assert.Equal(md <= myLim ? SituacaoVerificacao.Ok : SituacaoVerificacao.NaoAtende, k54.Situacao);
+            Assert.Contains(N(myLim), k54.Limite);
+        }
+        Assert.Contains(r.Memoria, m => m.Titulo.StartsWith("5f."));
+    }
+
+    private static string N(double x) => DEB.Core.Fmt.Virgula(x, "0.0");
 }

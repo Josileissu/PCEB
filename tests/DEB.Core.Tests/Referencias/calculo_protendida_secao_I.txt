@@ -598,6 +598,7 @@ r.Memoria.Count = 21
 r.ModelosAnalise = Rotulado + Semirrígido (αR = 0,1)
 r.Negativas.Count = 0
 r.NegativasNaCapa.Count = 0
+r.NegativasNaCapaBarras.Count = 0
 r.Pele.Item1 = 6
 r.Pele.Item2 = 8
 r.Proposta[Aba] = Sem aba
