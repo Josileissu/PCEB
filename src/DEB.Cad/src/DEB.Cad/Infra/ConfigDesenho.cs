@@ -130,6 +130,7 @@ internal static class ConfigDesenho
         para.EspacamentoCorrente = de.EspacamentoCorrente;
         para.MostrarPaleta = de.MostrarPaleta;
         para.MostrarComandos = de.MostrarComandos;
+        para.MostrarRibbon = de.MostrarRibbon;
         para.EscalaFaixa = de.EscalaFaixa;
     }
 

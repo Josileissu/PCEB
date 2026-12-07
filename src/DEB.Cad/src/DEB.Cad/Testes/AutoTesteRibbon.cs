@@ -124,6 +124,11 @@ public sealed class AutoTesteRibbon
             Checar(semImagem.Count == 0, "ícones de todos os botões dentro do arquivo" + (semImagem.Count > 0 ? ": faltam " + string.Join(", ", semImagem) : ""));
         }
         Checar(RibbonCuix.Carregado, "grupo de menus PCEB carregado no GstarCAD");
+        // retirar (o que o ARMRIBBON faz) e recolocar
+        RibbonCuix.Remover();
+        Checar(!RibbonCuix.Carregado && !File.Exists(RibbonCuix.Caminho), "aba retirada: grupo descarregado e arquivo apagado");
+        RibbonCuix.Garantir();
+        Checar(RibbonCuix.Carregado && File.Exists(RibbonCuix.Caminho), "aba recolocada");
         SalvarIcones(Path.Combine(PastaSaida(), "ribbon_icones.png"));
         Checar(File.Exists(Path.Combine(PastaSaida(), "ribbon_icones.png")), "folha dos ícones salva (ribbon_icones.png)");
         string png = Path.Combine(PastaSaida(), "ribbon_pceb.png");

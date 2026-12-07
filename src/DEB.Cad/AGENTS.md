@@ -133,7 +133,10 @@ XData `ARMADURA_BR`), e não entidade C++ (GRX). O DWG tem de abrir legível sem
   DropDownFollow/NoFollow, SplitFollow/SplitFollowStaticText/SplitNoFollow; sem imagem sai um ícone padrão). `ARMTESTERIBBON` confere o
   arquivo e a carga; sem `ARM_AUTOTESTE_SAIDA` a instância fica aberta: a ribbon é MFC (`Afx:RibbonBar`), aceita clique POSTADO
   (WM_MOUSEMOVE + LBUTTONDOWN/UP na janela-filha); a lista aberta é outra janela de topo e só responde a TECLAS postadas (seta/Enter)
-  na `Afx:ToolBar` filha dela. Desinstalar ainda não tira a aba (falta um comando de remoção). 2022–2027 e ZWCAD: não testados.
+  na `Afx:ToolBar` filha dela. 2022–2027 e ZWCAD: não testados.
+  Retirar: `ARMRIBBON` alterna (config `MostrarRibbon`): `Unload` do grupo (o GstarCAD tira sozinho a referência do `gcad.cuix`) e
+  apaga o arquivo. Ao desinstalar, o Setup apaga a pasta `ribbon`: a referência fica no `gcad.cuix`, mas o GstarCAD ignora, sem
+  aviso, o menu parcial que não acha (conferido). Comando novo entra no `alias.pgc` do usuário no teste: reponha o arquivo.
 - Sem ribbon .NET no GstarCAD 2021: a paleta separada "DEB - Comandos" (`Paleta/PainelComandos.cs`,
   comando ARMCOMANDOS, config `MostrarComandos`) faz esse papel; a paleta "Armadura" só tem Propriedades.
 - Classe NOVA com `[CommandMethod]` → acrescentar `[assembly: Rt.CommandClass(typeof(...))]`: com a lista, o CAD

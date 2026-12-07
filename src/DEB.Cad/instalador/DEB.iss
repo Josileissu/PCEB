@@ -122,6 +122,8 @@ Type: filesandordirs; Name: "{userappdata}\Autodesk\ApplicationPlugins\ArmaduraB
 [UninstallDelete]
 ; cópias de execução feitas pelo carregador do GstarCAD
 Type: filesandordirs; Name: "{localappdata}\ArmaduraBR\run"
+; menu da aba PCEB na ribbon do GstarCAD: sem o arquivo, o GstarCAD ignora a referência e a aba não aparece mais
+Type: filesandordirs; Name: "{userappdata}\PCEB\DEB.Cad\ribbon"
 ; o bundle inteiro (o Autoloader do AutoCAD deixa de carregar na próxima abertura)
 Type: filesandordirs; Name: "{#Bundle}"
 

@@ -94,6 +94,8 @@ public sealed class ConfiguracaoArmadura
     [DataMember(Order = 41)] public bool MostrarPaleta { get; set; } = true;
     /// <summary>Abrir a paleta de comandos (botões) ao carregar o plugin (lembra o último ARMCOMANDOS).</summary>
     [DataMember(Order = 57)] public bool MostrarComandos { get; set; } = true;
+    /// <summary>Carregar a aba PCEB na ribbon do GstarCAD ao carregar o plugin (lembra o último ARMRIBBON).</summary>
+    [DataMember(Order = 79)] public bool MostrarRibbon { get; set; } = true;
 
     // Faixas e armadura em corte (seções 2.3, 2.4 e 5.5)
     [DataMember(Order = 42)] public string LayerFaixa { get; set; } = "ARM-FAIXA";
