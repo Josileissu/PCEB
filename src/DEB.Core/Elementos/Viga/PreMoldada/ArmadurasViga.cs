@@ -711,7 +711,7 @@ public sealed partial class TemplateVigaPreMoldada
                 // uma linha por idioma: as duas juntas passam da largura da vista
                 var ln = c.Linhas("CONTINUIDADE NA CAPA (TRACEJADA): DA OBRA, FORA DA RELAÇÃO DO AÇO",
                     "TOPPING CONTINUITY (DASHED): ON SITE, NOT IN THE STEEL SCHEDULE");
-                for (int i = 0; i < ln.Length; i++) c.Texto(ln[i], L / 2, y + (2.6 - 1.6 * i) * hv, 0.75 * hv, 1);
+                for (int i = 0; i < ln.Length; i++) c.Texto(ln[i], L / 2, y + (2.2 - 1.6 * i) * hv, 0.75 * hv, 1);
                 y -= (0.4 + 1.6 * ln.Length) * hv;
             }
         }
