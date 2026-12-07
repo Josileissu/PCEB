@@ -54,6 +54,23 @@ internal static class RibbonCuix
         catch (Exception ex) { Log.Erro("Ribbon", (ex as TargetInvocationException)?.InnerException ?? ex); }
     }
 
+    /// <summary>
+    /// Retira a aba (ARMRIBBON): descarrega o grupo de menus — o GstarCAD tira a referência dele do menu principal do perfil — e apaga
+    /// o arquivo gerado. Sem o plugin (desinstalado) basta o arquivo não existir: o GstarCAD ignora o menu parcial que não acha.
+    /// </summary>
+    public static void Remover()
+    {
+        try
+        {
+            object grupo = Achar(Grupos());
+            if (grupo != null) Chamar(grupo, "Unload");
+            foreach (var arq in new[] { Caminho, CaminhoBuild })
+                if (File.Exists(arq)) File.Delete(arq);
+            Log.Info("Ribbon: aba PCEB retirada.");
+        }
+        catch (Exception ex) { Log.Erro("Ribbon: retirar", (ex as TargetInvocationException)?.InnerException ?? ex); }
+    }
+
     /// <summary>O grupo de menus PCEB está carregado no GstarCAD?</summary>
     public static bool Carregado
     {

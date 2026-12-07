@@ -459,6 +459,20 @@ public sealed class Comandos
         Plugin.SalvarConfig();
     });
 
+#if GSTARCAD
+    [Rt.CommandMethod("ARMRIBBON")]
+    public void ArmRibbon() => Executar("ARMRIBBON", (doc, ed, db, cfg) =>
+    {
+        bool ligar = !Paleta.RibbonCuix.Carregado;
+        if (ligar) Paleta.RibbonCuix.Garantir(); else Paleta.RibbonCuix.Remover();
+        Plugin.Config.MostrarRibbon = ligar;
+        Plugin.SalvarConfig();
+        ed.WriteMessage(Paleta.RibbonCuix.Carregado
+            ? "\nAba PCEB carregada na ribbon. ARMRIBBON de novo retira.\n"
+            : "\nAba PCEB retirada da ribbon; não volta nas próximas aberturas. ARMRIBBON de novo recoloca.\n");
+    });
+#endif
+
     [Rt.CommandMethod("ARMPALETA")]
     public void ArmPaleta() => Executar("ARMPALETA", (doc, ed, db, cfg) =>
     {

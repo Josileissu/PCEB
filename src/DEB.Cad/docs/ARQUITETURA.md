@@ -76,6 +76,7 @@ pela unidade do desenho (`INSUNITS`; se indefinida, a configuração — padrão
 | `ARMTEXTOPADRAO` | Descrição e cotas das armaduras selecionadas voltam à posição padrão (desfaz as cotas movidas) |
 | `ARMOFFSET` | Poligonal (aberta ou fechada) → armadura paralela, afastada (ex.: cobrimento) do lado clicado; fechada pode virar estribo |
 | `ARMCOMANDOS` | Liga/desliga a paleta "DEB - Comandos" (botões; o GstarCAD 2021 não tem ribbon em .NET) |
+| `ARMRIBBON` | Só no GstarCAD: retira ou recoloca a aba PCEB da ribbon (menu parcial gerado pelo plugin); a escolha vale nas aberturas seguintes |
 | `ARMIMPORTARCAD` | Importa um .cad do QiArmaduras (AltoQi Builder): barras, estribos, faixas, indicações, rebatidas, detalhamentos (blocos), relações do aço e o desenho de forma (`docs/FORMATO_QICAD.md`) |
 | `ARMTEMPLATE` | Templates de elementos (bases, blocos, pilares, vigas, lajes) — ambiente pronto, templates a implementar (`docs/TEMPLATES.md`) |
 | `ARMPALETA` | Liga/desliga a paleta "Armadura" (PropertyGrid ligado à seleção; vários objetos = valores diferentes em branco; segmentos só com 1 barra). Abre sozinha ao carregar, se estava aberta |
