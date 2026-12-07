@@ -1065,6 +1065,7 @@ r.Proposta[LigCapaSaida] = 70
 r.Proposta[LongAco] = CA-50
 r.Proposta[Longitudinais] = Inferior|2|10|1|0|0||;Superior|2|10|1|0|0||;Pele|3|10|1|0|0||
 r.Proposta[ModuloE] = 0
+r.Proposta[NegCapa] = 
 r.Proposta[Neoprene] = 15
 r.Proposta[NervEstBitola] = 
 r.Proposta[NervEstEsp] = 

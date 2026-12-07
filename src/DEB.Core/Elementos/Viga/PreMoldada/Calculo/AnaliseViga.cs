@@ -61,6 +61,11 @@ public sealed class EntradaAnaliseViga
     /// <summary>ϕ da Tabela 1 (mm): diâmetro equivalente da negativa, média ponderada das barras dentro e fora do pilar.</summary>
     public double LigacaoPhi { get; set; } = 12.5;
     /// <summary>
+    /// Como a negativa da capa passa pela ligação (D79-b, 07/12/2026): "continua" (barra contínua sobre o apoio, padrão), "traspasse"
+    /// (emenda por traspasse sobre o apoio: a barra avança ℓ0t além da ponta, NBR 6118 9.5.2.2) ou "luva" (emenda por luva na ligação).
+    /// </summary>
+    public string LigacaoContinuidade { get; set; } = ContinuidadeNegativa.Continua;
+    /// <summary>
     /// Torção de equilíbrio pela laje apoiada na aba (NBR 6118, 17.5.1): ligada, a carga da laje vai para a aba (fora do eixo da
     /// alma) no dimensionamento; desligada, entra no eixo. Não muda a flexão da análise.
     /// </summary>
@@ -189,6 +194,7 @@ public sealed class ResultadoAnaliseViga
     public string LigacaoTipologia { get; set; } = "";
     public double LigacaoLa { get; set; }
     public double LigacaoPhi { get; set; }
+    public string LigacaoContinuidade { get; set; } = ContinuidadeNegativa.Continua;
     /// <summary>ELS: inércia bruta do vão (cm⁴), momento de fissuração (kN·m), armaduras do template (cm²) e αf.</summary>
     public double Ic { get; set; }
     public double Mr { get; set; }
@@ -382,7 +388,8 @@ public static class AnaliseViga
         var matSec = new MaterialBarra { E = fator * eci, G = fator * eci / 2.4, Peso = matEls.Peso, Descricao = $"(EI)sec = {fator:0.##}·Eci·Ic" };
 
         var r = new ResultadoAnaliseViga { L = L, Eci = eci, Ecs = matEls.E, FatorRigidezSecante = fator,
-            LigacaoTipologia = ent.LigacaoTipologia ?? "", LigacaoLa = ent.LigacaoLa, LigacaoPhi = ent.LigacaoPhi };
+            LigacaoTipologia = ent.LigacaoTipologia ?? "", LigacaoLa = ent.LigacaoLa, LigacaoPhi = ent.LigacaoPhi,
+            LigacaoContinuidade = ContinuidadeNegativa.Normalizar(ent.LigacaoContinuidade) };
         // seção poligonal guardada no detalhamento (D57): a do template, quando a entrada não trouxe o contorno
         if (ent.ContornoVao == null && TemplateVigaPreMoldada.SecaoPoligonalEm(v) is { } spT)
         {

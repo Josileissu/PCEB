@@ -1,5 +1,6 @@
 using System.Linq;
 using DEB.Core.Configuracao;
+using DEB.Core.Elementos.Viga.PreMoldada;
 using DEB.Core.Elementos.Viga.PreMoldada.Calculo;
 using DEB.Core.Elementos.Viga.PreMoldada.Janela;
 using DEB.Core.Normas.Verificacao;
@@ -126,4 +127,44 @@ public class RigidezLigacaoTests
     }
 
     private static string N(double x) => DEB.Core.Fmt.Virgula(x, "0.0");
+
+    [Fact]
+    public void Traspasse_AvancaL0tAlemDaPonta_EADesenhoTracejado()
+    {
+        // D79-b: com traspasse, a barra avança ℓ0t = α0t·ℓb,nec (100 % emendadas → α0t = 2) ≥ máx(0,3·α0t·lb; 15ϕ; 20 cm)
+        var d = Ex8("");
+        d.Entrada.LigacaoContinuidade = ContinuidadeNegativa.Traspasse;
+        var r = CalculoJanelaViga.Rodar(d, Cfg).Calculo;
+        var c = r.Contexto;
+        var regra = new DEB.Core.Normas.RegrasTraspasse { Fck = c.Cargas.FckCapa, Aderencia = DEB.Core.Normas.SituacaoAderencia.Ma };
+        double lb = regra.Lb(16, c.AcoLongitudinal), a16 = System.Math.PI * 16 * 16 / 400, a0t = DEB.Core.Normas.RegrasTraspasse.Alfa0t(100);
+        Assert.Equal(2.0, a0t, 9);
+        foreach (var (lado, asNec, _) in r.NegativasNaCapa)
+        {
+            var b = r.NegativasNaCapaBarras.Single(q => q.Lado == lado);
+            double lbNec = System.Math.Max(lb * asNec / (b.N * a16), System.Math.Max(0.3 * lb, 16));
+            double l0t = System.Math.Max(a0t * lbNec, System.Math.Max(0.3 * a0t * lb, System.Math.Max(24, 20)));
+            Assert.Equal(System.Math.Ceiling(l0t / 5 - 1e-9) * 5, b.Avanco, 6);
+            Assert.Contains("9.5.2.2", r.Verificacoes.Single(x => x.Codigo == "K53" && x.Descricao.Contains(lado)).Referencia);
+        }
+        // contínua e luva: sem avanço
+        foreach (var cont in new[] { ContinuidadeNegativa.Continua, ContinuidadeNegativa.Luva })
+        {
+            d.Entrada.LigacaoContinuidade = cont;
+            Assert.All(CalculoJanelaViga.Rodar(d, Cfg).Calculo.NegativasNaCapaBarras, q => Assert.Equal(0, q.Avanco, 9));
+        }
+        // a proposta leva a negativa da capa para o template: tracejada acima da peça, com a nota, e fora da relação do aço
+        var neg = TemplateVigaPreMoldada.LerNegativaCapa(r.Proposta);
+        Assert.Equal(2, neg.Count);
+        var des = new TemplateVigaPreMoldada().Gerar(r.Proposta, new DEB.Core.Configuracao.ConfiguracaoArmadura());
+        Assert.Contains(des.Textos, t => t.Texto.Contains("CAPA (OBRA)") && t.Texto.Contains("C="));
+        Assert.Contains(des.Textos, t => t.Texto.Contains("CONTINUIDADE NA CAPA (TRACEJADA)"));
+        Assert.DoesNotContain(des.Barras, x => System.Math.Abs(x.Bitola - 16) < 1e-9 && x.Vertices.Any(p => p.X < 0));
+        // o campo vai e volta pelo JSON da janela e pela tabela da análise
+        d.Entrada.LigacaoContinuidade = ContinuidadeNegativa.Traspasse;
+        Assert.Equal(ContinuidadeNegativa.Traspasse, ContratoJanelaViga.DeJson(ContratoJanelaViga.ParaJson(d)).Entrada.LigacaoContinuidade);
+        Assert.Equal(ContinuidadeNegativa.Luva, ContinuidadeNegativa.Normalizar("Emenda por luva"));
+        Assert.Equal(ContinuidadeNegativa.Continua, ContinuidadeNegativa.Normalizar("contínua"));
+        Assert.Equal(ContinuidadeNegativa.Continua, ContinuidadeNegativa.Normalizar(""));
+    }
 }

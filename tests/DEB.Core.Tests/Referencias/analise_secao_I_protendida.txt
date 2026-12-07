@@ -161,9 +161,10 @@ TABELA 1890,-328 esc 50 «PARÂMETROS DA ANÁLISE» larguras 22 7 4 alinh
   | Tipologia da ligação (NBR 9062, Tab. 1) |  | 
   | La da ligação | 0 | cm
   | ϕ da continuidade | 12,5 | mm
+  | Negativa na ligação (contínua, traspasse, luva) | contínua | 
   | Torção (laje na aba) | Sim | 
   | fck da capa (2º estágio) | 25 | MPa
-TABELA 1890,-648 esc 50 «MODELOS (ENVOLTÓRIA)» larguras 22 6 6 11 11 11 alinh 
+TABELA 1890,-668 esc 50 «MODELOS (ENVOLTÓRIA)» larguras 22 6 6 11 11 11 alinh 
   | MODELO | αR,E | αR,D | Rsec (tf·m/rad) | Md,máx (tf·m) | Md,mín (tf·m)
   | Rotulado | 0 | 0 | 0 | 173,092 | 0
   | Semirrígido (αR = 0,1) | 0,1 | 0,1 | 2248 | 156,607 | -16,485

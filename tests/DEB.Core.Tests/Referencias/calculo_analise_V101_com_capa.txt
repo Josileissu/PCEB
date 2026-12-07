@@ -694,7 +694,7 @@ r.Memoria[12].Titulo = 11. Ligação viga–capa: cisalhamento na interface (NBR
 r.Memoria[13].Linhas[0] = L/bf = 602/19 = 31,7 ≤ 50 e L·h/bf² = 602·150/19² = 250 ≤ 500 (peça sozinha, bf = largura do topo): atende.
 r.Memoria[13].Linhas.Count = 1
 r.Memoria[13].Titulo = 13. Estabilidade lateral (NBR 9062, 6.1.6)
-r.Memoria[14].Linhas[0] = ϕ da continuidade = 12,5 mm; na capa, má aderência (9.3.1) com fck da capa = 25 MPa → lb = 67 cm. Comprimento medido da ponta da peça, dentro da viga.
+r.Memoria[14].Linhas[0] = ϕ da continuidade = 12,5 mm; na capa, má aderência (9.3.1) com fck da capa = 25 MPa → lb = 67 cm. Comprimento medido da ponta da peça, dentro da viga. Na ligação: contínua — a barra passa sobre o apoio até a viga vizinha.
 r.Memoria[14].Linhas[1] = Ponta esquerda: As,nec = 2,53 cm² → 3 ϕ12,5 = 3,68 cm²; o Md− acaba a 26 cm da ponta; + aℓ = 154,3 cm; + ℓb,nec = 67·2,53/3,68 = 46 cm (mín. 0,3·lb, 10ϕ e 10 cm) → ≥ 230 cm dentro da viga.
 r.Memoria[14].Linhas[2] = Ponta esquerda: My,lim = 0,9·As·fyk·d = 0,9·3,68·50·81,4 = 134,8 kN·m ≥ MSd,rig = 87,8 kN·m.
 r.Memoria[14].Linhas[3] = Ponta direita: As,nec = 2,53 cm² → 3 ϕ12,5 = 3,68 cm²; o Md− acaba a 26 cm da ponta; + aℓ = 154,3 cm; + ℓb,nec = 67·2,53/3,68 = 46 cm (mín. 0,3·lb, 10ϕ e 10 cm) → ≥ 230 cm dentro da viga.
@@ -715,10 +715,12 @@ r.NegativasNaCapaBarras[0].Item1 = esquerda
 r.NegativasNaCapaBarras[0].Item2 = 3
 r.NegativasNaCapaBarras[0].Item3 = 12.5
 r.NegativasNaCapaBarras[0].Item4 = 230
+r.NegativasNaCapaBarras[0].Item5 = 0
 r.NegativasNaCapaBarras[1].Item1 = direita
 r.NegativasNaCapaBarras[1].Item2 = 3
 r.NegativasNaCapaBarras[1].Item3 = 12.5
 r.NegativasNaCapaBarras[1].Item4 = 230
+r.NegativasNaCapaBarras[1].Item5 = 0
 r.NegativasNaCapaBarras.Count = 2
 r.Pele.Item1 = 12
 r.Pele.Item2 = 8
@@ -820,6 +822,7 @@ r.Proposta[LigCapaSaida] = 70
 r.Proposta[LongAco] = CA-50
 r.Proposta[Longitudinais] = Inferior|2|16|1|0|0||;Inferior|2|16|2|0|0||;Superior|2|10|1|0|0||;Pele|12|8|1|0|0||
 r.Proposta[ModuloE] = 0
+r.Proposta[NegCapa] = E|3|12.5|230|0;D|3|12.5|230|0
 r.Proposta[Neoprene] = 15
 r.Proposta[NervEstBitola] = 
 r.Proposta[NervEstEsp] = 
@@ -1431,10 +1434,10 @@ r.Verificacoes[45].Solicitacao =
 r.Verificacoes[45].Valor = 31,7 e 250
 r.Verificacoes[46].Codigo = K53
 r.Verificacoes[46].Descricao = Negativa da ponta esquerda na capa: barras e comprimento dentro da viga
-r.Verificacoes[46].Dica = Detalhe na capa 3 ϕ12,5 com pelo menos 230 cm a partir da ponta da viga (má aderência). A ancoragem do outro lado da ligação e o traspasse sobre o apoio dependem do detalhe da ligação: confira.
+r.Verificacoes[46].Dica = Detalhe na capa 3 ϕ12,5 com pelo menos 230 cm a partir da ponta da viga (má aderência), contínua sobre o apoio até a viga vizinha: confira o comprimento do outro lado.
 r.Verificacoes[46].Grupo = Cálculo — Negativa
 r.Verificacoes[46].Limite = ≥ 2,53 cm²; Md− + aℓ + ℓb,nec
-r.Verificacoes[46].Mensagem = Conferir (K53): Negativa da ponta esquerda na capa: barras e comprimento dentro da viga: 3 ϕ12,5 = 3,68 cm², ≥ 230 cm (limite ≥ 2,53 cm²; Md− + aℓ + ℓb,nec) (NBR 6118, 9.4.2.4 e 18.3.2.3.1). Detalhe na capa 3 ϕ12,5 com pelo menos 230 cm a partir da ponta da viga (má aderência). A ancoragem do outro lado da ligação e o traspasse sobre o apoio dependem do detalhe da ligação: confira.
+r.Verificacoes[46].Mensagem = Conferir (K53): Negativa da ponta esquerda na capa: barras e comprimento dentro da viga: 3 ϕ12,5 = 3,68 cm², ≥ 230 cm (limite ≥ 2,53 cm²; Md− + aℓ + ℓb,nec) (NBR 6118, 9.4.2.4 e 18.3.2.3.1). Detalhe na capa 3 ϕ12,5 com pelo menos 230 cm a partir da ponta da viga (má aderência), contínua sobre o apoio até a viga vizinha: confira o comprimento do outro lado.
 r.Verificacoes[46].Referencia = NBR 6118, 9.4.2.4 e 18.3.2.3.1
 r.Verificacoes[46].Ressalva = 
 r.Verificacoes[46].Selo = CONFERIR
@@ -1455,10 +1458,10 @@ r.Verificacoes[47].Solicitacao = Md− = 87,8 kN·m (envoltória, ponta esquerda
 r.Verificacoes[47].Valor = MSd,rig = 87,8 kN·m
 r.Verificacoes[48].Codigo = K53
 r.Verificacoes[48].Descricao = Negativa da ponta direita na capa: barras e comprimento dentro da viga
-r.Verificacoes[48].Dica = Detalhe na capa 3 ϕ12,5 com pelo menos 230 cm a partir da ponta da viga (má aderência). A ancoragem do outro lado da ligação e o traspasse sobre o apoio dependem do detalhe da ligação: confira.
+r.Verificacoes[48].Dica = Detalhe na capa 3 ϕ12,5 com pelo menos 230 cm a partir da ponta da viga (má aderência), contínua sobre o apoio até a viga vizinha: confira o comprimento do outro lado.
 r.Verificacoes[48].Grupo = Cálculo — Negativa
 r.Verificacoes[48].Limite = ≥ 2,53 cm²; Md− + aℓ + ℓb,nec
-r.Verificacoes[48].Mensagem = Conferir (K53): Negativa da ponta direita na capa: barras e comprimento dentro da viga: 3 ϕ12,5 = 3,68 cm², ≥ 230 cm (limite ≥ 2,53 cm²; Md− + aℓ + ℓb,nec) (NBR 6118, 9.4.2.4 e 18.3.2.3.1). Detalhe na capa 3 ϕ12,5 com pelo menos 230 cm a partir da ponta da viga (má aderência). A ancoragem do outro lado da ligação e o traspasse sobre o apoio dependem do detalhe da ligação: confira.
+r.Verificacoes[48].Mensagem = Conferir (K53): Negativa da ponta direita na capa: barras e comprimento dentro da viga: 3 ϕ12,5 = 3,68 cm², ≥ 230 cm (limite ≥ 2,53 cm²; Md− + aℓ + ℓb,nec) (NBR 6118, 9.4.2.4 e 18.3.2.3.1). Detalhe na capa 3 ϕ12,5 com pelo menos 230 cm a partir da ponta da viga (má aderência), contínua sobre o apoio até a viga vizinha: confira o comprimento do outro lado.
 r.Verificacoes[48].Referencia = NBR 6118, 9.4.2.4 e 18.3.2.3.1
 r.Verificacoes[48].Ressalva = 
 r.Verificacoes[48].Selo = CONFERIR

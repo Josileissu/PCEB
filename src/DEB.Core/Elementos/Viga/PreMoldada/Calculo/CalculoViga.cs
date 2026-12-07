@@ -165,6 +165,10 @@ public static class CalculoViga
             linhas.Add(new[] { TemplateVigaPreMoldada.FNegativa, ng.N.ToString(), Fmt.N(ng.Bitola), ng.Camada.ToString(), "0", "0", Fmt.N(ng.Ini), Fmt.N(ng.Fim) });
         if (r.Pele.NPorFace > 0) linhas.Add(new[] { TemplateVigaPreMoldada.FPele, r.Pele.NPorFace.ToString(), Fmt.N(r.Pele.Bitola), "1", "0", "0", "", "" });
         p["Longitudinais"] = ValoresTemplate.JuntarTabela(linhas);
+        // D79: a negativa da capa (obra) por ponta, para o desenho tracejado na elevação
+        if (r.NegativasNaCapaBarras.Count > 0)
+            p[TemplateVigaPreMoldada.ParNegCapa] = ValoresTemplate.JuntarTabela(r.NegativasNaCapaBarras.Select(q =>
+                new[] { q.Lado == "esquerda" ? "E" : "D", q.N.ToString(), Fmt.N(q.Phi), Fmt.N(q.Comprimento), Fmt.N(q.Avanco) }).ToList());
         if (r.EstBitola > 0)
         {
             p["EstBitola"] = Fmt.N(r.EstBitola);
