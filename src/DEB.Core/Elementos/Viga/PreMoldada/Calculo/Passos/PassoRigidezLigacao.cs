@@ -35,8 +35,10 @@ internal static class PassoRigidezLigacao
             : $"{tip.Rotulo}: k = {N(tip.K)}; Led = {N(tip.NPhi, "0")}·ϕ{(tip.SomaLa ? " + La" : "")} com ϕ = {N(an.LigacaoPhi, "0.#")} mm" +
               (tip.SomaLa ? $" e La = {N(an.LigacaoLa, "0.#")} cm" : "") + $"; Es = {N(RigidezLigacaoNegativa.Es, "0")} kN/cm²; " +
               $"(EI)sec = {N(an.FatorRigidezSecante)}·Eci·Ic = {N(eiSec / 1e6, "0.000")}·10⁶ kN·cm²; Lef = {N(lef, "0")} cm.");
-        foreach (var (lado, asCapa, d) in Negativas(c))
+        foreach (var (lado, asNec, d) in Negativas(c))
         {
+            // a As das barras adotadas na capa (K53, D79: n ϕ com a ϕ da continuidade), não a As,nec
+            var (nBar, phiBar, asCapa) = PassoNegativaCapa.Adotada(c, asNec);
             double alfaAdot = lado == "esquerda" ? semi.AlfaRE : semi.AlfaRD;
             var conta = RigidezLigacaoNegativa.Calcular(tip, asCapa, d, an.LigacaoPhi, an.LigacaoLa, eiSec, lef);
             if (!(conta.AlfaR > 0))
@@ -45,7 +47,7 @@ internal static class PassoRigidezLigacao
                 continue;
             }
             if (tip.AlfaRFixo == null)
-                m5e.Linhas.Add($"Ponta {lado}: As = {N(asCapa)} cm² (proposta na capa), d = {N(d, "0.0")} cm, Led = {N(conta.Led, "0.0")} cm → " +
+                m5e.Linhas.Add($"Ponta {lado}: As = {nBar} ϕ{N(phiBar, "0.#")} = {N(asCapa)} cm² (adotada na capa, K53; As,nec = {N(asNec)} cm²), d = {N(d, "0.0")} cm, Led = {N(conta.Led, "0.0")} cm → " +
                                $"Rsec = {N(tip.K)}·{N(asCapa)}·{N(RigidezLigacaoNegativa.Es, "0")}·{N(d, "0.0")}²/{N(conta.Led, "0.0")} = " +
                                $"{N(conta.Rsec / 100, "0")} kN·m/rad; αR = [1 + 3·(EI)sec/(Rsec·Lef)]⁻¹ = {N(conta.AlfaR, "0.000")} " +
                                $"(adotado {N(alfaAdot, "0.###")}).");
@@ -58,11 +60,11 @@ internal static class PassoRigidezLigacao
                 (maisRigida
                     ? $"A ligação com essa armadura é mais rígida que a adotada: o negativo real é maior que o dimensionado. Adote αR = {N(conta.AlfaR, "0.00")} na análise."
                     : $"A ligação é menos rígida que a adotada: o positivo do vão sai maior que o calculado. Ligue o modelo rotulado na envoltória ou adote αR = {N(conta.AlfaR, "0.00")}.") + faixa);
-            k.Solicitacao = $"As = {N(asCapa)} cm², d = {N(d, "0.0")} cm (negativa proposta na capa, ponta {lado})";
+            k.Solicitacao = $"As = {nBar} ϕ{N(phiBar, "0.#")} = {N(asCapa)} cm², d = {N(d, "0.0")} cm (negativa adotada na capa, ponta {lado})";
             r.Verificacoes.Add(k);
             r.AlfaRLigacao.Add((lado, conta.AlfaR));
         }
-        m5e.Linhas.Add("A As do Rsec é a proposta na capa (K22/KP24); o limite MSd,rig ≤ My,lim = 0,9·As·fyk·d (5.1.2.9 b) é conferido na K54.");
+        m5e.Linhas.Add("A As do Rsec é a das barras adotadas na capa (K53: n ϕ para a As,nec da K22/KP24); o limite MSd,rig ≤ My,lim = 0,9·As·fyk·d (5.1.2.9 b) é conferido na K54.");
         if (m5e.Linhas.Count > 2) r.Memoria.Add(m5e);
     }
 

@@ -22,7 +22,7 @@ internal static class PassoNegativaCapa
         if (c.Capa <= 0 || r.DiagramaNegativo.Count == 0) return;
         var negs = PassoRigidezLigacao.Negativas(c).ToList();
         if (negs.Count == 0) return;
-        double phi = c.Analise?.LigacaoPhi > 0 ? c.Analise.LigacaoPhi : 12.5;
+        double phi = Phi(c);
         double fckCapa = c.Cargas.FckCapa > 0 ? c.Cargas.FckCapa : 25;
         double fyk = TabelasNbr.Fyk(c.AcoLongitudinal) / 10;   // kN/cm²
         var regra = new Normas.RegrasTraspasse { Fck = fckCapa, Aderencia = Normas.SituacaoAderencia.Ma };
@@ -34,8 +34,7 @@ internal static class PassoNegativaCapa
         {
             var pts = r.DiagramaNegativo.Where(p => lado == "esquerda" ? p.X <= c.L / 2 : p.X > c.L / 2).ToList();
             if (pts.Count == 0) continue;
-            int n = Alojamento.Barras(asNec, A(phi));
-            double asEf = n * A(phi);
+            var (n, _, asEf) = Adotada(c, asNec);
             double ext = lado == "esquerda" ? FimDoNegativo(c, true) : c.L - FimDoNegativo(c, false);
             double lbNec = AncoragemBarra.LbNecessario(lb, asNec, asEf, phi);
             double compr = Alojamento.ArredondarComprimento(ext + r.Al + lbNec);
@@ -61,6 +60,17 @@ internal static class PassoNegativaCapa
             r.Verificacoes.Add(k54);
         }
         if (m5f.Linhas.Count > 1) r.Memoria.Add(m5f);
+    }
+
+    /// <summary>ϕ da negativa na capa (mm): a da continuidade da ligação (ligPhi); sem ela, 12,5.</summary>
+    internal static double Phi(ContextoCalculoViga c) => c.Analise?.LigacaoPhi > 0 ? c.Analise.LigacaoPhi : 12.5;
+
+    /// <summary>As barras adotadas na capa para a As,nec: n = As,nec/A(ϕ) (mín. 2) e a As efetiva (cm²). Usadas na K53, K54 e no Rsec da K52.</summary>
+    internal static (int N, double Phi, double As) Adotada(ContextoCalculoViga c, double asNec)
+    {
+        double phi = Phi(c);
+        int n = Alojamento.Barras(asNec, A(phi));
+        return (n, phi, n * A(phi));
     }
 
     /// <summary>

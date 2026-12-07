@@ -59,7 +59,7 @@ public class RigidezLigacaoTests
         var an = r.Contexto.Analise;
         foreach (var (lado, asNec, d) in r.NegativasNaCapa)
         {
-            var conta = RigidezLigacaoNegativa.Calcular(RigidezLigacaoNegativa.Achar("1"), asNec, d, 16, 15, an.EIsec, an.Vao);
+            var conta = RigidezLigacaoNegativa.Calcular(RigidezLigacaoNegativa.Achar("1"), System.Math.Max(2, (int)System.Math.Ceiling(asNec / (System.Math.PI * 2.56 / 4) - 1e-9)) * System.Math.PI * 2.56 / 4, d, 16, 15, an.EIsec, an.Vao);
             Assert.Equal(conta.AlfaR, r.AlfaRLigacao.Single(q => q.Lado == lado).AlfaR, 9);
             var k = k52.Single(x => x.Descricao.Contains(lado));
             var semi = an.Modelos.First(m => m.AlfaRE > 0 || m.AlfaRD > 0);
