@@ -124,6 +124,16 @@ XData `ARMADURA_BR`), e não entidade C++ (GRX). O DWG tem de abrir legível sem
 - **Ribbon (D78)**: no AutoCAD, aba PCEB montada pelo plugin (`Paleta/RibbonPceb.cs`, só `#if AUTOCAD`; ícones em `Paleta/IconesPceb.cs`).
   Botões e painéis = `Paleta/CatalogoComandos.cs`, a MESMA lista do painel de comandos: comando novo para o usuário → acrescente lá
   (com ícone em `IconesPceb`); o `ARMTESTERIBBON` confere comando registrado, ícone e a aba montada (captura `ribbon_pceb.png`).
+- **Ribbon no GstarCAD (D78, 07/12/2026)**: não há API .NET de ribbon; `Paleta/RibbonCuix.cs` (`#if GSTARCAD`) gera um menu parcial
+  (`%AppData%\PCEB\DEB.Cad\ribbon\pceb.cuix`: zip de partes XML + os ícones em PNG, `IconesPceb.Png`) a partir do catálogo e o carrega
+  por COM (`MenuGroups.Load`, por reflexão) no `Plugin.Initialize`; o `.build` ao lado guarda a build que gerou (build nova → Unload,
+  refaz, Load). A carga GRAVA no `gcad.cuix` do perfil (`<PartialMenuFile>` + a aba no espaço de trabalho; cópia `.antes_pceb` na 1ª vez)
+  e em `Ribbons\RibbonIndex` do registro: no teste, guarde o `gcad.cuix` e `reg export` do perfil antes e reponha depois (e apague a
+  pasta `ribbon` e o `.antes_pceb`). Lista = `RibbonSplitButton Behavior="DropDownNoFollow"` com imagem (os valores aceitos são
+  DropDownFollow/NoFollow, SplitFollow/SplitFollowStaticText/SplitNoFollow; sem imagem sai um ícone padrão). `ARMTESTERIBBON` confere o
+  arquivo e a carga; sem `ARM_AUTOTESTE_SAIDA` a instância fica aberta: a ribbon é MFC (`Afx:RibbonBar`), aceita clique POSTADO
+  (WM_MOUSEMOVE + LBUTTONDOWN/UP na janela-filha); a lista aberta é outra janela de topo e só responde a TECLAS postadas (seta/Enter)
+  na `Afx:ToolBar` filha dela. Desinstalar ainda não tira a aba (falta um comando de remoção). 2022–2027 e ZWCAD: não testados.
 - Sem ribbon .NET no GstarCAD 2021: a paleta separada "DEB - Comandos" (`Paleta/PainelComandos.cs`,
   comando ARMCOMANDOS, config `MostrarComandos`) faz esse papel; a paleta "Armadura" só tem Propriedades.
 - Classe NOVA com `[CommandMethod]` → acrescentar `[assembly: Rt.CommandClass(typeof(...))]`: com a lista, o CAD

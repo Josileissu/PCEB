@@ -1,7 +1,8 @@
-#if AUTOCAD
+#if AUTOCAD || GSTARCAD
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Color = System.Windows.Media.Color;
 using Point = System.Windows.Point;
 
@@ -161,6 +162,20 @@ internal static class IconesPceb
         di.Freeze();
         Cache[(cmd, px)] = di;
         return di;
+    }
+
+    /// <summary>O ícone em PNG (fundo transparente), para o menu da ribbon do GstarCAD — lá a ribbon só aceita arquivo de imagem.</summary>
+    public static byte[] Png(string cmd, int px)
+    {
+        var dv = new DrawingVisual();
+        using (var dc = dv.RenderOpen()) dc.DrawImage(Icone(cmd, px), new Rect(0, 0, px, px));
+        var bmp = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(dv);
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(bmp));
+        using var ms = new System.IO.MemoryStream();
+        enc.Save(ms);
+        return ms.ToArray();
     }
 
     /// <summary>Texto em negrito, centrado no quadrado (ex.: "pdf").</summary>

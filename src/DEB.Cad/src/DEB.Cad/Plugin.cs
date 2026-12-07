@@ -77,6 +77,9 @@ public sealed class Plugin : Rt.IExtensionApplication
             // aba PCEB na ribbon (D78): montada pelo plugin, sem CUIX
             try { Paleta.RibbonPceb.Iniciar(); }
             catch (Exception ex) { Log.Erro("Ribbon", ex); }
+#elif GSTARCAD
+            // aba PCEB na ribbon (D78): o GstarCAD só aceita arquivo de menu — o plugin gera e carrega o dele
+            Paleta.RibbonCuix.Garantir();
 #endif
         }
         catch (Exception ex)
