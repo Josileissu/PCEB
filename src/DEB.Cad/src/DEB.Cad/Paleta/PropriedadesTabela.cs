@@ -12,7 +12,7 @@ namespace DEB.Cad.Paleta;
 [TypeConverter(typeof(OrdemDeclaradaConverter))]
 internal sealed class PropriedadesTabela
 {
-    private const string G = "Relação do aço";
+    private const string G = "1. Relação do aço";
 
     internal ObjectId Id { get; }
     internal OpcoesTabelaRA O { get; }
@@ -26,7 +26,7 @@ internal sealed class PropriedadesTabela
         Id = id; O = o; _numeracao = numeracao;
     }
 
-    [Category(G), DisplayName("Numeração (do desenho)"), TypeConverter(typeof(TipoNumeracaoConverter)),
+    [Category(G), DisplayName("Tipo de numeração"), TypeConverter(typeof(TipoNumeracaoConverter)),
      Description("Global: barras iguais têm o mesmo N no desenho todo. Individual: recomeça em N1 em cada " +
                  "detalhamento (bloco). Sequencial: por detalhamento, sem repetir números. Vale para todas as tabelas do desenho.")]
     public Core.Numeracao.TipoNumeracao Numeracao

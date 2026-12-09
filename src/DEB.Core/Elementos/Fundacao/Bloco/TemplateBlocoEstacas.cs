@@ -68,6 +68,7 @@ public sealed class TemplateBlocoEstacas : ITemplateArmadura
     private static IReadOnlyList<ParametroTemplate> CriarParametros(bool uma) => new[]
     {
         P(G1, "Nome", "Nome do bloco", uma ? "B1" : "B28", tipo: TipoParametro.Texto, descricao: "O título fica \"BLOCO <nome>\"."),
+        P(G1, "Escala", "Escala (1:n)", "20", min: 1),
         P(G1, "Pilares", "Pilares (lista)", uma ? "P1" : "P106, P118, P119, P120, P121 e P122", tipo: TipoParametro.Texto,
           descricao: "Separados por vírgula, barra ou \"e\". A quantidade de blocos sai da lista."),
         P(G1, "Quantidade", "Quantidade de blocos", "0", tipo: TipoParametro.Inteiro, min: 0, descricao: "0 = o número de pilares da lista."),
@@ -155,7 +156,6 @@ public sealed class TemplateBlocoEstacas : ITemplateArmadura
         P(G11, "ArrEstBitola", "Estribos do pilar no bloco: bitola", "6.3", "mm", min: 0, max: 16),
         P(G11, "ArrEstQtd", "Estribos do pilar no bloco: quantidade", "3", tipo: TipoParametro.Inteiro, min: 0),
 
-        P(G12, "Escala", "Escala (1:n)", "20", min: 1),
         P(G12, "Idioma", "Idioma", "PT", tipo: TipoParametro.Opcao, opcoes: new[] { "PT", "EN", "PT/EN" }),
         P(G12, "Forma", "Desenhar a forma", "Sim", tipo: TipoParametro.SimNao),
         P(G12, "Detalhes", "Detalhes padrão (chaves, ganchos, emendas, estacas)", "Sim", tipo: TipoParametro.SimNao),

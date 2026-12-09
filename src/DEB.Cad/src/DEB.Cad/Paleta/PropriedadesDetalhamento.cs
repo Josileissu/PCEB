@@ -10,7 +10,7 @@ namespace DEB.Cad.Paleta;
 [TypeConverter(typeof(OrdemDeclaradaConverter))]
 internal sealed class PropriedadesDetalhamento
 {
-    private const string G = "Detalhamento";
+    private const string G = "1. Detalhamento";
 
     internal ObjectId BlocoId { get; }
     internal DadosDetalhamento D { get; }

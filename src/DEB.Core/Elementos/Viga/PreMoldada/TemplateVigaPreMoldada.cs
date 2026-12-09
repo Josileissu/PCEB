@@ -74,10 +74,10 @@ public sealed partial class TemplateVigaPreMoldada : ITemplateArmadura
             return new[]
             {
                 P(G1, "Nome", "Nome da viga", "V143", tipo: TipoParametro.Texto),
-                P(G1, "Quantidade", "Quantidade de peças", "1", tipo: TipoParametro.Inteiro, min: 1),
-                P(G1, "Idioma", "Idioma dos textos", "PT/EN", tipo: TipoParametro.Opcao, opcoes: new[] { "PT", "EN", "PT/EN" }),
                 P(G1, "EscalaVistas", "Escala das vistas (1:n)", "50", min: 1),
                 P(G1, "EscalaCortes", "Escala das seções (1:n)", "25", min: 1),
+                P(G1, "Quantidade", "Quantidade de peças", "1", tipo: TipoParametro.Inteiro, min: 1),
+                P(G1, "Idioma", "Idioma dos textos", "PT/EN", tipo: TipoParametro.Opcao, opcoes: new[] { "PT", "EN", "PT/EN" }),
 
                 P(G2, "B", "Seção: largura b", "20", "cm", min: 10),
                 P(G2, "H", "Seção: altura h", "75", "cm", min: 10),
