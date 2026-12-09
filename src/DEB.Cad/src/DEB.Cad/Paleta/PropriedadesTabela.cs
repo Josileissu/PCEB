@@ -35,6 +35,20 @@ internal sealed class PropriedadesTabela
         set { _numeracao = value; NovaNumeracao = value; }
     }
 
+    // Escala em 2º lugar em todos os elementos da paleta (barra, estribo, tela, faixa, tabela).
+    [Category(G), DisplayName("Escala"), TypeConverter(typeof(EscalaConverter)),
+     Description("Escala de desenho da tabela (1:n): altura do texto.")]
+    public double Escala
+    {
+        get => O.Escala > 0 ? O.Escala : 10;
+        set
+        {
+            if (value <= 0) throw new ArgumentException("A escala deve ser positiva (ex.: 1:10).");
+            O.Escala = value;
+            Pendentes.Add(o => o.Escala = value);
+        }
+    }
+
     [Category(G), DisplayName("Coluna do detalhamento"), TypeConverter(typeof(ColunaElementoConverter)),
      Description("Coluna ELEMENTO com o nome do bloco/detalhamento de cada posição. Automática: só com numeração Individual ou Sequencial.")]
     public ColunaElemento ColunaElemento
@@ -89,19 +103,6 @@ internal sealed class PropriedadesTabela
     {
         get => O.Resumo;
         set { O.Resumo = value; Pendentes.Add(o => o.Resumo = value); }
-    }
-
-    [Category(G), DisplayName("Escala"), TypeConverter(typeof(EscalaConverter)),
-     Description("Escala de desenho da tabela (1:n): altura do texto.")]
-    public double Escala
-    {
-        get => O.Escala > 0 ? O.Escala : 10;
-        set
-        {
-            if (value <= 0) throw new ArgumentException("A escala deve ser positiva (ex.: 1:10).");
-            O.Escala = value;
-            Pendentes.Add(o => o.Escala = value);
-        }
     }
 
     [Category(G), DisplayName("Detalhamentos (RA parcial)"),
