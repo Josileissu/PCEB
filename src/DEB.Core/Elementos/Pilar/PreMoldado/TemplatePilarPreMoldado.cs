@@ -58,10 +58,10 @@ public sealed partial class TemplatePilarPreMoldado : ITemplateArmadura
     private static readonly ParametroTemplate[] ParametrosForma =
     {
         P(G1, "Nome", "Nome do pilar", "P61", tipo: TipoParametro.Texto),
-        P(G1, "Quantidade", "Quantidade de peças", "1", tipo: TipoParametro.Inteiro, min: 1),
-        P(G1, "Idioma", "Idioma dos textos", "PT/EN", tipo: TipoParametro.Opcao, opcoes: new[] { "PT", "EN", "PT/EN" }),
         P(G1, "EscalaVistas", "Escala das vistas (1:n)", "50", min: 1),
         P(G1, "EscalaCortes", "Escala dos cortes (1:n)", "25", min: 1),
+        P(G1, "Quantidade", "Quantidade de peças", "1", tipo: TipoParametro.Inteiro, min: 1),
+        P(G1, "Idioma", "Idioma dos textos", "PT/EN", tipo: TipoParametro.Opcao, opcoes: new[] { "PT", "EN", "PT/EN" }),
 
         P(G2, "B", "Seção: b (faces 2 e 4, eixo x)", "50", "cm", min: 10),
         P(G2, "H", "Seção: h (faces 1 e 3, eixo y)", "50", "cm", min: 10),

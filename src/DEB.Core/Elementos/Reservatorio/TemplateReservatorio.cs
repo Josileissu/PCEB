@@ -96,9 +96,9 @@ public sealed class TemplateReservatorio : ITemplateArmadura
         P(G7, "LNegBitola", "Negativa: bitola", "6.3", "mm", TipoParametro.Bitola, 5, 40),
         P(G7, "LNegEsp", "Negativa: espaçamento", "20", "cm", min: 5),
 
+        P(G8, "Nome", "Nome do detalhamento", "RESERVATÓRIO", tipo: TipoParametro.Texto),
         P(G8, "EscParedes", "Escala das paredes e cortes (1:n)", "25", min: 1),
         P(G8, "EscLajes", "Escala das lajes (1:n)", "50", min: 1),
-        P(G8, "Nome", "Nome do detalhamento", "RESERVATÓRIO", tipo: TipoParametro.Texto),
     };
 
     // ======================== modelo ========================

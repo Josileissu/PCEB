@@ -97,10 +97,10 @@ public sealed class TemplateBaseReservatorio : ITemplateArmadura
         P(G7, "InterCamadas", "Camadas (1 = simples, 2 = dupla)", "1", tipo: TipoParametro.Inteiro, min: 1, max: 4),
         P(G7, "InterTela", "Tela: modelo", "Q-196", tipo: TipoParametro.Texto),
 
+        P(G8, "Nome", "Nome do detalhamento", "BASE RESERVATÓRIO", tipo: TipoParametro.Texto),
+        P(G8, "Escala", "Escala (1:n)", "30", min: 1),
         P(G8, "VarModo", "Barras de comprimento variável", VarUnica, tipo: TipoParametro.Opcao, opcoes: new[] { VarUnica, VarPorBarra },
           descricao: "Base circular: uma posição VAR com a tabela de comprimentos, ou uma posição para cada comprimento."),
-        P(G8, "Escala", "Escala (1:n)", "30", min: 1),
-        P(G8, "Nome", "Nome do detalhamento", "BASE RESERVATÓRIO", tipo: TipoParametro.Texto),
     };
 
     // ------------------------------------------------------------------

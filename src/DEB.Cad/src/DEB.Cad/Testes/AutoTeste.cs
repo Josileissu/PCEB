@@ -2317,6 +2317,82 @@ public sealed class AutoTeste
         try { CadApp.SetSystemVariable("TILEMODE", 1); } catch (Exception ex) { Log.Erro("ARMTESTEMODELO", ex); }
     }
 
+    /// <summary>
+    /// Fotos da paleta de propriedades (D80): barra, estribo, faixa e tabela, cada um num PropertyGrid com o tema da
+    /// paleta e os grupos abertos, gravadas como paleta_*.png ao lado do DWG de saída; a ordem dos itens vai para o
+    /// relatório. Desenho vazio; objetos em y ≈ −7000.
+    /// </summary>
+    [Rt.CommandMethod("ARMTESTEPALETAFOTO")]
+    public void PaletaFoto() => Comandos.Executar("ARMTESTEPALETAFOTO", (doc, ed, db, cfg) =>
+    {
+        Rel.Clear(); _ok = _falhas = 0;
+        string saida = Environment.GetEnvironmentVariable("ARM_AUTOTESTE_SAIDA");
+        ObjectId barra, estribo, faixa, tabela;
+        using (var tr = db.TransactionManager.StartTransaction())
+        {
+            var esp = (BlockTableRecord)tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite);
+            Polyline Poli(bool fechada, params (double x, double y)[] pts)
+            {
+                var pl = new Polyline();
+                pl.SetDatabaseDefaults(db);
+                for (int i = 0; i < pts.Length; i++) pl.AddVertexAt(i, new Point2d(pts[i].x, pts[i].y), 0, 0, 0);
+                pl.Closed = fechada;
+                esp.AppendEntity(pl);
+                tr.AddNewlyCreatedDBObject(pl, true);
+                return pl;
+            }
+            var b = Poli(false, (12000, -7000), (12000, -6900), (12373, -6900), (12373, -7000));
+            ServicoBarra.Criar(tr, b, new DadosArmadura { Bitola = 8, Quantidade = 6, Espacamento = 11, Aco = "CA-50", Escala = 15 }, cfg);
+            barra = b.ObjectId;
+            var e = Poli(true, (12600, -7000), (12620, -7000), (12620, -6950), (12600, -6950));
+            ServicoBarra.Criar(tr, e, new DadosArmadura { Bitola = 5, Quantidade = 20, Espacamento = 15, Aco = "CA-60", Estribo = true, Escala = 25 }, cfg);
+            estribo = e.ObjectId;
+            faixa = ServicoFaixa.Criar(tr, b, new DadosFaixa { Tipo = TipoFaixa.Ortogonal, Espacamento = 11, P1X = 12000, P1Y = -7100, P2X = 12373, P2Y = -7100 },
+                new Point3d(12186, -7120, 0), cfg);
+            tabela = ServicoRA.Inserir(db, tr, new Point3d(13000, -7000, 0), cfg);
+            tr.Commit();
+        }
+
+        void Foto(string nome, object props)
+        {
+            using var f = new System.Windows.Forms.Form
+            {
+                Width = 380, Height = 760, ShowInTaskbar = false, FormBorderStyle = System.Windows.Forms.FormBorderStyle.None,
+                StartPosition = System.Windows.Forms.FormStartPosition.Manual, Location = new System.Drawing.Point(-3000, -3000),
+            };
+            var status = new System.Windows.Forms.Label { Dock = System.Windows.Forms.DockStyle.Bottom, Height = 20, Text = nome };
+            var grid = new System.Windows.Forms.PropertyGrid
+            {
+                Dock = System.Windows.Forms.DockStyle.Fill, PropertySort = System.Windows.Forms.PropertySort.Categorized,
+                ToolbarVisible = false, HelpVisible = false,
+            };
+            f.Controls.Add(grid);
+            f.Controls.Add(status);
+            Paleta.PaletaArmadura.AplicarTema(f, status, grid);
+            f.Show();
+            grid.SelectedObject = props;
+            grid.ExpandAllGridItems();
+            System.Windows.Forms.Application.DoEvents();
+            var rotulos = new List<string>();
+            var topo = grid.SelectedGridItem;
+            while (topo?.Parent != null) topo = topo.Parent;
+            foreach (System.Windows.Forms.GridItem g in topo.GridItems)
+            {
+                rotulos.Add("[" + g.Label + "]");
+                foreach (System.Windows.Forms.GridItem i in g.GridItems) rotulos.Add(i.Label);
+            }
+            Checar(rotulos.Count > 2, $"paleta {nome}: {string.Join(" | ", rotulos)}");
+            SalvarJanela(f, saida, $"paleta_{nome}.png");
+            f.Close();
+        }
+
+        Foto("barra", Paleta.PaletaArmadura.Ler(db, new[] { barra }, out _).Single());
+        Foto("estribo", Paleta.PaletaArmadura.Ler(db, new[] { estribo }, out _).Single());
+        Foto("faixa", Paleta.PaletaArmadura.LerFaixas(db, new[] { faixa }, out _).Single());
+        Foto("tabela", Paleta.PaletaArmadura.LerTabelas(db, new[] { tabela }).Single());
+        Gravar();
+    });
+
     /// <summary>PNG de uma janela (ao lado do DWG de saída do autoteste), para conferir.</summary>
     private static void SalvarJanela(System.Windows.Forms.Control janela, string saida, string arquivo)
     {

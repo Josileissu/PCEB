@@ -74,6 +74,20 @@ internal sealed class PropriedadesBarra : IPropriedadesCondicionais
      Description("Calculada pela relação do aço. N0 = barra nova: rode ARMRAATUALIZAR.")]
     public string Numeracao => _cfg.PrefixoPosicao + D.Numero;
 
+    // Escala em 2º lugar em todos os elementos da paleta (barra, estribo, tela, faixa, tabela).
+    [Category(GArmadura), DisplayName("Escala"), TypeConverter(typeof(EscalaConverter)),
+     Description("Escala de desenho da barra (1:n). Define a altura dos textos: 2 un em 1:10, 5 un em 1:25.")]
+    public double Escala
+    {
+        get => _cfg.EscalaEfetiva(D.Escala);
+        set
+        {
+            if (value <= 0) throw new ArgumentException("A escala deve ser positiva (ex.: 1:10).");
+            D.Escala = value;
+            Mudar(c => c.D.Escala = value);
+        }
+    }
+
     [Category(GArmadura), DisplayName("Modelo (treliça/tela)"), TypeConverter(typeof(ModeloConverter)),
      Description("Treliça (TR …) ou tela soldada (Q-…) do catálogo. Vazio em barras comuns.")]
     public string Modelo
@@ -261,19 +275,6 @@ internal sealed class PropriedadesBarra : IPropriedadesCondicionais
     {
         get => D.Visivel;
         set { D.Visivel = value; Mudar(c => c.D.Visivel = value); }
-    }
-
-    [Category(GArmadura), DisplayName("Escala"), TypeConverter(typeof(EscalaConverter)),
-     Description("Escala de desenho da barra (1:n). Define a altura dos textos: 2 un em 1:10, 5 un em 1:25.")]
-    public double Escala
-    {
-        get => _cfg.EscalaEfetiva(D.Escala);
-        set
-        {
-            if (value <= 0) throw new ArgumentException("A escala deve ser positiva (ex.: 1:10).");
-            D.Escala = value;
-            Mudar(c => c.D.Escala = value);
-        }
     }
 
     [Category(GTela), DisplayName("Mostrar distribuição do aço"), TypeConverter(typeof(SimNaoConverter)), SoQuando("Tela"),

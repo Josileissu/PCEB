@@ -12,7 +12,7 @@ namespace DEB.Cad.Paleta;
 [TypeConverter(typeof(OrdemDeclaradaConverter))]
 internal sealed class PropriedadesTabela
 {
-    private const string G = "Relação do aço";
+    private const string G = "1. Relação do aço";
 
     internal ObjectId Id { get; }
     internal OpcoesTabelaRA O { get; }
@@ -26,13 +26,27 @@ internal sealed class PropriedadesTabela
         Id = id; O = o; _numeracao = numeracao;
     }
 
-    [Category(G), DisplayName("Numeração (do desenho)"), TypeConverter(typeof(TipoNumeracaoConverter)),
+    [Category(G), DisplayName("Tipo de numeração"), TypeConverter(typeof(TipoNumeracaoConverter)),
      Description("Global: barras iguais têm o mesmo N no desenho todo. Individual: recomeça em N1 em cada " +
                  "detalhamento (bloco). Sequencial: por detalhamento, sem repetir números. Vale para todas as tabelas do desenho.")]
     public Core.Numeracao.TipoNumeracao Numeracao
     {
         get => _numeracao;
         set { _numeracao = value; NovaNumeracao = value; }
+    }
+
+    // Escala em 2º lugar em todos os elementos da paleta (barra, estribo, tela, faixa, tabela).
+    [Category(G), DisplayName("Escala"), TypeConverter(typeof(EscalaConverter)),
+     Description("Escala de desenho da tabela (1:n): altura do texto.")]
+    public double Escala
+    {
+        get => O.Escala > 0 ? O.Escala : 10;
+        set
+        {
+            if (value <= 0) throw new ArgumentException("A escala deve ser positiva (ex.: 1:10).");
+            O.Escala = value;
+            Pendentes.Add(o => o.Escala = value);
+        }
     }
 
     [Category(G), DisplayName("Coluna do detalhamento"), TypeConverter(typeof(ColunaElementoConverter)),
@@ -89,19 +103,6 @@ internal sealed class PropriedadesTabela
     {
         get => O.Resumo;
         set { O.Resumo = value; Pendentes.Add(o => o.Resumo = value); }
-    }
-
-    [Category(G), DisplayName("Escala"), TypeConverter(typeof(EscalaConverter)),
-     Description("Escala de desenho da tabela (1:n): altura do texto.")]
-    public double Escala
-    {
-        get => O.Escala > 0 ? O.Escala : 10;
-        set
-        {
-            if (value <= 0) throw new ArgumentException("A escala deve ser positiva (ex.: 1:10).");
-            O.Escala = value;
-            Pendentes.Add(o => o.Escala = value);
-        }
     }
 
     [Category(G), DisplayName("Detalhamentos (RA parcial)"),
