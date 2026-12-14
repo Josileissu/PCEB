@@ -77,8 +77,8 @@ internal static class ServicoFaixa
 
         if (!barra.IsWriteEnabled) barra.UpgradeOpen();
         d.Faixas.Add(XDataCad.Hex(principal.ObjectId));
-        // a indicação só aponta a barra (não distribui): não passa espaçamento para ela
-        if (d.Espacamento <= 0 && f.Espacamento > 0 && f.Tipo != TipoFaixa.Indicacao) d.Espacamento = f.Espacamento;
+        // a indicação e a chamada só apontam a barra (não distribuem): não passam espaçamento para ela
+        if (d.Espacamento <= 0 && f.Espacamento > 0 && f.Tipo != TipoFaixa.Indicacao && f.Tipo != TipoFaixa.Chamada) d.Espacamento = f.Espacamento;
         XDataCad.Gravar(barra, d);
         ServicoBarra.Atualizar(tr, barra, cfg);
         return principal.ObjectId;

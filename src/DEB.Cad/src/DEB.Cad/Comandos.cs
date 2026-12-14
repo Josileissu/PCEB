@@ -36,8 +36,10 @@ public sealed class Comandos
             ed.WriteMessage($"\nAtual: {ResumoCorrente(cfg)}");
             var po = new PromptPointOptions("\nPrimeiro ponto da armadura ou");
             AdicionarPalavras(po.Keywords, "Bitola", "Aco", "Quantidade", "Espacamento", "Cobrimento");
+            po.Keywords.Add("Escala", "eScala", "eScala"); // atalho S: o E continua sendo do Espacamento
             po.AppendKeywordsToMessage = true;
             var r = ed.GetPoint(po);
+            if (r.Status == PromptStatus.Keyword && r.StringResult == "Escala") { PedirEscala(ed, db, cfg); continue; }
             if (r.Status == PromptStatus.Keyword && r.StringResult == "Cobrimento")
             {
                 // ponto no cobrimento: clica nas linhas da forma em vez de pontos
@@ -810,7 +812,25 @@ public sealed class Comandos
 
     private static string ResumoCorrente(ConfiguracaoArmadura cfg) =>
         $"ø{cfg.BitolaCorrente.ToString("0.0", CultureInfo.InvariantCulture)} {cfg.AcoCorrente}, quantidade {cfg.QuantidadeCorrente}" +
-        (cfg.EspacamentoCorrente > 0 ? $", c/{CalculoComprimento.NumeroCompacto(cfg.EspacamentoCorrente)}" : "");
+        (cfg.EspacamentoCorrente > 0 ? $", c/{CalculoComprimento.NumeroCompacto(cfg.EspacamentoCorrente)}" : "") +
+        $", escala 1:{CalculoComprimento.NumeroCompacto(cfg.EscalaEfetiva(0))}";
+
+    /// <summary>
+    /// Opção Escala do ARMBARRA: escala (1:n) das barras novas. É um valor "do desenho": vai para a configuração gravada no DWG,
+    /// se houver; senão para a do usuário. Existe para o desenho poder ser feito todo pela linha de comando (roteiro).
+    /// </summary>
+    private static void PedirEscala(Editor ed, Database db, ConfiguracaoArmadura cfg)
+    {
+        var v = PedirReal(ed, "Escala das barras novas 1:n", cfg.EscalaEfetiva(0), 1);
+        if (v == null) return;
+        using (var tr = new TransacaoSegura(db))
+        {
+            ConfigDesenho.Alterar(db, tr, c => c.Escala = v.Value);
+            tr.Commit();
+        }
+        cfg.Escala = v.Value;
+        ed.WriteMessage($"\nBarras novas na escala 1:{CalculoComprimento.NumeroCompacto(v.Value)}.");
+    }
 
     private static void PedirValorCorrente(Editor ed, ConfiguracaoArmadura cfg, string opcao)
     {
@@ -840,7 +860,7 @@ public sealed class Comandos
         Plugin.SalvarConfig();
     }
 
-    private static double? PedirBitola(Editor ed, ConfiguracaoArmadura cfg, double atual)
+    internal static double? PedirBitola(Editor ed, ConfiguracaoArmadura cfg, double atual)
     {
         var ativas = cfg.Barras.Ativas.Select(b => b.Diametro.ToString("0.0", CultureInfo.InvariantCulture)).Distinct();
         ed.WriteMessage($"\nBitolas ativas (mm): {string.Join("  ", ativas)}");
@@ -852,7 +872,7 @@ public sealed class Comandos
         return b.Diametro;
     }
 
-    private static string PedirAco(Editor ed, string atual)
+    internal static string PedirAco(Editor ed, string atual)
     {
         var pk = new PromptKeywordOptions("\nAço") { AppendKeywordsToMessage = true, AllowNone = true };
         AdicionarPalavras(pk.Keywords, "CA25", "CA50", "CA60", "CP190");

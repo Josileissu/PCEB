@@ -70,7 +70,7 @@ pela unidade do desenho (`INSUNITS`; se indefinida, a configuração — padrão
 
 | Comando | Fluxo |
 |---|---|
-| `ARMBARRA` | Bitola/quantidade/espaçamento correntes → "Primeiro ponto:" → "Próximo ponto [Arco/Desfazer/Config]:" (linha elástica) → Enter termina |
+| `ARMBARRA` | Bitola/aço/quantidade/espaçamento correntes e `eScala` (1:n das barras novas; valor do desenho) → "Primeiro ponto:" → "Próximo ponto [Arco/Desfazer/Config]:" (linha elástica) → Enter termina |
 | `ARMCONVERTER` | Seleciona polilinhas → viram armaduras com os valores correntes; fechadas podem virar estribo com ganchos |
 | `ARMRECONHECER` | Barras de outros programas/desenho à mão, em QUALQUER layer: polilinhas e LINEs + textos ("25 N1 ø10 c/15 C=300", `Core/Reconhecimento/TextoArmadura`). Cada texto vai para a curva mais próxima (até 8 alturas; C= que confere pesa a favor), um para um; a descrição nasce no lugar do texto, a escala sai da altura do texto, medidas "35"/"42" viram as cotas no mesmo lugar (trechos sem medida ficam sem cota). Fechadas: pergunta estribo. Textos originais: Apagar/Manter. Sem texto → ficam selecionadas |
 | `ARMTEXTOPADRAO` | Descrição e cotas das armaduras selecionadas voltam à posição padrão (desfaz as cotas movidas) |
@@ -88,8 +88,9 @@ pela unidade do desenho (`INSUNITS`; se indefinida, a configuração — padrão
 | `ARMFAIXAORT` / `ARMFAIXAALI` | (barra pré-selecionada ou pede) → ponto inicial → final → posição da cota → espaçamento; em laço. Cota nativa com "27 N3 ø5.0 c/15" |
 | `ARMCORTECOTAORT` / `ARMCORTECOTAALI` | Como a faixa + lado do corte: círculos (discos) das barras em corte |
 | `ARMCORTECHAMADA` / `ARMCORTECHAMADAARCO` | Linha base (ou arco/círculo + lado) → espaçamento → início/centro/fim → texto da chamada |
-| `ARMCHAMADA` / `ARMINDICACAO` | Pontos de referência → texto (→ quantidade). Indicação não soma |
+| `ARMCHAMADA` / `ARMINDICACAO` | Pontos de referência → texto (→ quantidade). Indicação não soma; nenhuma das duas passa espaçamento para a barra |
 | `ARMESTRIBO` / `ARMESTRIBOREP` | Diálogo (formato, ramos, gancho, bitola, dimensões, seção + cobrimento) → seção → rebatido → faixas |
+| `-ARMESTRIBO` | O mesmo estribo com as opções do diálogo na linha de comando (`Formato`, `Gancho`, `Ramos`, `Bitola`, `Aco`, `Espacamento`, `Cobrimento` — 0 = medidas do próprio estribo —, `Dimensoes` — 0 = marcar na inserção —, `Inserir`), para roteiro |
 | `ARMREBATER` | Barra (o vértice mais perto do clique é o ponto base; opção "Base" escolhe outro) → destino: a barra vai, fica a rebatida vinculada. Depois, mover a barra ou a rebatida só muda o deslocamento (a outra fica); mudar a forma de uma muda a outra |
 | `ARMRECOTA` | Clica no segmento → a cota volta (em laço) |
 | `ARMBARRA` → `Cobrimento` | Clica nas linhas da forma; vértices nas interseções das linhas deslocadas; `Ponto` projeta um ponto livre |
