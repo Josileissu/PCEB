@@ -26,6 +26,92 @@ public sealed class ComandosEstribo
         Inserir(ed, db, cfg, o);
     });
 
+    /// <summary>
+    /// -ARMESTRIBO: o mesmo estribo do ARMESTRIBO, com as opções da janela perguntadas na linha de comando (para roteiro e para
+    /// quem prefere digitar). "Inserir" (Enter) guarda as opções como as últimas e segue para os pontos, como o ARMESTRIBO.
+    /// </summary>
+    [Rt.CommandMethod("-ARMESTRIBO")]
+    public void EstriboLinha() => Comandos.Executar("-ARMESTRIBO", (doc, ed, db, cfg) =>
+    {
+        var o = Copia(Plugin.Config.UltimoEstribo);
+        while (true)
+        {
+            ed.WriteMessage($"\nEstribo: {Resumo(o)}");
+            var pk = new PromptKeywordOptions("\nAlterar") { AllowNone = true, AppendKeywordsToMessage = true };
+            Comandos.AdicionarPalavras(pk.Keywords, "Formato", "Gancho", "Ramos", "Bitola", "Aco", "Espacamento", "Cobrimento", "Dimensoes", "Inserir");
+            pk.Keywords.Default = "Inserir";
+            var rk = ed.GetKeywords(pk);
+            if (rk.Status != PromptStatus.OK && rk.Status != PromptStatus.None) return;
+            string opcao = rk.Status == PromptStatus.OK ? rk.StringResult : "Inserir";
+            if (opcao == "Inserir") break;
+            switch (opcao)
+            {
+                case "Formato":
+                {
+                    var pf = new PromptKeywordOptions("\nFormato") { AllowNone = true, AppendKeywordsToMessage = true };
+                    Comandos.AdicionarPalavras(pf.Keywords, Enum.GetNames(typeof(FormatoEstribo)));
+                    pf.Keywords.Default = o.Formato.ToString();
+                    var rf = ed.GetKeywords(pf);
+                    if (rf.Status == PromptStatus.OK && Enum.TryParse(rf.StringResult, true, out FormatoEstribo fmt)) o.Formato = fmt;
+                    break;
+                }
+                case "Gancho":
+                {
+                    int atual = o.Gancho == FormatoSegmento.Gancho90 ? 90 : o.Gancho == FormatoSegmento.Gancho180 ? 180 : 45;
+                    var v = Comandos.PedirInteiro(ed, "Gancho (45, 90 ou 180 graus)", atual, 45);
+                    if (v == null) break;
+                    if (v != 45 && v != 90 && v != 180) { ed.WriteMessage("\nGancho: 45, 90 ou 180."); break; }
+                    o.Gancho = v == 90 ? FormatoSegmento.Gancho90 : v == 180 ? FormatoSegmento.Gancho180 : FormatoSegmento.Gancho45;
+                    break;
+                }
+                case "Ramos": { var v = Comandos.PedirInteiro(ed, "Ramos", o.Ramos, 2); if (v != null) o.Ramos = v.Value; break; }
+                case "Bitola": { var v = Comandos.PedirBitola(ed, cfg, o.Bitola); if (v != null) o.Bitola = v.Value; break; }
+                case "Aco": { var v = Comandos.PedirAco(ed, o.Aco); if (v != null) o.Aco = v; break; }
+                case "Espacamento": { var v = Comandos.PedirReal(ed, "Espaçamento (cm)", o.Espacamento, 0.1); if (v != null) o.Espacamento = v.Value; break; }
+                case "Cobrimento":
+                {
+                    var v = Comandos.PedirReal(ed, "Cobrimento (cm; 0 = os pontos e as dimensões são do próprio estribo)", o.UsarSecao ? o.Cobrimento : 0, 0);
+                    if (v == null) break;
+                    o.UsarSecao = v.Value > 0;
+                    if (v.Value > 0) o.Cobrimento = v.Value;
+                    break;
+                }
+                case "Dimensoes":
+                {
+                    if (o.Circular)
+                    {
+                        var v = Comandos.PedirReal(ed, "Diâmetro (cm; 0 = marcar centro e raio na inserção)", o.DimensoesFixas ? o.Diametro : 0, 0);
+                        if (v == null) break;
+                        o.DimensoesFixas = v.Value > 0;
+                        if (v.Value > 0) o.Diametro = v.Value;
+                    }
+                    else
+                    {
+                        var vb = Comandos.PedirReal(ed, "Base (cm; 0 = marcar dois cantos na inserção)", o.DimensoesFixas ? o.Base : 0, 0);
+                        if (vb == null) break;
+                        if (vb.Value <= 0) { o.DimensoesFixas = false; break; }
+                        var vh = Comandos.PedirReal(ed, "Altura (cm)", o.Altura, 0.1);
+                        if (vh == null) break;
+                        o.DimensoesFixas = true; o.Base = vb.Value; o.Altura = vh.Value;
+                    }
+                    break;
+                }
+            }
+        }
+        Plugin.Config.UltimoEstribo = o;
+        Plugin.SalvarConfig();
+        Inserir(ed, db, cfg, o);
+    });
+
+    private static string Resumo(OpcoesEstribo o)
+    {
+        string n(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        string gancho = o.Gancho == FormatoSegmento.Gancho90 ? "90" : o.Gancho == FormatoSegmento.Gancho180 ? "180" : "45";
+        string dim = !o.DimensoesFixas ? "dimensões na inserção" : o.Circular ? $"diâmetro {n(o.Diametro)}" : $"{n(o.Base)} × {n(o.Altura)}";
+        return $"{o.Formato}, {o.RamosEfetivos} ramos, gancho {gancho}°, ø{n(o.Bitola)} {o.Aco}, c/{n(o.Espacamento)}, " +
+               (o.UsarSecao ? $"cobrimento {n(o.Cobrimento)} (medidas da forma)" : "medidas do estribo") + $", {dim}";
+    }
+
     [Rt.CommandMethod("ARMESTRIBOREP")]
     public void Repetir() => Comandos.Executar("ARMESTRIBOREP", (doc, ed, db, cfg) =>
         Inserir(ed, db, cfg, Copia(Plugin.Config.UltimoEstribo)));
