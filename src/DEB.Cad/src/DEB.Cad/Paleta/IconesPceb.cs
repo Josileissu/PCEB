@@ -49,6 +49,7 @@ internal static class IconesPceb
         ["ARMRECOTA"] = D().P('y', "M6,21 L26,21").P('w', "M6,12 L26,12 M6,8.5 L6,15.5 M26,8.5 L26,15.5"),
         ["ARMREBATER"] = D().P('y', "M8,25 L8,11 L15,11").P('w', "M18,9 A9,9 0 0 1 25,18 M22,16.5 L25,19 L27.5,15.5"),
         ["ARMDIVIDIR"] = D().P('y', "M5,13 L19,13 M13,19 L27,19").P('w', "M13,9 L13,23 M19,9 L19,23"),
+        ["ARMPOLILINHA"] = D().P('y', "M5,9 L5,23 L11,23").P('w', "M14,16 L20,16 M18,14 L20,16 L18,18 M22,9 L22,23 L28,23"),
         ["ARMTEXTOPADRAO"] = D().P('w', "M7,8 L19,8 M13,8 L13,24").P('y', "M17,17 L26,17 M17,21 L26,21 M17,25 L23,25"),
         // estribos, treliças, telas
         ["ARMESTRIBO"] = D().P('y', "M9,7 L23,7 L23,25 L9,25 Z M9,7 L14,12 M9,7 L14,7"),

@@ -57,6 +57,13 @@ internal static class XDataCad
         o.XData = rb;
     }
 
+    /// <summary>Tira os dados do plugin do objeto (RegApp sem valores); os de outros programas ficam.</summary>
+    public static void Remover(DBObject o)
+    {
+        using var rb = new ResultBuffer(new TypedValue((short)DxfCode.ExtendedDataRegAppName, App));
+        o.XData = rb;
+    }
+
     private const string ChaveGrupoTemplate = "GRUPO";
 
     /// <summary>Marca um texto/tabela gerado pelo template como parte de um grupo lógico (notas, produção).</summary>

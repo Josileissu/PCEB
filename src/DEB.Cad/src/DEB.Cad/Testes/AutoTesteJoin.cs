@@ -312,6 +312,122 @@ public sealed class AutoTesteJoin
                 Linha(tr, db, "L", b + new Vector2d(300, 0), b + new Vector2d(500, 0));
                 return $"_.JOIN {Sel(Hs["A"])}\n{Sel(Hs["L"])}\n\n_.U\n";
             }},
+            // ---- EXPLODE e ARMPOLILINHA (D82): a barra volta a ser geometria comum
+            new Caso { Id = "x1", SoTeste = true, Titulo = "EXPLODE da barra e PEDIT de uma das linhas", Verificar = (tr, db, cfg) =>
+                {
+                    ConferirPartesApagadas("x1");
+                    ConferirSolta(tr, db, "x1", linhas: 1, arcos: 1, polis: 1);
+                }, Preparar = (tr, db, cfg, b) =>
+            {
+                CriarA(tr, db, cfg, b);
+                var a = (Polyline)tr.GetObject(XDataCad.IdDoHandle(db, Hs["A"]), OpenMode.ForWrite);
+                a.AddVertexAt(3, b + new Vector2d(400, 100), 0, 0, 0);
+                a.SetBulgeAt(2, 0.4);   // trecho curvo: o EXPLODE gera um ARC
+                ServicoBarra.Atualizar(tr, a, cfg);
+                return Explodir(Sel(Hs["A"])) + PeditUltimaLinha();
+            }},
+            new Caso { Id = "x2", SoTeste = true, Titulo = "EXPLODE da rebatida e PEDIT de uma das linhas: a barra não muda", Verificar = (tr, db, cfg) =>
+                {
+                    ConferirBarraInteira(tr, db, "x2", rebatidas: 0);
+                    ConferirSolta(tr, db, "x2", linhas: 1, arcos: 0, polis: 1);
+                }, Preparar = (tr, db, cfg, b) =>
+            {
+                CriarARebatida(tr, db, cfg, b);
+                return Explodir(Sel(Hs["reb"])) + PeditUltimaLinha();
+            }},
+            new Caso { Id = "x3", SoTeste = true, Titulo = "COPY da rebatida e EXPLODE da cópia (relato do usuário)", Verificar = (tr, db, cfg) =>
+                {
+                    ConferirBarraInteira(tr, db, "x3", rebatidas: 1);
+                    Checar(Viva(db, Hs["reb"], out _), "x3: a rebatida original continua");
+                    ConferirSolta(tr, db, "x3", linhas: 1, arcos: 0, polis: 1);
+                }, Preparar = (tr, db, cfg, b) =>
+            {
+                CriarARebatida(tr, db, cfg, b);
+                return $"_.COPY {Sel(Hs["reb"])}\n\n0,0\n0,-60\n\n" + Explodir("(entlast)") + PeditUltimaLinha();
+            }},
+            new Caso { Id = "x4", SoTeste = true, Titulo = "EXPLODE da barra e U", Verificar = (tr, db, cfg) =>
+                {
+                    ConferirBarraInteira(tr, db, "x4", rebatidas: 0);
+                    ConferirSolta(tr, db, "x4", linhas: 0, arcos: 0, polis: 0);
+                }, Preparar = (tr, db, cfg, b) =>
+            {
+                CriarA(tr, db, cfg, b);
+                return Explodir(Sel(Hs["A"])) + "_.U\n";
+            }},
+            new Caso { Id = "x5", SoTeste = true, Titulo = "EXPLODE do detalhamento (bloco): a barra de dentro continua barra", Verificar = (tr, db, cfg) =>
+                {
+                    var barras = PolilinhasNaArea(tr, db).Where(p => XDataCad.Tipo(p) == TipoParte.Barra).ToList();
+                    Checar(barras.Count == 1, $"x5: 1 barra no desenho ({barras.Count})");
+                    if (barras.Count != 1) return;
+                    var d = XDataCad.LerBarra(barras[0]);
+                    string h = XDataCad.Hex(barras[0].ObjectId);
+                    Checar(d.Faixas.Count == 1 && ServicoBarra.Parte<MText>(tr, db, d.HandleDescricao, TipoParte.Descricao, h) != null,
+                        "x5: com a descrição e a faixa ligadas");
+                }, Preparar = (tr, db, cfg, b) =>
+            {
+                CriarA(tr, db, cfg, b);
+                var ids = Hs.Values.Select(h => XDataCad.IdDoHandle(db, h)).Where(i => !i.IsNull && !i.IsErased).Distinct().ToList();
+                ids.AddRange(ServicoFaixa.Ler((Entity)tr.GetObject(XDataCad.IdDoHandle(db, Hs["A.faixa"]), OpenMode.ForRead)).Partes
+                    .Select(h => XDataCad.IdDoHandle(db, h)).Where(i => !i.IsNull && !i.IsErased && !ids.Contains(i)));
+                var br = Relacao.ServicoDetalhamento.Criar(db, tr, ids.ToArray(), "TESTE_EXPLODE", new DadosDetalhamento());
+                Hs.Clear();
+                Hs["bloco"] = XDataCad.Hex(br);
+                return Explodir(Sel(Hs["bloco"]));
+            }},
+            new Caso { Id = "x6", SoTeste = true, Titulo = "ARMCONVERTER em linhas com dados antigos (desenho de antes da D82)", Verificar = (tr, db, cfg) =>
+                {
+                    var barras = PolilinhasNaArea(tr, db).Where(p => XDataCad.Tipo(p) == TipoParte.Barra).ToList();
+                    Checar(barras.Count == 1 && barras[0].NumberOfVertices == 3, $"x6: as 2 linhas viraram 1 barra ({barras.Count})");
+                    Checar(barras.Count == 1 && XDataCad.LerBarra(barras[0]).Quantidade != 7, "x6: com dados novos, não os da barra explodida");
+                    Checar(!Viva(db, Hs["L1"], out _) && !Viva(db, Hs["L2"], out _), "x6: as linhas foram substituídas");
+                }, Preparar = (tr, db, cfg, b) =>
+            {
+                Linha(tr, db, "L1", b, b + new Vector2d(200, 0));
+                Linha(tr, db, "L2", b + new Vector2d(200, 0), b + new Vector2d(200, 50));
+                foreach (var h in new[] { Hs["L1"], Hs["L2"] })
+                    XDataCad.Gravar(tr.GetObject(XDataCad.IdDoHandle(db, h), OpenMode.ForWrite), new DadosArmadura { Bitola = 10, Aco = "CA-50", Quantidade = 7 });
+                return PreSelecionar("L1", "L2") + "ARMCONVERTER\n";
+            }},
+            new Caso { Id = "x7", SoTeste = true, Titulo = "ARMPOLILINHA na barra", Verificar = (tr, db, cfg) =>
+                {
+                    Checar(Viva(db, Hs["A"], out _), "x7: a polilinha é a mesma");
+                    ConferirPartesApagadas("x7");
+                    Checar(!Viva(db, Hs["reb"], out _), "x7: a rebatida não selecionada saiu com a barra");
+                    ConferirSolta(tr, db, "x7", linhas: 0, arcos: 0, polis: 1);
+                }, Preparar = (tr, db, cfg, b) =>
+            {
+                CriarARebatida(tr, db, cfg, b);
+                return PreSelecionar("A") + "ARMPOLILINHA\n";
+            }},
+            new Caso { Id = "x8", SoTeste = true, Titulo = "ARMPOLILINHA só na rebatida", Verificar = (tr, db, cfg) =>
+                {
+                    ConferirBarraInteira(tr, db, "x8", rebatidas: 0);
+                    Checar(Viva(db, Hs["reb"], out _), "x8: a polilinha da rebatida é a mesma");
+                    ConferirSolta(tr, db, "x8", linhas: 0, arcos: 0, polis: 1);
+                }, Preparar = (tr, db, cfg, b) =>
+            {
+                CriarARebatida(tr, db, cfg, b);
+                return PreSelecionar("reb") + "ARMPOLILINHA\n";
+            }},
+            new Caso { Id = "x9", SoTeste = true, Titulo = "EXPLODE de estribo", Verificar = (tr, db, cfg) =>
+                {
+                    var (l, a, p) = Soltas(tr, db);
+                    Checar(l.Count >= 4 && p.Count == 0 && l.Concat(a).All(e => !XDataCad.TemDados(e)),
+                        $"x9: só linhas e arcos comuns ({l.Count} linhas, {a.Count} arcos, {p.Count} polilinhas)");
+                    Checar(!Viva(db, Hs["E.desc"], out _), "x9: a descrição do estribo saiu");
+                }, Preparar = (tr, db, cfg, b) =>
+            {
+                var pl = new Polyline();
+                pl.SetDatabaseDefaults(db);
+                var v = new[] { new Vector2d(0, 0), new Vector2d(40, 0), new Vector2d(40, 60), new Vector2d(0, 60) };
+                for (int i = 0; i < 4; i++) pl.AddVertexAt(i, b + v[i], 0, 0, 0);
+                pl.Closed = true;
+                Espaco(tr, db).AppendEntity(pl);
+                tr.AddNewlyCreatedDBObject(pl, true);
+                Comandos.CriarBarra(tr, pl, cfg, true);
+                Registrar(tr, db, "E", pl);
+                return Explodir(Sel(Hs["E"]));
+            }},
             new Caso { Id = "conv", SoTeste = true, Verificar = ConferirConversao,
                 Titulo = "ARMCONVERTER com linhas soltas (cadeia invertida, isolada, fechada, ramificada)", Preparar = (tr, db, cfg, b) =>
             {
@@ -695,6 +811,74 @@ public sealed class AutoTesteJoin
         Checar(new[] { "L1", "L2", "L3", "R1", "R2", "R3", "R4" }.All(k => !Viva(db, Hs[k], out _)), "conv: as linhas convertidas foram substituídas");
         Checar(new[] { "X1", "X2", "X3" }.All(k => Viva(db, Hs[k], out var x) && !XDataCad.TemDados(tr.GetObject(x, OpenMode.ForRead))),
             "conv: grupo ramificado (3 linhas no mesmo ponto) não foi convertido");
+    }
+
+    // ---------- EXPLODE / ARMPOLILINHA (D82)
+
+    /// <summary>(command …) com a seleção fechada: o EXPLODE do GstarCAD pega um objeto e termina; o do AutoCAD, por LISP, também.</summary>
+    private static string Explodir(string sel) => $"(command \"_.EXPLODE\" {sel})\n";
+
+    /// <summary>PEDIT na última linha criada (o que trazia a barra de volta).</summary>
+    private static string PeditUltimaLinha()
+    {
+        bool pergunta = !(_peditAccept is short s && s == 1) && !(_peditAccept is int i && i == 1);
+        return "(command \"_.PEDIT\" (ssname (ssget \"_X\" '((0 . \"LINE\") (410 . \"Model\"))) 0) " + (pergunta ? "\"_Y\" " : "") + "\"\")\n";
+    }
+
+    private static string PreSelecionar(params string[] chaves) =>
+        $"(progn (setq ss (ssadd)) {string.Join(" ", chaves.Select(k => $"(ssadd {Sel(Hs[k])} ss)"))} (sssetfirst nil ss) (princ))\n";
+
+    /// <summary>Barra A com uma rebatida ("reb"), as duas na área do caso.</summary>
+    private static void CriarARebatida(Transaction tr, Database db, Core.Configuracao.ConfiguracaoArmadura cfg, Point2d b)
+    {
+        CriarA(tr, db, cfg, b);
+        var a = (Polyline)tr.GetObject(XDataCad.IdDoHandle(db, Hs["A"]), OpenMode.ForWrite);
+        Hs["reb"] = XDataCad.Hex(ServicoRebatida.Rebater(tr, a, new Vector2d(0, 120), cfg));
+        ServicoBarra.Atualizar(tr, a, cfg);
+        Registrar(tr, db, "A", a);
+    }
+
+    /// <summary>Linhas, arcos e polilinhas da área do caso que não são barra, rebatida nem parte (chamada, corte…).</summary>
+    private static (List<Entity> linhas, List<Entity> arcos, List<Entity> polis) Soltas(Transaction tr, Database db)
+    {
+        var l = new List<Entity>(); var a = new List<Entity>(); var p = new List<Entity>();
+        foreach (ObjectId id in (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead))
+        {
+            if (!(tr.GetObject(id, OpenMode.ForRead) is Curve e)) continue;
+            Point3d c;
+            try { var ext = e.GeometricExtents; c = ext.MinPoint + (ext.MaxPoint - ext.MinPoint) * 0.5; }
+            catch { continue; }
+            if (c.X < _base.X - 400 || c.X > _base.X + 900 || c.Y < _base.Y - 300 || c.Y > _base.Y + 300) continue;
+            var t = XDataCad.Tipo(e);
+            if (e is Line && (t == TipoParte.Nenhum || ServicoDadosHerdados.Tem(e))) l.Add(e);
+            else if (e is Arc) a.Add(e);
+            else if (e is Polyline && t == TipoParte.Nenhum) p.Add(e);
+        }
+        return (l, a, p);
+    }
+
+    private static void ConferirSolta(Transaction tr, Database db, string id, int linhas, int arcos, int polis)
+    {
+        var (l, a, p) = Soltas(tr, db);
+        Checar(l.Count == linhas && a.Count == arcos && p.Count == polis,
+            $"{id}: geometria solta — {l.Count} linha(s), {a.Count} arco(s), {p.Count} polilinha(s); esperado {linhas}, {arcos}, {polis}");
+        Checar(l.Concat(a).Concat(p).All(e => !XDataCad.TemDados(e)), $"{id}: sem dados de armadura");
+    }
+
+    private static void ConferirPartesApagadas(string id) =>
+        Checar(new[] { "A.desc", "A.cota0", "A.cota1", "A.faixa" }.All(k => !Viva(_doc.Database, Hs[k], out _)), $"{id}: descrição, cotas e faixa saíram");
+
+    /// <summary>A barra A continua com a forma, as partes e o número de rebatidas esperado.</summary>
+    private static void ConferirBarraInteira(Transaction tr, Database db, string id, int rebatidas)
+    {
+        bool viva = Viva(db, Hs["A"], out var oid);
+        var pl = viva ? tr.GetObject(oid, OpenMode.ForRead) as Polyline : null;
+        var d = pl == null ? null : XDataCad.LerBarra(pl);
+        var v = VertAntes["A"];
+        Checar(d != null && pl.NumberOfVertices == v.Length && Enumerable.Range(0, v.Length).All(i => pl.GetPoint2dAt(i).GetDistanceTo(v[i]) < 1e-6),
+            $"{id}: a barra original está no lugar e com a mesma forma");
+        Checar(d != null && d.Rebatidas.Count == rebatidas, $"{id}: rebatidas ligadas à barra: {d?.Rebatidas.Count} (esperado {rebatidas})");
+        Checar(new[] { "A.desc", "A.cota0", "A.cota1", "A.faixa" }.All(k => Viva(db, Hs[k], out _)), $"{id}: descrição, cotas e faixa continuam");
     }
 
     private static string Hv(string k) => Hs.TryGetValue(k, out var v) ? v : "";
