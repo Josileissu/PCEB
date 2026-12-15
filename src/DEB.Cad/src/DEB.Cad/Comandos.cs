@@ -157,9 +157,14 @@ public sealed class Comandos
         List<Line> linhas;
         double tol = 0.01 / Desenho.CmPorUnidade(db, cfg); // 0,01 cm
         bool estribos = false;
+        int ignoradas;
         using (var tr = new TransacaoSegura(db))
         {
-            linhas = ids.Select(id => tr.GetObject(id, OpenMode.ForRead)).OfType<Line>().Where(l => !XDataCad.TemDados(l)).ToList();
+            linhas = ids.Select(id => tr.GetObject(id, OpenMode.ForRead)).OfType<Line>().ToList();
+            // resto de barra explodida (desenho de antes da D82) converte como linha comum; as linhas que são do plugin, não
+            int todas = linhas.Count;
+            linhas = linhas.Where(l => !XDataCad.TemDados(l) || ServicoDadosHerdados.Tem(l)).ToList();
+            ignoradas = todas - linhas.Count;
             cadeias = JuncaoBarra.Encadear(linhas.Select(l => ((l.StartPoint.X, l.StartPoint.Y), (l.EndPoint.X, l.EndPoint.Y))).ToList(), tol);
             bool algumaFechada = ids.Select(id => tr.GetObject(id, OpenMode.ForRead)).OfType<Polyline>().Any(pl => ServicoEstribo.PoligonoFechado(pl) != null)
                                  || cadeias.Any(c => c.Fechada && !c.Ramificada && c.Pontos.Count >= 3);
@@ -206,6 +211,42 @@ public sealed class Comandos
                         (ja > 0 ? $"; {ja} já era(m) armadura." : "."));
         if (ramificadas > 0)
             ed.WriteMessage($"\n{ramificadas} grupo(s) de linhas ramificado(s) (3 ou mais linhas no mesmo ponto) NÃO foram convertidos: separe o caminho da barra.");
+        if (ignoradas > 0)
+            ed.WriteMessage($"\n{ignoradas} linha(s) NÃO convertida(s): fazem parte de outro desenho do plugin (chamada de faixa, treliça ou tela).");
+    });
+
+    // ================= ARMPOLILINHA =================
+
+    /// <summary>
+    /// Barra → polilinha comum (D82; o contrário do ARMCONVERTER): a polilinha fica inteira e no lugar, sem os dados nem as
+    /// partes da armadura. Rebatida: solta da barra, que não muda. Linhas/arcos que sobraram de um EXPLODE antigo são limpos.
+    /// </summary>
+    [Rt.CommandMethod("ARMPOLILINHA", Rt.CommandFlags.UsePickSet)]
+    public void ArmPolilinha() => Executar("ARMPOLILINHA", (doc, ed, db, cfg) =>
+    {
+        var filtro = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LWPOLYLINE,LINE,ARC") });
+        var r = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nSelecione as barras a transformar em polilinha comum:" }, filtro);
+        if (r.Status != PromptStatus.OK) return;
+        var ids = r.Value.GetObjectIds();
+        int barras = 0, rebatidas = 0, linhas = 0;
+        using (var tr = db.TransactionManager.StartTransaction())
+        {
+            // rebatidas primeiro: soltar a barra apaga as que ainda estão ligadas a ela
+            foreach (var id in ids)
+                if (tr.GetObject(id, OpenMode.ForRead) is Polyline reb && ServicoDadosHerdados.SoltarRebatida(tr, reb, cfg)) rebatidas++;
+            foreach (var id in ids)
+            {
+                if (id.IsErased) continue;
+                var o = tr.GetObject(id, OpenMode.ForRead);
+                if (o is Polyline pl) { if (ServicoDadosHerdados.SoltarBarra(tr, pl)) barras++; }
+                else if (ServicoDadosHerdados.Limpar(o)) linhas++;
+            }
+            tr.Commit();
+        }
+        int nada = ids.Length - barras - rebatidas - linhas;
+        ed.WriteMessage($"\n{barras} barra(s) e {rebatidas} rebatida(s) viraram polilinha comum" +
+                        (linhas > 0 ? $"; {linhas} linha(s)/arco(s) de barra explodida limpos" : "") +
+                        (nada > 0 ? $"; {nada} objeto(s) não eram armadura." : "."));
     });
 
     /// <summary>"Polilinha fechada vira estribo com ganchos?" (null = cancelado).</summary>

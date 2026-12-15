@@ -51,6 +51,7 @@ internal static class CatalogoComandos
             B("Recotar", "ARMRECOTA", "Volta a cota apagada de um segmento.", lista: "Editar"),
             B("Rebater", "ARMREBATER", "Rebate a barra (desenho da barra estendida ao lado).", lista: "Editar"),
             B("Dividir", "ARMDIVIDIR", "Divide a barra com traspasse ou pelo comprimento comercial.", lista: "Editar"),
+            B("Barra → polilinha", "ARMPOLILINHA", "Transforma a barra em polilinha comum (sai a descrição, as cotas, as faixas e as rebatidas).", lista: "Editar"),
             B("Textos padrão", "ARMTEXTOPADRAO", "Aplica o texto padrão às indicações selecionadas.", lista: "Editar"),
         });
         var estribos = G("Estribos", "Estribos / treliças / telas");

@@ -26,6 +26,11 @@ internal sealed class Sincronizador
     /// do bloco); ao explodir, as entidades voltam ao desenho e os pontos têm de ir junto (antes as chamadas iam para longe).
     /// </summary>
     private readonly List<Matrix3d> _explodidos = new List<Matrix3d>();
+    /// <summary>
+    /// LINE/ARC que podem ter herdado os dados da barra explodida (D82): as criadas pelo EXPLODE e as copiadas de restos antigos.
+    /// O XData é conferido no fim do comando: ao anexar, o CAD ainda pode não o ter copiado.
+    /// </summary>
+    private readonly HashSet<ObjectId> _linhasSoltas = new HashSet<ObjectId>();
     private string _comando = "";
     private static readonly HashSet<string> ComandosDeExplodir = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "EXPLODE", "XPLODE", "BURST" };
     /// <summary>
@@ -161,6 +166,8 @@ internal sealed class Sincronizador
         try
         {
             if (ComandosDeJuntar.Contains(_comando) && e.DBObject is Polyline) _juntarNovas.Add(e.DBObject.ObjectId);
+            if ((e.DBObject is Line || e.DBObject is Arc) && (ComandosDeExplodir.Contains(_comando) || ServicoDadosHerdados.Tem(e.DBObject)))
+                _linhasSoltas.Add(e.DBObject.ObjectId);
             if (Interessa(e.DBObject))
             {
                 _anexados.Add(e.DBObject.ObjectId);
@@ -378,6 +385,7 @@ internal sealed class Sincronizador
         _apagados.Clear();
         _anexados.Clear();
         _explodidos.Clear();
+        _linhasSoltas.Clear();
         _juntarApagadas.Clear();
         _juntarNovas.Clear();
         _anexadosEdicaoBloco.Clear();
@@ -387,11 +395,12 @@ internal sealed class Sincronizador
 
     public void Processar()
     {
-        if (_modificados.Count == 0 && _apagados.Count == 0 && _anexados.Count == 0 && _matchOrigemPendente.IsNull) return;
+        if (_modificados.Count == 0 && _apagados.Count == 0 && _anexados.Count == 0 && _linhasSoltas.Count == 0 && _matchOrigemPendente.IsNull) return;
         var anexados = _anexados.ToList();
         var apagados = _apagados.ToList();
         var modificados = _modificados.ToList();
         var explodidos = _explodidos.ToList();
+        var linhasSoltas = _linhasSoltas.ToList();
         var juntarApagadas = _juntarApagadas.ToList();
         var juntarNovas = _juntarNovas.ToList();
         var anexadosEdicaoBloco = new HashSet<ObjectId>(_anexadosEdicaoBloco);
@@ -416,6 +425,12 @@ internal sealed class Sincronizador
 
                 // 0. EXPLODE: as faixas que saíram de um bloco levam os pontos guardados pela transformação do bloco
                 if (explodidos.Count > 0) AjustarExplodidas(tr, anexados, explodidos);
+
+                // 0a. EXPLODE de barra/rebatida: as linhas e os arcos que sobram viram geometria comum (D82)
+                int limpas = 0;
+                foreach (var id in linhasSoltas)
+                    if (id.IsValid && !id.IsErased && ServicoDadosHerdados.Limpar(tr.GetObject(id, OpenMode.ForRead))) limpas++;
+                if (limpas > 0) Log.Info($"EXPLODE: {limpas} linha(s)/arco(s) de barra explodida viraram geometria comum.");
 
                 // 0b. JOIN / PEDIT→Juntar: a armadura apagada volta com a geometria juntada (antes do caminho de "barra apagada")
                 if (juntarApagadas.Count > 0 && juntarNovas.Count > 0) Juntar(tr, db, cfg, juntarApagadas, juntarNovas, apagados, barras);

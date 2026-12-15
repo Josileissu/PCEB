@@ -85,7 +85,10 @@ Consulte quando for mexer na funcionalidade. O que vale em toda sessão (compila
   Autoteste ARMTESTEMOVERPILAR/ARMTESTEMOVIDO desloca o pilar explodido pela API sem tocar no XData (como o REFEDIT).
   Teste por script: o EXPLODE do GstarCAD pega UM objeto e termina — mande um Enter só.
   **EXPLODE de uma BARRA** (polilinha da armadura) NÃO transfere nada: a barra é apagada e o Sincronizador apaga descrição,
-  cotas e faixas (caminho "barra apagada", `ServicoBarra.ApagarPartes`). O tratamento de EXPLODE é só para faixas dentro de blocos.
+  cotas e faixas (caminho "barra apagada", `ServicoBarra.ApagarPartes`).
+  O CAD copia o XData da polilinha para cada LINE/ARC que sobra; o Sincronizador o tira no fim do EXPLODE/XPLODE/BURST
+  (`ServicoDadosHerdados`, D82). LINE/ARC com tipo Barra ou Rebatida é sempre resto de EXPLODE: o ARMCONVERTER a converte como
+  linha comum (desenhos antigos) e o ARMPOLILINHA a limpa. Autoteste: casos x1 a x9 do `ARMTESTEJOIN`.
 - **JOIN / PEDIT→Juntar / "Juntar"** (pedido de 2026-11-12, aprovado pelo usuário): o GstarCAD 2021 cria uma polilinha NOVA
   (sem XData) e apaga a armadura e o objeto juntado — sempre, seja quem for selecionado primeiro; quando os sentidos não
   batem, mantém o da LINE e INVERTE a polilinha (diagnóstico `ARMTESTEJOINLOG`). O PEDIT feito NA armadura edita no lugar

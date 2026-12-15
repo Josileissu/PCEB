@@ -72,6 +72,7 @@ pela unidade do desenho (`INSUNITS`; se indefinida, a configuração — padrão
 |---|---|
 | `ARMBARRA` | Bitola/aço/quantidade/espaçamento correntes e `eScala` (1:n das barras novas; valor do desenho) → "Primeiro ponto:" → "Próximo ponto [Arco/Desfazer/Config]:" (linha elástica) → Enter termina |
 | `ARMCONVERTER` | Seleciona polilinhas → viram armaduras com os valores correntes; fechadas podem virar estribo com ganchos |
+| `ARMPOLILINHA` | Barra → polilinha comum (o contrário do ARMCONVERTER): fica inteira e no lugar, sem dados, descrição, cotas, faixas e rebatidas; rebatida solta-se da barra; linhas/arcos de EXPLODE antigo são limpos |
 | `ARMRECONHECER` | Barras de outros programas/desenho à mão, em QUALQUER layer: polilinhas e LINEs + textos ("25 N1 ø10 c/15 C=300", `Core/Reconhecimento/TextoArmadura`). Cada texto vai para a curva mais próxima (até 8 alturas; C= que confere pesa a favor), um para um; a descrição nasce no lugar do texto, a escala sai da altura do texto, medidas "35"/"42" viram as cotas no mesmo lugar (trechos sem medida ficam sem cota). Fechadas: pergunta estribo. Textos originais: Apagar/Manter. Sem texto → ficam selecionadas |
 | `ARMTEXTOPADRAO` | Descrição e cotas das armaduras selecionadas voltam à posição padrão (desfaz as cotas movidas) |
 | `ARMOFFSET` | Poligonal (aberta ou fechada) → armadura paralela, afastada (ex.: cobrimento) do lado clicado; fechada pode virar estribo |
