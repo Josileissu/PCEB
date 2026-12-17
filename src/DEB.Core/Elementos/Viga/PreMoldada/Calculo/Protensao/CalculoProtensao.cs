@@ -153,6 +153,7 @@ public static class CalculoProtensao
         r.AsAtoBase = r.Modelos.Max(m => m.AsAtoBase.Max());
         r.AsAtoTopo = r.Modelos.Max(m => m.AsAtoTopo.Max());
         r.AsNegNec = r.Modelos.Max(m => m.AsNecNeg == null ? 0 : m.AsNecNeg.Where(a => !double.IsNaN(a)).DefaultIfEmpty(0).Max());
+        r.AsCompNec = r.Modelos.Max(m => m.AsCompNec.Where(a => !double.IsNaN(a)).DefaultIfEmpty(0).Max());
         r.ForcaFretagem = r.Grupos.Sum(g => g.Ap * g.Sigma1 / 10);
         r.AsFretagem = 0.04 * r.ForcaFretagem / 14;   // fs = 140 MPa
         r.ZonaFretagem = S.H / 4;

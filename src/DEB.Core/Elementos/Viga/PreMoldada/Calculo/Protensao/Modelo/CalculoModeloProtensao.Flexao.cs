@@ -6,7 +6,8 @@ using static DEB.Core.Elementos.Viga.PreMoldada.Calculo.Protensao.CalculoProtens
 
 namespace DEB.Core.Elementos.Viga.PreMoldada.Calculo.Protensao;
 
-// ELU de flexão (17.2.2): camadas com o pré-alongamento de cada grupo e o limite de ancoragem (9.4.5.3); armadura passiva necessária.
+// ELU de flexão (17.2.2): camadas com o pré-alongamento de cada grupo e o limite de ancoragem (9.4.5.3); armadura passiva necessária,
+// com o Md,mín em todas as seções do vão e a armadura de compressão quando o x/d passa do limite (D83).
 internal sealed partial class CalculoModeloProtensao
 {
     private const int NF = 180, FS = 4;   // fatias da zona comprimida; passo das estações com o ELU resolvido (as outras interpolam)
@@ -14,12 +15,12 @@ internal sealed partial class CalculoModeloProtensao
     private readonly LeiConcreto lawB, lawL;
     private readonly double ys, csSup, csCapa, AsMax;
     private List<(double G, double Q, double H)> combos;
-    private double[] MSd, MSdNeg, MRd, MRdC, AsNec, MRdN, AsNecN;
+    private double[] MSd, MSdNeg, MRd, MRdC, AsNec, MRdN, AsNecN, AsNecMin, AsCompNec;
     private Flex[] flexAt, flexN;
     private Flex fMid;
-    private double Mmin;
+    private double Mmin, xdLim, asCmp;
     private SortedSet<int> stIdx;
-    private int iAs;
+    private int iAs, iXd, iMin, iCmp;
     private bool temNeg;
 
     internal sealed class Flex
@@ -35,8 +36,9 @@ internal sealed partial class CalculoModeloProtensao
 
     /// <summary>
     /// Estado último na estação i: seção final (com a capa) ou só a pré-moldada, com a passiva do template ou asOv, momento positivo ou negativo.
+    /// asC (D83): armadura de compressão do momento positivo — a superior da peça, a csSup do topo dela.
     /// </summary>
-    private Flex Flexao(int i, bool final, double? asOv, bool neg, DetalheFlexao det = null)
+    private Flex Flexao(int i, bool final, double? asOv, bool neg, DetalheFlexao det = null, double asC = 0)
     {
         double AsU = asOv ?? (neg ? pas.AsSup : pas.As);
         double Htop = final ? C.H : S.H;
@@ -45,16 +47,17 @@ internal sealed partial class CalculoModeloProtensao
         double ecu = law(neg ? 0 : Htop).Ecu;
         double Depth(double yy) => neg ? yy : Htop - yy;
         double Pn = 0.9 * PInf[i], Pen = 0.9 * PeInf[i];
-        var lay = new List<(double A, double D, bool P, double Cap, double Ep0)>();
+        var lay = new List<(double A, double D, bool P, double Cap, double Ep0, bool Cmp)>();
         for (int g = 0; g < ng; g++)
         {
             var gr = gs[g]; double si = sInf[g][i], yy = gr.Y;
                 double cap = AcoProtensao.TensaoAncorada(gr.Aderente(x[i]), gr.Lbpt, gr.Lbp28, si, fpyd);
             double epR = 0.9 * si / Ep + (Pn / A + Pen * (S.Yc - yy) / I) / Ecs;
-            lay.Add((gr.Ap, Depth(yy), true, cap, epR));
+            lay.Add((gr.Ap, Depth(yy), true, cap, epR, false));
         }
         // negativo na seção final com capa (D73, A2.4): a armadura é a da capa, a csCapa do topo do 2º estágio; sem capa, o porta-estribo da peça
-        if (AsU > 0) lay.Add((AsU, neg ? (final && comp ? C.H - csCapa : S.H - csSup) : Htop - ys, false, 0, 0));
+        if (AsU > 0) lay.Add((AsU, neg ? (final && comp ? C.H - csCapa : S.H - csSup) : Htop - ys, false, 0, 0, false));
+        if (asC > 0 && !neg) lay.Add((asC, Htop - (S.H - csSup), false, 0, 0, true));
         double dmax = lay.Max(l => l.D), x23 = ecu / (ecu + 0.010) * dmax;
         (double F, double M, double SigP, double CcL, double Cc, double Mc) Estado(double xn)
         {
@@ -85,8 +88,9 @@ internal sealed partial class CalculoModeloProtensao
         double kapS = xnS < x23 ? 0.010 / (dmax - xnS) : ecu / xnS;
         var sigCam = lay.Select(l => 10 * (l.P ? Math.Min(l.Cap, SigPs(l.Ep0 + kapS * (l.D - xnS))) : SigSs(kapS * (l.D - xnS)))).ToArray();
         double num = 0, den = 0;
-        foreach (var l in lay) { if (l.D <= Htop / 2 && l.P && lay.Count > 1) continue; double ff = l.P ? fpyd : fyd; num += l.A * ff * l.D; den += l.A * ff; }
-        if (!(den > 0)) foreach (var l in lay) { double ff = l.P ? fpyd : fyd; num += l.A * ff * l.D; den += l.A * ff; }
+        int nTr = lay.Count(l => !l.Cmp);   // a armadura de compressão não entra na altura útil
+        foreach (var l in lay) { if (l.Cmp || (l.D <= Htop / 2 && l.P && nTr > 1)) continue; double ff = l.P ? fpyd : fyd; num += l.A * ff * l.D; den += l.A * ff; }
+        if (!(den > 0)) foreach (var l in lay) { if (l.Cmp) continue; double ff = l.P ? fpyd : fyd; num += l.A * ff * l.D; den += l.A * ff; }
         double dEff = num / den;
         if (det != null)
         {
@@ -99,7 +103,7 @@ internal sealed partial class CalculoModeloProtensao
                 double epsF = kapS * (l.D - xnS);
                 det.Camadas.Add(new CamadaFlexao
                 {
-                    Nome = l.P ? $"grupo {gs[k].Linha}" : "As passiva", Protensao = l.P, A = l.A, D = l.D, EpsPre = l.Ep0, EpsFlexao = epsF,
+                    Nome = l.P ? $"grupo {gs[k].Linha}" : l.Cmp ? "As' (compressão)" : "As passiva", Protensao = l.P, A = l.A, D = l.D, EpsPre = l.Ep0, EpsFlexao = epsF,
                     Sigma = l.P ? Math.Min(l.Cap, SigPs(l.Ep0 + epsF)) : SigSs(epsF), Cap = l.Cap,
                 });
                 if (l.P) k++;
@@ -152,29 +156,64 @@ internal sealed partial class CalculoModeloProtensao
     private void FlexaoElu()
     {
         m.Contas.PassoFlexao = FS;
+        xdLim = c.Fck <= 50 ? 0.45 : 0.35;
+        asCmp = 0;
         (MRd, flexAt) = Amostrar(i => { var d = new DetalheFlexao(); m.Contas.Flexao[i] = d; return Flexao(i, true, null, false, d); });
+        // D83: armadura dupla só quando é preciso — a superior da peça entra como armadura de compressão se o x/d passa do limite sem ela
+        if (pas.AsSup > 0 && XdMaxNoVao() > xdLim)
+        {
+            asCmp = pas.AsSup;
+            (MRd, flexAt) = Amostrar(i => { var d = new DetalheFlexao(); m.Contas.Flexao[i] = d; return Flexao(i, true, null, false, d, asCmp); });
+        }
+        iXd = ia; for (int i = ia; i <= ib; i++) if (flexAt[i].Xd > flexAt[iXd].Xd) iXd = i;
         fMid = flexAt[iMid];
         Mmin = 0.8 * C.WiB * fctksup;
         if (comp && !esc)
         {
-            MRdC = Amostrar(i => Flexao(i, false, null, false)).Out;
+            MRdC = Amostrar(i => Flexao(i, false, null, false, null, asCmp)).Out;
             m.MRdConstrucao = MRdC.Select(q => q / 100).ToArray(); m.MSdConstrucao = Enumerable.Range(0, n).Select(i => MsdCons(i) / 100).ToArray();
         }
         stIdx = new SortedSet<int>(); for (int i = 0; i <= NU; i += 20) stIdx.Add(i); stIdx.Add(NU); stIdx.Add(ia); stIdx.Add(ib); stIdx.Add(iMid);
-        var smp = stIdx.Select(i => (I: i, F: AsReq(i, true, MSd[i], false), C: comp && !esc ? AsReq(i, false, MsdCons(i), false) : 0)).ToList();
-        double asMinMid = AsReq(iMid, true, Mmin, false);
-        double[] AsNecFin = new double[n], AsNecCons = new double[n]; AsNec = new double[n];
+        // D83: o Md,mín vale em todas as seções do vão (17.3.5.2.1), não só no meio — perto dos apoios, onde as cordoalhas ainda não estão
+        // ancoradas ou estão isoladas, quem o resiste é a passiva. Fora do vão (trecho de apoio) fica a do eixo do apoio.
+        var smp = stIdx.Select(i => (I: i, F: AsReq(i, true, MSd[i], false), C: comp && !esc ? AsReq(i, false, MsdCons(i), false) : 0,
+            M: AsReq(Math.Min(Math.Max(i, ia), ib), true, Mmin, false))).ToList();
+        double[] AsNecFin = new double[n], AsNecCons = new double[n]; AsNec = new double[n]; AsNecMin = new double[n];
         Interpolar(smp.Select(s => (s.I, s.F)).ToList(), AsNecFin);
         Interpolar(smp.Select(s => (s.I, s.C)).ToList(), AsNecCons);
-        for (int i = 0; i < n; i++) AsNec[i] = Math.Max(Math.Max(AsNecFin[i], AsNecCons[i]), i == iMid ? asMinMid : 0);
+        Interpolar(smp.Select(s => (s.I, s.M)).ToList(), AsNecMin);
+        for (int i = 0; i < n; i++) AsNec[i] = Math.Max(Math.Max(AsNecFin[i], AsNecCons[i]), AsNecMin[i]);
         iAs = ArgMax(AsNec);
+        // a seção do vão em que o MRd menos passa do Md,mín (KP21)
+        iMin = ia; for (int i = ia; i <= ib; i++) if (MRd[i] < MRd[iMin]) iMin = i;
+        // armadura de compressão para o x/d não passar do limite, com a inferior que a seção vai ter (a do cálculo ou a necessária, a maior)
+        AsCompNec = new double[n];
+        Interpolar(stIdx.Select(i => (i, AsCompReq(i, true, Math.Max(pas.As, double.IsInfinity(AsNec[i]) ? AsMax : AsNec[i])))).ToList(), AsCompNec);
+        iCmp = ArgMax(AsCompNec);
+    }
+
+    private double XdMaxNoVao() { double v = 0; for (int i = ia; i <= ib; i++) v = Math.Max(v, flexAt[i].Xd); return v; }
+
+    /// <summary>
+    /// Armadura de compressão (cm², a superior da peça) para o x/d do momento positivo não passar do limite (14.6.4.3) com a inferior a (D83).
+    /// Infinito quando ela não resolve (linha neutra acima dela, p. ex. com capa alta): aí é a seção que não serve.
+    /// </summary>
+    private double AsCompReq(int i, bool final, double a)
+    {
+        if (Flexao(i, final, a, false).Xd <= xdLim) return 0;
+        if (Flexao(i, final, a, false, null, AsMax).Xd > xdLim) return double.PositiveInfinity;
+        double lo = 0, hi = AsMax;
+        for (int it = 0; it < 30; it++) { double md = 0.5 * (lo + hi); if (Flexao(i, final, a, false, null, md).Xd <= xdLim) hi = md; else lo = md; }
+        return hi;
     }
 
     // armadura passiva necessária no ELU (mesma posição da As do template), secante com salvaguarda por bissecção
     private double AsReq(int i, bool final, double Mt, bool neg)
     {
+        double asC = neg ? 0 : asCmp;
+        Flex Flexao(int i_, bool final_, double? a_, bool neg_) => this.Flexao(i_, final_, a_, neg_, null, asC);
         if (!(Mt > 0) || Flexao(i, final, 0, neg).MRd >= Mt) return 0;
-        if (Flexao(i, final, AsMax, neg).MRd < Mt) return double.PositiveInfinity;
+        if (Flexao(i, final, AsMax, neg).MRd < Mt) return neg ? double.PositiveInfinity : AsReqDupla(i, final, Mt);
         double a0 = 0, m0 = Flexao(i, final, 0, neg).MRd, a1 = Math.Min(AsMax, (Mt - m0) / (fyd * 0.85 * (final ? C.H : S.H))), lo = 0, hi = AsMax;
         for (int it = 0; it < 12; it++)
         {
@@ -189,13 +228,28 @@ internal sealed partial class CalculoModeloProtensao
         return hi;
     }
 
+    /// <summary>
+    /// D83: a seção que não chega ao momento com armadura simples (o concreto esgota) — armadura dupla, com a de compressão que mantém o x/d
+    /// no limite para cada inferior. Devolve a inferior; a de compressão sai depois, em <see cref="AsCompReq"/>.
+    /// </summary>
+    private double AsReqDupla(int i, bool final, double Mt)
+    {
+        double Mr(double a) { double cmp = AsCompReq(i, final, a); return Flexao(i, final, a, false, null, Math.Max(asCmp, double.IsInfinity(cmp) ? AsMax : cmp)).MRd; }
+        if (Mr(AsMax) < Mt) return double.PositiveInfinity;
+        double lo = 0, hi = AsMax;
+        for (int it = 0; it < 24; it++) { double md = 0.5 * (lo + hi); if (Mr(md) >= Mt) hi = md; else lo = md; }
+        return double.IsInfinity(AsCompReq(i, final, hi)) ? double.PositiveInfinity : hi;
+    }
+
     private void GuardarFlexao()
     {
         m.MSd = MSd.Select(q => q / 100).ToArray(); m.MSdNeg = MSdNeg.Select(q => q / 100).ToArray(); m.MRd = MRd.Select(q => q / 100).ToArray(); m.AsNec = AsNec;
+        m.AsNecMdMin = AsNecMin; m.AsCompNec = AsCompNec; m.AsCompConsiderada = asCmp; m.XdMax = flexAt[iXd].Xd; m.XXdMax = x[iXd];
+        m.MRdNoMdMin = MRd[iMin] / 100; m.XMdMin = x[iMin];
         m.Xd = flexAt.Select(f => f.Xd).ToArray(); m.DEfetiva = flexAt.Select(f => f.DEff).ToArray(); m.SigmaPd = flexAt.Select(f => f.SigP * 10).ToArray();
         m.SigmaPdCamadas = Enumerable.Range(0, ng).Select(g => flexAt.Select(f => f.SigCamadas != null && g < f.SigCamadas.Length ? f.SigCamadas[g] : double.NaN).ToArray()).ToArray();
         m.SigmaSdPassiva = flexAt.Select(f => f.SigCamadas != null && pas.As > 0 && f.SigCamadas.Length > ng ? f.SigCamadas[ng] : double.NaN).ToArray();
-        m.MRdMeioSoAp = Flexao(iMid, true, 0, false).MRd / 100;
+        m.MRdMeioSoAp = Flexao(iMid, true, 0, false, null, asCmp).MRd / 100;
         m.Mg1 = Mg1.Select(q => q / 100).ToArray(); m.MgL = MgL.Select(q => q / 100).ToArray(); m.Mg2 = Mg2.Select(q => q / 100).ToArray(); m.Mq = Mq.Select(q => q / 100).ToArray();
         {
             double piIni = Enumerable.Range(0, ng).Sum(g => Af[g][iMid] * gs[g].SigmaPi * MPa);

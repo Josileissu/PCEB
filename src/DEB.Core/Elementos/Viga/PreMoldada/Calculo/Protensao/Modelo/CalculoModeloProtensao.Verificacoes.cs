@@ -16,7 +16,7 @@ internal sealed partial class CalculoModeloProtensao
         VerificarConcretagem();   // KP9 a KP13
         VerificarServico();       // KP14 a KP18
         VerificarFissuras();      // KP19
-        VerificarFlexao();        // KP20 a KP25, KP32, KP33
+        VerificarFlexao();        // KP20 a KP25, KP32 a KP34
         VerificarCortante();      // KP26
         VerificarFlechas();       // KP28, KP29
         VerificarAncoragem();     // KP31
@@ -202,13 +202,13 @@ internal sealed partial class CalculoModeloProtensao
         for (int i = 1; i < NU; i++) { double rr = MRd[i] / Math.Max(MSd[i], 1e-4); if (MSd[i] > 0 && rr < worst) { worst = rr; iF = i; } }
         Add("KP20", "Flexão (ELU)", "MSd ≤ MRd (cordoalhas com pré-alongamento + armadura passiva)" + (comp ? " — seção composta" : ""), MSd[iF] / 100, MRd[iF] / 100, Ate(MSd[iF], MRd[iF], true), "kN·m", iF, "≤",
             "NBR 6118, 17.2.2 e 17.2.4.2.1", $"Md = {N(MSd[iF] / 100, "0.0")} kN·m (envoltória: γg/1,0, γq/0, γp = 1,2/0,9 no hiperestático)", "Aumente a protensão ou a armadura passiva.", "0.0");
-        Add("KP21", "Flexão (ELU)", "MRd ≥ Md,mín = 0,8·W0·fctk,sup (meio do vão)", MRd[iMid] / 100, Mmin / 100, Ate(MRd[iMid], Mmin, false), "kN·m", iMid, "≥",
-            "NBR 6118, 17.3.5.2.1", $"W0 = {N(C.WiB, "0")} cm³; fctk,sup = {N(c.Fctksup)} MPa", "Aumente a armadura passiva.", "0.0");
+        // D83: em todas as seções do vão — a de menor MRd (perto do apoio, onde as cordoalhas ainda não ancoraram ou estão isoladas)
+        Add("KP21", "Flexão (ELU)", "MRd ≥ Md,mín = 0,8·W0·fctk,sup (seção de menor MRd no vão)", MRd[iMin] / 100, Mmin / 100, Ate(MRd[iMin], Mmin, false), "kN·m", iMin, "≥",
+            "NBR 6118, 17.3.5.2.1", $"W0 = {N(C.WiB, "0")} cm³; fctk,sup = {N(c.Fctksup)} MPa", "Aumente a armadura passiva inferior (ela resiste ao Md,mín onde as cordoalhas não estão ancoradas).", "0.0");
         double need = AsNec[iAs];
         var q = Add("KP22", "Flexão (ELU)", "Armadura passiva inferior ≥ As,nec (envoltória do ELU, construção e Md,mín)", pas.As, double.IsInfinity(need) ? double.NaN : need,
             double.IsInfinity(need) ? false : Ate(pas.As, need, false), "cm²", iAs, double.IsInfinity(need) ? "seção insuficiente" : "≥", "NBR 6118, 17.2.2 e 17.3.5.2.1",
             $"Md = {N(MSd[iAs] / 100, "0.0")} kN·m ({Xs(iAs)})", "Aumente a armadura inferior (ou a protensão).");
-        double xdLim = c.Fck <= 50 ? 0.45 : 0.35;
         if (temNeg)
         {
             int iW2 = 0; double wR = double.PositiveInfinity;
@@ -241,12 +241,25 @@ internal sealed partial class CalculoModeloProtensao
             Add("KP32", "Flexão (ELU)", "Ductilidade x/d no momento negativo", flexN[iW2].Xd, xdLim, Ate(flexN[iW2].Xd, xdLim, true), "", iW2, "≤", "NBR 6118, 14.6.4.3",
                 $"Md− = {N(MSdNeg[iW2] / 100, "0.0")} kN·m {origem(iW2)}", "Aumente a altura da viga ou diminua a armadura negativa (menos engastamento).", "0.000");
         }
-        Add("KP25", "Flexão (ELU)", "Ductilidade x/d (meio do vão)", fMid.Xd, xdLim, Ate(fMid.Xd, xdLim, true), "", iMid, "≤", "NBR 6118, 14.6.4.3",
-            $"Md = {N(MSd[iMid] / 100, "0.0")} kN·m", "Aumente a altura da viga ou ponha armadura de compressão.", "0.000");
-        // taxa mínima absoluta (17.3.5.2.1): conta a armadura aderente tracionada — a passiva inferior e as cordoalhas abaixo do centro de gravidade
-        double apTr = Enumerable.Range(0, ng).Where(g => gs[g].Y < S.Yc).Sum(g => Af[g][iMid]), asTaxa = 0.0015 * S.A;
-        Add("KP33", "Flexão (ELU)", "Taxa mínima de armadura de flexão: As + Ap ≥ 0,15 %·Ac (meio do vão)", pas.As + apTr, asTaxa, Ate(pas.As + apTr, asTaxa, false), "cm²",
-            iMid, "≥", "NBR 6118, 17.3.5.2.1", $"As = {N(pas.As)} cm²; Ap = {N(apTr)} cm² (cordoalhas aderentes abaixo do centro de gravidade); Ac = {N(S.A, "0")} cm²",
+        // D83: a seção de maior x/d do vão, com a armadura de compressão quando ela é precisa (KP34)
+        double xdV = flexAt[iXd].Xd, needC = AsCompNec[iCmp];
+        Add("KP25", "Flexão (ELU)", "Ductilidade x/d (seção de maior x/d no vão)" + (asCmp > 0 ? " — com a armadura de compressão" : ""), xdV, xdLim, Ate(xdV, xdLim, true), "", iXd, "≤",
+            "NBR 6118, 14.6.4.3", $"Md = {N(MSd[iXd] / 100, "0.0")} kN·m" + (asCmp > 0 ? $"; As' = {N(asCmp)} cm²" : ""),
+            double.IsInfinity(needC) ? "Aumente a altura da viga (a armadura de compressão não resolve)."
+                : needC > 0 ? $"Aumente a armadura de compressão para As' = {N(needC)} cm² (KP34) ou a altura da viga." : "Aumente a altura da viga ou ponha armadura de compressão.", "0.000");
+        if (needC > 0)
+            Add("KP34", "Flexão (ELU)", "Armadura de compressão (superior da peça) ≥ As',nec para x/d ≤ limite", pas.AsSup, double.IsInfinity(needC) ? double.NaN : needC,
+                double.IsInfinity(needC) ? false : Ate(pas.AsSup, needC, false), "cm²", iCmp, double.IsInfinity(needC) ? "seção insuficiente" : "≥", "NBR 6118, 14.6.4.3, 17.2.2 e 18.2.4",
+                $"x/d ≤ {N(xdLim)}; As inferior = {N(Math.Max(pas.As, double.IsInfinity(AsNec[iCmp]) ? AsMax : AsNec[iCmp]))} cm² ({Xs(iCmp)})",
+                double.IsInfinity(needC) ? "Aumente a altura da viga: a linha neutra fica acima da armadura superior da peça."
+                    : "Aumente a armadura superior da peça e prenda-a com estribos (18.2.4), ou aumente a altura da viga.");
+        // taxa mínima absoluta (17.3.5.2.1): conta a armadura aderente tracionada — a passiva inferior e as cordoalhas abaixo do centro de gravidade.
+        // D83: em todas as seções do vão — a de menos cordoalha aderente
+        double ApTr(int i) => Enumerable.Range(0, ng).Where(g => gs[g].Y < S.Yc).Sum(g => Af[g][i]);
+        int iT = ia; for (int i = ia; i <= ib; i++) if (ApTr(i) < ApTr(iT)) iT = i;
+        double apTr = ApTr(iT), asTaxa = 0.0015 * S.A;
+        Add("KP33", "Flexão (ELU)", "Taxa mínima de armadura de flexão: As + Ap ≥ 0,15 %·Ac (seção de menos cordoalha aderente no vão)", pas.As + apTr, asTaxa, Ate(pas.As + apTr, asTaxa, false), "cm²",
+            iT, "≥", "NBR 6118, 17.3.5.2.1", $"As = {N(pas.As)} cm²; Ap = {N(apTr)} cm² (cordoalhas aderentes abaixo do centro de gravidade, {Xs(iT)}); Ac = {N(S.A, "0")} cm²",
             "Aumente a armadura passiva inferior.");
     }
 

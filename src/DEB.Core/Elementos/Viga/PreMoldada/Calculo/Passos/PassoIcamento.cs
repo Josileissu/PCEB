@@ -24,6 +24,12 @@ internal static class PassoIcamento
         if (c.Protendida && rp0.AsAtoTopo > 0)
         {
             asSupNec = Math.Max(asSupNec, rp0.AsAtoTopo);
+            // D83: a superior também é a armadura de compressão quando o x/d do momento positivo passa do limite
+            if (rp0.AsCompNec > 0 && !double.IsInfinity(rp0.AsCompNec))
+            {
+                asSupNec = Math.Max(asSupNec, rp0.AsCompNec);
+                m4.Linhas.Add($"Viga protendida: a ductilidade do momento positivo (x/d, 14.6.4.3) pede As' = {N(rp0.AsCompNec)} cm² de armadura de compressão (passo P7).");
+            }
             m4.Linhas.Add($"Viga protendida: tração no topo no ato da protensão pede As,sup = {N(rp0.AsAtoTopo)} cm² (17.2.4.3.2 c, passo P6).");
         }
         if (c.Alcas) asSupNec = Math.Max(asSupNec, Alcas(c, m4, phiSup));   // na protendida, já com a protensão somada
