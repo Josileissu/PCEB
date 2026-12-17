@@ -301,9 +301,20 @@ public sealed partial class TemplateVigaPreMoldada
           descricao: "Como a da esquerda, para o lado direito (o de baixo da planta). Desenho antigo com uma distância só: vale para os dois lados."),
         P(G14, "PortaEstriboQtd", "Porta-estribo: barras", "2", tipo: TipoParametro.Inteiro, min: 0, max: 4),
         P(G14, "PortaEstriboBitola", "Porta-estribo: bitola", "6.3", "mm", TipoParametro.Bitola, 5, 10),
+        P(G14, ParSupNaPeca, "Armadura superior no topo da peça (abaixo da capa)", "Não", tipo: TipoParametro.SimNao,
+          descricao: "Não = a peça leva só o porta-estribo, na capa (as linhas \"Superior\" da lista não entram na peça). Sim = as linhas " +
+                     "\"Superior\" vão no topo da peça pré-moldada, abaixo da capa, e o porta-estribo continua na capa. Na viga protendida o " +
+                     "cálculo liga sozinho: no ato da protensão e no içamento a capa ainda não existe."),
     };
 
     private const string G14 = "14. Segundo estágio de concretagem";
+    public const string ParSupNaPeca = "SupNaPeca";
+
+    /// <summary>
+    /// D86: as linhas "Superior" da lista entram na peça? Sem 2º estágio, sempre; com ele, só com "Armadura superior no topo da peça" = Sim
+    /// (senão a peça leva só o porta-estribo, na capa — D23). A negativa da ligação vai sempre na capa.
+    /// </summary>
+    public static bool SuperiorNaPeca(ValoresTemplate v) => Capa(v) <= 0 || v.SimNao(ParSupNaPeca);
 
     /// <summary>Distância a entre os pontos de momento nulo da mesa colaborante (NBR 6118, 14.6.2.2): as opções e o fator sobre ℓ.</summary>
     public const string ParCapaA = "SegEstagioA", CapaAVao = "Vão (biapoiada) a = ℓ", CapaAUma = "Uma ponta contínua a = 0,75ℓ",
@@ -393,8 +404,9 @@ public sealed partial class TemplateVigaPreMoldada
             var (i0, f0) = TrechoPadrao(f, L, cobPontas, e, d);
             double ini = Math.Max(i0, ValoresTemplate.NumeroCelula(l, 6, i0)), fim = Math.Min(f0, ValoresTemplate.NumeroCelula(l, 7, f0));
             if (fim - ini < 10) { avisos.Add($"Longitudinal {k} ({f}): trecho de {Num(ini, "0.#")} a {Num(fim, "0.#")} cm curto demais."); continue; }
-            // 2º estágio (decisão do usuário, 2026-11-11): a superior vai no detalhe do capeamento da laje, não na peça
-            if ((f == FSuperior || f == FNegativa) && Capa(v) > 0) { avisos.Add($"Longitudinal {k} ({f}): viga com 2º estágio — a armadura de cima vai no detalhe do capeamento da laje e não entra na peça."); continue; }
+            // 2º estágio (decisão do usuário, 2026-11-11): a superior vai no detalhe do capeamento da laje, não na peça — salvo a
+            // "Superior" com a opção de pô-la no topo da peça (D86)
+            if ((f == FSuperior && !SuperiorNaPeca(v) || f == FNegativa) && Capa(v) > 0) { avisos.Add($"Longitudinal {k} ({f}): viga com 2º estágio — a armadura de cima vai no detalhe do capeamento da laje e não entra na peça."); continue; }
             // feixe (D63, item 4): a coluna 8 falta nos valores antigos = 1; a pele vai sempre em barras soltas; Qtd é o total de barras
             int fx = Math.Max(1, Math.Min(3, (int)Math.Round(ValoresTemplate.NumeroCelula(l, 8, 1))));
             if (fx > 1 && f == FPele) { avisos.Add($"Longitudinal {k} (pele): feixe não se aplica à pele — barras soltas."); fx = 1; }
@@ -710,7 +722,8 @@ public sealed partial class TemplateVigaPreMoldada
         if (capa > 0)
         {
             c.Texto(string.Join(" / ", c.Linhas("**VIGA COM SEGUNDO ESTÁGIO DE CONCRETAGEM**", "**BEAM WITH SECOND CONCRETING STAGE**")), L / 2, y + 1 * hv, 0.9 * hv, 1);
-            c.Texto(string.Join(" / ", c.Linhas("ARMADURA SUPERIOR NO DETALHE DO CAPEAMENTO DA LAJE", "TOP REINFORCEMENT IN THE SLAB TOPPING DETAIL")), L / 2, y - 1.2 * hv, 0.75 * hv, 1);
+            c.Texto(string.Join(" / ", SuperiorNaPeca(v) ? c.Linhas("ARMADURA NEGATIVA NO DETALHE DO CAPEAMENTO DA LAJE", "NEGATIVE REINFORCEMENT IN THE SLAB TOPPING DETAIL")
+                : c.Linhas("ARMADURA SUPERIOR NO DETALHE DO CAPEAMENTO DA LAJE", "TOP REINFORCEMENT IN THE SLAB TOPPING DETAIL")), L / 2, y - 1.2 * hv, 0.75 * hv, 1);
             y -= 5 * hv;
             if (negCapa.Count > 0)
             {

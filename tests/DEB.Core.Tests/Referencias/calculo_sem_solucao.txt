@@ -897,6 +897,7 @@ r.Proposta[SegEstagioCapa] = 10
 r.Proposta[SegEstagioHLaje] = 0
 r.Proposta[SegEstagioMesaD] = 
 r.Proposta[SegEstagioMesaE] = 
+r.Proposta[SupNaPeca] = Não
 r.Proposta[TracaoTopoAto] = Pode fissurar (armadura calculada)
 r.Protensao = (null)
 r.RamosPonta = 2

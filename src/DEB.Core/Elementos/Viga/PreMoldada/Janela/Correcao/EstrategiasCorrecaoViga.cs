@@ -335,9 +335,9 @@ public static class EstrategiasCorrecaoViga
             E("infø", "Bitola maior na armadura inferior", 4, (d, k) => BitolaAcima(d, TemplateVigaPreMoldada.FInferior, k, "Armadura inferior"),
                 Flexao, Ancoragem, Ato, Longitudinal),
             Se(E("sup+", "Mais barras na armadura superior", 6, (d, k) => MaisBarras(d, TemplateVigaPreMoldada.FSuperior, k, "Armadura superior"),
-                Icamento, Ato, Negativa, Flexao), d => !ComCapa(d)),
+                Icamento, Ato, Negativa, Flexao), d => TemplateVigaPreMoldada.SuperiorNaPeca(d.Valores)),
             Se(E("supø", "Bitola maior na armadura superior", 4, (d, k) => BitolaAcima(d, TemplateVigaPreMoldada.FSuperior, k, "Armadura superior"),
-                Icamento, Ato, Negativa, Flexao), d => !ComCapa(d)),
+                Icamento, Ato, Negativa, Flexao), d => TemplateVigaPreMoldada.SuperiorNaPeca(d.Valores)),
             Se(E("pe", "Porta-estribo maior", 11, PortaEstriboMaior, Icamento, Ato), ComCapa),
             // estribos
             E("ramos", "Mais ramos nos estribos", 2, Ramos, Cortante, Estribos, Torcao),

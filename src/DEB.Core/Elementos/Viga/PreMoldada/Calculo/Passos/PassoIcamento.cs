@@ -38,7 +38,16 @@ internal static class PassoIcamento
         r.Superior = (nSup, phiSup);
         // D84: armadura informada sem superior na lista = sem superior (não os 2 ø10 de partida)
         if (c.ArmaduraInformada && !padrao.Any(l => l.Funcao == TemplateVigaPreMoldada.FSuperior)) r.Superior = (0, 0);
-        if (c.Capa > 0) PortaEstribo(c, m4, asSupNec);
+        // D86: na protendida com 2º estágio, a capa ainda não existe no ato nem no içamento — a superior vai no topo da peça
+        bool ligar = !c.SuperiorNaPeca && c.Protendida && !c.ArmaduraInformada && asSupNec > 1e-9;
+        if (ligar)
+        {
+            c.SuperiorNaPeca = true;
+            m4.Linhas.Add("Viga protendida com 2º estágio: no ato da protensão e no içamento a capa ainda não existe — a armadura superior vai no topo " +
+                          "da peça, abaixo da capa (o porta-estribo continua na capa).");
+        }
+        r.SuperiorNaPecaProposta = c.Capa > 0 && c.SuperiorNaPeca;
+        if (!c.SuperiorNaPeca) PortaEstribo(c, m4, asSupNec);
         else Superior(c, m4, asSupNec);
         r.Memoria.Add(m4);
     }
@@ -132,8 +141,11 @@ internal static class PassoIcamento
             m4.Linhas.Add($"Armadura informada: superior da lista = {N(asSupPadrao)} cm² {(asSupNec > asSupPadrao + 1e-9 ? "<" : "≥")} {N(asSupNec)} cm² necessários.");
         else if (asSupNec > asSupPadrao + 1e-9)
         {
-            // menor bitola com 2 (ou 3) barras que resolve
-            var opc = BitolasLong.SelectMany(p => new[] { 2, 3 }.Select(n => (n, p))).Where(o => o.n * A(o.p) >= asSupNec)
+            // menor área com 2 ou 3 barras que resolve; na viga com 2º estágio (D86), também 4, se couberem na largura
+            var ca = c.SecaoPeca;
+            double wUtil = (ca.Retangular ? c.B : ca.Largura(ca.H - c.CobTopo - c.BitolaEstriboCm - 0.5)) - 2 * c.CobLateral - 2 * c.BitolaEstriboCm;
+            bool Cabem(int n, double p) => n <= 3 || c.Capa > 0 && n * p / 10 + (n - 1) * Math.Max(2, p / 10) <= wUtil + 1e-9;
+            var opc = BitolasLong.SelectMany(p => new[] { 2, 3, 4 }.Select(n => (n, p))).Where(o => Cabem(o.n, o.p) && o.n * A(o.p) >= asSupNec)
                 .OrderBy(o => o.n * A(o.p)).ThenBy(o => o.n).FirstOrDefault();
             if (opc.n > 0) r.Superior = opc;
             m4.Linhas.Add($"Superior do padrão ({N(asSupPadrao)} cm²) < {N(asSupNec)} cm² → proposta: {r.Superior.N} ø{N(r.Superior.Bitola, "0.#")} = " +

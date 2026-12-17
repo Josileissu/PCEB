@@ -140,6 +140,16 @@ public static class CalculoViga
         }
         else linhas.AddRange(v.Tabela("Longitudinais").Where(l => ValoresTemplate.Celula(l, 0).Equals(TemplateVigaPreMoldada.FInferior, StringComparison.OrdinalIgnoreCase)));
         bool supTrocada = false;
+        // D86: protendida com 2º estágio — a superior proposta vai no topo da peça (liga a opção; sem linha "Superior" na lista, cria)
+        if (r.SuperiorNaPecaProposta && !informada)
+        {
+            p[TemplateVigaPreMoldada.ParSupNaPeca] = "Sim";
+            if (r.Superior.N > 0 && !v.Tabela("Longitudinais").Any(l => ValoresTemplate.Celula(l, 0).Equals(TemplateVigaPreMoldada.FSuperior, StringComparison.OrdinalIgnoreCase)))
+            {
+                linhas.Add(new[] { TemplateVigaPreMoldada.FSuperior, r.Superior.N.ToString(), Fmt.N(r.Superior.Bitola), "1", "0", "0", "", "" });
+                supTrocada = true;
+            }
+        }
         foreach (var l in v.Tabela("Longitudinais"))
         {
             string f = ValoresTemplate.Celula(l, 0);

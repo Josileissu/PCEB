@@ -286,6 +286,7 @@ internal sealed class ContextoCalculoViga
         FcjSaque = v.Numero("FcjSaque") > 0 ? v.Numero("FcjSaque") : Fck;
         PortaEstriboQtd = v.Inteiro("PortaEstriboQtd");
         PortaEstriboBitola = v.Numero("PortaEstriboBitola");
+        SuperiorNaPeca = TemplateVigaPreMoldada.SuperiorNaPeca(v);
         EspPadraoPonta = v.Numero("EstEspPonta") > 0 ? v.Numero("EstEspPonta") : 10;
         EspPadraoVao = v.Numero("EstEspVao") > 0 ? v.Numero("EstEspVao") : 15;
         ZonaPadrao = Math.Max(0, v.Numero("EstZonaPonta"));
@@ -296,6 +297,9 @@ internal sealed class ContextoCalculoViga
         NomeViga = string.IsNullOrWhiteSpace(v["Nome"]) ? "calculado" : v["Nome"].Trim();
         ClasseAgressividade = v["ClasseAgressividade"];
     }
+
+    /// <summary>D86: a armadura superior está no topo da peça (sem capa, pela opção da viga ou ligada pelo cálculo na protendida).</summary>
+    public bool SuperiorNaPeca { get; set; }
 
     /// <summary>Área do porta-estribo da peça (cm²).</summary>
     public double AsPortaEstribo => Math.Max(0, PortaEstriboQtd) * CalculoViga.A(PortaEstriboBitola);

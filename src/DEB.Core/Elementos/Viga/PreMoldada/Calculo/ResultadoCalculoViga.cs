@@ -86,6 +86,8 @@ public sealed class ResultadoCalculoViga
     public double AsSupIcamento { get; set; }
     public ArranjoInferior Inferior { get; set; }
     public (int N, double Bitola) Superior { get; set; }
+    /// <summary>D86: viga com 2º estágio com a superior no topo da peça. Interno: a regressão lista as propriedades públicas.</summary>
+    internal bool SuperiorNaPecaProposta { get; set; }
     public (int NPorFace, double Bitola) Pele { get; set; }
     public double EstBitola { get; set; }
     public double EspPonta { get; set; }
@@ -179,7 +181,7 @@ public sealed class ResultadoCalculoViga
         string Nm(double x, string f = "0.#") => Fmt.Virgula(x, f);
         var l = new List<string>();
         if (Inferior != null) l.Add($"Inferior: {Inferior.Texto} ({Nm(Inferior.Area, "0.00")} cm² ≥ {Nm(Math.Max(AsNec, AsMin), "0.00")} cm²)");
-        if (Superior.N > 0 && Capa <= 0) l.Add($"Superior: {Superior.N} ø{Nm(Superior.Bitola)}");
+        if (Superior.N > 0 && (Capa <= 0 || SuperiorNaPecaProposta)) l.Add($"Superior: {Superior.N} ø{Nm(Superior.Bitola)}");
         foreach (var ng in Negativas) l.Add($"Negativa ({ng.Lado}): {ng.N} ø{Nm(ng.Bitola)}, de {Nm(ng.Ini, "0")} a {Nm(ng.Fim, "0")} cm");
         if (Pele.NPorFace > 0) l.Add($"Pele: {Pele.NPorFace} ø{Nm(Pele.Bitola)} por face");
         if (EstBitola > 0)

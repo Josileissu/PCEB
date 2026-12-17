@@ -754,8 +754,9 @@ r.Memoria[3].Linhas[1] = Alças a 200 e 800 cm da ponta esquerda; carga = γg·�
 r.Memoria[3].Linhas[2] = Momento negativo nas alças: Md− = 19,11 kN·m → As,sup = 0,67 cm² (d = 66,4 cm). Positivo entre as alças: 23,89 kN·m.
 r.Memoria[3].Linhas[3] = Viga protendida no içamento (estádio I, γp = 1,1; peso próprio com βa = 1,3 ou 0,8, o pior): topo σ = 6,26 MPa em x = 790 cm (βa = 1,3; limite 1,2·fctm,j = 3,08 MPa); base σ = −14,39 MPa em x = 220 cm (βa = 1,3; limite 17,5 MPa).
 r.Memoria[3].Linhas[4] = Tração no topo no içamento absorvida por armadura passiva (17.2.4.3.2 c, Δσs ≤ 250 MPa): As,sup = 7,98 cm².
-r.Memoria[3].Linhas[5] = Viga com 2º estágio: a peça leva só o porta-estribo (0,62 cm²) — a superior vai no capeamento.
-r.Memoria[3].Linhas.Count = 6
+r.Memoria[3].Linhas[5] = Viga protendida com 2º estágio: no ato da protensão e no içamento a capa ainda não existe — a armadura superior vai no topo da peça, abaixo da capa (o porta-estribo continua na capa).
+r.Memoria[3].Linhas[6] = Superior do padrão (0 cm²) < 7,98 cm² → proposta: 4 ø16 = 8,04 cm².
+r.Memoria[3].Linhas.Count = 7
 r.Memoria[3].Titulo = 4. Içamento e armadura superior (NBR 9062, 5.3)
 r.Memoria[4].Linhas[0] = d = 86,1 cm; αv2 = 1 − fck/250 = 0,840; VRd2 = 0,27·αv2·fcd·b·d = 1673,2 kN; Vd,máx = 169,3 kN (Vd/VRd2 = 0,10).
 r.Memoria[4].Linhas[1] = Vc = Vc0 = 0,6·fctd·b·d = 0,6·1,754·30·86,1/10 = 271,8 kN (flexão simples, 17.4.2.2 b).
@@ -914,7 +915,7 @@ r.Memoria[16].Linhas[12] =   grupo 1 | 3,948 | 85,00 | 5,045 | 9,858 | 14,903 | 
 r.Memoria[16].Linhas[13] =   grupo 2 | 1,974 | 80,00 | 5,102 | 9,195 | 14,296 | 1528 | ancorada | 301,6 | 241,31
 r.Memoria[16].Linhas[14] =   As passiva | 4,021 | 86,07 | — | 10,000 | 10,000 | 435 | — | 174,8 | 150,48
 r.Memoria[16].Linhas[15] = Biapoiada: o momento negativo do trecho de apoio (da ponta ao eixo do apoio, Md = −pd·a²/2 = -0,23 kN·m) é desprezado nas verificações do negativo (KP23, KP24, KP32): fica na região do apoio, sem ligação semirrígida nem balanço de verdade (trecho além do eixo maior que a altura da peça).
-r.Memoria[16].Linhas[16] = Armadura passiva considerada: inferior 4,02 cm² (y = 3,9 cm); superior 0,62 cm² (a 3,4 cm do topo).
+r.Memoria[16].Linhas[16] = Armadura passiva considerada: inferior 4,02 cm² (y = 3,9 cm); superior 8,04 cm² (a 3,9 cm do topo).
 r.Memoria[16].Linhas.Count = 17
 r.Memoria[16].Titulo = P7. ELU de flexão com o pré-alongamento de cada camada (NBR 6118, 17.2.2)
 r.Memoria[17].Linhas[0] = d = máx(d das camadas tracionadas; 0,8·h) com armadura passiva; bw = menor largura ao longo de d; VRd2 = 0,27·αv2·fcd·bw·d; Vc = Vc0·(1 + M0/MSd,máx) ≤ 2·Vc0, M0 = 0,9·P∞·(1/A + e/Wi)·W0 (descompressão da base); MSd,máx = o maior MSd do semitramo da seção (17.4.2.2 b: "pode ser tomado como o de maior valor no semitramo considerado"), do sinal que traciona a borda dela; cordoalhas retas (Vp = 0).
@@ -1066,7 +1067,7 @@ r.Proposta[LigCapaEsp] = 20
 r.Proposta[LigCapaSaida] = 70
 r.Proposta[LongAco] = CA-50
 r.Proposta[LongInformada] = Não
-r.Proposta[Longitudinais] = Inferior|2|16|1|0|0||;Superior|2|10|1|0|0||;Pele|3|10|1|0|0||
+r.Proposta[Longitudinais] = Inferior|2|16|1|0|0||;Superior|4|16|1|0|0||;Pele|3|10|1|0|0||
 r.Proposta[ModuloE] = 0
 r.Proposta[NegCapa] = 
 r.Proposta[Neoprene] = 15
@@ -1098,6 +1099,7 @@ r.Proposta[SegEstagioCapa] = 5
 r.Proposta[SegEstagioHLaje] = 15
 r.Proposta[SegEstagioMesaD] = 
 r.Proposta[SegEstagioMesaE] = 40
+r.Proposta[SupNaPeca] = Sim
 r.Proposta[TracaoTopoAto] = Pode fissurar (armadura calculada)
 r.Protensao.AsAtoBase = 0
 r.Protensao.AsAtoTopo = 4.39018415
@@ -33648,9 +33650,9 @@ r.Protensao.Modelos.Count = 1
 r.Protensao.Nivel = 2
 r.Protensao.NivelEscolhido = false
 r.Protensao.Passiva.As = 4.0212386
-r.Protensao.Passiva.AsSup = 0.623449062
+r.Protensao.Passiva.AsSup = 8.04247719
 r.Protensao.Passiva.BitolaMm = 16
-r.Protensao.Passiva.CsSup = 3.445
+r.Protensao.Passiva.CsSup = 3.93
 r.Protensao.Passiva.YAs = 3.93
 r.Protensao.RetracaoPorMil = 0.3889375
 r.Protensao.Secao.A = 2100
@@ -33764,16 +33766,16 @@ r.Protensao.Verificacoes[7].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN
 r.Protensao.Verificacoes[7].Valor = -12,31 MPa (x = 215 cm)
 r.Protensao.Verificacoes[8].Codigo = KP7
 r.Protensao.Verificacoes[8].Descricao = Armadura superior para a tração no ato (Δσs ≤ 250 MPa)
-r.Protensao.Verificacoes[8].Dica = Aumente a armadura superior da peça.
+r.Protensao.Verificacoes[8].Dica = 
 r.Protensao.Verificacoes[8].Grupo = Protensão — Ato da protensão
 r.Protensao.Verificacoes[8].Limite = ≥ 4,39 cm²
-r.Protensao.Verificacoes[8].Mensagem = Não atende (KP7): Armadura superior para a tração no ato (Δσs ≤ 250 MPa): 0,62 cm² (x = 213 cm) (limite ≥ 4,39 cm²) (NBR 6118, 17.2.4.3.2 c). Aumente a armadura superior da peça.
+r.Protensao.Verificacoes[8].Mensagem = OK (KP7): Armadura superior para a tração no ato (Δσs ≤ 250 MPa): 8,04 cm² (x = 213 cm) (limite ≥ 4,39 cm²) (NBR 6118, 17.2.4.3.2 c).
 r.Protensao.Verificacoes[8].Referencia = NBR 6118, 17.2.4.3.2 c
 r.Protensao.Verificacoes[8].Ressalva = 
-r.Protensao.Verificacoes[8].Selo = NÃO ATENDE
-r.Protensao.Verificacoes[8].Situacao = NaoAtende
+r.Protensao.Verificacoes[8].Selo = OK
+r.Protensao.Verificacoes[8].Situacao = Ok
 r.Protensao.Verificacoes[8].Solicitacao = resultante de tração no topo, estádio I (x = 213 cm)
-r.Protensao.Verificacoes[8].Valor = 0,62 cm² (x = 213 cm)
+r.Protensao.Verificacoes[8].Valor = 8,04 cm² (x = 213 cm)
 r.Protensao.Verificacoes[9].Codigo = KP9
 r.Protensao.Verificacoes[9].Descricao = Tração na concretagem da capa, topo da viga
 r.Protensao.Verificacoes[9].Dica = 
@@ -34096,8 +34098,8 @@ r.RkE_G = 83.75
 r.RkE_Q = 40
 r.SecaoDescricao = retangular 30 × 70
 r.SecaoPoligonal = false
-r.Superior.Item1 = 2
-r.Superior.Item2 = 10
+r.Superior.Item1 = 4
+r.Superior.Item2 = 16
 r.TRd2 = 0
 r.TauRd = 0.0384744588
 r.TauSd = 0.0363983328
@@ -34164,17 +34166,17 @@ r.Verificacoes[3].Situacao = Ok
 r.Verificacoes[3].Solicitacao = 
 r.Verificacoes[3].Valor = 14,39 MPa
 r.Verificacoes[4].Codigo = K4
-r.Verificacoes[4].Descricao = Armadura superior da peça no içamento (porta-estribo)
-r.Verificacoes[4].Dica = Aumente o porta-estribo (bitola) ou leve as alças para mais perto das pontas.
+r.Verificacoes[4].Descricao = Armadura superior (içamento e compressão)
+r.Verificacoes[4].Dica = 
 r.Verificacoes[4].Grupo = Cálculo — Içamento
 r.Verificacoes[4].Limite = ≥ 7,98 cm²
-r.Verificacoes[4].Mensagem = Conferir (K4): Armadura superior da peça no içamento (porta-estribo): 0,62 cm² (limite ≥ 7,98 cm²) (NBR 9062, 5.3). Aumente o porta-estribo (bitola) ou leve as alças para mais perto das pontas.
+r.Verificacoes[4].Mensagem = OK (K4): Armadura superior (içamento e compressão): 8,04 cm² (limite ≥ 7,98 cm²) (NBR 9062, 5.3).
 r.Verificacoes[4].Referencia = NBR 9062, 5.3
 r.Verificacoes[4].Ressalva = 
-r.Verificacoes[4].Selo = CONFERIR
-r.Verificacoes[4].Situacao = Conferir
+r.Verificacoes[4].Selo = OK
+r.Verificacoes[4].Situacao = Ok
 r.Verificacoes[4].Solicitacao = peso próprio g1 = 5,25 kN/m (içamento, γ = 1,4)
-r.Verificacoes[4].Valor = 0,62 cm²
+r.Verificacoes[4].Valor = 8,04 cm²
 r.Verificacoes[5].Codigo = K5
 r.Verificacoes[5].Descricao = Compressão das bielas (VRd2)
 r.Verificacoes[5].Dica = 
@@ -34381,16 +34383,16 @@ r.Verificacoes[21].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,3 kN·m, peç
 r.Verificacoes[21].Valor = -12,31 MPa (x = 215 cm)
 r.Verificacoes[22].Codigo = KP7
 r.Verificacoes[22].Descricao = Armadura superior para a tração no ato (Δσs ≤ 250 MPa)
-r.Verificacoes[22].Dica = Aumente a armadura superior da peça.
+r.Verificacoes[22].Dica = 
 r.Verificacoes[22].Grupo = Protensão — Ato da protensão
 r.Verificacoes[22].Limite = ≥ 4,39 cm²
-r.Verificacoes[22].Mensagem = Não atende (KP7): Armadura superior para a tração no ato (Δσs ≤ 250 MPa): 0,62 cm² (x = 213 cm) (limite ≥ 4,39 cm²) (NBR 6118, 17.2.4.3.2 c). Aumente a armadura superior da peça.
+r.Verificacoes[22].Mensagem = OK (KP7): Armadura superior para a tração no ato (Δσs ≤ 250 MPa): 8,04 cm² (x = 213 cm) (limite ≥ 4,39 cm²) (NBR 6118, 17.2.4.3.2 c).
 r.Verificacoes[22].Referencia = NBR 6118, 17.2.4.3.2 c
 r.Verificacoes[22].Ressalva = 
-r.Verificacoes[22].Selo = NÃO ATENDE
-r.Verificacoes[22].Situacao = NaoAtende
+r.Verificacoes[22].Selo = OK
+r.Verificacoes[22].Situacao = Ok
 r.Verificacoes[22].Solicitacao = resultante de tração no topo, estádio I (x = 213 cm)
-r.Verificacoes[22].Valor = 0,62 cm² (x = 213 cm)
+r.Verificacoes[22].Valor = 8,04 cm² (x = 213 cm)
 r.Verificacoes[23].Codigo = KP9
 r.Verificacoes[23].Descricao = Tração na concretagem da capa, topo da viga
 r.Verificacoes[23].Dica = 
@@ -34712,5 +34714,6 @@ r.XZonaE = 102.5
 r.ZonaPonta = 100
 ResumoProposta:
   Inferior: 2 ø16 (4,02 cm² ≥ 3,75 cm²)
+  Superior: 4 ø16
   Pele: 3 ø10 por face
   Estribos: ø6,3 c/10 nas pontas (100 cm) e c/12,5 no vão
