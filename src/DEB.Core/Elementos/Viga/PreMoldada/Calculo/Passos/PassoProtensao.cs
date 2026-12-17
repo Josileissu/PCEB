@@ -34,8 +34,8 @@ internal static class PassoProtensao
         var r = c.R; var padrao = c.Padrao;
         double h = c.H, capa = c.Capa, phiTcm = c.BitolaEstriboCm;
         double phiIn = r.Inferior?.Bitola ?? padrao.Where(l => l.Inferior).Select(l => l.Bitola).DefaultIfEmpty(12.5).Max();
-        double asSupProp = capa > 0 ? c.AsPortaEstribo : System.Math.Max(c.AsSupPadrao, r.Superior.N * A(r.Superior.Bitola));
-        double phiSupP = capa > 0 ? c.PortaEstriboBitola : r.Superior.Bitola;
+        double asSupProp = !c.SuperiorNaPeca ? c.AsPortaEstribo : System.Math.Max(c.AsSupPadrao, r.Superior.N * A(r.Superior.Bitola));
+        double phiSupP = !c.SuperiorNaPeca ? c.PortaEstriboBitola : r.Superior.Bitola;
         var pas = new PassivaProtensao
         {
             As = r.Inferior?.Area ?? padrao.Where(l => l.Inferior).Sum(l => l.Quantidade * A(l.Bitola)),

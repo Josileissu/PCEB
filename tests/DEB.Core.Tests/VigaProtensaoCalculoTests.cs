@@ -28,6 +28,7 @@ public class VigaProtensaoCalculoTests
         var v = new ValoresTemplate(new TemplateVigaPreMoldada().Parametros);
         v["B"] = "30"; v["H"] = "70"; v["L"] = "1000"; v["ExtE"] = "Reta"; v["ExtD"] = "Reta"; v["Fck"] = "40"; v["FcjSaque"] = "25";
         v["Protendida"] = "Sim"; v["Cordoalhas"] = cordoalhas; v["LiberacaoGradual"] = "Sim"; v["ClasseAgressividade"] = "II";
+        v[TemplateVigaPreMoldada.ParTopoAto] = TemplateVigaPreMoldada.TopoAtoLimita;   // como o motor de referência (D85: o padrão admite a fissura)
         ajustar?.Invoke(v);
         return v;
     }
@@ -73,14 +74,15 @@ public class VigaProtensaoCalculoTests
         Perto(366.181696, m.MRdMeioSoAp); Perto(20.413708, m.PerdaTotalPctMeio); Perto(76.25, m.ReacaoE.G); Perto(40, m.ReacaoE.Q); Perto(76.25, m.ReacaoD.G);
         Perto(415.051822 / 406.875014, m.MRdSobreMSdMin, 0.01);
         var sec = m.NaSecao(i); Assert.Equal(m.PInf[i], sec.PInf, 9); Assert.Equal(m.Grupos.Count, sec.PInfPorGrupo.Length);
-        Perto(1.662380, r.AsPassivaNec, 0.01); Perto(3.682621, r.AsAtoTopo); Assert.Equal(0, r.AsAtoBase, 6); Perto(1.562272, r.AsFretagem);
+        // D83: o motor exige o Md,mín só no meio do vão; a envoltória (r.AsPassivaNec) agora inclui o Md,mín junto aos apoios
+        Perto(1.662380, m.AsNec[i], 0.01); Assert.True(r.AsPassivaNec > 3); Perto(3.682621, r.AsAtoTopo); Assert.Equal(0, r.AsAtoBase, 6); Perto(1.562272, r.AsFretagem);
         // mesmas situações do motor: tração no topo no ato e As' do ato não atendem; ELS-D (quase permanente) não atende na base
         Assert.Equal(SituacaoVerificacao.NaoAtende, Sit(r, "KP3"));
         Assert.Equal(SituacaoVerificacao.NaoAtende, Sit(r, "KP7"));
         Assert.Equal(SituacaoVerificacao.Ok, Sit(r, "KP15"));
         Assert.Equal(SituacaoVerificacao.NaoAtende, Sit(r, "KP17"));
         Assert.Equal(SituacaoVerificacao.Ok, Sit(r, "KP20"));
-        Assert.Equal(SituacaoVerificacao.Ok, Sit(r, "KP22"));
+        Assert.Equal(SituacaoVerificacao.NaoAtende, Sit(r, "KP22"));   // D83 (no motor atende: Md,mín só no meio do vão)
     }
 
     [Fact]
@@ -126,7 +128,7 @@ public class VigaProtensaoCalculoTests
         Perto(660.625009, m.MSd[i]); Perto(641.186331, m.MRdMeio); Perto(0.270786, m.XdMeio, 0.01); Perto(113.330849, m.MdMin);
         Perto(237.825002, m.VSd[i50]); Perto(266.542297, m.Vc[i50]);   // D73 (motor: 413,57)
         Perto(1428.511936, m.VRd2[i50]); Perto(73.483124, m.AlturaUtil[i50]);
-        Perto(1.531560, m.FlechaInfinita[i]); Perto(0.501837, m.FlechaVariavel[i]); Perto(2.801129, r.AsPassivaNec, 0.01);
+        Perto(1.531560, m.FlechaInfinita[i]); Perto(0.501837, m.FlechaVariavel[i]); Perto(2.801129, m.AsNec[i], 0.01);   // D83: no meio do vão, como o motor
         // construção: concretagem da capa (motor: tração na base 1,2503 MPa; ELU 363,44 ≤ 561,05 kN·m) — a peça sozinha, sem a mesa
         Tensao(1.250318, double.Parse(r.Verificacoes.First(x => x.Codigo == "KP10").Valor.Split(' ')[0].Replace(',', '.'), CultureInfo.InvariantCulture));
         Assert.Contains(r.Verificacoes, x => x.Codigo == "KP13" && x.Valor.StartsWith("363,4") && x.Limite.Contains("561,0"));

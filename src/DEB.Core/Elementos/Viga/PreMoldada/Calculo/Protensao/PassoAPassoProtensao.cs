@@ -193,10 +193,10 @@ internal static class PassoAPassoProtensao
             // valor nulo numa ponta sem protensão e sem momento: não há conta a mostrar
             b.Titulo = $"{lim.Codigo} — {lim.Rotulo}, {NomeFibra(lim.Fibra)}";
             b.Txt($"O extremo é σ = 0 em {Xs(m.X[i])} ({NomeComb(cb)}, {m.Nome.ToLowerInvariant()}): ponta sem protensão transferida e sem momento — " +
-                  $"{(lim.Tracao ? "≤" : "≥")} {N(lim.Limite, "0.00")} MPa, {(lim.Atende(v) ? "atende" : "NÃO ATENDE")}.");
+                  $"{(lim.Tracao ? "≤" : "≥")} {N(lim.Limite, "0.00")} MPa, {(lim.Atende(v) ? "atende" : lim.TextoExcede)}.");
             return b;
         }
-        string sit = lim.Atende(v) ? (uso >= CriterioLimite.LimiarAtencao ? "atende, atenção" : "atende") : "NÃO ATENDE";
+        string sit = lim.Atende(v) ? (uso >= CriterioLimite.LimiarAtencao ? "atende, atenção" : "atende") : lim.TextoExcede;
         b.Titulo = $"{lim.Codigo} — {lim.Rotulo}, {NomeFibra(lim.Fibra)}: governa a combinação {NomeComb(cb)} em {Xs(m.X[i])} ({m.Nome.ToLowerInvariant()})";
         if (lim.Fibra != FibraTensao.TopoCapa)
         {
@@ -240,8 +240,8 @@ internal static class PassoAPassoProtensao
         double uso = lim.Uso(v);
         if (Math.Abs(v) < 0.005 && Math.Abs(arr[i].P) < 1e-6)
             return LinhaConta.Texto_($"{lim.Codigo} {NomeFibra(lim.Fibra)}: o extremo é σ = 0 em {Xs(m.X[i])} ({NomeComb(cb)}; ponta sem protensão transferida e sem momento) — " +
-                                     $"{lim.Rotulo}: {(lim.Tracao ? "≤" : "≥")} {N(lim.Limite, "0.00")} MPa, {(lim.Atende(v) ? "atende" : "NÃO ATENDE")}.");
-        string sit = lim.Atende(v) ? (uso >= CriterioLimite.LimiarAtencao ? "atende (atenção)" : "atende") : "NÃO ATENDE";
+                                     $"{lim.Rotulo}: {(lim.Tracao ? "≤" : "≥")} {N(lim.Limite, "0.00")} MPa, {(lim.Atende(v) ? "atende" : lim.TextoExcede)}.");
+        string sit = lim.Atende(v) ? (uso >= CriterioLimite.LimiarAtencao ? "atende (atenção)" : "atende") : lim.TextoExcede;
         return Decomposicao(arr[i], lim.Fibra, $"{lim.Codigo} {NomeFibra(lim.Fibra)}, {NomeComb(cb)}, {Xs(m.X[i])}: σ")
             .Ref(lim.Referencia).Obs($"{lim.Rotulo}: {(lim.Tracao ? "≤" : "≥")} {N(lim.Limite, "0.00")} MPa; uso {CriterioLimite.UsoTexto(uso)} — {sit}");
     }

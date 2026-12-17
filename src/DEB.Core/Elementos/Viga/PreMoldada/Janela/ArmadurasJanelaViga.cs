@@ -20,7 +20,7 @@ public static class ArmadurasJanelaViga
     public static readonly string[] GruposInteiros = { "04.", "05.", "07.", "08.", "13." };
 
     /// <summary>Nos grupos mistos (aba, ressalto, 2º estágio, extremidades, protensão), o parâmetro é de armadura pelo nome.</summary>
-    private static readonly Regex NomeArmadura = new Regex(@"Est[A-Z]|Long|Bitola|Grampo|Susp|PortaEstribo|LigCapa|Cordoalhas|Ramos|Soldad", RegexOptions.CultureInvariant);
+    private static readonly Regex NomeArmadura = new Regex(@"Est[A-Z]|Long|Bitola|Grampo|Susp|PortaEstribo|SupNaPeca|LigCapa|Cordoalhas|Ramos|Soldad", RegexOptions.CultureInvariant);
 
     /// <summary>Ordem das seções na aba (prefixo do grupo) e o título de cada uma; grupo novo vai para o fim com o próprio nome.</summary>
     private static readonly (string Prefixo, string Id, string Titulo, string Se)[] Ordem =

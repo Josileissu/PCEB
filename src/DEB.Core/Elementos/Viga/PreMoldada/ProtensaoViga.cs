@@ -38,6 +38,13 @@ public sealed partial class TemplateVigaPreMoldada
     private const string G9 = "09. Protensão (pré-tração)";
     public const double PassoGrade = 5;
     public const string NivelPelaCaa = "Pela CAA";
+    public const string ParTopoAto = "TracaoTopoAto", TopoAtoFissura = "Pode fissurar (armadura calculada)", TopoAtoLimita = "Limitar a 1,2·fctm,j";
+
+    /// <summary>
+    /// D85: a tração no topo no ato da protensão (e no içamento) pode passar de 1,2·fctm,j — o topo fissura e a armadura superior absorve
+    /// toda a tração (critério de fábrica, o padrão) — ou fica limitada a 1,2·fctm,j (verificação simplificada da NBR 6118, 17.2.4.3.2 b).
+    /// </summary>
+    public static bool TopoPodeFissurarNoAto(ValoresTemplate v) => (v[ParTopoAto] ?? "").Trim() != TopoAtoLimita;
 
     /// <summary>
     /// Nível de protensão (Tabela 13.4) e se foi escolhido (true) ou saiu da classe de agressividade (false). Vale o parâmetro da
@@ -62,6 +69,10 @@ public sealed partial class TemplateVigaPreMoldada
           opcoes: new[] { NivelPelaCaa, "1 - parcial", "2 - limitada", "3 - completa" },
           descricao: "Pela CAA (pré-tração): CAA I = 1, CAA II = 2, CAA III e IV = 3. Nível 1: ELS-W (wk ≤ 0,2 mm) na frequente; " +
                      "nível 2: ELS-F na frequente e ELS-D na quase permanente; nível 3: ELS-F na rara e ELS-D na frequente."),
+        P(G9, ParTopoAto, "Tração no topo no ato da protensão", TopoAtoFissura, tipo: TipoParametro.Opcao, opcoes: new[] { TopoAtoFissura, TopoAtoLimita },
+          descricao: "Pode fissurar = critério de fábrica: a tração no topo na liberação e no içamento pode passar de 1,2·fctm,j, desde que a armadura " +
+                     "superior absorva toda a tração (KP7, K4); a verificação sai como \"conferir\", com aviso. Limitar = verificação simplificada " +
+                     "da NBR 6118 (17.2.4.3.2 b): acima de 1,2·fctm,j não atende — use cordoalhas superiores, isolamento nas pontas ou fcj maior."),
         P(G9, "Protendida", "Viga protendida", "Não", tipo: TipoParametro.SimNao,
           descricao: "Sim = desenha as cordoalhas da tabela; o quadro de produção troca \"ao saque\" por \"ato da protensão\"."),
         new ParametroTemplate

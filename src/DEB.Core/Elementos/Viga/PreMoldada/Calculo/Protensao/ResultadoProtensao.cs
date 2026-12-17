@@ -211,6 +211,18 @@ public sealed class ProtensaoModelo
     public double[] AsNec { get; set; }
     public double[] AsNecNeg { get; set; }
     /// <summary>
+    /// D83: a parcela do Md,mín na <see cref="AsNec"/> (cm², em todas as seções do vão) e a armadura de compressão — a superior da peça — para o
+    /// x/d do momento positivo não passar do limite (cm²; infinito = a seção não serve); a de compressão que entrou no MRd (0 = armadura simples).
+    /// </summary>
+    public double[] AsNecMdMin { get; set; }
+    public double[] AsCompNec { get; set; }
+    public double AsCompConsiderada { get; set; }
+    /// <summary>D83: o maior x/d do vão e onde (cm); o MRd da seção de menor MRd do vão, a do Md,mín (kN·m), e onde (cm).</summary>
+    public double XdMax { get; set; }
+    public double XXdMax { get; set; }
+    public double MRdNoMdMin { get; set; }
+    public double XMdMin { get; set; }
+    /// <summary>
     /// Com capa (D73): altura útil da negativa da ligação, do fundo da peça à armadura da capa (cm); a <see cref="AsNecNeg"/> é a dessa
     /// armadura. 0 sem capa (a negativa é a superior da peça).
     /// </summary>
@@ -392,6 +404,8 @@ public sealed class ResultadoProtensao
     public double AsAtoBase { get; set; }
     public double AsAtoTopo { get; set; }
     public double AsNegNec { get; set; }
+    /// <summary>D83: armadura de compressão (superior da peça) para a ductilidade do momento positivo (cm²; 0 = não precisa).</summary>
+    public double AsCompNec { get; set; }
     /// <summary>Fretagem em cada ponta (cm² e a zona, cm): As = 0,04·Pi/fs, em h/4.</summary>
     public double AsFretagem { get; set; }
     public double ZonaFretagem { get; set; }

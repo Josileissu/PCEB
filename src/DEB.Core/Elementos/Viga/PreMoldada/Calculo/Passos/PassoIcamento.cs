@@ -24,13 +24,30 @@ internal static class PassoIcamento
         if (c.Protendida && rp0.AsAtoTopo > 0)
         {
             asSupNec = Math.Max(asSupNec, rp0.AsAtoTopo);
+            // D83: a superior também é a armadura de compressão quando o x/d do momento positivo passa do limite
+            if (rp0.AsCompNec > 0 && !double.IsInfinity(rp0.AsCompNec))
+            {
+                asSupNec = Math.Max(asSupNec, rp0.AsCompNec);
+                m4.Linhas.Add($"Viga protendida: a ductilidade do momento positivo (x/d, 14.6.4.3) pede As' = {N(rp0.AsCompNec)} cm² de armadura de compressão (passo P7).");
+            }
             m4.Linhas.Add($"Viga protendida: tração no topo no ato da protensão pede As,sup = {N(rp0.AsAtoTopo)} cm² (17.2.4.3.2 c, passo P6).");
         }
         if (c.Alcas) asSupNec = Math.Max(asSupNec, Alcas(c, m4, phiSup));   // na protendida, já com a protensão somada
         else m4.Linhas.Add("Viga sem alças no template: içamento não verificado.");
         if (r.AsComprNec > 0) m4.Linhas.Add($"Armadura de compressão da flexão: As' = {N(r.AsComprNec)} cm².");
         r.Superior = (nSup, phiSup);
-        if (c.Capa > 0) PortaEstribo(c, m4, asSupNec);
+        // D84: armadura informada sem superior na lista = sem superior (não os 2 ø10 de partida)
+        if (c.ArmaduraInformada && !padrao.Any(l => l.Funcao == TemplateVigaPreMoldada.FSuperior)) r.Superior = (0, 0);
+        // D86: na protendida com 2º estágio, a capa ainda não existe no ato nem no içamento — a superior vai no topo da peça
+        bool ligar = !c.SuperiorNaPeca && c.Protendida && !c.ArmaduraInformada && asSupNec > 1e-9;
+        if (ligar)
+        {
+            c.SuperiorNaPeca = true;
+            m4.Linhas.Add("Viga protendida com 2º estágio: no ato da protensão e no içamento a capa ainda não existe — a armadura superior vai no topo " +
+                          "da peça, abaixo da capa (o porta-estribo continua na capa).");
+        }
+        r.SuperiorNaPecaProposta = c.Capa > 0 && c.SuperiorNaPeca;
+        if (!c.SuperiorNaPeca) PortaEstribo(c, m4, asSupNec);
         else Superior(c, m4, asSupNec);
         r.Memoria.Add(m4);
     }
@@ -91,9 +108,16 @@ internal static class PassoIcamento
             m4.Linhas.Add($"Tração no topo no içamento absorvida por armadura passiva (17.2.4.3.2 c, Δσs ≤ {N(ep.SigmaAtoArmaduraMPa, "0")} MPa): " +
                           $"As,sup = {N(asT)} cm².");
         const string refer = "NBR 6118, 17.2.4.3.2; NBR 9062, 5.3.2.2";
-        c.R.Verificacoes.Add(K("K49", "Içamento", "Tração no topo no içamento (protensão + peso próprio nas alças)", $"{VL(Math.Max(0, sT), limT).V} MPa",
-            $"≤ 1,2·fctm,j = {VL(Math.Max(0, sT), limT).L} MPa", Excede(sT, limT), refer,
-            dica: "Leve as alças para mais perto das pontas, isole cordoalhas nas pontas, ponha cordoalhas em cima ou saque com fcj maior."));
+        // D85: a opção da viga admite o topo fissurado (a armadura superior, K4, absorve toda a tração): "conferir", com aviso
+        bool fissura = TemplateVigaPreMoldada.TopoPodeFissurarNoAto(c.V) && Excede(sT, limT);
+        c.R.Verificacoes.Add(K("K49", "Içamento", "Tração no topo no içamento (protensão + peso próprio nas alças)" + (fissura ? " (topo fissurado, admitido pela opção da viga)" : ""),
+            $"{VL(Math.Max(0, sT), limT).V} MPa", $"≤ 1,2·fctm,j = {VL(Math.Max(0, sT), limT).L} MPa", Excede(sT, limT), refer,
+            fissura ? SituacaoVerificacao.Conferir : SituacaoVerificacao.NaoAtende,
+            fissura ? "O topo fissura no içamento: a armadura superior (K4) tem de absorver toda a tração. Para não fissurar: alças mais perto das pontas, cordoalhas em cima, isolamento nas pontas ou fcj maior."
+            : "Leve as alças para mais perto das pontas, isole cordoalhas nas pontas, ponha cordoalhas em cima ou saque com fcj maior."));
+        if (fissura)
+            c.R.Avisos.Add($"Topo fissurado no içamento: tração de {N(sT)} MPa > 1,2·fctm,j = {N(limT)} MPa (x = {N(top.X, "0")} cm). Admitido pela opção " +
+                           "\"Tração no topo no ato da protensão\" (critério de projeto): a armadura superior (K4) absorve toda a tração.");
         c.R.Verificacoes.Add(K("K50", "Içamento", "Compressão na base no içamento (protensão + peso próprio nas alças)", $"{VL(sC, limC).V} MPa",
             $"≤ {VL(sC, limC).L} MPa", Excede(sC, limC), refer,
             dica: "Saque com fcj maior, diminua a protensão ou leve as alças para mais perto das pontas."));
@@ -113,10 +137,15 @@ internal static class PassoIcamento
     private static void Superior(ContextoCalculoViga c, PassoMemoria m4, double asSupNec)
     {
         var r = c.R; double asSupPadrao = c.AsSupPadrao;
-        if (asSupNec > asSupPadrao + 1e-9)
+        if (c.ArmaduraInformada)   // D84: fica a superior digitada; a K4 diz se ela basta
+            m4.Linhas.Add($"Armadura informada: superior da lista = {N(asSupPadrao)} cm² {(asSupNec > asSupPadrao + 1e-9 ? "<" : "≥")} {N(asSupNec)} cm² necessários.");
+        else if (asSupNec > asSupPadrao + 1e-9)
         {
-            // menor bitola com 2 (ou 3) barras que resolve
-            var opc = BitolasLong.SelectMany(p => new[] { 2, 3 }.Select(n => (n, p))).Where(o => o.n * A(o.p) >= asSupNec)
+            // menor área com 2 ou 3 barras que resolve; na viga com 2º estágio (D86), também 4, se couberem na largura
+            var ca = c.SecaoPeca;
+            double wUtil = (ca.Retangular ? c.B : ca.Largura(ca.H - c.CobTopo - c.BitolaEstriboCm - 0.5)) - 2 * c.CobLateral - 2 * c.BitolaEstriboCm;
+            bool Cabem(int n, double p) => n <= 3 || c.Capa > 0 && n * p / 10 + (n - 1) * Math.Max(2, p / 10) <= wUtil + 1e-9;
+            var opc = BitolasLong.SelectMany(p => new[] { 2, 3, 4 }.Select(n => (n, p))).Where(o => Cabem(o.n, o.p) && o.n * A(o.p) >= asSupNec)
                 .OrderBy(o => o.n * A(o.p)).ThenBy(o => o.n).FirstOrDefault();
             if (opc.n > 0) r.Superior = opc;
             m4.Linhas.Add($"Superior do padrão ({N(asSupPadrao)} cm²) < {N(asSupNec)} cm² → proposta: {r.Superior.N} ø{N(r.Superior.Bitola, "0.#")} = " +

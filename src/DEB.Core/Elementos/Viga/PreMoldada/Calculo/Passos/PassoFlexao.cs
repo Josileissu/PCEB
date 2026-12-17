@@ -17,7 +17,7 @@ internal static class PassoFlexao
         r.AsMin = c.Protendida ? 0 : Flexao.AsMinima(fck, c.SecaoPeca.Ac);   // ρmín·Ac (Tabela 17.3); na retangular, b·h
         c.AsSupPadrao = c.Padrao.Where(l => l.Funcao == TemplateVigaPreMoldada.FSuperior || l.Funcao == TemplateVigaPreMoldada.FConstrutiva)
             .Sum(l => l.Quantidade * A(l.Bitola));
-        var (melhor, asNecMelhor, asComprMelhor, xdMelhor) = EscolherArranjo(c);
+        var (melhor, asNecMelhor, asComprMelhor, xdMelhor) = c.ArmaduraInformada ? ArranjoInformado(c) : EscolherArranjo(c);
         var m3 = new PassoMemoria { Titulo = "3. Flexão no ELU — armadura inferior (NBR 6118, 17.2.2)" };
         m3.Linhas.Add($"fcd = fck/γc = {N(fck)}/{N(k.GamaC)} = {N(c.Fcd * 10, "0.00")} MPa; fyd = {N(c.Fyd * 10, "0.0")} MPa; " +
                       $"λ = {N(mat.Lambda, "0.00")}; αc = {N(mat.AlfaC, "0.00")}; x/d ≤ {N(mat.XdLim)} (14.6.4.3).");
@@ -29,7 +29,11 @@ internal static class PassoFlexao
         else
             m3.Linhas.Add($"As,mín = ρmín·b·h = {N(TabelasNbr.RhoMinVigaPct(fck), "0.000")} % × {N(c.B, "0.#")} × {N(c.H, "0.#")} = " +
                           $"{N(r.AsMin)} cm² (Tabela 17.3).");
-        if (melhor == null) SemArranjo(c, m3);
+        if (c.ArmaduraInformada)
+            m3.Linhas.Add("Armadura informada: o cálculo verifica as longitudinais da lista como estão, sem propor outras" +
+                          (c.Padrao.Any(l => l.Inferior && !Inteira(c, l)) ? "; as inferiores que não vão de ponta a ponta ficam fora da conta." : "."));
+        if (melhor == null && c.ArmaduraInformada) SemInferior(c, m3, asNecMelhor);
+        else if (melhor == null) SemArranjo(c, m3);
         else if (c.Protendida) Protendida(c, m3, melhor, asNecMelhor);
         else ConcretoArmado(c, m3, melhor, asNecMelhor, asComprMelhor, xdMelhor);
         r.Memoria.Add(m3);
@@ -89,6 +93,53 @@ internal static class PassoFlexao
         return (melhor, asNecMelhor, asComprMelhor, xdMelhor);
     }
 
+    /// <summary>A linha inferior vai de ponta a ponta (o trecho inteiro da inferior, que para antes dos dentes)?</summary>
+    private static bool Inteira(ContextoCalculoViga c, LinhaLongViga l)
+    {
+        var inf = c.Padrao.Where(o => o.Inferior).ToList();
+        return l.Ini <= inf.Min(o => o.Ini) + 1 && l.Fim >= inf.Max(o => o.Fim) - 1;
+    }
+
+    /// <summary>
+    /// D84: o arranjo das inferiores digitadas (as que vão de ponta a ponta) — área somada, altura útil pelo CG das posições reais, a maior
+    /// bitola — e a As que a seção pede com essa altura útil. Null sem inferior na lista.
+    /// </summary>
+    private static (ArranjoInferior Melhor, double AsNec, double AsCompr, double Xd) ArranjoInformado(ContextoCalculoViga c)
+    {
+        var ca = c.SecaoPeca;
+        double cobF = c.CobFundo, phiTcm = c.BitolaEstriboCm;
+        c.LarguraFundo = ca.Retangular ? c.B : Math.Min(ca.Largura(cobF + phiTcm + 0.5), ca.Largura(cobF + phiTcm + 4));
+        c.EspacamentoLivre = Math.Max(2, 1.2 * c.DiametroAgregado / 10);
+        var inf = c.Padrao.Where(l => l.Inferior).GroupBy(l => l.Linha).Select(g => g.First()).Where(l => Inteira(c, l)).ToList();
+        if (inf.Count == 0)
+        {
+            double semBarra = AsNecessaria(c, c.H - cobF - phiTcm - 0.8, out double ac0, out double xd0);
+            return (null, semBarra, ac0, xd0);
+        }
+        double phi = inf.Max(l => l.Bitola);
+        double ycg = TemplateVigaPreMoldada.CgInferior(inf, c.H, cobF, c.CobTopo, c.CobLateral, c.BitolaEstriboPadrao) ?? cobF + phiTcm + phi / 20;
+        var arr = new ArranjoInferior
+        {
+            Bitola = phi, N1 = inf.Where(l => l.Camada < 2).Sum(l => l.Quantidade), N2 = inf.Where(l => l.Camada >= 2).Sum(l => l.Quantidade),
+            D = c.H - ycg, AreaInformada = inf.Sum(l => l.Quantidade * A(l.Bitola)),
+            TextoInformado = string.Join(" + ", inf.Select(l => $"{l.Quantidade} ø{N(l.Bitola, "0.#")}")) + (inf.Any(l => l.Camada >= 2) ? " (2 camadas)" : ""),
+        };
+        double nec = AsNecessaria(c, arr.D, out double ac, out double xd);
+        return (arr, nec, ac, xd);
+    }
+
+    /// <summary>D84: armadura informada sem inferior na lista — a K1 acusa quando a seção pede alguma.</summary>
+    private static void SemInferior(ContextoCalculoViga c, PassoMemoria m3, double asNec)
+    {
+        var r = c.R;
+        r.AsNec = asNec;
+        double pede = Math.Max(asNec, r.AsMin);
+        m3.Linhas.Add($"A lista não tem armadura inferior de ponta a ponta; a seção pede As,nec = {N(pede)} cm².");
+        r.Verificacoes.Add(K("K1", "Flexão", c.Protendida ? "Armadura passiva inferior informada (ELU com a protensão e tração no ato)" : "Armadura inferior de flexão informada (ELU)",
+            "sem inferior", $"≥ As,nec = {N(pede)} cm²", pede > 1e-9, "NBR 6118, 17.2.2",
+            dica: "Informe a armadura inferior na lista de longitudinais ou volte para a proposta do programa."));
+    }
+
     private static void SemArranjo(ContextoCalculoViga c, PassoMemoria m3)
     {
         var r = c.R;
@@ -102,10 +153,14 @@ internal static class PassoFlexao
     {
         var r = c.R;
         r.Inferior = melhor; r.AsNec = asNecMelhor;
-        m3.Linhas.Add($"Proposta: {melhor.Texto} = {N(melhor.Area)} cm² (espaçamento livre ≥ {N(c.EspacamentoLivre, "0.0#")} cm, 18.3.2.2).");
-        r.Verificacoes.Add(K("K1", "Flexão", "Armadura passiva inferior (ELU com a protensão e tração no ato)", $"{melhor.Texto} = {N(melhor.Area)} cm²",
-            $"≥ As,nec = {N(asNecMelhor)} cm²", false, "NBR 6118, 17.2.2 e 17.2.4.3.2 c"));
+        m3.Linhas.Add($"{Rotulo(melhor)}: {melhor.Texto} = {N(melhor.Area)} cm² (espaçamento livre ≥ {N(c.EspacamentoLivre, "0.0#")} cm, 18.3.2.2).");
+        r.Verificacoes.Add(K("K1", "Flexão", $"Armadura passiva inferior{Sufixo(melhor)} (ELU com a protensão e tração no ato)", $"{melhor.Texto} = {N(melhor.Area)} cm²",
+            $"≥ As,nec = {N(asNecMelhor)} cm²", Falta(melhor.Area, asNecMelhor), "NBR 6118, 17.2.2 e 17.2.4.3.2 c", dica: DicaInformada));
     }
+
+    private static string Rotulo(ArranjoInferior a) => a.Informada ? "Informada" : "Proposta";
+    private static string Sufixo(ArranjoInferior a) => a.Informada ? " informada" : "";
+    private const string DicaInformada = "Aumente a armadura inferior da lista ou volte para a proposta do programa.";
 
     private static void ConcretoArmado(ContextoCalculoViga c, PassoMemoria m3, ArranjoInferior melhor, double asNecMelhor, double asComprMelhor,
         double xdMelhor)
@@ -144,11 +199,11 @@ internal static class PassoFlexao
         m3.Linhas.Add($"As = {(c.DoPoligono || !caC.Retangular ? "Rcc/fyd" : "Md/(fyd·(d − λx/2))")} = {N(f.As)} cm²" +
                       (capa > 0 ? $"; 1º estágio: {N(c.SecaoPeca.Armadura(mat, c.MdPrimeiroEstagio * 100, dd, dLinha).As)} cm²" : "") +
                       $" → As,nec = {N(Math.Max(asNecMelhor, r.AsMin))} cm².");
-        m3.Linhas.Add($"Proposta: {melhor.Texto} = {N(melhor.Area)} cm² (espaçamento livre ≥ {N(c.EspacamentoLivre, "0.0#")} cm, 18.3.2.2).");
-        r.Verificacoes.Add(K("K1", "Flexão", "Armadura inferior de flexão (ELU)", $"{melhor.Texto} = {N(melhor.Area)} cm²",
-            $"≥ As,nec = {N(asNecMelhor)} cm²", false, "NBR 6118, 17.2.2"));
-        r.Verificacoes.Add(K("K2", "Flexão", "Armadura mínima de flexão", $"{N(melhor.Area)} cm²", $"≥ As,mín = {N(r.AsMin)} cm²", false,
-            "NBR 6118, 17.3.5.2.1"));
+        m3.Linhas.Add($"{Rotulo(melhor)}: {melhor.Texto} = {N(melhor.Area)} cm² (espaçamento livre ≥ {N(c.EspacamentoLivre, "0.0#")} cm, 18.3.2.2).");
+        r.Verificacoes.Add(K("K1", "Flexão", $"Armadura inferior de flexão{Sufixo(melhor)} (ELU)", $"{melhor.Texto} = {N(melhor.Area)} cm²",
+            $"≥ As,nec = {N(asNecMelhor)} cm²", Falta(melhor.Area, asNecMelhor), "NBR 6118, 17.2.2", dica: DicaInformada));
+        r.Verificacoes.Add(K("K2", "Flexão", "Armadura mínima de flexão", $"{N(melhor.Area)} cm²", $"≥ As,mín = {N(r.AsMin)} cm²", Falta(melhor.Area, r.AsMin),
+            "NBR 6118, 17.3.5.2.1", dica: DicaInformada));
         r.Verificacoes.Add(K("K3", "Flexão", "Ductilidade: posição da linha neutra", $"x/d = {N(xdMelhor, "0.000")}", $"≤ {N(mat.XdLim)}",
             asComprMelhor > 0, "NBR 6118, 14.6.4.3", SituacaoVerificacao.Conferir,
             asComprMelhor > 0 ? $"Com armadura dupla (As' = {N(asComprMelhor)} cm²); prefira aumentar a altura da viga." : ""));

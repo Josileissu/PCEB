@@ -122,7 +122,12 @@ internal static class MemoriaProtensao
                       "tensão pela lei bilinear do aço de protensão (εpu = 3,5 %) e limitada pela ancoragem; armadura passiva elástica-perfeitamente plástica.");
         foreach (var m in r.Modelos)
             p7.Linhas.Add($"{m.Nome}: no meio do vão Md = {N(m.MSd[m.IMeio], "0.0")} kN·m; MRd = {N(m.MRdMeio, "0.0")} kN·m; x/d = {N(m.XdMeio, "0.000")}; σpd (camada mais baixa) = {N(m.SigmaPdMeio, "0")} MPa; " +
-                          $"Md,mín = 0,8·W0·fctk,sup = {N(m.MdMin, "0.0")} kN·m; As,nec (envoltória) = {N(m.AsNec.Where(a => !double.IsInfinity(a)).DefaultIfEmpty(0).Max())} cm².");
+                          $"Md,mín = 0,8·W0·fctk,sup = {N(m.MdMin, "0.0")} kN·m, em todas as seções do vão (a de menor MRd: {N(m.MRdNoMdMin, "0.0")} kN·m em x = {N(m.XMdMin, "0")} cm; " +
+                          $"passiva para o Md,mín = {N(m.AsNecMdMin.Where(a => !double.IsInfinity(a)).DefaultIfEmpty(0).Max())} cm²); " +
+                          $"As,nec (envoltória) = {N(m.AsNec.Where(a => !double.IsInfinity(a)).DefaultIfEmpty(0).Max())} cm²." +
+                          (m.AsCompNec.Max() > 0 ? " x/d passa do limite com armadura simples: armadura de compressão As' = " +
+                              $"{(double.IsInfinity(m.AsCompNec.Max()) ? "não resolve (aumentar a altura)" : N(m.AsCompNec.Max()) + " cm²")} na superior da peça " +
+                              $"(considerada no MRd: {N(m.AsCompConsiderada)} cm²)." : ""));
         {
             // a seção de menor MRd/MSd, passo a passo (D71)
             var mf = r.Modelos.OrderBy(q => q.MRdSobreMSdMin).First();

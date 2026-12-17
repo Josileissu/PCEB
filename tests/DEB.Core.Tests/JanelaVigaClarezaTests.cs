@@ -152,10 +152,10 @@ public class JanelaVigaClarezaTests
         Assert.Contains("\"n c-nao\"", Aba(c, "tensoes"));
         Assert.Contains("\"n c-conf\"", Aba(c, "tensoes"));
         Assert.Contains("\"n c-conf\"", Aba(c, "perdas"));
-        Assert.Contains("\"n c-nao\"", Aba(c, "flexao"));
-        // a coluna "Uso" das verificações usa a mesma classe
+        // a coluna "Uso" das verificações usa a mesma classe (D86: a superior do ato agora é proposta — a aba da flexão ficou sem vermelho)
         var verif = Aba(c, "verif");
         Assert.Contains(">Uso</th>", verif);
+        Assert.Contains("\"n c-nao\"", verif);
         Assert.Contains("\"n c-conf\"", verif);
         Assert.Contains("Códigos:", verif);
         Assert.Contains("MEMORIAL", string.Join(",", RelatorioJanelaViga.Abas(c, "kN", new ConfiguracaoArmadura(), null)["abas"].Itens.Select(a => a["titulo"].Texto)));

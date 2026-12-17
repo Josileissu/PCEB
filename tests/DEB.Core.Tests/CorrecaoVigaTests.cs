@@ -81,6 +81,7 @@ public class CorrecaoVigaTests
     public void Protendida_PropostasMexemNaProtensaoENoIcamento()
     {
         var v = Exemplo("ex4");
+        v.Valores[DEB.Core.Elementos.Viga.PreMoldada.TemplateVigaPreMoldada.ParTopoAto] = DEB.Core.Elementos.Viga.PreMoldada.TemplateVigaPreMoldada.TopoAtoLimita;   // D85: com o padrão (pode fissurar) a K49 sai "conferir"
         var alvo = NaoOk(v, "K49");   // tração no topo no içamento
         var r = CorrecaoViga.Propor(v, alvo.Codigo, alvo.Descricao, Cfg);
         var ids = r.Propostas.Select(p => p.Id).ToList();
