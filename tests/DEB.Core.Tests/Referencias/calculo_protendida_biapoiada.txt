@@ -1045,6 +1045,7 @@ r.Proposta[LigCapaBitola] = 8
 r.Proposta[LigCapaEsp] = 20
 r.Proposta[LigCapaSaida] = 70
 r.Proposta[LongAco] = CA-50
+r.Proposta[LongInformada] = Não
 r.Proposta[Longitudinais] = Inferior|2|12.5|1|0|0||;Superior|3|20|1|0|0||;Pele|3|10|1|0|0||
 r.Proposta[ModuloE] = 0
 r.Proposta[NegCapa] = 

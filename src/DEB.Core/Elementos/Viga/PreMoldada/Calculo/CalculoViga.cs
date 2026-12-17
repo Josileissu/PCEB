@@ -132,7 +132,8 @@ public static class CalculoViga
         var linhas = new List<string[]>();
         var infPad = v.Tabela("Longitudinais").FirstOrDefault(l => ValoresTemplate.Celula(l, 0).Equals(TemplateVigaPreMoldada.FInferior, StringComparison.OrdinalIgnoreCase));
         string dobE = infPad != null ? ValoresTemplate.Celula(infPad, 4) : "0", dobD = infPad != null ? ValoresTemplate.Celula(infPad, 5) : "0";
-        if (r.Inferior != null)
+        bool informada = v.SimNao(TemplateVigaPreMoldada.ParLongInformada);   // D84: inferior, superior e pele ficam como digitadas
+        if (r.Inferior != null && !informada)
         {
             linhas.Add(new[] { TemplateVigaPreMoldada.FInferior, r.Inferior.N1.ToString(), Fmt.N(r.Inferior.Bitola), "1", dobE, dobD, "", "" });
             if (r.Inferior.N2 > 0) linhas.Add(new[] { TemplateVigaPreMoldada.FInferior, r.Inferior.N2.ToString(), Fmt.N(r.Inferior.Bitola), "2", dobE, dobD, "", "" });
@@ -145,7 +146,7 @@ public static class CalculoViga
             if (f.Equals(TemplateVigaPreMoldada.FInferior, StringComparison.OrdinalIgnoreCase) || f.Equals(TemplateVigaPreMoldada.FPele, StringComparison.OrdinalIgnoreCase)) continue;
             // com a análise, as negativas são as calculadas (as do template saem)
             if (r.ModelosAnalise != null && f.Equals(TemplateVigaPreMoldada.FNegativa, StringComparison.OrdinalIgnoreCase)) continue;
-            if (f.Equals(TemplateVigaPreMoldada.FSuperior, StringComparison.OrdinalIgnoreCase) && r.Superior.N > 0 && !supTrocada)
+            if (f.Equals(TemplateVigaPreMoldada.FSuperior, StringComparison.OrdinalIgnoreCase) && r.Superior.N > 0 && !supTrocada && !informada)
             {
                 double asPad = ValoresTemplate.NumeroCelula(l, 1) * A(ValoresTemplate.NumeroCelula(l, 2));
                 if (r.Superior.N * A(r.Superior.Bitola) > asPad + 1e-9)
@@ -163,7 +164,8 @@ public static class CalculoViga
         }
         foreach (var ng in r.Negativas)
             linhas.Add(new[] { TemplateVigaPreMoldada.FNegativa, ng.N.ToString(), Fmt.N(ng.Bitola), ng.Camada.ToString(), "0", "0", Fmt.N(ng.Ini), Fmt.N(ng.Fim) });
-        if (r.Pele.NPorFace > 0) linhas.Add(new[] { TemplateVigaPreMoldada.FPele, r.Pele.NPorFace.ToString(), Fmt.N(r.Pele.Bitola), "1", "0", "0", "", "" });
+        if (informada) linhas.AddRange(v.Tabela("Longitudinais").Where(l => ValoresTemplate.Celula(l, 0).Equals(TemplateVigaPreMoldada.FPele, StringComparison.OrdinalIgnoreCase)));
+        else if (r.Pele.NPorFace > 0) linhas.Add(new[] { TemplateVigaPreMoldada.FPele, r.Pele.NPorFace.ToString(), Fmt.N(r.Pele.Bitola), "1", "0", "0", "", "" });
         p["Longitudinais"] = ValoresTemplate.JuntarTabela(linhas);
         // D79: a negativa da capa (obra) por ponta, para o desenho tracejado na elevação
         if (r.NegativasNaCapaBarras.Count > 0)

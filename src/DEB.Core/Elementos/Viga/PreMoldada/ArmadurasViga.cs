@@ -172,6 +172,8 @@ public sealed partial class TemplateVigaPreMoldada
     private const string G7 = "07. Armadura longitudinal", G8 = "08. Estribos";
     /// <summary>Negativa da ligação na capa, executada na obra (D79): tracejada na elevação, fora da relação do aço.</summary>
     public const string ParNegCapa = "NegCapa";
+    /// <summary>D84: Sim = o cálculo verifica a armadura longitudinal digitada (inferior, superior, pele) em vez de propor outra.</summary>
+    public const string ParLongInformada = "LongInformada";
 
     /// <summary>A negativa da capa por ponta (D79), lida do parâmetro <see cref="ParNegCapa"/>; só com o 2º estágio.</summary>
     public static List<(bool Esq, int N, double Phi, double Comp, double Avanco)> LerNegativaCapa(ValoresTemplate v)
@@ -193,6 +195,10 @@ public sealed partial class TemplateVigaPreMoldada
     private static IEnumerable<ParametroTemplate> ParametrosArmadura() => new[]
     {
         P(G7, "LongAco", "Aço", "CA-50", tipo: TipoParametro.Opcao, opcoes: new[] { "CA-50", "CA-60" }),
+        P(G7, ParLongInformada, "Verificar com a armadura longitudinal informada", "Não", tipo: TipoParametro.SimNao,
+          descricao: "Não = o cálculo propõe a inferior, a superior e a pele (as barras da lista são só o ponto de partida). Sim = o cálculo " +
+                     "verifica as barras da lista como estão: o que não passa aparece como \"não atende\", e o desenho e a relação do aço " +
+                     "saem com elas. Estribos e negativas continuam propostos pelo cálculo."),
         new ParametroTemplate
         {
             Grupo = G7, Nome = "Longitudinais", Rotulo = "Barras longitudinais", Tipo = TipoParametro.Tabela, NomeItem = "linha",

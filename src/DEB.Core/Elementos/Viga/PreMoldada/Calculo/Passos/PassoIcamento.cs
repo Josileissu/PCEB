@@ -36,6 +36,8 @@ internal static class PassoIcamento
         else m4.Linhas.Add("Viga sem alças no template: içamento não verificado.");
         if (r.AsComprNec > 0) m4.Linhas.Add($"Armadura de compressão da flexão: As' = {N(r.AsComprNec)} cm².");
         r.Superior = (nSup, phiSup);
+        // D84: armadura informada sem superior na lista = sem superior (não os 2 ø10 de partida)
+        if (c.ArmaduraInformada && !padrao.Any(l => l.Funcao == TemplateVigaPreMoldada.FSuperior)) r.Superior = (0, 0);
         if (c.Capa > 0) PortaEstribo(c, m4, asSupNec);
         else Superior(c, m4, asSupNec);
         r.Memoria.Add(m4);
@@ -119,7 +121,9 @@ internal static class PassoIcamento
     private static void Superior(ContextoCalculoViga c, PassoMemoria m4, double asSupNec)
     {
         var r = c.R; double asSupPadrao = c.AsSupPadrao;
-        if (asSupNec > asSupPadrao + 1e-9)
+        if (c.ArmaduraInformada)   // D84: fica a superior digitada; a K4 diz se ela basta
+            m4.Linhas.Add($"Armadura informada: superior da lista = {N(asSupPadrao)} cm² {(asSupNec > asSupPadrao + 1e-9 ? "<" : "≥")} {N(asSupNec)} cm² necessários.");
+        else if (asSupNec > asSupPadrao + 1e-9)
         {
             // menor bitola com 2 (ou 3) barras que resolve
             var opc = BitolasLong.SelectMany(p => new[] { 2, 3 }.Select(n => (n, p))).Where(o => o.n * A(o.p) >= asSupNec)

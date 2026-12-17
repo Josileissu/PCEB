@@ -77,6 +77,8 @@ internal sealed class ContextoCalculoViga
     // ---------------- valores do template (lidos uma vez) ----------------
     /// <summary>Longitudinais do padrão do template (o mínimo da proposta).</summary>
     public List<LinhaLongViga> Padrao { get; }
+    /// <summary>D84: o cálculo verifica as longitudinais digitadas (inferior, superior, pele) em vez de propor outras.</summary>
+    public bool ArmaduraInformada { get; }
     /// <summary>Bitola do estribo do padrão (mm).</summary>
     public double BitolaEstriboPadrao { get; }
     /// <summary>A mesma bitola em cm.</summary>
@@ -274,6 +276,7 @@ internal sealed class ContextoCalculoViga
         PesoEspecifico = v.Numero("PesoEspecifico") > 0 ? v.Numero("PesoEspecifico") / 100 : 25;   // kgf/m³ → kN/m³ (1 kgf ≈ 1 daN)
         DiametroAgregado = v.Numero("DiamAgregado") > 0 ? v.Numero("DiamAgregado") : 19;
         Padrao = TemplateVigaPreMoldada.LerLongitudinais(v, L, CobPontas, ExtremidadeE, ExtremidadeD, new List<string>());
+        ArmaduraInformada = v.SimNao(TemplateVigaPreMoldada.ParLongInformada);
         BitolaEstriboPadrao = v.Numero("EstBitola") > 0 ? v.Numero("EstBitola") : 6.3;
         BitolaEstriboCm = BitolaEstriboPadrao / 10;
 
