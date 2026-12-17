@@ -99,9 +99,16 @@ internal static class PassoIcamento
             m4.Linhas.Add($"Tração no topo no içamento absorvida por armadura passiva (17.2.4.3.2 c, Δσs ≤ {N(ep.SigmaAtoArmaduraMPa, "0")} MPa): " +
                           $"As,sup = {N(asT)} cm².");
         const string refer = "NBR 6118, 17.2.4.3.2; NBR 9062, 5.3.2.2";
-        c.R.Verificacoes.Add(K("K49", "Içamento", "Tração no topo no içamento (protensão + peso próprio nas alças)", $"{VL(Math.Max(0, sT), limT).V} MPa",
-            $"≤ 1,2·fctm,j = {VL(Math.Max(0, sT), limT).L} MPa", Excede(sT, limT), refer,
-            dica: "Leve as alças para mais perto das pontas, isole cordoalhas nas pontas, ponha cordoalhas em cima ou saque com fcj maior."));
+        // D85: a opção da viga admite o topo fissurado (a armadura superior, K4, absorve toda a tração): "conferir", com aviso
+        bool fissura = TemplateVigaPreMoldada.TopoPodeFissurarNoAto(c.V) && Excede(sT, limT);
+        c.R.Verificacoes.Add(K("K49", "Içamento", "Tração no topo no içamento (protensão + peso próprio nas alças)" + (fissura ? " (topo fissurado, admitido pela opção da viga)" : ""),
+            $"{VL(Math.Max(0, sT), limT).V} MPa", $"≤ 1,2·fctm,j = {VL(Math.Max(0, sT), limT).L} MPa", Excede(sT, limT), refer,
+            fissura ? SituacaoVerificacao.Conferir : SituacaoVerificacao.NaoAtende,
+            fissura ? "O topo fissura no içamento: a armadura superior (K4) tem de absorver toda a tração. Para não fissurar: alças mais perto das pontas, cordoalhas em cima, isolamento nas pontas ou fcj maior."
+            : "Leve as alças para mais perto das pontas, isole cordoalhas nas pontas, ponha cordoalhas em cima ou saque com fcj maior."));
+        if (fissura)
+            c.R.Avisos.Add($"Topo fissurado no içamento: tração de {N(sT)} MPa > 1,2·fctm,j = {N(limT)} MPa (x = {N(top.X, "0")} cm). Admitido pela opção " +
+                           "\"Tração no topo no ato da protensão\" (critério de projeto): a armadura superior (K4) absorve toda a tração.");
         c.R.Verificacoes.Add(K("K50", "Içamento", "Compressão na base no içamento (protensão + peso próprio nas alças)", $"{VL(sC, limC).V} MPa",
             $"≤ {VL(sC, limC).L} MPa", Excede(sC, limC), refer,
             dica: "Saque com fcj maior, diminua a protensão ou leve as alças para mais perto das pontas."));

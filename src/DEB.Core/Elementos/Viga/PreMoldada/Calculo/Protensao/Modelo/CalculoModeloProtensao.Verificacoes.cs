@@ -80,6 +80,8 @@ internal sealed partial class CalculoModeloProtensao
 
     private static FibraTensao Fib(bool topo) => topo ? FibraTensao.Topo : FibraTensao.Base;
 
+    internal const string AvisoTopoFissurado = "Topo fissurado no ato da protensão";
+
     private void VerificarAto()
     {
         foreach (bool topo in new[] { true, false })
@@ -88,8 +90,17 @@ internal sealed partial class CalculoModeloProtensao
             int iT = Ext(a, true), iC = Ext(a, false);
             string sol0(int i) => $"γp·P0 = {N(gp)} × {N(P0[i], "0")} kN; Mg1 = {N(Mg1[i] / 100, "0.0")} kN·m, peça isostática ({Xs(i)})";
             var lT = Limite(topo ? "KP3" : "KP4", "Tração no ato: 1,2·fctm,j", "NBR 6118, 17.2.4.3.2 b", Fib(topo), true, limAtoT * 10, CombinacaoProtensao.Ato);
-            Add(topo ? "KP3" : "KP4", "Ato da protensão", $"Tração no ato, {FibNm(topo)}", a[iT] * 10, limAtoT * 10, lT.Atende(a[iT] * 10), "MPa", iT, "≤",
-                "NBR 6118, 17.2.4.3.2 b", sol0(iT), topo ? "Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7)." : "Detalhe a armadura do ato (KP8).");
+            // D85: no topo, a opção da viga admite a fissura no ato (a armadura superior, KP7, absorve toda a tração): "conferir", com aviso
+            lT.Tolerado = topo && TemplateVigaPreMoldada.TopoPodeFissurarNoAto(c.V);
+            bool fissura = lT.Tolerado && !lT.Atende(a[iT] * 10);
+            Add(topo ? "KP3" : "KP4", "Ato da protensão", $"Tração no ato, {FibNm(topo)}{(fissura ? " (topo fissurado, admitido pela opção da viga)" : "")}", a[iT] * 10, limAtoT * 10,
+                lT.Situacao(a[iT] * 10), "MPa", iT, "≤", "NBR 6118, 17.2.4.3.2 b", sol0(iT),
+                fissura ? "O topo fissura no ato: a armadura superior (KP7) tem de absorver toda a tração. Para não fissurar: cordoalhas superiores, isolamento nas pontas ou fcj maior."
+                : topo ? "Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7)." : "Detalhe a armadura do ato (KP8).");
+            if (fissura && !c.R.Avisos.Any(q => q.StartsWith(AvisoTopoFissurado)))
+                c.R.Avisos.Add($"{AvisoTopoFissurado}: tração de {N(a[iT] * 10)} MPa > 1,2·fctm,j = {N(limAtoT * 10)} MPa ({Xs(iT)}). Admitido pela opção " +
+                               "\"Tração no topo no ato da protensão\" (critério de projeto, fora da verificação simplificada da NBR 6118, 17.2.4.3.2 b): " +
+                               "a armadura superior (KP7) absorve toda a tração; confira as fissuras do topo no saque e na estocagem.");
             var lC = Limite(topo ? "KP5" : "KP6", "Compressão no ato: 0,7·fcj", "NBR 6118, 17.2.4.3.2 a", Fib(topo), false, limAtoC * 10, CombinacaoProtensao.Ato);
             Add(topo ? "KP5" : "KP6", "Ato da protensão", $"Compressão no ato, {FibNm(topo)}", a[iC] * 10, limAtoC * 10, lC.Atende(a[iC] * 10), "MPa", iC, "≥",
                 "NBR 6118, 17.2.4.3.2 a", sol0(iC), "Aumente o fcj da liberação ou isole cordoalhas nas pontas.");

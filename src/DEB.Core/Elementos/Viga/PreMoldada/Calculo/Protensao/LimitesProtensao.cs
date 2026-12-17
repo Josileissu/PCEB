@@ -78,13 +78,21 @@ internal sealed class LimiteTensao
     /// <summary>true = tração (valor ≤ limite); false = compressão (valor ≥ limite).</summary>
     public bool Tracao;
     public double Limite, Escala = double.NaN;
+    /// <summary>D85: passar do limite é admitido pela opção da viga (topo fissurado no ato) — sai "conferir" em vez de "não atende".</summary>
+    public bool Tolerado;
+
+    /// <summary>A situação de um valor: true atende, false não atende, null conferir (limite tolerado e ultrapassado).</summary>
+    public bool? Situacao(double v) => Atende(v) ? true : Tolerado ? (bool?)null : false;
+
+    /// <summary>O texto de quando o valor passa do limite.</summary>
+    public string TextoExcede => Tolerado ? "acima do limite: fissura admitida pela opção da viga, conferir a armadura" : "NÃO ATENDE";
 
     /// <summary>A tolerância única das verificações (D73, <see cref="ToleranciaVerificacao"/>); com limite zero, 0,1 % da escala (fct,f).</summary>
     public bool Atende(double v) => ToleranciaVerificacao.Atende(v, Limite, Tracao, Escala);
 
     public double Uso(double v) => CriterioLimite.Uso(v, Limite, Tracao, Escala);
 
-    public ClasseLimite Classe(double v) => double.IsNaN(v) ? ClasseLimite.Neutro : CriterioLimite.Classe(Atende(v), Uso(v));
+    public ClasseLimite Classe(double v) => double.IsNaN(v) ? ClasseLimite.Neutro : CriterioLimite.Classe(Situacao(v), Uso(v));
 
     /// <summary>
     /// Estações em que o limite se aplica (null = todas). D73: o ELS-D só onde há protensão transferida — onde P = 0 a seção é de

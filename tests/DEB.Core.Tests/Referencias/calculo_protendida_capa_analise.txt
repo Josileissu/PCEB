@@ -19,8 +19,10 @@ r.AsSuspConsolo = 0
 r.AsTirAba = 0
 r.AsTirConsolo = 0
 r.AslPorM = 0
-r.Avisos[0] = Momento negativo nas pontas com 2º estágio: a negativa da ligação vai na capa — área necessária na verificação KP24 (não entra na peça).
-r.Avisos.Count = 1
+r.Avisos[0] = Topo fissurado no içamento: tração de 6,26 MPa > 1,2·fctm,j = 3,08 MPa (x = 790 cm). Admitido pela opção "Tração no topo no ato da protensão" (critério de projeto): a armadura superior (K4) absorve toda a tração.
+r.Avisos[1] = Momento negativo nas pontas com 2º estágio: a negativa da ligação vai na capa — área necessária na verificação KP24 (não entra na peça).
+r.Avisos[2] = Topo fissurado no ato da protensão: tração de 4,13 MPa > 1,2·fctm,j = 3,08 MPa (x = 215 cm). Admitido pela opção "Tração no topo no ato da protensão" (critério de projeto, fora da verificação simplificada da NBR 6118, 17.2.4.3.2 b): a armadura superior (KP7) absorve toda a tração; confira as fissuras do topo no saque e na estocagem.
+r.Avisos.Count = 3
 r.B = 30
 r.Bw = 30
 r.Capa = 10
@@ -528,7 +530,7 @@ r.Memoria[15].Linhas[0] = Nível de protensão 2 (limitada) pela classe de agres
 r.Memoria[15].Linhas[1] = Ato (γp = 1,1): tração ≤ 1,2·fctm,j = 3,08 MPa; compressão ≤ 0,7·fcj = 17,5 MPa. Serviço: fct,f = α·fctk,inf = 1,2 × 2,46 = 2,95 MPa; compressão 0,45·fck (quase permanente) e 0,6·fck (frequente e rara).
 r.Memoria[15].Linhas[2] = Rotulado: ato — topo de -0,00 a 4,13 MPa, base de -12,30 a 0,00 MPa (tração +); meio do vão na frequente: topo -2,42 MPa, base -2,57 MPa.
 r.Memoria[15].Linhas[3] = Semirrígido (αR = 0,1): ato — topo de -0,00 a 4,13 MPa, base de -12,30 a 0,00 MPa (tração +); meio do vão na frequente: topo -1,82 MPa, base -3,27 MPa.
-r.Memoria[15].Linhas[4] = KP3 topo da peça, ato da protensão, x = 215 cm: σ = −σP + σPe − σM = −4,08 + 9,91 − 1,70 = 4,13 MPa (NBR 6118, 17.2.4.3.2 b) — Tração no ato: 1,2·fctm,j: ≤ 3,08 MPa; uso 134 % — NÃO ATENDE [rotulado]
+r.Memoria[15].Linhas[4] = KP3 topo da peça, ato da protensão, x = 215 cm: σ = −σP + σPe − σM = −4,08 + 9,91 − 1,70 = 4,13 MPa (NBR 6118, 17.2.4.3.2 b) — Tração no ato: 1,2·fctm,j: ≤ 3,08 MPa; uso 134 % — acima do limite: fissura admitida pela opção da viga, conferir a armadura [rotulado]
 r.Memoria[15].Linhas[5] = KP5 topo da peça: o extremo é σ = 0 em x = 1000 cm (ato da protensão; ponta sem protensão transferida e sem momento) — Compressão no ato: 0,7·fcj: ≥ -17,50 MPa, atende. [rotulado]
 r.Memoria[15].Linhas[6] = KP4 base da peça: o extremo é σ = 0 em x = 1000 cm (ato da protensão; ponta sem protensão transferida e sem momento) — Tração no ato: 1,2·fctm,j: ≤ 3,08 MPa, atende. [rotulado]
 r.Memoria[15].Linhas[7] = KP6 base da peça, ato da protensão, x = 215 cm: σ = −σP − σPe + σM = −4,08 − 9,91 + 1,70 = -12,30 MPa (NBR 6118, 17.2.4.3.2 a) — Compressão no ato: 0,7·fcj: ≥ -17,50 MPa; uso 70 % — atende [rotulado]
@@ -769,13 +771,15 @@ r.Proposta[SegEstagioCapa] = 10
 r.Proposta[SegEstagioHLaje] = 0
 r.Proposta[SegEstagioMesaD] = 
 r.Proposta[SegEstagioMesaE] = 
+r.Proposta[TracaoTopoAto] = Pode fissurar (armadura calculada)
 r.Protensao.AsAtoBase = 2.99353685E-13
 r.Protensao.AsAtoTopo = 4.36729117
 r.Protensao.AsCompNec = 0
 r.Protensao.AsFretagem = 2.34340821
 r.Protensao.AsNegNec = 1.02791029
 r.Protensao.AsPassivaNec = 2.51313407
-r.Protensao.Avisos.Count = 0
+r.Protensao.Avisos[0] = Topo fissurado no ato da protensão: tração de 4,13 MPa > 1,2·fctm,j = 3,08 MPa (x = 215 cm). Admitido pela opção "Tração no topo no ato da protensão" (critério de projeto, fora da verificação simplificada da NBR 6118, 17.2.4.3.2 b): a armadura superior (KP7) absorve toda a tração; confira as fissuras do topo no saque e na estocagem.
+r.Protensao.Avisos.Count = 1
 r.Protensao.Capa = 10
 r.Protensao.Eci = 35417.5098
 r.Protensao.Ecij = 28000
@@ -66289,15 +66293,15 @@ r.Protensao.Verificacoes[3].Situacao = Ok
 r.Protensao.Verificacoes[3].Solicitacao = σpi = 1418 MPa − acomodação − relaxação inicial − encurtamento elástico
 r.Protensao.Verificacoes[3].Valor = 1385 MPa (x = 0 cm, rotulado)
 r.Protensao.Verificacoes[4].Codigo = KP3
-r.Protensao.Verificacoes[4].Descricao = Tração no ato, topo da viga
-r.Protensao.Verificacoes[4].Dica = Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7).
+r.Protensao.Verificacoes[4].Descricao = Tração no ato, topo da viga (topo fissurado, admitido pela opção da viga)
+r.Protensao.Verificacoes[4].Dica = O topo fissura no ato: a armadura superior (KP7) tem de absorver toda a tração. Para não fissurar: cordoalhas superiores, isolamento nas pontas ou fcj maior.
 r.Protensao.Verificacoes[4].Grupo = Protensão — Ato da protensão
 r.Protensao.Verificacoes[4].Limite = ≤ 3,08 MPa
-r.Protensao.Verificacoes[4].Mensagem = Não atende (KP3): Tração no ato, topo da viga: 4,13 MPa (x = 215 cm, rotulado) (limite ≤ 3,08 MPa) (NBR 6118, 17.2.4.3.2 b). Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7).
+r.Protensao.Verificacoes[4].Mensagem = Conferir (KP3): Tração no ato, topo da viga (topo fissurado, admitido pela opção da viga): 4,13 MPa (x = 215 cm, rotulado) (limite ≤ 3,08 MPa) (NBR 6118, 17.2.4.3.2 b). O topo fissura no ato: a armadura superior (KP7) tem de absorver toda a tração. Para não fissurar: cordoalhas superiores, isolamento nas pontas ou fcj maior.
 r.Protensao.Verificacoes[4].Referencia = NBR 6118, 17.2.4.3.2 b
 r.Protensao.Verificacoes[4].Ressalva = 
-r.Protensao.Verificacoes[4].Selo = NÃO ATENDE
-r.Protensao.Verificacoes[4].Situacao = NaoAtende
+r.Protensao.Verificacoes[4].Selo = CONFERIR
+r.Protensao.Verificacoes[4].Situacao = Conferir
 r.Protensao.Verificacoes[4].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,6 kN·m, peça isostática (x = 215 cm)
 r.Protensao.Verificacoes[4].Valor = 4,13 MPa (x = 215 cm, rotulado)
 r.Protensao.Verificacoes[5].Codigo = KP4
@@ -66738,15 +66742,15 @@ r.Verificacoes[0].Situacao = Ok
 r.Verificacoes[0].Solicitacao = Md = 390,6 kN·m (x = 500 cm)
 r.Verificacoes[0].Valor = 2 ø16 = 4,02 cm²
 r.Verificacoes[1].Codigo = K49
-r.Verificacoes[1].Descricao = Tração no topo no içamento (protensão + peso próprio nas alças)
-r.Verificacoes[1].Dica = Leve as alças para mais perto das pontas, isole cordoalhas nas pontas, ponha cordoalhas em cima ou saque com fcj maior.
+r.Verificacoes[1].Descricao = Tração no topo no içamento (protensão + peso próprio nas alças) (topo fissurado, admitido pela opção da viga)
+r.Verificacoes[1].Dica = O topo fissura no içamento: a armadura superior (K4) tem de absorver toda a tração. Para não fissurar: alças mais perto das pontas, cordoalhas em cima, isolamento nas pontas ou fcj maior.
 r.Verificacoes[1].Grupo = Cálculo — Içamento
 r.Verificacoes[1].Limite = ≤ 1,2·fctm,j = 3,08 MPa
-r.Verificacoes[1].Mensagem = Não atende (K49): Tração no topo no içamento (protensão + peso próprio nas alças): 6,26 MPa (limite ≤ 1,2·fctm,j = 3,08 MPa) (NBR 6118, 17.2.4.3.2; NBR 9062, 5.3.2.2). Leve as alças para mais perto das pontas, isole cordoalhas nas pontas, ponha cordoalhas em cima ou saque com fcj maior.
+r.Verificacoes[1].Mensagem = Conferir (K49): Tração no topo no içamento (protensão + peso próprio nas alças) (topo fissurado, admitido pela opção da viga): 6,26 MPa (limite ≤ 1,2·fctm,j = 3,08 MPa) (NBR 6118, 17.2.4.3.2; NBR 9062, 5.3.2.2). O topo fissura no içamento: a armadura superior (K4) tem de absorver toda a tração. Para não fissurar: alças mais perto das pontas, cordoalhas em cima, isolamento nas pontas ou fcj maior.
 r.Verificacoes[1].Referencia = NBR 6118, 17.2.4.3.2; NBR 9062, 5.3.2.2
 r.Verificacoes[1].Ressalva = 
-r.Verificacoes[1].Selo = NÃO ATENDE
-r.Verificacoes[1].Situacao = NaoAtende
+r.Verificacoes[1].Selo = CONFERIR
+r.Verificacoes[1].Situacao = Conferir
 r.Verificacoes[1].Solicitacao = 
 r.Verificacoes[1].Valor = 6,26 MPa
 r.Verificacoes[2].Codigo = K50
@@ -66930,15 +66934,15 @@ r.Verificacoes[16].Situacao = Ok
 r.Verificacoes[16].Solicitacao = σpi = 1418 MPa − acomodação − relaxação inicial − encurtamento elástico
 r.Verificacoes[16].Valor = 1385 MPa (x = 0 cm, rotulado)
 r.Verificacoes[17].Codigo = KP3
-r.Verificacoes[17].Descricao = Tração no ato, topo da viga
-r.Verificacoes[17].Dica = Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7).
+r.Verificacoes[17].Descricao = Tração no ato, topo da viga (topo fissurado, admitido pela opção da viga)
+r.Verificacoes[17].Dica = O topo fissura no ato: a armadura superior (KP7) tem de absorver toda a tração. Para não fissurar: cordoalhas superiores, isolamento nas pontas ou fcj maior.
 r.Verificacoes[17].Grupo = Protensão — Ato da protensão
 r.Verificacoes[17].Limite = ≤ 3,08 MPa
-r.Verificacoes[17].Mensagem = Não atende (KP3): Tração no ato, topo da viga: 4,13 MPa (x = 215 cm, rotulado) (limite ≤ 3,08 MPa) (NBR 6118, 17.2.4.3.2 b). Ponha cordoalhas superiores, isole mais cordoalhas nas pontas ou detalhe a armadura do ato (KP7).
+r.Verificacoes[17].Mensagem = Conferir (KP3): Tração no ato, topo da viga (topo fissurado, admitido pela opção da viga): 4,13 MPa (x = 215 cm, rotulado) (limite ≤ 3,08 MPa) (NBR 6118, 17.2.4.3.2 b). O topo fissura no ato: a armadura superior (KP7) tem de absorver toda a tração. Para não fissurar: cordoalhas superiores, isolamento nas pontas ou fcj maior.
 r.Verificacoes[17].Referencia = NBR 6118, 17.2.4.3.2 b
 r.Verificacoes[17].Ressalva = 
-r.Verificacoes[17].Selo = NÃO ATENDE
-r.Verificacoes[17].Situacao = NaoAtende
+r.Verificacoes[17].Selo = CONFERIR
+r.Verificacoes[17].Situacao = Conferir
 r.Verificacoes[17].Solicitacao = γp·P0 = 1,1 × 779 kN; Mg1 = 41,6 kN·m, peça isostática (x = 215 cm)
 r.Verificacoes[17].Valor = 4,13 MPa (x = 215 cm, rotulado)
 r.Verificacoes[18].Codigo = KP4

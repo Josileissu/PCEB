@@ -28,6 +28,7 @@ public class VigaProtensaoCalculoTests
         var v = new ValoresTemplate(new TemplateVigaPreMoldada().Parametros);
         v["B"] = "30"; v["H"] = "70"; v["L"] = "1000"; v["ExtE"] = "Reta"; v["ExtD"] = "Reta"; v["Fck"] = "40"; v["FcjSaque"] = "25";
         v["Protendida"] = "Sim"; v["Cordoalhas"] = cordoalhas; v["LiberacaoGradual"] = "Sim"; v["ClasseAgressividade"] = "II";
+        v[TemplateVigaPreMoldada.ParTopoAto] = TemplateVigaPreMoldada.TopoAtoLimita;   // como o motor de referência (D85: o padrão admite a fissura)
         ajustar?.Invoke(v);
         return v;
     }
